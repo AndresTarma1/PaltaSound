@@ -2,6 +2,7 @@
 
 package example.nucleus.ui.screens.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import example.nucleus.ui.themes.systemFontFamily
 import example.nucleus.ui.themes.systemFontNames
 import example.nucleus.generated.resources.*
 import example.nucleus.viewmodels.AppViewModel
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Paleta de colores compartida por todas las secciones de Ajustes. */
@@ -362,19 +365,14 @@ internal fun AboutCard() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Box(
+            Image(
+                painter = painterResource(Res.drawable.PaltaSound),
+                contentDescription = null,
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(AppShapes.large)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.MusicNote, null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+                    .size(64.dp)
+                    .clip(AppShapes.large),
+                contentScale = ContentScale.Crop,
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(Res.string.about_title),

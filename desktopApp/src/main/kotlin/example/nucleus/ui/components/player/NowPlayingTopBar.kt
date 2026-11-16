@@ -95,7 +95,7 @@ internal fun NowPlayingIconTabs(
     val glassTabs = useGlass && tabsHaze != null
     val trackStyle = if (glassTabs) {
         rememberLiquidGlassStyle(
-            shape = RoundedCornerShape(50),
+            shape = RoundedCornerShape(50.dp),
             containerColor = colorScheme.surfaceContainer,
         )
     } else null
@@ -223,7 +223,7 @@ private fun NowPlayingTabLens(
     onClick: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val lensShape = RoundedCornerShape(50)
+    val lensShape = RoundedCornerShape(50.dp)
     val interaction = remember { MutableInteractionSource() }
     val lensStyle = if (selected) {
         rememberLiquidGlassControlStyle(

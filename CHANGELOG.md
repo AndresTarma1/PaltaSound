@@ -2,6 +2,39 @@
 
 Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.1] - 2026-11-16
+
+### Añadido
+
+- **Tres diseños de MiniPlayer** (Expresivo/Compacto/Vinilo) independientes de la posición (barra/flotante/integrado), con selector con vista previa en Ajustes y persistencia (`MiniPlayerDesigns.kt:88`, `MiniPlayerSection.kt:151`).
+- **Orden global en Todos**: por nombre se entremezcla todo; por fecha se usa la fecha real de guardado y lo remoto sin fecha va al final en orden estable (`LibraryMixedTab.kt:330`, `LibraryViewModel.kt:215`).
+- **Selector de orden doble en Biblioteca**: campo + ascendente/descendente en grupo conectado con menú (`LibraryHeader.kt:129`).
+- **Búsqueda expansible en la misma fila** de Biblioteca, con animación y autofocus (`LibraryHeader.kt:393`).
+- **Animaciones de desplazamiento** en todas las listas de la biblioteca al filtrar/ordenar (`TabsCommon.kt:67`).
+- **Nuevo icono/logo de la app** (aguacate con audífonos) en ventana, bandeja, instalador y pantalla Acerca de (`App.kt:416`, `SettingsComponents.kt:365`).
+- **Insignia de explícito en álbumes**: se lee del encabezado y, si falta, de sus pistas.
+- **Ajustes con jerarquía tonal**: filas `surfaceContainerHigh`, panel de contenido `surfaceContainerLow`, previews sobre el fondo propio del MiniPlayer (`SettingsScreen.kt:308`).
+
+### Cambiado
+
+- **Banner del Artist**: texto y botones adaptados al fondo (legible en modo claro) sin tocar el fundido, play solo-icono circular, suscribirse en outline (`ArtistScreen.kt:307`).
+- **Canciones de Biblioteca con el diseño cuadriculado de Home**: play central + menú de 3 puntos al hover (`SongsTab.kt:75`).
+- **Cabecera de Biblioteca responsive**: los controles deslizan en vez de solaparse al encoger.
+- **Tarjeta Acerca de**: muestra el logo de la app en vez del icono genérico.
+- **Navegación con back real**: A → B → A apila (antes reordenaba); cambiar de pestaña conserva Home como base (`RootComponent.kt:47`).
+- **Perfil de memoria experimental**: heap 384m, G1 con GC periódico a 30s (`desktopApp/build.gradle.kts:128`).
+- **Versión 0.9.1** (`AppViewModel.kt:71`).
+
+### Corregido
+
+- Buscar sin resultados dejaba la pantalla vacía sin forma de salir salvo reiniciar: el empty state conserva pestañas y búsqueda.
+- La búsqueda de la biblioteca ignoraba parte del contenido visible: ahora filtra todo lo que se muestra.
+- `RoundedCornerShape(50)` interpretado como píxeles en pills y botones: ahora `50.dp`.
+- Placeholders grises fijos que rompían el modo oscuro: ahora tonos del tema.
+- Diálogo de error de audio sin traducir.
+- `!!` con riesgo de NPE en navegación, sincronización y tokens; errores antes tragados ahora se registran.
+- Firmas `.SF/.DSA` fusionadas en el uber-jar que rompían `nativeImage` (`desktopApp/build.gradle.kts:119`).
+
 ## [0.9.0] - 2026-10-27
 
 ### Añadido

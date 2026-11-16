@@ -1304,8 +1304,9 @@ class PlayerViewModel(
             try {
                 if (DownloadService.getCachedFile(nextSong.id) != null) return@launch
                 streamResolver.resolveAudioStream(nextSong.id) // result discarded; StreamCache warmed
-            } catch (_: Exception) {
-                // mejor esfuerzo de pre-carga
+            } catch (e: Exception) {
+                // Mejor esfuerzo de pre-carga: se registra y se sigue sin prefetch.
+                Napier.w("Prefetch ${nextSong.id} fallido: ${e.message}")
             }
         }
     }

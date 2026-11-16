@@ -89,7 +89,7 @@ fun SlimSlider(
                 .align(Alignment.CenterStart)
                 .fillMaxWidth()
                 .height(trackHeight)
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50.dp))
                 .background(inactiveColor)
         )
         Box(
@@ -97,7 +97,7 @@ fun SlimSlider(
                 .align(Alignment.CenterStart)
                 .fillMaxWidth(fraction)
                 .height(trackHeight)
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50.dp))
                 .background(activeColor)
         )
         if (thumbDiameter > 0.dp) {

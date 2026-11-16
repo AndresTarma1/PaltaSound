@@ -46,7 +46,10 @@ class RootComponent(
 
     fun navigateTo(config: ScreenConfig) {
         navigation.navigate { stack ->
-            stack.filterNot { it == config } + config
+            // Apila de verdad (A → B → A conserva el historial para volver),
+            // solo evita el duplicado consecutivo y topa la pila.
+            val pushed = if (stack.lastOrNull() == config) stack else stack + config
+            if (pushed.size > MAX_STACK_SIZE) pushed.drop(pushed.size - MAX_STACK_SIZE) else pushed
         }
     }
 
@@ -55,7 +58,21 @@ class RootComponent(
     }
 
     fun switchTab(config: ScreenConfig) {
-        navigation.replaceAll(config)
+        navigation.navigate { stack ->
+            if (stack.lastOrNull() == config) return@navigate stack
+            // Las tabs no borran todo: Home queda como raíz para poder volver.
+            if (config == ScreenConfig.Home) {
+                listOf(config)
+            } else {
+                val homeRoot = listOfNotNull(stack.firstOrNull().takeIf { it == ScreenConfig.Home })
+                homeRoot + config
+            }
+        }
+    }
+
+    companion object {
+        /** Tope de la pila de navegación para no crecer sin cota. */
+        const val MAX_STACK_SIZE = 25
     }
 
     /** ¿Hay historial al que volver? (la pila tiene más de una entrada). */

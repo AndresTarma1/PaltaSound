@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.SearchRepository
 import example.nucleus.db.entities.SearchHistoryEntry
+import io.github.aakira.napier.Napier
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.ChartsPage
@@ -69,14 +70,17 @@ class SearchViewModel(
         viewModelScope.launch {
             YouTube.getChartsPage()
                 .onSuccess { _charts.value = it }
+                .onFailure { Napier.w("charts falló: ${it.message}") }
         }
         viewModelScope.launch {
             YouTube.explore()
                 .onSuccess { _explore.value = it }
+                .onFailure { Napier.w("explore falló: ${it.message}") }
         }
         viewModelScope.launch {
             YouTube.moodAndGenres()
                 .onSuccess { _moodAndGenres.value = it }
+                .onFailure { Napier.w("moods falló: ${it.message}") }
         }
     }
 

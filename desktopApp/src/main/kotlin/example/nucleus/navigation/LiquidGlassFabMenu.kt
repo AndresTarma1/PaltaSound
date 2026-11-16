@@ -153,7 +153,7 @@ private fun FabMenuItem(
     onClick: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val pillShape = RoundedCornerShape(50)
+    val pillShape = RoundedCornerShape(50.dp)
     val interactionSource = remember { MutableInteractionSource() }
     val style = if (useGlass && hazeState != null) {
         rememberLiquidGlassControlStyle(

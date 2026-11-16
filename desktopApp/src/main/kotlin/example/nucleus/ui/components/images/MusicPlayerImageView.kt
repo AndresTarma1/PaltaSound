@@ -106,8 +106,8 @@ fun MusicPlayerImage(
                 .background(placeholderBg),
             contentScale = contentScale,
             alignment = alignment,
-            placeholder = ColorPainter(Color.DarkGray),
-            error = ColorPainter(Color.LightGray),
+            placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
+            error = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
             onError = { onError?.invoke() },
         )
     }

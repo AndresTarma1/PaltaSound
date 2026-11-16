@@ -240,7 +240,7 @@ fun CollectionHeroIconButton(
         // Lente con el mismo Crossfade de carga del clásico.
         val interaction = remember { MutableInteractionSource() }
         val style = rememberLiquidGlassControlStyle(
-            shape = RoundedCornerShape(50),
+            shape = RoundedCornerShape(50.dp),
             selected = active,
             containerColor = colorScheme.surfaceContainer,
         )
@@ -252,7 +252,7 @@ fun CollectionHeroIconButton(
                     style = style,
                     interactionSource = interaction,
                 )
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50.dp))
                 .clickable(
                     interactionSource = interaction,
                     indication = null,

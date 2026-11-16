@@ -90,6 +90,7 @@ fun PodcastsTab(
             items(items = podcasts, key = { it.id }) { podcast ->
                 PodcastGridItem(
                     item = podcast,
+                    modifier = libraryAnimatedItem(),
                     onClick = { onNavigate(ScreenConfig.Playlist(podcast.id)) },
                 )
             }
