@@ -109,19 +109,19 @@ internal fun NowPlayingSongDetails(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             song.artists.forEachIndexed { i, artist ->
-                val hasId = artist.id.isBrowsableArtistId()
+                val artistId = artist.id.takeIf { it.isBrowsableArtistId() }
                 Text(
                     text = artist.name,
                     style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = if (hasId) {
+                    modifier = if (artistId != null) {
                         Modifier
                             .clip(AppShapes.small)
                             .clickable {
                                 onCollapse?.invoke()
-                                onNavigate?.invoke(ScreenConfig.Artist(artist.id!!))
+                                onNavigate?.invoke(ScreenConfig.Artist(artistId))
                             }
                             .pointerHoverIcon(PointerIcon.Hand)
                             .padding(horizontal = 4.dp, vertical = 2.dp)

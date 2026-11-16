@@ -259,7 +259,7 @@ private fun OverlayContent(
         if (song != null && progress.durationMs > 0) {
             LinearProgressIndicator(
                 progress = { (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50.dp)),
             )
             Spacer(Modifier.height(10.dp))
         }

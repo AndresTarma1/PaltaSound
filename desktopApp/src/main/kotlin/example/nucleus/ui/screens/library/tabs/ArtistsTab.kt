@@ -37,8 +37,25 @@ fun ArtistsTab(
     header: @Composable () -> Unit = {},
     searchQuery: String = "",
 ) {
-    val isEmpty = artists.isEmpty() && ytmArtists.isEmpty() && !isLoadingYtm
-    if (isEmpty) {
+    if (isLoadingYtm && ytmArtists.isEmpty()) {
+        LibraryGridSkeleton(count = 4, isCircle = true)
+        return
+    }
+
+    // state.artists ya trae local+remoto filtrados por la búsqueda; la lista
+    // cruda de YTM solo sirve para la insignia de origen y debe filtrarse con
+    // la misma regla (si no, YouTube ignora la búsqueda y siempre se muestra).
+    val mergedArtists = remember(artists, ytmArtists, searchQuery) {
+        val ytmFiltered = if (searchQuery.isBlank()) ytmArtists
+        else ytmArtists.filter { it.title.contains(searchQuery, ignoreCase = true) }
+        buildList {
+            // Perfiles fuera: no son artistas abribles (sin página ni avatar).
+            artists.filterNot { it.isProfile }.forEach { add(it to ItemContentSource.LOCAL) }
+            ytmFiltered.filterNot { it.isProfile }.forEach { add(it to ItemContentSource.YOUTUBE) }
+        }.distinctBy { (artist, _) -> artist.id }
+    }
+
+    if (mergedArtists.isEmpty()) {
         // Con búsqueda activa el header debe seguir visible: si no, no hay
         // forma de limpiar el filtro ni de cambiar de pestaña.
         if (searchQuery.isNotBlank()) {
@@ -47,18 +64,6 @@ fun ArtistsTab(
             LibraryEmptyWithHeader(header, Icons.Default.Person, stringResource(Res.string.no_saved_artists), stringResource(Res.string.save_artists_hint))
         }
         return
-    }
-    if (isLoadingYtm && ytmArtists.isEmpty()) {
-        LibraryGridSkeleton(count = 4, isCircle = true)
-        return
-    }
-
-    val mergedArtists = remember(artists, ytmArtists) {
-        // Perfiles fuera: no son artistas abribles (sin página ni avatar).
-        buildList {
-            artists.filterNot { it.isProfile }.forEach { add(it to ItemContentSource.LOCAL) }
-            ytmArtists.filterNot { it.isProfile }.forEach { add(it to ItemContentSource.YOUTUBE) }
-        }.distinctBy { (artist, _) -> artist.id }
     }
 
         if (viewMode == example.nucleus.data.repository.LibraryViewMode.LIST && playerViewModel != null) {
@@ -92,6 +97,7 @@ val gridState = remember { LazyGridState(0, 0) }
             ) { (artist, source) ->
                 MediaGridItem(
                     item = artist,
+                    modifier = libraryAnimatedItem(),
                     onClick = { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) },
                     onRemove = { onRemove(artist.id) },
                     isRemovable = source == ItemContentSource.LOCAL,
