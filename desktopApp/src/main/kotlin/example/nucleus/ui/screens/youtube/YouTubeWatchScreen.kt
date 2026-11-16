@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import example.nucleus.ui.themes.LocalDimens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -340,7 +341,7 @@ internal fun PlayerCard(
     val textureActive = playerService.textureInfo.collectAsState().value != null
     Box(
         modifier = cardModifier
-            .clip(if (fullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(20.dp))
+            .clip(if (fullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(LocalDimens.current.surfaceCorner))
             .background(Color.Black),
     ) {
         YouTubeVideoSurface(

@@ -60,6 +60,33 @@ enum class LibrarySortOrder {
     NAME_ASC, NAME_DESC, DATE_ADDED, DATE_ADDED_DESC
 }
 
+/** Eje de ordenación: el botón de campo del selector doble. */
+enum class LibrarySortField {
+    NAME, DATE_ADDED
+}
+
+val LibrarySortOrder.field: LibrarySortField
+    get() = when (this) {
+        LibrarySortOrder.NAME_ASC, LibrarySortOrder.NAME_DESC -> LibrarySortField.NAME
+        LibrarySortOrder.DATE_ADDED, LibrarySortOrder.DATE_ADDED_DESC -> LibrarySortField.DATE_ADDED
+    }
+
+val LibrarySortOrder.ascending: Boolean
+    get() = when (this) {
+        LibrarySortOrder.NAME_ASC, LibrarySortOrder.DATE_ADDED -> true
+        LibrarySortOrder.NAME_DESC, LibrarySortOrder.DATE_ADDED_DESC -> false
+    }
+
+fun LibrarySortOrder.withDirection(ascending: Boolean): LibrarySortOrder = when (field) {
+    LibrarySortField.NAME -> if (ascending) LibrarySortOrder.NAME_ASC else LibrarySortOrder.NAME_DESC
+    LibrarySortField.DATE_ADDED -> if (ascending) LibrarySortOrder.DATE_ADDED else LibrarySortOrder.DATE_ADDED_DESC
+}
+
+/** Cambia de campo conservando la dirección actual. */
+fun LibrarySortOrder.withField(field: LibrarySortField): LibrarySortOrder =
+    (if (field == LibrarySortField.NAME) LibrarySortOrder.NAME_ASC else LibrarySortOrder.DATE_ADDED)
+        .withDirection(ascending)
+
 enum class YtmLibraryFilter(val filter: YouTube.LibraryFilter) {
     RECENT_ACTIVITY(YouTube.LibraryFilter.FILTER_RECENT_ACTIVITY),
     RECENTLY_PLAYED(YouTube.LibraryFilter.FILTER_RECENTLY_PLAYED),
@@ -183,6 +210,26 @@ class LibraryViewModel(
             query, order, { it.id }, { it.title },
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    /**
+     * Fecha de guardado (epoch ms) por clave de la parrilla mixta ("alb_<id>",
+     * "art_<id>", "pl_<id>", "pod_<id>"). Solo el contenido local trae fecha
+     * (la query ya la expone como `savedAt`); lo remoto de YTM no la expone y
+     * va al final en orden estable.
+     */
+    val libraryAddedDates: StateFlow<Map<String, Long>> = combine(
+        albumRepository.getSavedAlbums(),
+        artistRepository.getSavedArtists(),
+        playlistRepository.getSavedPlaylists(),
+        podcastRepository.getSavedPodcasts(),
+    ) { albums, artists, playlists, podcasts ->
+        buildMap {
+            albums.forEach { put("alb_${it.browseId}", it.savedAt) }
+            artists.forEach { put("art_${it.id}", it.savedAt) }
+            playlists.forEach { put("pl_${it.id}", it.savedAt) }
+            podcasts.forEach { put("pod_${it.id}", it.savedAt) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
 
     val sortedFilteredPodcasts = combine(savedPodcasts, ytmState, searchQuery, sortOrder) { local, ytm, query, order ->
         mergedFilteredSorted(
@@ -388,35 +435,53 @@ class LibraryViewModel(
 
     fun refreshYtmLibrary() = loadYtmLibrary()
 
-    fun resolveAlbumSongsForPlayback(
-        browseId: String,
+    /**
+     * Resuelve canciones remotas para reproducción inmediata con log + fallback.
+     * Punto único para álbumes y playlists (antes había dos bloques idénticos).
+     */
+    private fun resolveRemoteSongs(
+        what: String,
+        fetch: suspend () -> List<SongItem>?,
         onResolved: (List<SongItem>) -> Unit,
-        onFallback: () -> Unit = {}
+        onFallback: () -> Unit,
     ) {
         viewModelScope.launch {
             try {
-                val songs = YouTube.album(browseId).getOrNull()?.songs.orEmpty()
-                if (songs.isNotEmpty()) onResolved(songs) else onFallback()
-            } catch (_: Exception) {
+                val songs = fetch().orEmpty()
+                if (songs.isNotEmpty()) {
+                    onResolved(songs)
+                } else {
+                    Napier.w("resolveRemoteSongs vacío: $what")
+                    onFallback()
+                }
+            } catch (e: Exception) {
+                Napier.w("resolveRemoteSongs falló ($what): ${e.message}")
                 onFallback()
             }
         }
     }
 
+    fun resolveAlbumSongsForPlayback(
+        browseId: String,
+        onResolved: (List<SongItem>) -> Unit,
+        onFallback: () -> Unit = {}
+    ) = resolveRemoteSongs(
+        what = "album:$browseId",
+        fetch = { YouTube.album(browseId).getOrNull()?.songs },
+        onResolved = onResolved,
+        onFallback = onFallback,
+    )
+
     fun resolvePlaylistSongsForPlayback(
         playlistId: String,
         onResolved: (List<SongItem>) -> Unit,
         onFallback: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            try {
-                val songs = YouTube.playlist(playlistId).getOrNull()?.songs.orEmpty()
-                if (songs.isNotEmpty()) onResolved(songs) else onFallback()
-            } catch (_: Exception) {
-                onFallback()
-            }
-        }
-    }
+    ) = resolveRemoteSongs(
+        what = "playlist:$playlistId",
+        fetch = { YouTube.playlist(playlistId).getOrNull()?.songs },
+        onResolved = onResolved,
+        onFallback = onFallback,
+    )
 
     /** Resuelve las canciones en caché local de una playlist LOCAL_ (usado por el overlay del juego). */
     fun resolveLocalPlaylistSongs(

@@ -38,6 +38,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import example.nucleus.generated.resources.Res
+import example.nucleus.generated.resources.no_results
+import example.nucleus.ui.components.ExpressiveEmptyState
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -229,7 +233,7 @@ private fun SearchRow(
                     Icon(Icons.Filled.Search, contentDescription = "Buscar")
                 }
             },
-            shape = RoundedCornerShape(28.dp),
+            shape = CircleShape,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSearch() }),
             colors = OutlinedTextFieldDefaults.colors(
@@ -347,9 +351,10 @@ private fun SearchResults(
     onOpenVideo: (String) -> Unit,
 ) {
     if (state.items.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Sin resultados", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        ExpressiveEmptyState(
+            icon = Icons.Default.Search,
+            title = stringResource(Res.string.no_results),
+        )
         return
     }
     val gridState = rememberLazyGridState()

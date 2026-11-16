@@ -323,7 +323,7 @@ class SyncUtils(
             database.allPlaylists().first()
                 .filter { it.browseId != null && it.isAutoSync }
                 .forEach { playlist ->
-                    executeSinglePlaylist(playlist.id, playlist.browseId!!)
+                    playlist.browseId?.let { executeSinglePlaylist(playlist.id, it) }
                     delay(50.milliseconds)
                 }
             executeLikedPlaylistRefresh()

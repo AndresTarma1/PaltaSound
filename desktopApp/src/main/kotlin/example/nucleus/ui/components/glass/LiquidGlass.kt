@@ -76,7 +76,7 @@ val LocalRailHaze = compositionLocalOf<HazeState?> { null }
  */
 @Composable
 fun rememberLiquidGlassStyle(
-    shape: RoundedCornerShape = RoundedCornerShape(50),
+    shape: RoundedCornerShape = RoundedCornerShape(50.dp),
     selected: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     // Overrides explícitos (los usa el preview de Ajustes con sus sliders; si
@@ -157,7 +157,7 @@ fun rememberLiquidGlassStyle(
  */
 @Composable
 fun rememberLiquidGlassControlStyle(
-    shape: RoundedCornerShape = RoundedCornerShape(50),
+    shape: RoundedCornerShape = RoundedCornerShape(50.dp),
     selected: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     blurDp: Float? = null,

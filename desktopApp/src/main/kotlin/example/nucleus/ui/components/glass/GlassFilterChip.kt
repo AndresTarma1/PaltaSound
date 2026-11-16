@@ -46,7 +46,7 @@ fun GlassFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(50),
+    shape: Shape = RoundedCornerShape(50.dp),
     showBorder: Boolean = false,
     colors: Any? = null,
     hazeState: HazeState? = LocalRailHaze.current ?: LocalGlassHaze.current,
@@ -54,7 +54,7 @@ fun GlassFilterChip(
     val liquidGlass = LocalLiquidGlass.current
     val useGlass = liquidGlass && hazeState != null
     val colorScheme = MaterialTheme.colorScheme
-    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(50)
+    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(50.dp)
 
     val glassStyle = if (useGlass) {
         rememberLiquidGlassControlStyle(
