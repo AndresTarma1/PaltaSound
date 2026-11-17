@@ -20,7 +20,6 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
-import example.nucleus.data.repository.RenderApi
 import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.YouTubeRegion
 import example.nucleus.viewmodels.LibrarySortOrder
@@ -159,22 +158,6 @@ fun ThemePaletteStyle.displayName(): String = when (this) {
 fun BackgroundStyle.displayName(): String = when (this) {    BackgroundStyle.GRADIENT -> stringResource(Res.string.background_style_gradient)
     BackgroundStyle.BLURRED_COVER -> stringResource(Res.string.background_style_blur)
     BackgroundStyle.SOLID_COLOR -> stringResource(Res.string.background_style_solid)
-}
-
-@Composable
-fun RenderApi.displayName(): String = when (this) {
-    RenderApi.DIRECTX -> stringResource(Res.string.render_directx)
-    RenderApi.OPENGL -> stringResource(Res.string.render_opengl)
-    RenderApi.SOFTWARE -> stringResource(Res.string.render_software)
-    RenderApi.ANGLE -> stringResource(Res.string.render_angle)
-}
-
-@Composable
-fun RenderApi.displayDescription(): String = when (this) {
-    RenderApi.DIRECTX -> stringResource(Res.string.render_directx_desc)
-    RenderApi.OPENGL -> stringResource(Res.string.render_opengl_desc)
-    RenderApi.SOFTWARE -> stringResource(Res.string.render_software_desc)
-    RenderApi.ANGLE -> stringResource(Res.string.render_angle_desc)
 }
 
 @Composable

@@ -37,6 +37,7 @@ import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.data.repository.MiniPlayerStyle
+import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.MiniPlayerCompactContent
@@ -230,6 +231,7 @@ private fun MiniPlayerDesignCard(
 private fun MiniPlayerDesignPreview(design: MiniPlayerDesign) {
     val playerViewModel = LocalPlayerViewModel.current
     val uiState by playerViewModel.uiState.collectAsState()
+    val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
     when (design) {
         MiniPlayerDesign.EXPRESSIVE -> MiniPlayerWideRow(
             song = uiState.currentSong ?: MiniPlayerPreviewSong,
@@ -262,6 +264,7 @@ private fun MiniPlayerDesignPreview(design: MiniPlayerDesign) {
             onToggleQueue = {},
             onExpand = {},
             interactive = false,
+            seekBarStyle = seekBarStyle,
         )
         MiniPlayerDesign.VINYL -> MiniPlayerVinylContent(
             song = MiniPlayerPreviewSong,
@@ -278,6 +281,7 @@ private fun MiniPlayerDesignPreview(design: MiniPlayerDesign) {
             onToggleQueue = {},
             onExpand = {},
             interactive = false,
+            seekBarStyle = seekBarStyle,
         )
     }
 }
