@@ -63,18 +63,6 @@ fun PlaylistsTab(
     val fullyDownloadedAlbums by downloadViewModel.fullyDownloadedAlbums.collectAsState()
     val fullyDownloadedPlaylists by downloadViewModel.fullyDownloadedPlaylists.collectAsState()
 
-    val hasDownloads = downloadedCount > 0 || fullyDownloadedAlbums.isNotEmpty() || fullyDownloadedPlaylists.isNotEmpty()
-    val isEmpty = playlists.isEmpty() && ytmPlaylists.isEmpty() && !isLoadingYtm && !hasDownloads
-    if (isEmpty) {
-        // Con búsqueda activa el header debe seguir visible: si no, no hay
-        // forma de limpiar el filtro ni de cambiar de pestaña.
-        if (searchQuery.isNotBlank()) {
-            LibraryEmptyWithHeader(header, Icons.Default.Search, stringResource(Res.string.no_results), "\"$searchQuery\"")
-        } else {
-            LibraryEmptyWithHeader(header, Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(Res.string.no_saved_playlists), stringResource(Res.string.save_playlists_hint))
-        }
-        return
-    }
     if (isLoadingYtm && ytmPlaylists.isEmpty()) {
         YtmSectionHeader(stringResource(Res.string.ytm_playlists_section), isLoading = true)
         LibraryGridSkeleton(count = 4)
@@ -113,8 +101,13 @@ fun PlaylistsTab(
         downloadedCount,
         fullyDownloadedPlaylists,
         fullyDownloadedAlbums,
+        searchQuery,
     ) {
         val seenIds = mutableSetOf<String>()
+        // La cruda de YTM debe filtrarse igual que la búsqueda (si no,
+        // YouTube ignora el filtro y siempre se muestra).
+        val ytmFiltered = if (searchQuery.isBlank()) ytmPlaylists
+        else ytmPlaylists.filter { it.title.contains(searchQuery, ignoreCase = true) }
 
         buildList {
             playlists.forEach { playlist ->
@@ -151,7 +144,7 @@ fun PlaylistsTab(
                 )
             }
 
-            ytmPlaylists.forEach { playlist ->
+            ytmFiltered.forEach { playlist ->
                 if (playlist.id !in seenIds && playlist.id !in mirrorRemoteIds) {
                     seenIds.add(playlist.id)
                     add(
@@ -256,6 +249,17 @@ fun PlaylistsTab(
         }
     }
 
+    if (mergedPlaylists.isEmpty()) {
+        // Con búsqueda activa el header debe seguir visible: si no, no hay
+        // forma de limpiar el filtro ni de cambiar de pestaña.
+        if (searchQuery.isNotBlank()) {
+            LibraryEmptyWithHeader(header, Icons.Default.Search, stringResource(Res.string.no_results), "\"$searchQuery\"")
+        } else {
+            LibraryEmptyWithHeader(header, Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(Res.string.no_saved_playlists), stringResource(Res.string.save_playlists_hint))
+        }
+        return
+    }
+
     if (viewMode == example.nucleus.data.repository.LibraryViewMode.LIST && playerViewModel != null) {
         val listRows = remember(mergedPlaylists, downloadedSongs) {
             mergedPlaylists.map { entry ->
@@ -305,6 +309,7 @@ fun PlaylistsTab(
                     if (entry.item != null) {
                         MediaGridItem(
                             item = entry.item,
+                            modifier = libraryAnimatedItem(),
                             onClick = entry.onClick,
                             onPlay = entry.onPlay,
                             onShuffle = entry.onShuffle,
@@ -316,6 +321,7 @@ fun PlaylistsTab(
                     } else {
                         MediaGridItem(
                             title = entry.title,
+                            modifier = libraryAnimatedItem(),
                             subtitle = entry.subtitle,
                             thumbnailUrl = entry.thumbnailUrl,
                             placeholderType = entry.placeholderType,

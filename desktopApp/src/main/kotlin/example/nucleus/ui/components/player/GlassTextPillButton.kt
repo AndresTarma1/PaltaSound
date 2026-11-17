@@ -66,7 +66,7 @@ fun GlassTextPillButton(
     val interactionSource = remember { MutableInteractionSource() }
     val style = if (useGlass) {
         rememberLiquidGlassControlStyle(
-            shape = RoundedCornerShape(50),
+            shape = RoundedCornerShape(50.dp),
             selected = selected,
             containerColor = containerColor,
         )
@@ -76,11 +76,17 @@ fun GlassTextPillButton(
         modifier = modifier
             .then(
                 if (useGlass) {
-                    Modifier.hazeGlass(
-                        input = HazeInput.Sources(hazeState!!),
-                        style = style!!,
-                        interactionSource = interactionSource,
-                    )
+                    val glassHaze = hazeState
+                    val glassStyle = style
+                    if (glassHaze != null && glassStyle != null) {
+                        Modifier.hazeGlass(
+                            input = HazeInput.Sources(glassHaze),
+                            style = glassStyle,
+                            interactionSource = interactionSource,
+                        )
+                    } else {
+                        Modifier.background(fallbackContainer, CircleShape)
+                    }
                 } else {
                     Modifier.background(fallbackContainer, CircleShape)
                 },

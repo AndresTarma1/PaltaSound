@@ -102,7 +102,6 @@ fun LibraryScreen(
             LibraryTab.LIBRARY -> LibraryMixedTab(
                 state = state,
                 onNavigate = actions.onNavigate,
-                onTabSelected = actions.onTabSelected,
                 viewMode = state.viewMode,
                 playerViewModel = playerViewModel,
                 onRemovePlaylist = actions.onRemovePlaylist,

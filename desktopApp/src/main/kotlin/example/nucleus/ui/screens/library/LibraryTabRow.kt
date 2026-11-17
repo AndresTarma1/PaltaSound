@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package example.nucleus.ui.screens.library
 
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -13,18 +10,20 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import example.nucleus.ui.screens.shared.displayName
+import example.nucleus.generated.resources.Res
+import example.nucleus.generated.resources.filter_all
+import example.nucleus.generated.resources.tab_albums
+import example.nucleus.generated.resources.tab_artists
+import example.nucleus.generated.resources.tab_playlists
+import example.nucleus.generated.resources.tab_podcasts
+import example.nucleus.generated.resources.tab_songs
 import example.nucleus.viewmodels.LibraryTab
-import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -70,17 +69,9 @@ internal fun LibraryTabRow(
                     onCheckedChange = { _ -> onTabSelected(tab ?: LibraryTab.LIBRARY) },
                     label = label,
                     icon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (isSelected) {
-                                Icon(Icons.Default.Check, contentDescription = null)
-                            }
-                            Text(
-                                label,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            )
+
+                        if (isSelected) {
+                            Icon(Icons.Default.Check, contentDescription = null)
                         }
                     },
                 )

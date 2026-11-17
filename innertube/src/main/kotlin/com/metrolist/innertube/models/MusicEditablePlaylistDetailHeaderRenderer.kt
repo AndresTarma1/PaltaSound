@@ -27,6 +27,8 @@ data class MusicDetailHeaderRenderer(
     val description: Runs?,
     val thumbnail: ThumbnailRenderer,
     val menu: Menu,
+    /** Insignias del encabezado (p. ej. contenido explícito). Ausente en respuestas viejas. */
+    val subtitleBadges: List<Badges>? = null,
 )
 
 @Serializable

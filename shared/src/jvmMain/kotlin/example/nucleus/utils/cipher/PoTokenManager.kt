@@ -62,7 +62,8 @@ actual object PoTokenManager {
     ): PoTokenResult {
         var freshSession = false
         val sessionPot = lock.withLock {
-            if (forceRecreate || sessionId != cachedSessionId || cachedSessionPot == null) {
+            val cached = cachedSessionPot
+            if (forceRecreate || sessionId != cachedSessionId || cached == null) {
                 // Estado previo inválido (o primera vez): recrear motor + challenge + minter.
                 resetEngine()
                 if (!RustyPipeBotGuardSidecar.isSnapshotFresh()) {
@@ -77,7 +78,7 @@ actual object PoTokenManager {
                 freshSession = true
                 pot
             } else {
-                cachedSessionPot!!
+                cached
             }
         }
         return try {

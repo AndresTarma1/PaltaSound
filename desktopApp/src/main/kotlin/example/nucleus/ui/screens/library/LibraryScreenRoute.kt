@@ -38,6 +38,7 @@ fun LibraryScreenRoute(
     val playlists by viewModel.sortedFilteredPlaylists.collectAsState()
     val podcasts by viewModel.sortedFilteredPodcasts.collectAsState()
     val ytmState by viewModel.ytmState.collectAsState()
+    val addedDates by viewModel.libraryAddedDates.collectAsState()
     val csvImportState by playlistsViewModel.csvImportState.collectAsState()
 
     LaunchedEffect(viewModel) {
@@ -64,6 +65,7 @@ fun LibraryScreenRoute(
         playlists = playlists,
         podcasts = podcasts,
         ytmState = ytmState,
+        addedDates = addedDates,
     )
 
     val actions = remember(viewModel, onNavigate, playerViewModel) {

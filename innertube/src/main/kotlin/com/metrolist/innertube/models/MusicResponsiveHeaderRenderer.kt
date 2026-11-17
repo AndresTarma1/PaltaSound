@@ -12,6 +12,8 @@ data class MusicResponsiveHeaderRenderer(
     val straplineTextOne: Runs?,
     val description: DescriptionWrapper? = null,
     val facepile: FacepileWrapper? = null,
+    /** Insignias del encabezado (p. ej. contenido explícito). Ausente en respuestas viejas. */
+    val subtitleBadges: List<Badges>? = null,
 ) {
     @Serializable
     data class Button(

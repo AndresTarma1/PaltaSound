@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
-import example.nucleus.ui.components.MediaGridItem
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.SongItem
@@ -73,16 +73,13 @@ fun SongsTab(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
             items(items = songs, key = { it.id }) { song ->
-                MediaGridItem(
+                // Mismo diseño cuadriculado que Home: play central + 3 puntos
+                // al hover, subtítulo navegable y menú de contexto.
+                SectionGridItem(
                     item = song,
-                    onClick = { pvm.playSingle(song) },
-                    onPlay = { pvm.playSingle(song) },
-                    onShuffle = {
-                        pvm.playSingle(song)
-                        pvm.toggleShuffle()
-                    },
-                    isRemovable = false,
-                    source = ItemContentSource.LOCAL,
+                    onNavigate = onNavigate,
+                    playerViewModel = pvm,
+                    modifier = libraryAnimatedItem(),
                 )
             }
         }

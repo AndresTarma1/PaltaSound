@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.viewmodels.CsvImportState
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.generated.resources.Res
@@ -94,7 +95,7 @@ fun BoxScope.CsvImportProgressOverlay(
     ) {
         Surface(
             modifier = Modifier.width(320.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(LocalDimens.current.surfaceCorner),
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 0.dp,
             shadowElevation = 12.dp,
@@ -146,7 +147,7 @@ private fun SearchingContent(state: CsvImportState.Searching, onCancel: () -> Un
     Spacer(Modifier.height(8.dp))
     LinearProgressIndicator(
         progress = { progress },
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50.dp)),
     )
     Spacer(Modifier.height(6.dp))
     Text(

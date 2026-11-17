@@ -56,6 +56,7 @@ import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.skeletons.AnimatedEqualizer
 import example.nucleus.ui.components.song.AddToPlaylistDialog
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.expressiveColorDuration
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.*
@@ -357,7 +358,7 @@ private fun QueueHeader(
             Box(
                 modifier = Modifier
                     .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(LocalDimens.current.itemCorner))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
@@ -365,7 +366,7 @@ private fun QueueHeader(
                     url = currentSong?.thumbnailUrl,
                     contentDescription = currentSong?.title,
                     modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(LocalDimens.current.itemCorner),
                     placeholderType = PlaceholderType.SONG,
                     iconSize = 28.dp,
                     contentScale = ContentScale.Crop,

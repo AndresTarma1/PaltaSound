@@ -1,7 +1,5 @@
 package example.nucleus.ui.screens.library.tabs
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
@@ -41,8 +39,25 @@ fun AlbumsTab(
     header: @Composable () -> Unit = {},
     searchQuery: String = "",
 ) {
-    val isEmpty = albums.isEmpty() && ytmAlbums.isEmpty() && !isLoadingYtm
-    if (isEmpty) {
+    if (isLoadingYtm && ytmAlbums.isEmpty()) {
+        YtmSectionHeader(stringResource(Res.string.ytm_albums_section), isLoading = true)
+        LibraryGridSkeleton(count = 4)
+        return
+    }
+
+    // state.albums ya trae local+remoto filtrados por la búsqueda; la lista
+    // cruda de YTM solo sirve para la insignia de origen y debe filtrarse con
+    // la misma regla (si no, YouTube ignora la búsqueda y siempre se muestra).
+    val mergedAlbums = remember(albums, ytmAlbums, searchQuery) {
+        val ytmFiltered = if (searchQuery.isBlank()) ytmAlbums
+        else ytmAlbums.filter { it.title.contains(searchQuery, ignoreCase = true) }
+        buildList {
+            albums.forEach { add(it to ItemContentSource.LOCAL) }
+            ytmFiltered.forEach { add(it to ItemContentSource.YOUTUBE) }
+        }.distinctBy { (album, _) -> album.id }
+    }
+
+    if (mergedAlbums.isEmpty()) {
         // Con búsqueda activa el header debe seguir visible: si no, no hay
         // forma de limpiar el filtro ni de cambiar de pestaña.
         if (searchQuery.isNotBlank()) {
@@ -51,18 +66,6 @@ fun AlbumsTab(
             LibraryEmptyWithHeader(header, Icons.Default.Album, stringResource(Res.string.no_saved_albums), stringResource(Res.string.save_albums_hint))
         }
         return
-    }
-    if (isLoadingYtm && ytmAlbums.isEmpty()) {
-        YtmSectionHeader(stringResource(Res.string.ytm_albums_section), isLoading = true)
-        LibraryGridSkeleton(count = 4)
-        return
-    }
-
-    val mergedAlbums = remember(albums, ytmAlbums) {
-        buildList {
-            albums.forEach { add(it to ItemContentSource.LOCAL) }
-            ytmAlbums.forEach { add(it to ItemContentSource.YOUTUBE) }
-        }.distinctBy { (album, _) -> album.id }
     }
 
     if (viewMode == example.nucleus.data.repository.LibraryViewMode.LIST && playerViewModel != null) {
@@ -110,12 +113,7 @@ fun AlbumsTab(
                     onRemove = { onRemove(album.browseId) },
                     isRemovable = source == ItemContentSource.LOCAL,
                     source = source,
-                    modifier = Modifier.animateItem(
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
+                    modifier = libraryAnimatedItem()
                 )
             }
         }
