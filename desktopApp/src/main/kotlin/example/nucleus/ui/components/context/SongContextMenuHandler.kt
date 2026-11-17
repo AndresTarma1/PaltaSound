@@ -245,13 +245,13 @@ fun SongContextMenuContent(
                     )
                 }
                 if (!multiArtist) {
-                    navArtists.firstOrNull()?.let { artist ->
+                    navArtists.firstOrNull()?.id?.takeIf { it.isBrowsableArtistId() }?.let { artistId ->
                         GroupMenuItem(
                             text = stringResource(Res.string.context_go_to_artist),
                             icon = Icons.Default.Person,
                             itemIndex = navIndex++,
                             groupItemCount = navRowCount,
-                            onClick = { onGoToArtist?.invoke(artist.id!!) },
+                            onClick = { onGoToArtist?.invoke(artistId) },
                         )
                     }
                 } else {

@@ -4,6 +4,7 @@ import com.metrolist.innertube.models.AccountInfo
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.ArtistItem
+import com.metrolist.innertube.models.Badges
 import com.metrolist.innertube.models.BrowseEndpoint
 import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.GridRenderer
@@ -121,6 +122,10 @@ object YouTube {
         set(value) {
             innerTube.proxy = value
         }
+
+    /** true si alguna insignia es la de contenido explícito (mismo criterio que en las pistas). */
+    private fun List<Badges>?.hasExplicitBadge(): Boolean =
+        this?.any { it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE" } == true
 
     var proxyAuth: String?
         get() = innerTube.proxyAuth
@@ -405,27 +410,31 @@ object YouTube {
                                 ?.thumbnails
                                 ?.lastOrNull()!!
                                 .url,
-                        explicit = false, // TODO: Extract explicit badge for albums from YouTube response
+                        explicit = response.header.musicDetailHeaderRenderer.subtitleBadges.hasExplicitBadge(),
                     )
+                val trackList =
+                    response.contents
+                        ?.singleColumnBrowseResultsRenderer
+                        ?.tabs
+                        ?.firstOrNull()
+                        ?.tabRenderer
+                        ?.content
+                        ?.sectionListRenderer
+                        ?.contents
+                        ?.firstOrNull()
+                        ?.musicShelfRenderer
+                        ?.contents
+                        ?.getItems()
+                        ?.mapNotNull {
+                            AlbumPage.getSong(it, albumItem)
+                        }.orEmpty().toMutableList()
                 return@runCatching AlbumPage(
-                    album = albumItem,
-                    songs =
-                        response.contents
-                            ?.singleColumnBrowseResultsRenderer
-                            ?.tabs
-                            ?.firstOrNull()
-                            ?.tabRenderer
-                            ?.content
-                            ?.sectionListRenderer
-                            ?.contents
-                            ?.firstOrNull()
-                            ?.musicShelfRenderer
-                            ?.contents
-                            ?.getItems()
-                            ?.mapNotNull {
-                                AlbumPage.getSong(it, albumItem)
-                            }!!
-                            .toMutableList(),
+                    album = if (!albumItem.explicit && trackList.any { it.explicit }) {
+                        albumItem.copy(explicit = true)
+                    } else {
+                        albumItem
+                    },
+                    songs = trackList,
                     otherVersions = emptyList(),
                 )
             } else {
@@ -500,7 +509,15 @@ object YouTube {
                                 ?.thumbnails
                                 ?.lastOrNull()
                                 ?.url!!,
-                        explicit = false, // TODO: Extract explicit badge for albums from YouTube response
+                        explicit = response.contents.twoColumnBrowseResultsRenderer.tabs
+                            .firstOrNull()
+                            ?.tabRenderer
+                            ?.content
+                            ?.sectionListRenderer
+                            ?.contents
+                            ?.firstOrNull()
+                            ?.musicResponsiveHeaderRenderer
+                            ?.subtitleBadges.hasExplicitBadge() == true,
                     )
                 val albumSongsList =
                     if (withSongs) {
@@ -519,12 +536,16 @@ object YouTube {
                         first.name.isNotBlank() &&
                             albumSongsList.all { it.artists.firstOrNull()?.name == first.name }
                     }
-                val resolvedAlbum =
+                val baseAlbum =
                     if (performer != null && albumItem.artists?.any { it.name == performer.name } != true) {
                         albumItem.copy(artists = listOf(performer))
                     } else {
                         albumItem
                     }
+                // Sin insignia en el encabezado, un track explícito marca el álbum.
+                val resolvedAlbum =
+                    if (!baseAlbum.explicit && albumSongsList.any { it.explicit }) baseAlbum.copy(explicit = true)
+                    else baseAlbum
                 return@runCatching AlbumPage(
                     album = resolvedAlbum,
                     songs = albumSongsList,

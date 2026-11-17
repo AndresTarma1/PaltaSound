@@ -304,24 +304,25 @@ fun YouTubeGridItem(
                 textAlign = titleAlign
             )
 
-            // TODO: Cuando el usuario pase el mouse sobre los artistas, que pueda seleccionar alguno y llevarlo a dicha ArtistPage
-
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
                 var subtitleHover by remember { mutableStateOf(false) }
+                // Solo promete navegación si hay destino: sin onClickSubtitle
+                // no hay subrayado, mano ni click (antes era un hover muerto).
+                val subtitleClickable = onClickSubtitle != null
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        textDecoration = if (subtitleHover) TextDecoration.Underline else TextDecoration.None,
+                        textDecoration = if (subtitleHover && subtitleClickable) TextDecoration.Underline else TextDecoration.None,
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .pointerHoverIcon(PointerIcon.Hand)
+                        .then(if (subtitleClickable) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                         .onHover { subtitleHover = it }
-                        .clickable { onClickSubtitle?.invoke() },
+                        .clickable(enabled = subtitleClickable) { onClickSubtitle?.invoke() },
                     textAlign = titleAlign
                 )
             }

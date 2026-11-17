@@ -130,9 +130,6 @@ tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
 
 nucleus.application {
     mainClass = "example.nucleus.MainKt"
-
-    // Perfil de memoria experimental: G1GC con heap acotado (384m) y
-    // footprint reducido. Ver Oracle GC tuning + Skiko configuration.
     jvmArgs(
         "-Xms64m", "-Xmx384m",
         "-XX:+UseG1GC",
@@ -161,7 +158,7 @@ nucleus.application {
         enableAotCache = findProperty("aotCache") != "false"
         appName = "PaltaSound"
         packageName = "PaltaSound"
-        packageVersion = "0.9.0"
+        packageVersion = "0.9.1"
         vendor = "Tarma"
         homepage = "https://github.com/AndresTarma1/PaltaSound"
 
@@ -203,13 +200,8 @@ nucleus.application {
     graalvm {
         isEnabled = true
         imageName = "paltasound"
-        // SLF4J termina en el image heap durante el build (doc de Nucleus: paquete completo).
         buildArgs.add("--initialize-at-build-time=org.slf4j")
-        // Iconos del thumbbar: incluir los .ico como recursos del image heap para que
-        // getResourceAsStream("/thumbbar/...") funcione en el binario nativo.
         buildArgs.add("-H:IncludeResources=thumbbar/.*")
-        // Heap del binario nativo acotado (objetivo RAM); Serial GC por defecto.
-        // 512m deja margen para el MVP SABR de vídeo sin disparar pausas de GC.
         maxHeapSize = "512m"
     }
 

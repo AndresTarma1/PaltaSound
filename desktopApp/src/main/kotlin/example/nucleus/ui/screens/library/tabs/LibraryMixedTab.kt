@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import example.nucleus.ui.screens.shared.SectionListItem
+import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.utils.LocalPlayerViewModel
 import com.metrolist.innertube.models.PlaylistItem
 import example.nucleus.ui.components.ItemContentSource
@@ -39,17 +40,17 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.screens.library.LibraryScreenState
 import example.nucleus.utils.LocalDownloadViewModel
-import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.YtmLibraryState
+import example.nucleus.viewmodels.LibrarySortOrder
 import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.innertube.models.YTItem
 import example.nucleus.ui.utils.circleAwareShape
 import org.koin.compose.koinInject
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 @Composable
 fun LibraryMixedTab(
     state: LibraryScreenState,
@@ -60,7 +61,6 @@ fun LibraryMixedTab(
     onQuickShuffleAlbum: (browseId: String, playlistId: String?, title: String, onFallback: () -> Unit) -> Unit,
     onQuickPlayPlaylist: (playlistId: String, endpoint: WatchEndpoint?, title: String, onFallback: () -> Unit) -> Unit,
     onQuickShufflePlaylist: (playlistId: String, endpoint: WatchEndpoint?, title: String, onFallback: () -> Unit) -> Unit,
-    onTabSelected: (example.nucleus.viewmodels.LibraryTab) -> Unit = {},
     viewMode: example.nucleus.data.repository.LibraryViewMode = example.nucleus.data.repository.LibraryViewMode.GRID,
     header: @Composable () -> Unit = {},
     searchQuery: String = "",
@@ -100,6 +100,7 @@ fun LibraryMixedTab(
         val onExport: (() -> Unit)? = null,
     )
 
+    val itemCorner = LocalDimens.current.itemCorner
     val items = remember(
         state.albums,
         state.artists,
@@ -112,11 +113,16 @@ fun LibraryMixedTab(
         fullyDownloadedPlaylists,
     ) {
         buildList {
+            // state.* ya trae local+remoto filtrados; lo crudo de YTM solo sirve
+            // para la insignia de origen y debe filtrarse igual (si no, YouTube
+            // ignora la búsqueda y siempre se muestra).
+            fun matchesTitle(title: String) = searchQuery.isBlank() || title.contains(searchQuery, ignoreCase = true)
 
-            val mergedAlbums = (state.albums + ytm?.albums.orEmpty()).distinctBy { it.id }
+            val mergedAlbums = (state.albums + ytm?.albums.orEmpty().filter { matchesTitle(it.title) }).distinctBy { it.id }
             // Perfiles fuera: no son artistas abribles (sin página ni avatar).
-            val mergedArtists = (state.artists.filterNot { it.isProfile } + ytm?.artists.orEmpty().filterNot { it.isProfile }).distinctBy { it.id }
-            val mergedPlaylists = (state.playlists + ytm?.playlists.orEmpty()).distinctBy { it.id }
+            val mergedArtists = (state.artists.filterNot { it.isProfile } + ytm?.artists.orEmpty()
+                .filterNot { it.isProfile }.filter { matchesTitle(it.title) }).distinctBy { it.id }
+            val mergedPlaylists = (state.playlists + ytm?.playlists.orEmpty().filter { matchesTitle(it.title) }).distinctBy { it.id }
 
             val seenAlbumIds = mutableSetOf<String>()
             val seenPlaylistIds = mutableSetOf<String>()
@@ -132,16 +138,24 @@ fun LibraryMixedTab(
                             subtitle = albumInfo.artists?.firstOrNull()?.name ?: albumLabel,
                             thumbnailUrl = albumInfo.thumbnail,
                             placeholderType = PlaceholderType.ALBUM,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(itemCorner),
                             source = if (ytm?.albums?.any { it.id == albumInfo.id } == true) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL,
                             onClick = { onNavigate(ScreenConfig.collection(albumInfo.browseId)) },
                             onPlay = {
-                                onQuickPlayAlbum(albumInfo.browseId, albumInfo.playlistId, albumInfo.title) {
+                                onQuickPlayAlbum(
+                                    albumInfo.browseId,
+                                    albumInfo.playlistId,
+                                    albumInfo.title
+                                ) {
                                     onNavigate(ScreenConfig.collection(albumInfo.browseId))
                                 }
                             },
                             onShuffle = {
-                                onQuickShuffleAlbum(albumInfo.browseId, albumInfo.playlistId, albumInfo.title) {
+                                onQuickShuffleAlbum(
+                                    albumInfo.browseId,
+                                    albumInfo.playlistId,
+                                    albumInfo.title
+                                ) {
                                     onNavigate(ScreenConfig.collection(albumInfo.browseId))
                                 }
                             },
@@ -178,16 +192,24 @@ fun LibraryMixedTab(
                         subtitle = playlist.songCountText ?: playlist.author?.name ?: playlistLabel,
                         thumbnailUrl = playlist.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(itemCorner),
                         source = if (isYtm) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL,
                         onClick = { onNavigate(ScreenConfig.Playlist(playlist.id)) },
                         onPlay = {
-                            onQuickPlayPlaylist(playlist.id, playlist.playEndpoint, playlist.title) {
+                            onQuickPlayPlaylist(
+                                playlist.id,
+                                playlist.playEndpoint,
+                                playlist.title
+                            ) {
                                 onNavigate(ScreenConfig.Playlist(playlist.id))
                             }
                         },
                         onShuffle = {
-                            onQuickShufflePlaylist(playlist.id, playlist.shuffleEndpoint ?: playlist.playEndpoint, playlist.title) {
+                            onQuickShufflePlaylist(
+                                playlist.id,
+                                playlist.shuffleEndpoint ?: playlist.playEndpoint,
+                                playlist.title
+                            ) {
                                 onNavigate(ScreenConfig.Playlist(playlist.id))
                             }
                         },
@@ -214,7 +236,7 @@ fun LibraryMixedTab(
                         subtitle = podcast.author?.name ?: podcast.episodeCountText ?: podcastLabel,
                         thumbnailUrl = podcast.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(itemCorner),
                         source = if (ytm?.podcasts?.any { it.id == podcast.id } == true) {
                             ItemContentSource.YOUTUBE
                         } else {
@@ -233,7 +255,7 @@ fun LibraryMixedTab(
                         subtitle = String.format(nSongsTemplate, downloadedCount),
                         thumbnailUrl = downloadedSongs.firstOrNull()?.thumbnail,
                         placeholderType = PlaceholderType.DOWNLOADS,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(itemCorner),
                         source = ItemContentSource.LOCAL,
                         onClick = { onNavigate(ScreenConfig.Playlist("LOCAL_DOWNLOADS")) },
                         onPlay = {
@@ -261,19 +283,30 @@ fun LibraryMixedTab(
                         MixedGridEntry(
                             key = "dlpl_${playlistInfo.playlistId}",
                             title = playlistInfo.playlistName,
-                            subtitle = String.format(nSongsTemplate, playlistInfo.downloadedSongCount),
+                            subtitle = String.format(
+                                nSongsTemplate,
+                                playlistInfo.downloadedSongCount
+                            ),
                             thumbnailUrl = playlistInfo.thumbnail,
                             placeholderType = PlaceholderType.PLAYLIST,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(itemCorner),
                             source = ItemContentSource.LOCAL,
                             onClick = { onNavigate(ScreenConfig.Playlist(playlistInfo.playlistId)) },
                             onPlay = {
-                                onQuickPlayPlaylist(playlistInfo.playlistId, null, playlistInfo.playlistName) {
+                                onQuickPlayPlaylist(
+                                    playlistInfo.playlistId,
+                                    null,
+                                    playlistInfo.playlistName
+                                ) {
                                     onNavigate(ScreenConfig.Playlist(playlistInfo.playlistId))
                                 }
                             },
                             onShuffle = {
-                                onQuickShufflePlaylist(playlistInfo.playlistId, null, playlistInfo.playlistName) {
+                                onQuickShufflePlaylist(
+                                    playlistInfo.playlistId,
+                                    null,
+                                    playlistInfo.playlistName
+                                ) {
                                     onNavigate(ScreenConfig.Playlist(playlistInfo.playlistId))
                                 }
                             },
@@ -291,7 +324,7 @@ fun LibraryMixedTab(
                             subtitle = String.format(nSongsTemplate, albumInfo.songs.size),
                             thumbnailUrl = albumInfo.thumbnail,
                             placeholderType = PlaceholderType.ALBUM,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(itemCorner),
                             source = ItemContentSource.LOCAL,
                             onClick = { onNavigate(ScreenConfig.collection(albumInfo.albumId)) },
                             onPlay = {
@@ -315,103 +348,141 @@ fun LibraryMixedTab(
         // Con búsqueda activa el header debe seguir visible: si no, no hay
         // forma de limpiar el filtro ni de cambiar de pestaña.
         if (searchQuery.isNotBlank()) {
-            LibraryEmptyWithHeader(header, Icons.Default.Search, stringResource(Res.string.no_results), "\"$searchQuery\"")
+            LibraryEmptyWithHeader(
+                header,
+                Icons.Default.Search,
+                stringResource(Res.string.no_results),
+                "\"$searchQuery\""
+            )
         } else {
-            LibraryEmptyWithHeader(header, Icons.Default.LibraryMusic, stringResource(Res.string.empty_library), stringResource(Res.string.empty_library_hint))
+            LibraryEmptyWithHeader(
+                header,
+                Icons.Default.LibraryMusic,
+                stringResource(Res.string.empty_library),
+                stringResource(Res.string.empty_library_hint)
+            )
         }
         return
     }
 
-    if (viewMode == example.nucleus.data.repository.LibraryViewMode.LIST) {
-            val pvm = playerViewModel ?: LocalPlayerViewModel.current
-            val localPlaylistIds = remember(state.playlists) { state.playlists.map { it.id }.toSet() }
-            val listState = rememberLazyListState()
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = libraryGridContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    item(key = "library_header") { header() }
-                    items(items = items, key = { it.key }) { entry ->
-                            val rowItem = entry.item ?: PlaylistItem(
-                                id = "LOCAL_DOWNLOADS",
-                                title = entry.title,
-                                author = null,
-                                songCountText = entry.subtitle,
-                                thumbnail = entry.thumbnailUrl,
-                                playEndpoint = null,
-                                shuffleEndpoint = null,
-                                radioEndpoint = null,
-                            )
-                            SectionListItem(
-                                item = rowItem,
-                                onNavigate = onNavigate,
-                                playerViewModel = pvm,
-                                onRemoveCollection = { item ->
-                                    if (item is PlaylistItem && item.id in localPlaylistIds) {
-                                        onRemovePlaylist(item.id)
-                                    }
-                                },
-                            )
-                        }
+    // Orden global entre tipos: por nombre se entremezclan todos los tipos
+    // (igual que en las pestañas: por título tal cual); por fecha se usa la
+    // fecha de guardado local y se entremezcla de verdad. Lo remoto de YTM no
+    // trae fecha y va al final en orden estable.
+    val sortedItems = remember(items, state.sortOrder, state.addedDates) {
+        when (state.sortOrder) {
+            LibrarySortOrder.NAME_ASC -> items.sortedBy { it.title }
+            LibrarySortOrder.NAME_DESC -> items.sortedByDescending { it.title }
+            else -> {
+                val newestFirst = state.sortOrder == LibrarySortOrder.DATE_ADDED_DESC
+                items.sortedWith { a, b ->
+                    val da = state.addedDates[a.key]
+                    val db = state.addedDates[b.key]
+                    when {
+                        da == null && db == null -> 0
+                        da == null -> 1
+                        db == null -> -1
+                        newestFirst -> db.compareTo(da)
+                        else -> da.compareTo(db)
+                    }
                 }
-                AppVerticalScrollbar(
-                    state = listState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                )
-            }
-        } else {
-            val gridState = remember { LazyGridState(0, 0) }
-
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-                    contentPadding = libraryGridContentPadding(),
-                    horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-                    verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
-                ) {
-                                        item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-                        items(items = items, key = { it.key }) { entry ->
-                            if (entry.item != null) {
-                                MediaGridItem(
-                                    item = entry.item,
-                                    onClick = entry.onClick,
-                                    onPlay = entry.onPlay,
-                                    onShuffle = entry.onShuffle,
-                                    onRemove = entry.onRemove,
-                                    isRemovable = entry.isRemovable,
-                                    source = entry.source,
-                                    onExport = entry.onExport
-                                )
-                            } else {
-                                MediaGridItem(
-                                    title = entry.title,
-                                    subtitle = entry.subtitle,
-                                    thumbnailUrl = entry.thumbnailUrl,
-                                    placeholderType = entry.placeholderType,
-                                    shape = entry.shape,
-                                    onClick = entry.onClick,
-                                    onPlay = entry.onPlay,
-                                    onShuffle = entry.onShuffle,
-                                    onRemove = entry.onRemove,
-                                    isRemovable = entry.isRemovable,
-                                    source = entry.source,
-                                    onExport = entry.onExport
-                                )
-                            }
-                        }
-                }
-
-                AppVerticalScrollbar(
-                    state = gridState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                )
             }
         }
+    }
+
+    if (viewMode == example.nucleus.data.repository.LibraryViewMode.LIST) {
+        val pvm = playerViewModel ?: LocalPlayerViewModel.current
+        val localPlaylistIds = remember(state.playlists) { state.playlists.map { it.id }.toSet() }
+        val listState = rememberLazyListState()
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = libraryGridContentPadding(),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                item(key = "library_header") { header() }
+                items(items = sortedItems, key = { it.key }) { entry ->
+                    val rowItem = entry.item ?: PlaylistItem(
+                        id = "LOCAL_DOWNLOADS",
+                        title = entry.title,
+                        author = null,
+                        songCountText = entry.subtitle,
+                        thumbnail = entry.thumbnailUrl,
+                        playEndpoint = null,
+                        shuffleEndpoint = null,
+                        radioEndpoint = null,
+                    )
+                    SectionListItem(
+                        item = rowItem,
+                        onNavigate = onNavigate,
+                        playerViewModel = pvm,
+                        modifier = libraryAnimatedItem(),
+                        onRemoveCollection = { item ->
+                            if (item is PlaylistItem && item.id in localPlaylistIds) {
+                                onRemovePlaylist(item.id)
+                            }
+                        },
+                    )
+                }
+            }
+            AppVerticalScrollbar(
+                state = listState,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+            )
+        }
+    } else {
+        val gridState = remember { LazyGridState(0, 0) }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                state = gridState,
+                columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
+                contentPadding = libraryGridContentPadding(),
+                horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
+                verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
+            ) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
+                items(items = sortedItems, key = { it.key }) { entry ->
+                    if (entry.item != null) {
+                        MediaGridItem(
+                            item = entry.item,
+                            modifier = libraryAnimatedItem(),
+                            onClick = entry.onClick,
+                            onPlay = entry.onPlay,
+                            onShuffle = entry.onShuffle,
+                            onRemove = entry.onRemove,
+                            isRemovable = entry.isRemovable,
+                            source = entry.source,
+                            onExport = entry.onExport
+                        )
+                    } else {
+                        MediaGridItem(
+                            title = entry.title,
+                            modifier = libraryAnimatedItem(),
+                            subtitle = entry.subtitle,
+                            thumbnailUrl = entry.thumbnailUrl,
+                            placeholderType = entry.placeholderType,
+                            shape = entry.shape,
+                            onClick = entry.onClick,
+                            onPlay = entry.onPlay,
+                            onShuffle = entry.onShuffle,
+                            onRemove = entry.onRemove,
+                            isRemovable = entry.isRemovable,
+                            source = entry.source,
+                            onExport = entry.onExport
+                        )
+                    }
+                }
+            }
+
+            AppVerticalScrollbar(
+                state = gridState,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+            )
+        }
+    }
 }

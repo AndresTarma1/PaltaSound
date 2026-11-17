@@ -470,11 +470,11 @@ fun NucleusApplicationScope.App(
                                 containerColor = scheme.surfaceContainerHigh,
                                 titleContentColor = scheme.onSurface,
                                 textContentColor = scheme.onSurfaceVariant,
-                                title = { Text("Error de audio (libmpv)", color = scheme.onSurface) },
+                                title = { Text(stringResource(Res.string.mpv_error_title), color = scheme.onSurface) },
                                 text = { Text(mpvError ?: "", color = scheme.onSurfaceVariant) },
                                 confirmButton = {
                                     TextButton(onClick = { playerViewModel.clearMpvError() }) {
-                                        Text("Entendido", color = scheme.primary)
+                                        Text(stringResource(Res.string.mpv_error_ok), color = scheme.primary)
                                     }
                                 },
                             )
