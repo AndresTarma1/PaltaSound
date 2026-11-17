@@ -4,9 +4,11 @@ package example.nucleus.ui.screens.library.tabs
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +24,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -54,6 +58,22 @@ import example.nucleus.utils.LocalAnimationsEnabled
 
 internal val LibraryGridMinCellWidth = 150.dp
 internal val LibraryGridSpacing = 12.dp
+
+/**
+ * Desplazamiento suave compartido de la Library: al filtrar, ordenar o
+ * encoger la lista los items se deslizan (sin rebote) y funden en vez de
+ * teletransportarse. Llamar dentro del scope del item (`items { ... }`).
+ */
+private fun libraryPlacementSpec() = spring<androidx.compose.ui.unit.IntOffset>(
+    dampingRatio = Spring.DampingRatioNoBouncy,
+    stiffness = Spring.StiffnessMediumLow,
+)
+
+internal fun LazyItemScope.libraryAnimatedItem(): Modifier =
+    Modifier.animateItem(placementSpec = libraryPlacementSpec())
+
+internal fun LazyGridItemScope.libraryAnimatedItem(): Modifier =
+    Modifier.animateItem(placementSpec = libraryPlacementSpec())
 
 @Composable
 internal fun libraryGridContentPadding(): PaddingValues = PaddingValues(
@@ -196,6 +216,7 @@ internal fun LibraryListRows(
                     playerViewModel = playerViewModel,
                     source = sourceFor?.invoke(item) ?: ItemContentSource.YOUTUBE,
                     onRemoveCollection = onRemoveCollection,
+                    modifier = libraryAnimatedItem(),
                 )
             }
         }

@@ -28,6 +28,8 @@ data class LibraryScreenState(
     val playlists: List<PlaylistItem> = emptyList(),
     val podcasts: List<PodcastItem> = emptyList(),
     val ytmState: YtmLibraryState = YtmLibraryState.Idle,
+    /** Fecha de guardado (epoch ms) por clave de la parrilla mixta. Ver LibraryViewModel.libraryAddedDates. */
+    val addedDates: Map<String, Long> = emptyMap(),
 )
 
 data class LibraryActions(

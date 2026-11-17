@@ -45,6 +45,7 @@ private data class Preset(
     val scale: Float,
     val animations: Boolean,
 )
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppearanceSettingsGroup() {
@@ -127,7 +128,12 @@ fun AppearanceSettingsGroup() {
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
     var showNavigationRailStyle by remember { mutableStateOf(false) }
     SettingsGroup(
-        title = { Text(stringResource(Res.string.appearance_theme), style = MaterialTheme.typography.titleMediumEmphasized) },
+        title = {
+            Text(
+                stringResource(Res.string.appearance_theme),
+                style = MaterialTheme.typography.titleMediumEmphasized
+            )
+        },
         colors = colors,
     ) {
         DropdownSelector(
@@ -195,7 +201,12 @@ fun AppearanceSettingsGroup() {
     }
 
     SettingsGroup(
-        title = { Text(stringResource(Res.string.appearance_design), style = MaterialTheme.typography.titleMediumEmphasized) },
+        title = {
+            Text(
+                stringResource(Res.string.appearance_design),
+                style = MaterialTheme.typography.titleMediumEmphasized
+            )
+        },
         colors = colors,
     ) {
         DropdownSelector(
@@ -283,7 +294,7 @@ fun AppearanceSettingsGroup() {
 
         AnimatedVisibility(
             visible = liquidGlassEnabled
-        ){
+        ) {
             LiquidGlassSettings()
         }
     }
@@ -293,7 +304,7 @@ fun AppearanceSettingsGroup() {
         CustomColorDialog(
             initial = initial,
             hasCustom = customSeed != 0,
-            onSave = { viewModel.setCustomSeedColor(it.toArgb()) },
+            onSave = { viewModel.setCustomSeedColor(it.toArgb()); showCustomColor = false },
             onReset = { viewModel.clearCustomSeedColor() },
             onDismiss = { showCustomColor = false },
         )

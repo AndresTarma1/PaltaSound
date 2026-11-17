@@ -22,6 +22,7 @@ import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.YouTubeRegion
+import example.nucleus.viewmodels.LibrarySortField
 import example.nucleus.viewmodels.LibrarySortOrder
 import example.nucleus.viewmodels.UpdateCheckState
 import example.nucleus.viewmodels.UpdateStatus
@@ -166,6 +167,12 @@ fun LibrarySortOrder.displayName(): String = when (this) {
     LibrarySortOrder.NAME_DESC -> stringResource(Res.string.sort_name_desc_label)
     LibrarySortOrder.DATE_ADDED -> stringResource(Res.string.sort_date_added)
     LibrarySortOrder.DATE_ADDED_DESC -> stringResource(Res.string.sort_date_added_desc)
+}
+
+@Composable
+fun LibrarySortField.displayName(): String = when (this) {
+    LibrarySortField.NAME -> stringResource(Res.string.sort_field_name)
+    LibrarySortField.DATE_ADDED -> stringResource(Res.string.sort_field_date_added)
 }
 
 @Composable
