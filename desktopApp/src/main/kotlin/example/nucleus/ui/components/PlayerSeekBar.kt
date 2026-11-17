@@ -40,12 +40,12 @@ fun PlayerSeekBar(
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
                 enabled = enabled,
-                waveLength = 97.dp,
-                waveHeight = if (isPlaying) 17.dp else 0.dp,
+                waveLength = 32.dp,
+                waveHeight = if (isPlaying) 10.dp else 0.dp,
                 waveVelocity = if (isPlaying) 23.dp to WaveDirection.TAIL else 0.dp to WaveDirection.TAIL,
-                waveThickness = 9.dp,
-                trackThickness = 6.dp,
-                incremental = true,
+                waveThickness = 4.dp,
+                trackThickness = 4.dp,
+                incremental = false,
             )
 
             SeekBarStyle.LINEAR -> SlimSlider(

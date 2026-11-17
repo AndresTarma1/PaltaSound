@@ -11,7 +11,6 @@ import example.nucleus.data.repository.PodcastRepository
 import example.nucleus.data.repository.SearchRepository
 import example.nucleus.data.repository.SongRepository
 import example.nucleus.data.repository.YouTubeHistoryRepository
-import example.nucleus.bootstrap.JvmConfigLauncher
 import example.nucleus.lifecycle.AppLifecycleManager
 import example.nucleus.viewmodels.AccountManagerViewModel
 import example.nucleus.viewmodels.AlbumManagerViewModel
@@ -36,7 +35,6 @@ import example.nucleus.viewmodels.MiniPlayerSettingsViewModel
 import example.nucleus.viewmodels.NowPlayingSettingsViewModel
 import example.nucleus.viewmodels.OverlaySettingsViewModel
 import example.nucleus.viewmodels.SyncSettingsViewModel
-import example.nucleus.viewmodels.JvmSettingsViewModel
 import example.nucleus.viewmodels.PlayerCoordinator
 import example.nucleus.viewmodels.PlayerCoordinatorImpl
 import example.nucleus.viewmodels.YouTubeBrowseManagerViewModel
@@ -114,7 +112,6 @@ val appModule = module {
     single<ListenTogetherClient> { ListenTogetherClient() }
     single<ListenTogetherManager> { ListenTogetherManager(get()) }
     single<AppLifecycleManager> { AppLifecycleManager(get(), get(), get(), get(), get()) }
-    single<JvmConfigLauncher> { JvmConfigLauncher(get()) }
 
     // Overlay de juego — el atajo global de teclado activa/desactiva una ventana de música siempre visible.
     single { GlobalHotkeyManager(onTrigger = { OverlayController.toggle() }) }
@@ -144,5 +141,4 @@ val appModule = module {
     single { AdvancedSettingsViewModel(get()) }
     single { SyncSettingsViewModel(get(), get()) }
     single { OverlaySettingsViewModel(get()) }
-    single { JvmSettingsViewModel(get()) }
 }

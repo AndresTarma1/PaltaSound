@@ -8,23 +8,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-enum class RenderApi(
-    /** Valor real de la propiedad `skiko.renderApi` de Skiko. `null` = dejar que Skiko elija el default por SO. */
-    val skikoValue: String?,
-) {
-    DIRECTX(skikoValue = null),
-    OPENGL(skikoValue = "OPENGL"),
-    SOFTWARE(skikoValue = "SOFTWARE_FAST"),
-    ANGLE(skikoValue = "ANGLE"),
-}
-
 data class JvmConfig(
     val xmx: String = "320m",
     val xms: String = "64m",
     val useG1GC: Boolean = true,
     val useZGC: Boolean = false,
     val gcLogging: Boolean = false,
-    val renderApi: RenderApi = RenderApi.DIRECTX,
 ) {
     companion object {
         fun defaults() = JvmConfig()
@@ -76,7 +65,6 @@ data class JvmConfig(
         args.add("-Dskiko.gpu.resourceCacheLimit=32M")
         args.add("-Dskiko.buffering=DOUBLE")
         args.add("-Dskiko.vsync.enabled=true")
-        renderApi.skikoValue?.let { args.add("-Dskiko.renderApi=$it") }
         return args
     }
 
@@ -150,7 +138,6 @@ class JvmConfigRepository(private val dataStore: DataStore<Preferences>) {
         val G1GC = booleanPreferencesKey("jvm_g1gc")
         val ZGC = booleanPreferencesKey("jvm_zgc")
         val GC_LOGGING = booleanPreferencesKey("jvm_gc_logging")
-        val RENDER_API = stringPreferencesKey("jvm_render_api")
     }
 
     val config: Flow<JvmConfig> = dataStore.data.map { prefs ->
@@ -160,9 +147,6 @@ class JvmConfigRepository(private val dataStore: DataStore<Preferences>) {
             useG1GC = prefs[Keys.G1GC] ?: JvmConfig.defaults().useG1GC,
             useZGC = prefs[Keys.ZGC] ?: JvmConfig.defaults().useZGC,
             gcLogging = prefs[Keys.GC_LOGGING] ?: JvmConfig.defaults().gcLogging,
-            renderApi = prefs[Keys.RENDER_API]?.let { stored ->
-                runCatching { RenderApi.valueOf(stored) }.getOrNull()
-            } ?: JvmConfig.defaults().renderApi,
         )
     }
 
@@ -173,13 +157,6 @@ class JvmConfigRepository(private val dataStore: DataStore<Preferences>) {
             prefs[Keys.G1GC] = config.useG1GC
             prefs[Keys.ZGC] = config.useZGC
             prefs[Keys.GC_LOGGING] = config.gcLogging
-            prefs[Keys.RENDER_API] = config.renderApi.name
-        }
-    }
-
-    suspend fun updateRenderApi(renderApi: RenderApi) {
-        dataStore.edit { prefs ->
-            prefs[Keys.RENDER_API] = renderApi.name
         }
     }
 
@@ -190,7 +167,6 @@ class JvmConfigRepository(private val dataStore: DataStore<Preferences>) {
             prefs.remove(Keys.G1GC)
             prefs.remove(Keys.ZGC)
             prefs.remove(Keys.GC_LOGGING)
-            prefs.remove(Keys.RENDER_API)
         }
     }
 }

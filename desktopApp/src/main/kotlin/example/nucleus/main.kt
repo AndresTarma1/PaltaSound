@@ -19,7 +19,6 @@ import dev.nucleusframework.application.aotTraining
 import dev.nucleusframework.application.nucleusApplication
 import example.nucleus.bootstrap.AppEnvironment
 import example.nucleus.bootstrap.AppStartup
-import example.nucleus.bootstrap.JvmConfigLauncher
 import example.nucleus.bootstrap.PlatformCrashHandler
 import example.nucleus.data.account.AccountManager
 import example.nucleus.data.repository.BackgroundStyle
@@ -92,7 +91,6 @@ fun main(args: Array<String>) {
         AccountManager.init(dataStore)
     }
 
-    koin.get<JvmConfigLauncher>().applySync()
     koin.get<OfflineModeController>()
 
     val playerViewModel = PlatformCrashHandler.runSafely("Error creando PlayerViewModel") {

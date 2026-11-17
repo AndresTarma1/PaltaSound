@@ -11,7 +11,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,13 +37,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.images.MusicPlayerImage
@@ -102,6 +102,8 @@ internal fun MiniPlayerCompactContent(
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    onSeek: ((Float) -> Unit)? = null,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.MINIMAL,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
@@ -112,6 +114,9 @@ internal fun MiniPlayerCompactContent(
     } else {
         Modifier
     }
+    var seekPreview by remember { mutableStateOf<Float?>(null) }
+    val displayProgress = (seekPreview ?: progress).coerceIn(0f, 1f)
+    val seekEnabled = interactive && onSeek != null
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val showPrev = maxWidth > 360.dp
         val showLike = maxWidth > 420.dp
@@ -235,13 +240,20 @@ internal fun MiniPlayerCompactContent(
                     enabled = interactive,
                 )
             }
-            LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                drawStopIndicator = {},
+            // Misma barra que el expresivo: sigue el estilo elegido en Ajustes.
+            // En vista previa (no interactiva) se pinta estática con ese estilo.
+            PlayerSeekBar(
+                style = seekBarStyle,
+                value = displayProgress,
+                onValueChange = { if (seekEnabled) seekPreview = it },
+                onValueChangeFinished = {
+                    if (seekEnabled) {
+                        seekPreview?.let { onSeek?.invoke(it) }
+                        seekPreview = null
+                    }
+                },
+                enabled = seekEnabled,
+                isPlaying = isPlaying,
             )
         }
     }
@@ -295,19 +307,28 @@ internal fun MiniPlayerVinylContent(
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    onSeek: ((Float) -> Unit)? = null,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.MINIMAL,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
-    val spin = rememberInfiniteTransition(label = "vinyl")
-    val angle by spin.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable<Float>(
-            animation = tween(durationMillis = 9000, easing = LinearEasing),
-        ),
-        label = "vinylAngle",
-    )
+    // La transición infinita solo existe mientras suena: en pausa se dispone y
+    // la escena queda idle (sin frames de GPU). Antes vivía siempre aunque el
+    // ángulo se forzase a 0, manteniendo el render en marcha.
+    val angle: Float = if (isPlaying && animationsEnabled) {
+        val spin = rememberInfiniteTransition(label = "vinyl")
+        spin.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable<Float>(
+                animation = tween(durationMillis = 9000, easing = LinearEasing),
+            ),
+            label = "vinylAngle",
+        ).value
+    } else {
+        0f
+    }
     val expandModifier = if (interactive) {
         Modifier
             .clickable(onClick = onExpand, role = Role.Button)
@@ -315,6 +336,9 @@ internal fun MiniPlayerVinylContent(
     } else {
         Modifier
     }
+    var seekPreview by remember { mutableStateOf<Float?>(null) }
+    val displayProgress = (seekPreview ?: progress).coerceIn(0f, 1f)
+    val seekEnabled = interactive && onSeek != null
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val showPrev = maxWidth > 360.dp
         val showLike = maxWidth > 460.dp
@@ -337,25 +361,13 @@ internal fun MiniPlayerVinylContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            rotationZ = if (isPlaying && animationsEnabled) angle else 0f
+                            rotationZ = angle
                         }
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.87f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Surcos del vinilo: anillos sutiles sobre el negro.
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape),
-                    )
+                    // Etiqueta central: la carátula hace de label del vinilo.
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -400,9 +412,7 @@ internal fun MiniPlayerVinylContent(
             Spacer(Modifier.width(14.dp))
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .then(expandModifier),
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
                 Text(
@@ -411,6 +421,7 @@ internal fun MiniPlayerVinylContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.then(expandModifier),
                 )
                 Text(
                     text = if (isError) {
@@ -423,12 +434,22 @@ internal fun MiniPlayerVinylContent(
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.then(expandModifier),
                 )
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    drawStopIndicator = {},
+                // Misma barra que el expresivo: sigue el estilo elegido en Ajustes.
+                // En vista previa (no interactiva) se pinta estática con ese estilo.
+                PlayerSeekBar(
+                    style = seekBarStyle,
+                    value = displayProgress,
+                    onValueChange = { if (seekEnabled) seekPreview = it },
+                    onValueChangeFinished = {
+                        if (seekEnabled) {
+                            seekPreview?.let { onSeek?.invoke(it) }
+                            seekPreview = null
+                        }
+                    },
+                    enabled = seekEnabled,
+                    isPlaying = isPlaying,
                 )
             }
 
@@ -515,6 +536,7 @@ internal fun MiniPlayerCompactLive(
     } else {
         0f
     }
+    val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
     MiniPlayerCompactContent(
         song = song,
         isPlaying = state.playbackState == PlaybackState.PLAYING,
@@ -532,6 +554,11 @@ internal fun MiniPlayerCompactLive(
         onExpand = onNowPlaying,
         modifier = modifier,
         interactive = true,
+        onSeek = { frac ->
+            val duration = progress.durationMs
+            if (duration > 0) playerViewModel.seekTo((frac * duration).toLong())
+        },
+        seekBarStyle = seekBarStyle,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
     )
@@ -555,6 +582,7 @@ internal fun MiniPlayerVinylLive(
     } else {
         0f
     }
+    val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
     MiniPlayerVinylContent(
         song = song,
         isPlaying = state.playbackState == PlaybackState.PLAYING,
@@ -572,6 +600,11 @@ internal fun MiniPlayerVinylLive(
         onExpand = onNowPlaying,
         modifier = modifier,
         interactive = true,
+        onSeek = { frac ->
+            val duration = progress.durationMs
+            if (duration > 0) playerViewModel.seekTo((frac * duration).toLong())
+        },
+        seekBarStyle = seekBarStyle,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
     )

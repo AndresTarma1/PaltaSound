@@ -21,6 +21,7 @@ import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
+import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.EqualizerDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
@@ -107,8 +108,8 @@ fun NowPlayingLayout(
 
         // Fondo ambiental animado detras de todo: la base del tema con resplandores de la
         // paleta a la deriva. No intercepta puntero y el panel es transparente, asi que el
-        // resplandor se ve tambien tras la letra y la cola.
-        NowPlayingAmbientBackground()
+        // resplandor se ve tambien tras la letra y la cola. Solo anima mientras suena.
+        NowPlayingAmbientBackground(isPlaying = state.playbackState == PlaybackState.PLAYING)
 
         Column(
             modifier = Modifier
