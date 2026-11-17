@@ -199,8 +199,6 @@
     <string name="btn_clear">Clear</string>
     <string name="btn_send">Send</string>
     <string name="btn_cancel">Cancel</string>
-    <string name="skiko_rendering">Rendering (Skiko)</string>
-    <string name="render_api_restart">Render API (requires restart)</string>
     <string name="section_support">Help &amp; support</string>
     <string name="check_updates">Check for updates</string>
     <string name="check_updates_subtitle">Checks whether a new version of MusicApp is available</string>
@@ -225,18 +223,6 @@
     <string name="equalizer_title">5-band equalizer</string>
     <string name="reset">Reset</string>
     <string name="close_label">Close</string>
-
-    <!-- JVM Settings (Advanced Skiko) -->
-    <string name="jvm_settings_title">Skiko Rendering</string>
-    <string name="jvm_settings_subtitle">Changes apply when you restart the application</string>
-    <string name="save_changes">Save changes</string>
-    <string name="apply_changes_title">Apply changes</string>
-    <string name="apply_changes_message">Changes will be saved and applied when you restart the application.</string>
-    <string name="selected_renderer">Selected renderer: %1$s</string>
-    <string name="save_restart">Save and restart</string>
-    <string name="save_no_restart">Save without restart</string>
-    <string name="renderer_directx">DirectX</string>
-    <string name="renderer_default">(default)</string>
 
     <!-- Search -->
     <string name="search_placeholder">Songs, artists, albums…</string>
@@ -565,15 +551,6 @@
     <string name="font">Font</string>
     <string name="font_system_default">Roboto (default)</string>
 
-    <!-- Render APIs -->
-    <string name="render_directx">DirectX</string>
-    <string name="render_opengl">OpenGL</string>
-    <string name="render_software">Software</string>
-    <string name="render_angle">ANGLE</string>
-    <string name="render_directx_desc">Default renderer on Windows. Uses GPU acceleration and is usually the best balance.</string>
-    <string name="render_opengl_desc">Alternative GPU renderer. Can help on some machines, but may fail with circular images here.</string>
-    <string name="render_software_desc">CPU rendering. In tests it consumes less native memory and avoids visual errors at the cost of CPU usage.</string>
-    <string name="render_angle_desc">Renderer that translates OpenGL calls to DirectX. Can be useful on machines with problematic OpenGL drivers, but is not officially supported in Skia.</string>
 
     <!-- Language -->
     <string name="language">Language</string>

@@ -382,7 +382,6 @@ private fun SettingsCategoryDetail(
                         item {
                             AdvancedSettingsGroup(
                                 onShowClearDownloadsDialog = { onDialog(SettingsDialog.CLEAR_DOWNLOADS) },
-                                onOpenJvmSettings = { onDialog(SettingsDialog.JVM_SETTINGS) },
                             )
                         }
                     }

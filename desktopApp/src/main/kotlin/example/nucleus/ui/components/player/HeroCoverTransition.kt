@@ -43,11 +43,9 @@ fun Modifier.heroCoverElement(
     debugTag: String = "",
 ): Modifier {
     if (sharedTransitionScope == null || animatedVisibilityScope == null) {
-        println("[HeroCover] $debugTag NO-SCOPE key=now_playing_cover_$songId")
         return this
     }
     if (!LocalAnimationsEnabled.current) {
-        println("[HeroCover] $debugTag NO-ANIM key=now_playing_cover_$songId")
         return this
     }
     return with(sharedTransitionScope) {

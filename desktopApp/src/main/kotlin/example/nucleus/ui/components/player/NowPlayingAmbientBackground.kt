@@ -42,7 +42,10 @@ import kotlin.math.roundToInt
  * siempre se lea.
  */
 @Composable
-fun NowPlayingAmbientBackground(modifier: Modifier = Modifier) {
+fun NowPlayingAmbientBackground(
+    isPlaying: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val animationsEnabled = LocalAnimationsEnabled.current
     val backgroundStyle by LocalUserPreferences.current.appBackgroundStyle
@@ -59,7 +62,9 @@ fun NowPlayingAmbientBackground(modifier: Modifier = Modifier) {
     val veilAlpha = if (dark) 0.42f else 0.48f
 
     // Tres fases desincronizadas para que el movimiento no se lea como un bucle.
-    val phases = if (animationsEnabled) ambientPhases() else Triple(0.5f, 0.5f, 0.5f)
+    // Solo animan mientras suena: en pausa la transición se dispone y la escena
+    // queda idle para que el reclaim de GPU de Tao pueda actuar.
+    val phases = if (animationsEnabled && isPlaying) ambientPhases() else Triple(0.5f, 0.5f, 0.5f)
     val (pa, pb, pc) = phases
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {

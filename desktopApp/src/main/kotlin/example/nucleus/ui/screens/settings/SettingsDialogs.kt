@@ -19,10 +19,8 @@ import example.nucleus.overlay.GlobalHotkeyManager
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.EqualizerDialog
-import example.nucleus.ui.screens.AdvancedJvmSettingsScreen
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.viewmodels.AudioSettingsViewModel
-import example.nucleus.viewmodels.JvmSettingsViewModel
 import example.nucleus.viewmodels.MiniPlayerSettingsViewModel
 import example.nucleus.viewmodels.OverlaySettingsViewModel
 import example.nucleus.viewmodels.SyncSettingsViewModel
@@ -36,7 +34,6 @@ enum class SettingsDialog {
     CLEAR_DOWNLOADS,
     EQUALIZER,
     SEEK_BAR_STYLE,
-    JVM_SETTINGS,
 }
 
 @Composable
@@ -50,7 +47,6 @@ fun SettingsDialogsHost(
         SettingsDialog.CLEAR_DOWNLOADS -> ClearDownloadsDialog(onDismiss = onDismiss)
         SettingsDialog.EQUALIZER -> EqualizerDialogHost(onDismiss = onDismiss)
         SettingsDialog.SEEK_BAR_STYLE -> SeekBarStyleDialog(onDismiss = onDismiss)
-        SettingsDialog.JVM_SETTINGS -> JvmSettingsDialog(onDismiss = onDismiss)
         null -> Unit
     }
 }
@@ -147,13 +143,4 @@ private fun SeekBarStyleDialog(onDismiss: () -> Unit) {
             onSelect = { viewModel.setSeekBarStyle(it) },
         )
     }
-}
-
-@Composable
-private fun JvmSettingsDialog(onDismiss: () -> Unit) {
-    val jvmSettingsViewModel: JvmSettingsViewModel = koinInject()
-    AdvancedJvmSettingsScreen(
-        viewModel = jvmSettingsViewModel,
-        onDismiss = onDismiss,
-    )
 }
