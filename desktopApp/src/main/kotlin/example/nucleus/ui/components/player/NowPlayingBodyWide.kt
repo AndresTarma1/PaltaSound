@@ -40,11 +40,7 @@ internal fun NowPlayingWideBody(
     autoHide: NowPlayingAutoHide,
 ) {
     val hasPanel = selectedTab.hasPanel
-    // Solo se llega aqui en ancho, asi que el panel siempre va en paralelo.
-    val split = hasPanel
-    // Transición de layout con una sola fracción: la columna izquierda se
-    // desliza (peso animado) y el panel aparece con fade. Los pesos siempre
-    // suman 1f para no descuadrar la fila ni dar saltos al desmontar.
+    // Transición de layout con una sola fracción: la columna izquierda se desliza
     val animationsEnabled = LocalAnimationsEnabled.current
     val splitSpec: FiniteAnimationSpec<Float> = if (animationsEnabled) {
         expressiveLayoutTween()
@@ -52,19 +48,16 @@ internal fun NowPlayingWideBody(
         snap()
     }
     val splitFrac by animateFloatAsState(
-        targetValue = if (split) 1f else 0f,
+        targetValue = if (hasPanel) 1f else 0f,
         animationSpec = splitSpec,
         label = "nowPlayingSplit",
     )
     val leftWeight = lerp(1f, 0.45f, splitFrac)
-    // weight(0f) lanza IllegalArgumentException: en el primer frame al abrir el
-    // panel splitFrac todavía es 0. Un épsilon mantiene el peso válido sin
-    // alterar el layout perceptiblemente.
     val panelWeight = lerp(0f, 0.55f, splitFrac).coerceAtLeast(0.001f)
 
     // Diseño de escritorio tipo Apple Music / Spotify:
     // izquierda = carátula + metadatos + progreso + transporte; derecha = panel de
-    // letra/cola. Sin panel (vista de portada) la izquierda ocupa todo el ancho.
+    // letra/cola. Sin panel (vista de portada) la izquierda ocupa toda el ancho.
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -97,9 +90,7 @@ internal fun NowPlayingWideBody(
                     360.dp,
                 ).coerceAtLeast(96.dp)
 
-                // Carátula en reposo: con los controles ocultos el reserve baja de 170
-                // a ~96dp, así que puede crecer (Sonora fullscreen.rs:1082) sin reflow —
-                // solo se re-escala el raster y se compensa el desbordamiento en los detalles.
+                // Animacion de escala al estar en reposo
                 val coverRest = minOf(
                     maxWidth * 0.92f,
                     maxHeight - 96.dp,
@@ -139,9 +130,6 @@ internal fun NowPlayingWideBody(
                 }
             }
 
-            // Progreso + transporte (el mini player está oculto en Now Playing).
-            // Acotados al ancho de la columna de metadatos: la barra no debe estirarse
-            // mas que la portada que acompaña.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -157,14 +145,11 @@ internal fun NowPlayingWideBody(
             }
         }
 
-        // Boton de mute con el porcentaje en tooltip, en la esquina inferior derecha.
-        // Sin panel la columna izquierda ocupa todo el ancho, asi que el volumen cae en
-        // la misma esquina que el boton de colapsar y lo pisa. Se sube lo justo para
-        // quedar encima: el colapsar ocupa de 8 a 48dp del borde y el tooltip emerge
-        // hacia arriba desde los 56dp, con 8dp de aire entre ambos.
+
+        // Componente del volumen
         PlayerVolumeVertical(
             modifier = Modifier
-                .padding(end = 12.dp, bottom = if (split) 12.dp else 40.dp)
+                .padding(end = 12.dp, bottom = if (hasPanel) 12.dp else 40.dp)
                 .autoHideChrome(autoHide, sink = 18.dp)
                 .onHover { autoHide.chromeHover = it },
             trackHeight = 88.dp,
@@ -176,7 +161,7 @@ internal fun NowPlayingWideBody(
     // ocupa el ancho completo, asi que la portada queda centrada en la ventana.
     // Aparece con fade mientras la izquierda se desliza; el peso animado evita
     // saltos al montar/desmontar.
-    if (split || splitFrac > 0.001f) {
+    if (hasPanel || splitFrac > 0.001f) {
         Box(
             modifier = Modifier
                 .weight(panelWeight)

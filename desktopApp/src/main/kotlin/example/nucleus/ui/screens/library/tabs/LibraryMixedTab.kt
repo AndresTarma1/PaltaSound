@@ -113,16 +113,12 @@ fun LibraryMixedTab(
         fullyDownloadedPlaylists,
     ) {
         buildList {
-            // state.* ya trae local+remoto filtrados; lo crudo de YTM solo sirve
-            // para la insignia de origen y debe filtrarse igual (si no, YouTube
-            // ignora la búsqueda y siempre se muestra).
-            fun matchesTitle(title: String) = searchQuery.isBlank() || title.contains(searchQuery, ignoreCase = true)
-
-            val mergedAlbums = (state.albums + ytm?.albums.orEmpty().filter { matchesTitle(it.title) }).distinctBy { it.id }
+            // state.* ya viene fusionado (local+remoto), filtrado y ordenado
+            // del ViewModel; lo crudo de YTM solo decide la insignia de origen.
+            val mergedAlbums = state.albums
             // Perfiles fuera: no son artistas abribles (sin página ni avatar).
-            val mergedArtists = (state.artists.filterNot { it.isProfile } + ytm?.artists.orEmpty()
-                .filterNot { it.isProfile }.filter { matchesTitle(it.title) }).distinctBy { it.id }
-            val mergedPlaylists = (state.playlists + ytm?.playlists.orEmpty().filter { matchesTitle(it.title) }).distinctBy { it.id }
+            val mergedArtists = state.artists.filterNot { it.isProfile }
+            val mergedPlaylists = state.playlists
 
             val seenAlbumIds = mutableSetOf<String>()
             val seenPlaylistIds = mutableSetOf<String>()

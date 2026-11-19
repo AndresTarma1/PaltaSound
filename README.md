@@ -1,6 +1,8 @@
 <div align="center">
   <img src="shared/src/commonMain/composeResources/drawable/PaltaSound.png" alt="Logo de PaltaSound" width="120" height="120">
 
+  <sub><i>Indeciso. (Puede cambiar con el tiempo)</i></sub>
+
   # PaltaSound
 
   **Un reproductor de música de escritorio para YouTube Music — Windows (y Linux en _alpha_).**

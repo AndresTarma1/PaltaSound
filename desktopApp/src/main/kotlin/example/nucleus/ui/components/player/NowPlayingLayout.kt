@@ -54,18 +54,10 @@ fun NowPlayingLayout(
     var showEqualizer by remember { mutableStateOf(false) }
     val preferencesRepo = LocalUserPreferences.current
     val equalizerBands by preferencesRepo.equalizerBands.collectAsState(initial = List(5) { 0f })
-    // Congelados al entrar: durante la salida (volver al mini player) estos
-    // insets cambian en el mismo frame — el título deja de estar superpuesto y
-    // vuelve el mini player — y reacomodaban la pantalla que sale mientras el
-    // shared element leía sus bounds, haciendo que la portada se fuese "abajo"
-    // antes de aterrizar. Congelados, la fuente del morph queda quieta.
+
     val initialBottomInset = LocalMiniPlayerInset.current
     val initialTopInset = LocalTitleBarOverlayInset.current
     val bottomInset = remember { initialBottomInset }
-    // La barra de titulo va superpuesta en Now Playing (App.kt), asi que el contenido
-    // arranca 36dp mas abajo. El padding va en la columna de contenido, NO en el
-    // BoxWithConstraints: el fondo ambiental vive ahi dentro y tiene que seguir
-    // pintando hasta el borde superior.
     val topInset = remember { initialTopInset }
     val queueCount = state.queue.size
 
@@ -81,9 +73,6 @@ fun NowPlayingLayout(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-// El movimiento solo despierta si el puntero se desplaza de verdad: al ocultar
-            // el cromo se cambia el cursor y Windows reenvia eventos de posicion sin
-            // que el raton se mueva, lo que reiniciaba el temporizador en bucle.
             .onPointerEvent(PointerEventType.Move) { event ->
                 event.changes.firstOrNull()?.let { autoHide.onPointerMoved(it.position) }
             }
@@ -106,9 +95,7 @@ fun NowPlayingLayout(
         // de Sonora: por debajo, el panel ocupa toda la pantalla y la portada sale del layout.
         val isCompact = maxWidth < 740.dp || maxHeight < 400.dp
 
-        // Fondo ambiental animado detras de todo: la base del tema con resplandores de la
-        // paleta a la deriva. No intercepta puntero y el panel es transparente, asi que el
-        // resplandor se ve tambien tras la letra y la cola. Solo anima mientras suena.
+        // Fondo ambiental animado detras de toda  la base del tema con resplandores de la paleta a la deriva
         NowPlayingAmbientBackground(isPlaying = state.playbackState == PlaybackState.PLAYING)
 
         Column(

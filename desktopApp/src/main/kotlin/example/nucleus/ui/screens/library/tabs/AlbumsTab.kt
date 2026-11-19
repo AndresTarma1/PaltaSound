@@ -45,16 +45,20 @@ fun AlbumsTab(
         return
     }
 
-    // state.albums ya trae local+remoto filtrados por la búsqueda; la lista
-    // cruda de YTM solo sirve para la insignia de origen y debe filtrarse con
-    // la misma regla (si no, YouTube ignora la búsqueda y siempre se muestra).
-    val mergedAlbums = remember(albums, ytmAlbums, searchQuery) {
-        val ytmFiltered = if (searchQuery.isBlank()) ytmAlbums
-        else ytmAlbums.filter { it.title.contains(searchQuery, ignoreCase = true) }
+    // `albums` ya viene fusionado (local+remoto), filtrado y ordenado del
+    // ViewModel; la lista cruda de YTM solo aporta la insignia de origen para
+    // lo que aún no llegó a la lista preparada (ventana del debounce).
+    val mergedAlbums = remember(albums, ytmAlbums) {
+        val seenIds = mutableSetOf<String>()
         buildList {
-            albums.forEach { add(it to ItemContentSource.LOCAL) }
-            ytmFiltered.forEach { add(it to ItemContentSource.YOUTUBE) }
-        }.distinctBy { (album, _) -> album.id }
+            albums.forEach { seenIds.add(it.id); add(it to ItemContentSource.LOCAL) }
+            ytmAlbums.forEach { album ->
+                if (album.id !in seenIds) {
+                    seenIds.add(album.id)
+                    add(album to ItemContentSource.YOUTUBE)
+                }
+            }
+        }
     }
 
     if (mergedAlbums.isEmpty()) {

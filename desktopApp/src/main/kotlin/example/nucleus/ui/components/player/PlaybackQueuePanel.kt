@@ -13,14 +13,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
@@ -35,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,28 +39,22 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
-import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.artwork.rememberArtworkColors
+import example.nucleus.ui.components.formatQueueDuration
 import example.nucleus.ui.components.glass.GlassDropdownMenu
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.skeletons.AnimatedEqualizer
 import example.nucleus.ui.components.song.AddToPlaylistDialog
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.expressiveColorDuration
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.*
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.QueueSource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlaybackQueuePanel(
@@ -87,7 +73,6 @@ fun PlaybackQueuePanel(
     val snackbar = LocalSnackbarHostState.current
     val scope = LocalSnackbarScope.current
 
-    val listState = rememberLazyListState()
     val queueLocked by preferencesRepo.queueLocked.collectAsState(initial = false)
     val queueSongs = remember(state.queue) { state.queue.map { it.toSongItem() } }
 
@@ -105,10 +90,6 @@ fun PlaybackQueuePanel(
         )
     }
 
-    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
-        playerViewModel.moveQueueItem(from.index, to.index)
-    }
-
     // Hero "sonando ahora" + tinte ambiental de la carátula (dirección expresiva A+B).
     val currentSong = state.queue.getOrNull(state.currentIndex)
     val isPlaying = state.playbackState == PlaybackState.PLAYING
@@ -118,29 +99,6 @@ fun PlaybackQueuePanel(
         animationSpec = tween(durationMillis = expressiveColorDuration),
         label = "queueTint",
     )
-
-    var previousIndex by remember { mutableStateOf(state.currentIndex) }
-    var firstPositioning by remember { mutableStateOf(true) }
-    LaunchedEffect(state.currentIndex, state.isShuffled) {
-        if (state.queue.isNotEmpty() && state.currentIndex in state.queue.indices) {
-            val distance = kotlin.math.abs(state.currentIndex - previousIndex)
-            previousIndex = state.currentIndex
-            val target = (state.currentIndex - 1).coerceAtLeast(0)
-            if (firstPositioning) {
-                firstPositioning = false
-                listState.scrollToItem(target)
-            } else {
-                val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }.toSet()
-                if (state.currentIndex !in visible) {
-                    if (distance > 3) listState.scrollToItem(target)
-                    else {
-                        delay(120.milliseconds)
-                        listState.animateScrollToItem(target)
-                    }
-                }
-            }
-        }
-    }
 
     Surface(
         modifier = modifier.then(
@@ -190,53 +148,17 @@ fun PlaybackQueuePanel(
                     isPlaying = isPlaying,
                 )
 
-                Box(Modifier.fillMaxSize()) {
-                    if (state.queue.isEmpty()) {
-                        EmptyQueuePlaceholder()
-                    } else {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 12.dp,
-                                end = 12.dp,
-                                top = 4.dp,
-                                bottom = 12.dp + bottomInset
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            itemsIndexed(
-                                items = state.queue,
-                                key = { index, song ->
-                                    "q${state.queueSession.order.getOrElse(index) { index }}:${song.id}"
-                                }
-                            ) { index, queueSong ->
-                                val isCurrent = index == state.currentIndex
-                                ReorderableItem(
-                                    reorderableState,
-                                    key = "q${state.queueSession.order.getOrElse(index) { index }}:${queueSong.id}",
-                                ) { isDragging ->
-                                    val dragModifier = if (!queueLocked) Modifier.draggableHandle() else Modifier
-                                    QueueItem(
-                                        song = queueSong,
-                                        isCurrent = isCurrent,
-                                        isPlaying = state.playbackState == PlaybackState.PLAYING,
-                                        queueLocked = queueLocked,
-                                        isDragging = isDragging,
-                                        dragModifier = dragModifier,
-                                        onClick = { playerViewModel.playAtIndex(index) },
-                                        onRemove = { playerViewModel.removeFromQueue(index) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    AppVerticalScrollbar(
-                        state = listState,
-                        modifier = Modifier.align(Alignment.TopEnd)
-                    )
-                }
+                QueueList(
+                    state = state,
+                    queueLocked = queueLocked,
+                    isPlaying = isPlaying,
+                    onMove = { from, to -> playerViewModel.moveQueueItem(from, to) },
+                    onPlayAt = { index -> playerViewModel.playAtIndex(index) },
+                    onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
+                    modifier = Modifier.weight(1f),
+                    bottomInset = bottomInset,
+                    listStartPadding = 12.dp,
+                )
             }
         }
     }
@@ -261,12 +183,14 @@ fun PlaybackQueuePanel(
                     onValueChange = { queuePlaylistName = it },
                     label = { Text(stringResource(Res.string.playlist_name_label)) },
                     singleLine = true,
+                    shape = AppShapes.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
                 TextButton(
                     enabled = queuePlaylistName.isNotBlank(),
+                    shape = AppShapes.large,
                     onClick = {
                         playlistsViewModel.createLocalPlaylist(queuePlaylistName.trim(), queueSongs)
                         scope.launch { snackbar.showSnackbar(getString(Res.string.queue_saved_as, queuePlaylistName.trim())) }
@@ -275,12 +199,23 @@ fun PlaybackQueuePanel(
                 ) { Text(stringResource(Res.string.btn_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showSaveQueueDialog = false }) { Text(stringResource(Res.string.cancel)) }
+                TextButton(
+                    shape = AppShapes.large,
+                    onClick = { showSaveQueueDialog = false }
+                ) { Text(stringResource(Res.string.cancel)) }
             }
         )
     }
 }
 
+/**
+ * Encabezado del panel acoplado: overline + hero "sonando ahora" + sección.
+ *
+ * La jerarquía sigue M3 Expressive: el hero usa la escala tipográfica
+ * enfatizada y una carátula grande con la forma "increased" de la escala de
+ * la app; la sección "A continuación" lleva su insignia con el total de la
+ * cola, en `primaryContainer`, para que el color diga la jerarquía.
+ */
 @Composable
 private fun QueueHeader(
     state: PlayerUiState,
@@ -296,11 +231,15 @@ private fun QueueHeader(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
+    val totalDurationSeconds = remember(state.queue) { state.queue.sumOf { it.duration.toLong() } }
+    val formattedDuration = remember(totalDurationSeconds) { formatQueueDuration(totalDurationSeconds) }
+    val heroShape = AppShapes.largeIncreased
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -350,15 +289,16 @@ private fun QueueHeader(
             }
         }
 
+        // Hero: carátula grande con su ecualizador vivo + título enfatizado.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(LocalDimens.current.itemCorner))
+                    .size(64.dp)
+                    .clip(heroShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
@@ -366,21 +306,21 @@ private fun QueueHeader(
                     url = currentSong?.thumbnailUrl,
                     contentDescription = currentSong?.title,
                     modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(LocalDimens.current.itemCorner),
+                    shape = heroShape,
                     placeholderType = PlaceholderType.SONG,
-                    iconSize = 28.dp,
+                    iconSize = 32.dp,
                     contentScale = ContentScale.Crop,
                 )
                 if (currentSong != null) {
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.35f), shape = RoundedCornerShape(16.dp)),
+                            .background(Color.Black.copy(alpha = 0.35f), shape = heroShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         AnimatedEqualizer(
                             isPlaying = isPlaying,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(30.dp),
                         )
                     }
                 }
@@ -395,24 +335,19 @@ private fun QueueHeader(
                 modifier = Modifier.weight(1f),
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
                         text = currentSong?.title ?: stringResource(Res.string.queue_empty),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.15).sp,
-                        ),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -420,21 +355,11 @@ private fun QueueHeader(
             }
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(top = 2.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.queue_up_next),
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        QueueSectionHeader(
+            title = stringResource(Res.string.queue_up_next),
+            count = state.queue.size,
+            durationText = formattedDuration,
+        )
     }
 }
 
@@ -492,13 +417,4 @@ internal fun QueueActionsMenu(
             leadingIcon = { Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp)) },
         )
     }
-}
-
-@Composable
-private fun EmptyQueuePlaceholder() {
-    ExpressiveEmptyState(
-        icon = Icons.AutoMirrored.Filled.QueueMusic,
-        title = stringResource(Res.string.queue_empty),
-        subtitle = stringResource(Res.string.queue_empty_hint),
-    )
 }

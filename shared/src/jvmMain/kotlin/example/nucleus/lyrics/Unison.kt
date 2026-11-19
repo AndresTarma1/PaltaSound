@@ -69,9 +69,6 @@ object Unison {
                 // distingue sincronizada de texto plano por los timestamps.
                 else -> raw
             }
-        }.getOrElse {
-            Napier.e("[Unison] fetch failed", it)
-            null
-        }
+        }.getOrElse { logLyricsFetchFailure("Unison", it) }
     }
 }

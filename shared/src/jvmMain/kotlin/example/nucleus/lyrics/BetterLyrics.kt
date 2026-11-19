@@ -8,7 +8,6 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -71,11 +70,7 @@ object BetterLyrics {
             }
             null
         }
-    }.getOrElse { e ->
-        if (e is CancellationException) throw e
-        Napier.e("[BetterLyrics] fetchTTML failed", e)
-        null
-    }
+    }.getOrElse { e -> logLyricsFetchFailure("BetterLyrics", e) }
 
     private fun toLRC(ttml: String?): String? {
         if (ttml == null) return null

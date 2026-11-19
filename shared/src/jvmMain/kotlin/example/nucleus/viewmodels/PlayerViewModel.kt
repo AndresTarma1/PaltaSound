@@ -794,7 +794,12 @@ class PlayerViewModel(
                 try {
                     val result = YouTube.next(session.endpoint, currentContinuation).getOrNull()
                     if (result != null && result.items.isNotEmpty()) {
-                        val newSongs = result.items.map { it.toMediaMetadata() }
+                        // "Solo canciones" (estilo hideVideoSongs de Metrolist) aplicado a la
+                        // radio automática: los MV no entran a la cola por continuación.
+                        val songsOnly = userPreferences.hideVideoSongs.first()
+                        val newSongs = result.items
+                            .map { it.toMediaMetadata() }
+                            .let { if (songsOnly) it.filterNot(MediaMetadata::isVideoSong) else it }
 
                         _uiState.update { currentState ->
                             val currentSession = currentState.queueSession
@@ -1288,22 +1293,28 @@ class PlayerViewModel(
     }
 
     /**
-     * Pre-resuelve la URL del stream de la siguiente pista en segundo plano para que [next] sea
-     * casi instantáneo (pre-calienta la misma entrada de StreamCache que usará [resolveAndPlay]).
-     * Omite archivos en caché y videos conocidos como exclusivos de yt-dlp (re-resolverlos en
-     * proceso es inútil).
+     * Pre-resuelve la siguiente pista en segundo plano para que [next] sea
+     * casi instantáneo, calentando la caché que la resolución ACTIVA realmente
+     * lee: con SABR es la in-proceso (StreamCache de innertube); sin SABR es
+     * la URL de yt-dlp (spawn adelantado — el proceso es externo, el JVM no
+     * paga su costo).
      */
     private fun prefetchNext() {
         val state = _uiState.value
         val nextIdx = PlayerQueueCoordinator.nextIndex(state) ?: return
         val nextSong = state.queueSession.order.getOrNull(nextIdx)
             ?.let(state.queueSession.items::getOrNull) ?: return
-        if (YtDlpResolver.needsYtDlp(nextSong.id)) return
         prefetchJob?.cancel()
         prefetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (DownloadService.getCachedFile(nextSong.id) != null) return@launch
-                streamResolver.resolveAudioStream(nextSong.id) // result discarded; StreamCache warmed
+                if (userPreferences.sabrEnabled.first()) {
+                    // La in-proceso no puede con los exclusivos de yt-dlp.
+                    if (YtDlpResolver.needsYtDlp(nextSong.id)) return@launch
+                    streamResolver.resolveAudioStream(nextSong.id) // result discarded; StreamCache warmed
+                } else {
+                    YtDlpResolver.resolveAudioUrl(nextSong.id, streamResolver.currentAudioQuality())
+                }
             } catch (e: Exception) {
                 // Mejor esfuerzo de pre-carga: se registra y se sigue sin prefetch.
                 Napier.w("Prefetch ${nextSong.id} fallido: ${e.message}")
@@ -1328,7 +1339,13 @@ class PlayerViewModel(
             )
         }
         val ytUrl = withContext(Dispatchers.IO) {
-            YtDlpResolver.resolveAudioUrl(song.id, streamResolver.currentAudioQuality())
+            // resumePositionMs > 0 = recuperación de stall: la URL que falló es
+            // justo la cacheada, así que se invalida antes de re-resolver.
+            YtDlpResolver.resolveAudioUrl(
+                song.id,
+                streamResolver.currentAudioQuality(),
+                invalidate = resumePositionMs > 0L,
+            )
         }
         return requestId != playRequestId || if (ytUrl != null) {
             if (resumePositionMs > 500L) {
@@ -1439,9 +1456,11 @@ class PlayerViewModel(
                     if (state.currentSong?.id != originalSongId || sessionSeed.source !is QueueSource.Single) return@update state
 
                     val suggestedCurrent = result.items.find { it.id == originalSongId }?.toMediaMetadata()
+                    val songsOnly = userPreferences.hideVideoSongs.first()
                     val related = result.items
                         .filter { it.id != originalSongId }
                         .map { it.toMediaMetadata() }
+                        .let { if (songsOnly) it.filterNot(MediaMetadata::isVideoSong) else it }
                     val items = listOfNotNull(
                         state.currentSong.let {
                             if (it.duration <= 0 && suggestedCurrent != null && suggestedCurrent.duration > 0) {

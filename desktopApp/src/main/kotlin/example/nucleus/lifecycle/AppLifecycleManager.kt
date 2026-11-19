@@ -1,5 +1,6 @@
 package example.nucleus.lifecycle
 
+import example.nucleus.discord.DiscordRpc
 import example.nucleus.download.DownloadService
 import example.nucleus.overlay.GlobalHotkeyManager
 import example.nucleus.player.PlayerService
@@ -13,6 +14,7 @@ class AppLifecycleManager(
     private val downloadService: DownloadService,
     private val syncUtils: SyncUtils,
     private val hotkeyManager: GlobalHotkeyManager,
+    private val discordRpc: DiscordRpc,
 ) {
 
     fun cleanUpAndExit() {
@@ -22,6 +24,8 @@ class AppLifecycleManager(
         // (LowLevelHooksTimeout, ~300ms por defecto) — cada evento de ratón/teclado en todo el sistema
         // se bloquea hasta entonces. Esa era la causa del síntoma de "el ratón se congela un momento al salir".
         runCatching { hotkeyManager.stop() }
+        // Discord RPC: cierra el transporte IPC antes de morir.
+        runCatching { discordRpc.shutdownBlocking() }
         runCatching { syncUtils.cancelAllSyncs() }
         runCatching { downloadService.release() }
         runCatching { mediaSession.release() }
