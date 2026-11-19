@@ -54,10 +54,36 @@ object YtDlpResolver {
      *
      * @return Una URL de stream de audio directa, o `null` si yt-dlp no está disponible o la resolución falla.
      */
+    /**
+     * TTL de la URL resuelta por yt-dlp en [StreamCache]: las URLs progresivas
+     * de googlevideo viven ~6 h, pero 1 h es más que suficiente para cubrir
+     * skips/replays dentro de una sesión y suficientemente corto para que una
+     * URL muerta se recupere sola (y el stall-recovery invalida de inmediato).
+     */
+    private const val YTDLP_URL_TTL_MS = 60L * 60_000L
+
+    /**
+     * Resuelve la URL de audio de un video vía yt-dlp.
+     *
+     * Con caché en [StreamCache] (clave `videoId|ytdlp|quality`): re-skip y
+     * replay-one ya no re-lanzan el proceso. Pasa [invalidate] = true desde
+     * la recuperación de stall — la URL cacheada es justo la que murió.
+     */
     suspend fun resolveAudioUrl(
         videoId: String,
         quality: AudioQuality = AudioQuality.NORMAL,
+        invalidate: Boolean = false,
     ): String? = withContext(Dispatchers.IO) {
+        val cacheKey = "$videoId|ytdlp|$quality"
+        if (invalidate) {
+            StreamCache.invalidateForVideo(videoId)
+        } else {
+            StreamCache.get(cacheKey)?.let { cached ->
+                log.info("yt-dlp cache hit para $videoId (urlLen=${cached.length})")
+                return@withContext cached
+            }
+        }
+
         val exe = ytDlpPath ?: run {
             log.warning("yt-dlp not found (not bundled and not on PATH); cannot fall back")
             return@withContext null
@@ -77,18 +103,27 @@ object YtDlpResolver {
             }
             val proc = ProcessBuilder(args).start()
 
+            // stderr se consume en su propio hilo: leer stdout hasta EOF y LUEGO
+            // stderr puede bloquear si el proceso llena el buffer del pipe de
+            // error mientras tanto (deadlock clásico de ProcessBuilder).
+            val stderrRef = java.util.concurrent.atomic.AtomicReference("")
+            val errThread = Thread {
+                runCatching { stderrRef.set(proc.errorStream.bufferedReader().readText()) }
+            }.apply { isDaemon = true; start() }
+
             val stdout = proc.inputStream.bufferedReader().readText()
-            val stderr = proc.errorStream.bufferedReader().readText()
             if (!proc.waitFor(45, TimeUnit.SECONDS)) {
                 proc.destroyForcibly()
                 log.warning("yt-dlp timed out for $videoId")
                 return@withContext null
             }
+            errThread.join(1_000)
             val url = stdout.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("http") }
             if (url == null) {
-                log.warning("yt-dlp returned no URL for $videoId: ${stderr.take(300)}")
+                log.warning("yt-dlp returned no URL for $videoId: ${stderrRef.get().take(300)}")
             } else {
-                log.info("yt-dlp fallback resolved $videoId (urlLen=${url.length})")
+                StreamCache.put(cacheKey, url, YTDLP_URL_TTL_MS)
+                log.info("yt-dlp fallback resolved $videoId (urlLen=${url.length}, cached ${YTDLP_URL_TTL_MS / 60_000}min)")
             }
             url
         } catch (e: Exception) {

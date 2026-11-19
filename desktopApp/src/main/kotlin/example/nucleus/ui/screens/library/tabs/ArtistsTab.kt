@@ -42,17 +42,21 @@ fun ArtistsTab(
         return
     }
 
-    // state.artists ya trae local+remoto filtrados por la búsqueda; la lista
-    // cruda de YTM solo sirve para la insignia de origen y debe filtrarse con
-    // la misma regla (si no, YouTube ignora la búsqueda y siempre se muestra).
-    val mergedArtists = remember(artists, ytmArtists, searchQuery) {
-        val ytmFiltered = if (searchQuery.isBlank()) ytmArtists
-        else ytmArtists.filter { it.title.contains(searchQuery, ignoreCase = true) }
+    // `artists` ya viene fusionado (local+remoto), filtrado y ordenado del
+    // ViewModel; la lista cruda de YTM solo aporta la insignia de origen para
+    // lo que aún no llegó a la lista preparada (ventana del debounce).
+    val mergedArtists = remember(artists, ytmArtists) {
+        val seenIds = mutableSetOf<String>()
         buildList {
             // Perfiles fuera: no son artistas abribles (sin página ni avatar).
-            artists.filterNot { it.isProfile }.forEach { add(it to ItemContentSource.LOCAL) }
-            ytmFiltered.filterNot { it.isProfile }.forEach { add(it to ItemContentSource.YOUTUBE) }
-        }.distinctBy { (artist, _) -> artist.id }
+            artists.filterNot { it.isProfile }.forEach { seenIds.add(it.id); add(it to ItemContentSource.LOCAL) }
+            ytmArtists.filterNot { it.isProfile }.forEach { artist ->
+                if (artist.id !in seenIds) {
+                    seenIds.add(artist.id)
+                    add(artist to ItemContentSource.YOUTUBE)
+                }
+            }
+        }
     }
 
     if (mergedArtists.isEmpty()) {

@@ -300,11 +300,18 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val LOG_TO_FILE = booleanPreferencesKey("log_to_file")
         val LOG_VERBOSE = booleanPreferencesKey("log_verbose")
         val SABR_ENABLED = booleanPreferencesKey("sabr_enabled")
+        val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val LIQUID_GLASS_BLUR = floatPreferencesKey("liquid_glass_blur")
         val LIQUID_GLASS_BASE_ALPHA = floatPreferencesKey("liquid_glass_base_alpha")
         val LIQUID_GLASS_SPECULAR = floatPreferencesKey("liquid_glass_specular")
         val LIQUID_GLASS_REFRACTION = floatPreferencesKey("liquid_glass_refraction")
+        val DISCORD_RPC_ENABLED = booleanPreferencesKey("discord_rpc_enabled")
+        val DISCORD_ACCESS_TOKEN = stringPreferencesKey("discord_access_token")
+        val DISCORD_REFRESH_TOKEN = stringPreferencesKey("discord_refresh_token")
+        val DISCORD_EXPIRES_AT = longPreferencesKey("discord_expires_at")
+        val DISCORD_DEVICE_VENDOR_ID = stringPreferencesKey("discord_device_vendor_id")
+        val DISCORD_CLIENT_UUID = stringPreferencesKey("discord_client_uuid")
     }
 
 
@@ -690,6 +697,16 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[PreferencesKeys.SABR_ENABLED] = enabled }
     }
 
+    /**
+     * "Solo canciones": omite las canciones en video (MVs) de la cola automática/radio
+     * (estilo `hideVideoSongs` de Metrolist). No toca colas explícitas del usuario.
+     */
+    val hideVideoSongs: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIDE_VIDEO_SONGS] ?: false }
+
+    suspend fun setHideVideoSongs(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.HIDE_VIDEO_SONGS] = enabled }
+    }
+
     /** Efecto Liquid Glass (Haze Glass, BETA) en mini reproductor, barra y botones. Default off. */
     val liquidGlassEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.LIQUID_GLASS_ENABLED] ?: false }
 
@@ -783,6 +800,52 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setLaunchAtStartup(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.LAUNCH_AT_STARTUP] = enabled }
+    }
+
+    /** Discord Rich Presence: publica la canción en curso en el perfil de Discord. */
+    val discordRpcEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.DISCORD_RPC_ENABLED] ?: false }
+
+    suspend fun setDiscordRpcEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.DISCORD_RPC_ENABLED] = enabled }
+    }
+
+    // Tokens OAuth de Discord (flujo PKCE contra la API v10). El access token es
+    // de corta vida; el refresh token lo renueva el propio manager.
+    val discordAccessToken: Flow<String> = dataStore.data.map { it[PreferencesKeys.DISCORD_ACCESS_TOKEN].orEmpty() }
+    val discordRefreshToken: Flow<String> = dataStore.data.map { it[PreferencesKeys.DISCORD_REFRESH_TOKEN].orEmpty() }
+    val discordExpiresAt: Flow<Long> = dataStore.data.map { it[PreferencesKeys.DISCORD_EXPIRES_AT] ?: 0L }
+    val discordDeviceVendorId: Flow<String> = dataStore.data.map { it[PreferencesKeys.DISCORD_DEVICE_VENDOR_ID].orEmpty() }
+    val discordClientUuid: Flow<String> = dataStore.data.map { it[PreferencesKeys.DISCORD_CLIENT_UUID].orEmpty() }
+
+    suspend fun setDiscordTokens(accessToken: String, refreshToken: String, expiresAtSec: Long) {
+        dataStore.edit {
+            it[PreferencesKeys.DISCORD_ACCESS_TOKEN] = accessToken
+            it[PreferencesKeys.DISCORD_REFRESH_TOKEN] = refreshToken
+            it[PreferencesKeys.DISCORD_EXPIRES_AT] = expiresAtSec
+        }
+    }
+
+    suspend fun setDiscordAccessToken(accessToken: String) {
+        dataStore.edit { it[PreferencesKeys.DISCORD_ACCESS_TOKEN] = accessToken }
+    }
+
+    suspend fun ensureDiscordDeviceIds(vendorId: String, clientUuid: String) {
+        dataStore.edit {
+            if (it[PreferencesKeys.DISCORD_DEVICE_VENDOR_ID].isNullOrEmpty()) {
+                it[PreferencesKeys.DISCORD_DEVICE_VENDOR_ID] = vendorId
+            }
+            if (it[PreferencesKeys.DISCORD_CLIENT_UUID].isNullOrEmpty()) {
+                it[PreferencesKeys.DISCORD_CLIENT_UUID] = clientUuid
+            }
+        }
+    }
+
+    suspend fun clearDiscordTokens() {
+        dataStore.edit {
+            it[PreferencesKeys.DISCORD_ACCESS_TOKEN] = ""
+            it[PreferencesKeys.DISCORD_REFRESH_TOKEN] = ""
+            it[PreferencesKeys.DISCORD_EXPIRES_AT] = 0L
+        }
     }
 
     val windowWidth: Flow<Int> = dataStore.data.map { it[PreferencesKeys.WINDOW_WIDTH] ?: 1200 }

@@ -1,5 +1,6 @@
 package example.nucleus.ui.components
 
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.SeekBarStyle
+import example.nucleus.utils.LocalAnimationsEnabled
 import ir.mahozad.multiplatform.wavyslider.WaveDirection
+import ir.mahozad.multiplatform.wavyslider.material3.WaveAnimationSpecs
 import ir.mahozad.multiplatform.wavyslider.material3.WavySlider
 
 /**
@@ -35,18 +38,38 @@ fun PlayerSeekBar(
 ) {
     Box(modifier = modifier.height(24.dp), contentAlignment = Alignment.Center) {
         when (style) {
-            SeekBarStyle.WAVY -> WavySlider(
-                value = value,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-                enabled = enabled,
-                waveLength = 32.dp,
-                waveHeight = if (isPlaying) 10.dp else 0.dp,
-                waveVelocity = if (isPlaying) 23.dp to WaveDirection.TAIL else 0.dp to WaveDirection.TAIL,
-                waveThickness = 4.dp,
-                trackThickness = 4.dp,
-                incremental = false,
-            )
+            SeekBarStyle.WAVY -> {
+                val animationsEnabled = LocalAnimationsEnabled.current
+                WavySlider(
+                    value = value,
+                    onValueChange = onValueChange,
+                    onValueChangeFinished = onValueChangeFinished,
+                    enabled = enabled,
+                    waveLength = 32.dp,
+                    waveHeight = if (isPlaying) 10.dp else 0.dp,
+                    waveVelocity = if (isPlaying && animationsEnabled) 23.dp to WaveDirection.TAIL else 0.dp to WaveDirection.TAIL,
+                    waveThickness = 4.dp,
+                    trackThickness = 4.dp,
+                    incremental = false,
+                    // El spec de "appearance" del library anima el despliegue de la onda
+                    // durante 6 s en CADA composicion nueva: al navegar entre pantallas
+                    // con slider (mini player <-> Now Playing <-> ajustes) la onda
+                    // revivia acelerada y con la longitud estirada hasta asentarse.
+                    // Con snap() nace ya desplegada, con su longitud y velocidad reales
+                    // (solucion del FAQ oficial del library).
+                    animationSpecs = if (animationsEnabled) {
+                        SliderDefaults.WaveAnimationSpecs.copy(waveAppearanceAnimationSpec = snap())
+                    } else {
+                        // Reduce-motion: los cambios de altura/velocidad tampoco animan,
+                        // igual que InstantMotionScheme apaga el resto de componentes.
+                        SliderDefaults.WaveAnimationSpecs.copy(
+                            waveAppearanceAnimationSpec = snap(),
+                            waveHeightAnimationSpec = snap(),
+                            waveVelocityAnimationSpec = snap(),
+                        )
+                    },
+                )
+            }
 
             SeekBarStyle.LINEAR -> SlimSlider(
                 value = value,

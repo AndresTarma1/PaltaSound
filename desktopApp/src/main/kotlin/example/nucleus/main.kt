@@ -17,6 +17,7 @@ import dev.nucleusframework.aot.runtime.AotRuntime
 import dev.nucleusframework.aot.runtime.AotRuntimeMode
 import dev.nucleusframework.application.aotTraining
 import dev.nucleusframework.application.nucleusApplication
+import dev.nucleusframework.autolaunch.AutoLaunch
 import example.nucleus.bootstrap.AppEnvironment
 import example.nucleus.bootstrap.AppStartup
 import example.nucleus.bootstrap.PlatformCrashHandler
@@ -25,6 +26,9 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.di.appModule
 import example.nucleus.di.dataStoreModule
+import example.nucleus.discord.DiscordPlaybackReporter
+import example.nucleus.discord.DiscordRpc
+import example.nucleus.discord.PlayerProgress
 import example.nucleus.lifecycle.AppLifecycleManager
 import example.nucleus.logging.AppFileLogger
 import example.nucleus.navigation.RootComponent
@@ -34,6 +38,7 @@ import example.nucleus.viewmodels.AppViewModel
 import example.nucleus.viewmodels.DownloadViewModel
 import example.nucleus.viewmodels.PlayerViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext.startKoin
 
@@ -57,12 +62,9 @@ import org.koin.core.context.GlobalContext.startKoin
 @OptIn(ExperimentalDecomposeApi::class)
 fun main(args: Array<String>) {
     // ─────────── Fase 1: arranque, una sola vez, FUERA de composicion ───────────
-
-    // Si el SO nos lanzó al iniciar sesión (AutoLaunch escribe `--nucleus-autostart`
-    // en la entrada de Run), arrancamos directo en la bandeja: sin ventana y sin
-    // botón en la barra de tareas. En dev siempre es false (no hay falsos positivos).
+    // Arrancamos la aplicacion en la bandeja del sistema y minimizada
     val startedAtLogin = runCatching {
-        dev.nucleusframework.autolaunch.AutoLaunch.wasStartedAtLogin(args)
+        AutoLaunch.wasStartedAtLogin(args)
     }.getOrDefault(false)
 
     DecomposeSettings.update { DecomposeSettings(mainThreadCheckEnabled = false) }
@@ -77,9 +79,13 @@ fun main(args: Array<String>) {
     val userPreferencesRepository = PlatformCrashHandler.runSafely("Error creando UserPreferencesRepository") {
         koin.get<UserPreferencesRepository>()
     }
+
     runBlocking {
+
+        // Quitamos el layout Island por si algun usuario aun lo tiene xd
         userPreferencesRepository.migrateDisabledIslandsLayout()
-        // Preferencias de logging a disco (después de DataStore; W/E ya se escriben siempre).
+
+        // Los logs se va pa los archivos si el usuario lo tiene permitivo
         AppFileLogger.applyPreferences(
             logToFile = userPreferencesRepository.logToFile.first(),
             verbose = userPreferencesRepository.logVerbose.first(),
@@ -104,16 +110,23 @@ fun main(args: Array<String>) {
     }
     val lifecycleManager = koin.get<AppLifecycleManager>()
 
-    // Inicializar servicios nativos en background (mpv, media controls, Listen Together).
-    // En training AOT se omiten a proposito: cada subsistema carga cientos de clases que
-    // no cabrian en la region `ro` de la cache ("Unable to allocate from 'ro' region") y
-    // el arranque en frio no los necesita perfilados (se calientan al primer uso real).
-    // `isAotTraining` del NucleusApplicationScope es exactamente esto, pero el scope solo existe
-    // dentro de la fase 2, asi que se consulta directamente.
+    // Quitamos los servicios diferidos MPV y Media controls y LT, para que no lo entrene el AOT
     if (AotRuntime.mode() != AotRuntimeMode.TRAINING) {
         AppStartup.startDeferred(playerViewModel)
+
+        // Discord Rich Presence vía IPC: sin OAuth ni login. El reporter observa
+        // al reproductor y el transporte vive solo si el interruptor está activo.
+        val discordRpc = koin.get<DiscordRpc>()
+        val discordReporter = koin.get<DiscordPlaybackReporter>()
+        discordRpc.start()
+        discordReporter.start(
+            enabled = userPreferencesRepository.discordRpcEnabled,
+            uiState = playerViewModel.uiState,
+            progress = playerViewModel.progressState.map { PlayerProgress(it.positionMs, it.durationMs) },
+        )
     }
 
+    // Agarramos los estados guardados de la ventana, awebo que si
     val saved = runBlocking {
         Triple(
             userPreferencesRepository.windowWidth.first(),
@@ -135,7 +148,7 @@ fun main(args: Array<String>) {
     // ─────────── Fase 2: composicion. Solo remember y UI. ───────────
     nucleusApplication {
 
-        // Coil exige composicion para registrar el ImageLoader (su lambda es @Composable), asi
+        // Coil exige composición para registrar el ImageLoader (su lambda es @Composable), asi
         // que esta es de las pocas cosas que no se puede subir a la fase 1. Es idempotente.
         setSingletonImageLoaderFactory { context -> CoilSetup.createImageLoader(context) }
 

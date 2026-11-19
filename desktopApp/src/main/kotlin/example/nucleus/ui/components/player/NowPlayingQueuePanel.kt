@@ -6,74 +6,44 @@ import dev.chrisbanes.haze.hazeSource
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistRemove
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import example.nucleus.models.MediaMetadata
-import example.nucleus.generated.resources.*
 import example.nucleus.generated.resources.Res
+import example.nucleus.generated.resources.*
 import example.nucleus.player.PlaybackState
-import example.nucleus.ui.components.ExpressiveEmptyState
-import example.nucleus.ui.components.context.SongContextMenuPopup
 import example.nucleus.ui.components.formatQueueDuration
-import example.nucleus.ui.components.images.MusicPlayerImage
-import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.layout.AppVerticalScrollbar
-import example.nucleus.ui.components.skeletons.AnimatedEqualizer
 import example.nucleus.ui.components.song.AddToPlaylistDialog
-import example.nucleus.ui.components.song.DownloadIndicator
-import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.utils.*
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.QueueSource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.jewel.foundation.modifier.onHover
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Panel de cola de reproducción exclusivo y espacioso para la pantalla Now Playing.
+ *
+ * Comparte [QueueList] con el panel acoplado, así que las filas tienen el mismo
+ * lenguaje M3 Expressive (morphing de esquinas, tipografía que crece, tinte de
+ * `primaryContainer` en el tema actual). El encabezado sí es propio de esta
+ * pantalla: título enfatizado + insignia de metadatos y un chip con el origen
+ * de la cola, con color de rol secundario para apoyar la jerarquía.
  */
 @Composable
 fun NowPlayingQueuePanel(
@@ -89,7 +59,6 @@ fun NowPlayingQueuePanel(
     val snackbar = LocalSnackbarHostState.current
     val scope = LocalSnackbarScope.current
 
-    val listState = rememberLazyListState()
     val queueLocked by preferencesRepo.queueLocked.collectAsState(initial = false)
     val queueSongs = remember(state.queue) { state.queue.map { it.toSongItem() } }
 
@@ -107,36 +76,7 @@ fun NowPlayingQueuePanel(
         )
     }
 
-    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
-        playerViewModel.moveQueueItem(from.index, to.index)
-    }
-
-    // Desplazamiento al elemento en reproducción SOLO si quedó fuera de pantalla:
-    // avanzar no debe mover la lista si el tema actual ya es visible. La primera
-    // posición (al abrir el panel) es instantánea para evitar el rebote animado.
-    var previousIndex by remember { mutableStateOf(state.currentIndex) }
-    var firstPositioning by remember { mutableStateOf(true) }
-    LaunchedEffect(state.currentIndex, state.isShuffled) {
-        if (state.queue.isNotEmpty() && state.currentIndex in state.queue.indices) {
-            val distance = kotlin.math.abs(state.currentIndex - previousIndex)
-            previousIndex = state.currentIndex
-            val targetScroll = (state.currentIndex - 1).coerceAtLeast(0)
-            if (firstPositioning) {
-                firstPositioning = false
-                listState.scrollToItem(targetScroll)
-            } else {
-                val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }.toSet()
-                if (state.currentIndex !in visible) {
-                    if (distance > 3) {
-                        listState.scrollToItem(targetScroll)
-                    } else {
-                        delay(120.milliseconds)
-                        listState.animateScrollToItem(targetScroll)
-                    }
-                }
-            }
-        }
-    }
+    val isPlaying = state.playbackState == PlaybackState.PLAYING
 
     Column(
         modifier = modifier
@@ -165,64 +105,17 @@ fun NowPlayingQueuePanel(
 
         Spacer(Modifier.height(8.dp))
 
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            if (state.queue.isEmpty()) {
-                ExpressiveEmptyState(
-                    icon = Icons.AutoMirrored.Filled.QueueMusic,
-                    title = stringResource(Res.string.queue_empty),
-                    subtitle = stringResource(Res.string.queue_empty_hint),
-                )
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 4.dp,
-                        end = 12.dp,
-                        top = 4.dp,
-                        bottom = 16.dp + bottomInset,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    itemsIndexed(
-                        items = state.queue,
-                        key = { index, song ->
-                            "q${state.queueSession.order.getOrElse(index) { index }}:${song.id}"
-                        },
-                    ) { index, song ->
-                        val isCurrent = index == state.currentIndex
-
-                        ReorderableItem(
-                            reorderableState,
-                            key = "q${state.queueSession.order.getOrElse(index) { index }}:${song.id}",
-                        ) { isDragging ->
-                            val dragModifier = if (!queueLocked) Modifier.draggableHandle() else Modifier
-                            QueueItem(
-                                song = song,
-                                isCurrent = isCurrent,
-                                isPlaying = state.playbackState == PlaybackState.PLAYING,
-                                queueLocked = queueLocked,
-                                isDragging = isDragging,
-                                dragModifier = dragModifier,
-                                onClick = { playerViewModel.playAtIndex(index) },
-                                onRemove = { playerViewModel.removeFromQueue(index) },
-                            )
-                        }
-                    }
-                }
-
-                AppVerticalScrollbar(
-                    state = listState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(vertical = 4.dp),
-                )
-            }
-        }
+        QueueList(
+            state = state,
+            queueLocked = queueLocked,
+            isPlaying = isPlaying,
+            onMove = { from, to -> playerViewModel.moveQueueItem(from, to) },
+            onPlayAt = { index -> playerViewModel.playAtIndex(index) },
+            onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
+            modifier = Modifier.weight(1f),
+            bottomInset = bottomInset,
+            listStartPadding = 4.dp,
+        )
     }
 
     if (showAddQueueDialog) {
@@ -292,51 +185,61 @@ private fun NowPlayingQueueHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.queue_title),
-                    style = MaterialTheme.typography.titleLargeEmphasized.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.2).sp,
-                    ),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                ) {
-                    Text(
-                        text = if (formattedDuration.isNotEmpty()) "${state.queue.size} • $formattedDuration" else "${state.queue.size}",
-                        style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                            fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                    )
-                }
+                QueueMetaBadge(
+                    count = state.queue.size,
+                    durationText = formattedDuration,
+                )
             }
 
+            // Chip del origen de la cola: icono + etiqueta en un contenedor
+            // translúcido que no compite con el fondo ambiental de la pantalla,
+            // con el icono en color secundario (jerarquía M3 Expressive).
             state.queueSource?.let { source ->
-                val originLabel = when (source) {
-                    is QueueSource.Album -> source.title
-                    is QueueSource.Playlist -> source.title
-                    is QueueSource.Single -> stringResource(Res.string.song_radio)
-                    QueueSource.Custom -> stringResource(Res.string.custom_queue)
+                val (originIcon, originLabel) = when (source) {
+                    is QueueSource.Album -> Icons.Filled.Album to source.title
+                    is QueueSource.Playlist -> Icons.AutoMirrored.Filled.QueueMusic to source.title
+                    is QueueSource.Single -> Icons.Filled.Radio to stringResource(Res.string.song_radio)
+                    QueueSource.Custom -> Icons.Filled.LibraryMusic to stringResource(Res.string.custom_queue)
                 }
-                Text(
-                    text = originLabel,
-                    style = MaterialTheme.typography.labelMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = originIcon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = originLabel,
+                            style = MaterialTheme.typography.labelMediumEmphasized,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
 

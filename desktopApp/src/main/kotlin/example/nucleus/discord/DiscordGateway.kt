@@ -1,0 +1,412 @@
+package example.nucleus.discord
+
+import io.github.aakira.napier.Napier
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.header
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readText
+import io.ktor.websocket.send
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.milliseconds
+
+private const val TAG = "DiscordSvc"
+
+sealed interface GatewayEvent {
+    data object Ready : GatewayEvent
+    data object Resumed : GatewayEvent
+    data class Disconnected(val code: Int) : GatewayEvent
+    data object RefreshToken : GatewayEvent
+    data class Fatal(val code: Int) : GatewayEvent
+}
+
+/** Conexión al gateway de Discord (identify/resume/heartbeat/presence op 3). */
+class DiscordGateway(
+    private val appId: String,
+    private val tokenProvider: suspend () -> String,
+    private val externalScope: CoroutineScope,
+    private val httpClient: HttpClient,
+    private val connectionAllowed: () -> Boolean = { true },
+) {
+    private val _events = MutableSharedFlow<GatewayEvent>(
+        replay = 0, extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val events: SharedFlow<GatewayEvent> = _events.asSharedFlow()
+
+    @Volatile var currentSeq: Int = 0
+        private set
+
+    @Volatile var sessionId: String? = null
+        private set
+
+    private var session: DefaultClientWebSocketSession? = null
+
+    @Volatile private var isOpen: Boolean = false
+    @Volatile private var gatewayUrl: String = DEFAULT_GATEWAY_URL
+
+    private val reconnectBackoff = DiscordReconnectBackoff()
+
+    @Volatile private var heartbeatJob: Job? = null
+    @Volatile private var connectionJob: Job? = null
+    @Volatile private var lastAckAtMs: Long = 0L
+
+    private val connectionGeneration = DiscordConnectionGeneration()
+    private val sendMutex = Mutex()
+
+    suspend fun connect(): Boolean {
+        if (!connectionAllowed()) throw CancellationException("Discord gateway is disabled")
+        val generation = connectionGeneration.next()
+        val url = gatewayUrl
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+
+        val connectedDeferred = CompletableDeferred<Unit>()
+        val job = externalScope.launch {
+            try {
+                httpClient.webSocket(url, request = { header("User-Agent", DiscordPlatform.userAgent) }) {
+                    if (!connectionGeneration.isCurrent(generation) || !connectionAllowed()) {
+                        connectedDeferred.completeExceptionally(CancellationException("Superseded Discord connection"))
+                        close(CloseReason(4000, "superseded"))
+                        return@webSocket
+                    }
+                    session = this
+                    isOpen = true
+                    lastAckAtMs = System.currentTimeMillis()
+                    connectedDeferred.complete(Unit)
+                    try {
+                        for (frame in incoming) {
+                            if (!connectionGeneration.isCurrent(generation)) break
+                            if (frame is Frame.Text) handleFrame(frame.readText())
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        Napier.e("WebSocket incoming loop error", e, tag = TAG)
+                    } finally {
+                        val reason = closeReason.await()
+                        handleClose(reason?.code?.toInt() ?: 1000, generation = generation)
+                    }
+                }
+            } catch (e: CancellationException) {
+                if (connectionGeneration.isCurrent(generation)) {
+                    heartbeatJob?.cancel()
+                    heartbeatJob = null
+                    session = null
+                    isOpen = false
+                }
+                throw e
+            } catch (e: Throwable) {
+                Napier.e("WebSocket connection failed", e, tag = TAG)
+                if (!connectedDeferred.isCompleted) connectedDeferred.completeExceptionally(e)
+                handleClose(4000, generation = generation, force = true)
+            }
+        }
+        job.invokeOnCompletion { error -> if (error != null) connectedDeferred.completeExceptionally(error) }
+        connectionJob = job
+
+        return try {
+            val connected = withTimeoutOrNull(15000.milliseconds) { connectedDeferred.await() } != null
+            if (!connected) {
+                Napier.e("WebSocket connection timed out", tag = TAG)
+                job.cancelAndJoin()
+                externalScope.launch { handleClose(4000, generation = generation, force = true) }
+            }
+            connected
+        } catch (e: CancellationException) {
+            job.cancel()
+            throw e
+        }
+    }
+
+    fun close(code: Int = 1000, reason: String? = null) {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        val generation = connectionGeneration.current()
+        if (code == 1000) connectionGeneration.next()
+        val activeSession = session ?: run { isOpen = false; return }
+        externalScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            closeSession(activeSession, code, reason, generation)
+        }
+    }
+
+    internal suspend fun closeAndAwait(code: Int = 1000, reason: String? = null, finalFrameJson: String? = null) {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        val generation = connectionGeneration.current()
+        if (code == 1000) connectionGeneration.next()
+        val activeSession = session ?: run { isOpen = false; return }
+        closeSession(activeSession, code, reason, generation, finalFrameJson)
+    }
+
+    internal suspend fun suspendConnection(finalFrameJson: String? = null) {
+        val generation = connectionGeneration.current()
+        connectionGeneration.next()
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        val activeSession = session
+        val activeConnection = connectionJob
+        connectionJob = null
+        try {
+            if (activeSession != null) closeSession(activeSession, 1000, null, generation, finalFrameJson)
+        } finally {
+            activeConnection?.cancel()
+            session = null
+            isOpen = false
+        }
+    }
+
+    private suspend fun closeSession(
+        activeSession: DefaultClientWebSocketSession,
+        code: Int,
+        reason: String?,
+        generation: Long,
+        finalFrameJson: String? = null,
+    ) {
+        sendMutex.withLock {
+            if (finalFrameJson != null && isOpen) {
+                try {
+                    activeSession.send(finalFrameJson)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    Napier.e("Failed to send final frame", error, tag = TAG)
+                }
+            }
+            try {
+                activeSession.close(CloseReason(code.toShort(), reason ?: ""))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Napier.e("Failed to close WebSocket", error, tag = TAG)
+                handleClose(code, generation = generation)
+            } finally {
+                if (code == 1000 && session === activeSession) {
+                    session = null
+                    isOpen = false
+                }
+            }
+        }
+    }
+
+    fun send(frameJson: String, onSuccess: (() -> Unit)? = null, onFailure: (() -> Unit)? = null) {
+        externalScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (sendAndAwait(frameJson)) onSuccess?.invoke() else onFailure?.invoke()
+        }
+    }
+
+    internal suspend fun sendAndAwait(frameJson: String): Boolean = sendMutex.withLock {
+        val activeSession = session
+        if (activeSession == null || !isOpen || !connectionAllowed()) return@withLock false
+        try {
+            activeSession.send(frameJson)
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Napier.e("Failed to send frame", error, tag = TAG)
+            false
+        }
+    }
+
+    fun identify(token: String) {
+        val d = buildJsonObject {
+            put("token", token)
+            put("intents", 0)
+            put("properties", buildJsonObject {
+                put("os", DiscordPlatform.os)
+                put("browser", DiscordPlatform.browser)
+                put("device", DiscordPlatform.device)
+            })
+            put("compress", false)
+        }
+        send(wrapOp(OP_IDENTIFY, d))
+    }
+
+    fun resume(sessionId: String, seq: Int, token: String) {
+        val d = buildJsonObject {
+            put("token", token)
+            put("session_id", sessionId)
+            put("seq", seq)
+        }
+        send(wrapOp(OP_RESUME, d))
+    }
+
+    fun heartbeat(seq: Int) {
+        val root = buildJsonObject {
+            put("op", OP_HEARTBEAT)
+            if (seq > 0) put("d", seq) else put("d", JsonNull)
+        }
+        send(root.toString())
+    }
+
+    private suspend fun handleFrame(text: String) {
+        val json = try {
+            Json.parseToJsonElement(text).jsonObject
+        } catch (e: Throwable) {
+            Napier.e("handleFrame: invalid JSON", e, tag = TAG)
+            return
+        }
+        val op = json["op"]?.jsonPrimitive?.int ?: -1
+        val d = json["d"]
+        val t = json["t"]?.jsonPrimitive?.contentOrNull
+        val s = json["s"]?.jsonPrimitive?.intOrNull
+        if (s != null && s > 0) currentSeq = s
+
+        when (op) {
+            OP_HELLO -> {
+                val interval = ((d as? JsonObject)?.get("heartbeat_interval") as? JsonPrimitive)?.longOrNull
+                    ?: DEFAULT_HEARTBEAT_MS
+                Napier.d("HELLO received, heartbeatInterval=${interval}ms", tag = TAG)
+                startHeartbeat(interval)
+            }
+            OP_HEARTBEAT_ACK -> lastAckAtMs = System.currentTimeMillis()
+            OP_DISPATCH -> when (t) {
+                "READY" -> {
+                    val data = d as? JsonObject ?: buildJsonObject {}
+                    sessionId = (data["session_id"] as? JsonPrimitive)?.content
+                    val resumeUrl = (data["resume_gateway_url"] as? JsonPrimitive)?.contentOrNull
+                    if (resumeUrl != null) gatewayUrl = resumeUrl
+                    _events.emit(GatewayEvent.Ready)
+                }
+                "RESUMED" -> _events.emit(GatewayEvent.Resumed)
+            }
+            OP_INVALID_SESSION -> {
+                val resumable = d?.jsonPrimitive?.booleanOrNull ?: false
+                Napier.w("INVALID_SESSION resumable=$resumable", tag = TAG)
+                if (!resumable) resetForFreshIdentify()
+                close(4000, "invalid session")
+            }
+            OP_HEARTBEAT -> heartbeat(currentSeq)
+            OP_RECONNECT -> {
+                Napier.w("RECONNECT requested", tag = TAG)
+                close(4000, "reconnect requested")
+            }
+        }
+    }
+
+    private suspend fun handleClose(code: Int, generation: Long, force: Boolean = false) {
+        if (!connectionGeneration.isCurrent(generation)) return
+        if (!force && !isOpen && session == null) return
+        isOpen = false
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        session = null
+
+        _events.emit(GatewayEvent.Disconnected(code))
+        val action = DiscordReconnectStrategy.decide(code, sessionId != null, currentSeq, sessionId)
+        when (action) {
+            is ReconnectAction.SurfaceFatal -> {
+                resetForFreshIdentify()
+                _events.emit(GatewayEvent.Fatal(code))
+            }
+            is ReconnectAction.RefreshAndReIdentify -> _events.emit(GatewayEvent.RefreshToken)
+            is ReconnectAction.Resume, is ReconnectAction.ReIdentify -> {
+                delay(reconnectBackoff.nextDelayMs(rateLimited = code == 4008).milliseconds)
+                if (connectionGeneration.isCurrent(generation) && connectionAllowed()) performReconnect(action)
+            }
+        }
+    }
+
+    private suspend fun performReconnect(action: ReconnectAction) {
+        try {
+            if (!connect()) return
+            val token = tokenProvider()
+            when (action) {
+                is ReconnectAction.Resume -> resume(action.sessionId, action.seq, token)
+                is ReconnectAction.ReIdentify -> identify(token)
+                else -> Unit
+            }
+        } catch (e: Throwable) {
+            Napier.e("performReconnect failed", e, tag = TAG)
+        }
+    }
+
+    private fun startHeartbeat(intervalMs: Long) {
+        heartbeatJob?.cancel()
+        val jittered = (intervalMs * 0.9).toLong()
+        lastAckAtMs = System.currentTimeMillis()
+        heartbeatJob = externalScope.launch {
+            while (isActive && isOpen) {
+                delay(jittered.milliseconds)
+                if (!isActive || !isOpen) break
+                if (System.currentTimeMillis() - lastAckAtMs > intervalMs + 15000L) {
+                    Napier.w("Heartbeat timeout", tag = TAG)
+                    close(4000, "heartbeat timeout")
+                    break
+                }
+                heartbeat(currentSeq)
+            }
+        }
+    }
+
+    private fun wrapOp(op: Int, d: JsonObject): String = buildJsonObject {
+        put("op", op)
+        put("d", d)
+    }.toString()
+
+    fun markReady() {
+        reconnectBackoff.reset()
+    }
+
+    fun resetForFreshIdentify() {
+        sessionId = null
+        currentSeq = 0
+        reconnectBackoff.reset()
+        gatewayUrl = DEFAULT_GATEWAY_URL
+    }
+
+    companion object {
+        private const val DEFAULT_GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
+        private const val DEFAULT_HEARTBEAT_MS = 41250L
+
+        private const val OP_DISPATCH = 0
+        private const val OP_HEARTBEAT = 1
+        private const val OP_IDENTIFY = 2
+        private const val OP_PRESENCE_UPDATE = 3
+        private const val OP_RESUME = 6
+        private const val OP_RECONNECT = 7
+        private const val OP_INVALID_SESSION = 9
+        private const val OP_HELLO = 10
+        private const val OP_HEARTBEAT_ACK = 11
+    }
+}
+
+internal class DiscordConnectionGeneration {
+    private val value = AtomicLong(0L)
+    fun next(): Long = value.incrementAndGet()
+    fun current(): Long = value.get()
+    fun isCurrent(generation: Long): Boolean = generation == value.get()
+}

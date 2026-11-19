@@ -101,14 +101,11 @@ fun PlaylistsTab(
         downloadedCount,
         fullyDownloadedPlaylists,
         fullyDownloadedAlbums,
-        searchQuery,
     ) {
         val seenIds = mutableSetOf<String>()
-        // La cruda de YTM debe filtrarse igual que la búsqueda (si no,
-        // YouTube ignora el filtro y siempre se muestra).
-        val ytmFiltered = if (searchQuery.isBlank()) ytmPlaylists
-        else ytmPlaylists.filter { it.title.contains(searchQuery, ignoreCase = true) }
-
+        // `playlists` ya viene fusionada, filtrada y ordenada del ViewModel
+        // (con debounce); el suplemento de YTM cubre la ventana del debounce y
+        // respeta los espejos de playlists locales.
         buildList {
             playlists.forEach { playlist ->
                 seenIds.add(playlist.id)
@@ -144,7 +141,7 @@ fun PlaylistsTab(
                 )
             }
 
-            ytmFiltered.forEach { playlist ->
+            ytmPlaylists.forEach { playlist ->
                 if (playlist.id !in seenIds && playlist.id !in mirrorRemoteIds) {
                     seenIds.add(playlist.id)
                     add(

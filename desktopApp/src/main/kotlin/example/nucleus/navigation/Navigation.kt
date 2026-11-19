@@ -117,10 +117,8 @@ val musicBottomTabs = listOf(
 fun NavigationDesktop(
     rootComponent: RootComponent,
     userPreferences: UserPreferencesRepository,
-    /** Si el proceso arrancó en cristal, el toggle puede alternar en caliente. */
     canToggleLiquidGlassLive: Boolean,
     appMode: AppMode,
-    /** Overlay de Now Playing: vive sobre la pila sin reemplazarla. */
     nowPlayingOverlay: Boolean = false,
     onNowPlayingOverlayChange: (Boolean) -> Unit = {},
 ) {
@@ -131,21 +129,18 @@ fun NavigationDesktop(
         rootComponent.switchTab(root)
     }
 
-    // Retroceso global centralizado (Compose puro, sin AWT): botón "atrás" del ratón vía
-    // pointerInput + teclas Escape/Back vía onPreviewKeyEvent, ambos en el Surface raíz.
-    // Las pantallas NO deben poner su propio listener de Escape: el KeyDown lo consume el
-    // global y su KeyUp caería en la pantalla nueva produciendo doble back.
+    // Configuramos el back que lo haga la app en vez de configurarla en cada screen
     val activeConfig = childStack.active.configuration
 
-    val playerViewModel: PlayerViewModel = LocalPlayerViewModel.current
+    val playerViewModel = LocalPlayerViewModel.current
     val snackbarHostState = LocalSnackbarHostState.current
     val playlistsViewModel = koinInject<LibraryPlaylistsViewModel>()
     val csvImportState by playlistsViewModel.csvImportState.collectAsState()
-    val youtubePlayerService: YouTubePlayerService = koinInject()
-    val youtubeWatchViewModel: YouTubeWatchViewModel = koinInject()
-    val youtubeMiniVisible by youtubePlayerService.minimized.collectAsState()
-    val youtubeMiniVideo by youtubePlayerService.currentVideo.collectAsState()
-    val youtubeFullscreen by youtubePlayerService.fullscreen.collectAsState()
+//    val youtubePlayerService: YouTubePlayerService = koinInject()
+//    val youtubeWatchViewModel: YouTubeWatchViewModel = koinInject()
+//    val youtubeMiniVisible by youtubePlayerService.minimized.collectAsState()
+//    val youtubeMiniVideo by youtubePlayerService.currentVideo.collectAsState()
+//    val youtubeFullscreen by youtubePlayerService.fullscreen.collectAsState()
 
     val navigationRailStyle by userPreferences.navigationRailStyle.collectAsState(
         NavigationRailStyle.DEFAULT
@@ -163,17 +158,19 @@ fun NavigationDesktop(
     // frame compila los shaders de Haze y bloquea la UI varios segundos).
     val appBgStyle by userPreferences.appBackgroundStyle.collectAsState(BackgroundStyle.SOLID_COLOR)
     val effectiveLiquidGlass = canToggleLiquidGlassLive &&
-        liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR
+            liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR
 
     val playerState by playerViewModel.uiState.collectAsState()
     var isQueueVisible by remember { mutableStateOf(false) }
 
     val isOnNowPlaying = activeConfig is ScreenConfig.NowPlaying || nowPlayingOverlay
+
     // Cerrar el overlay también saca la ruta legacy de la pila si quedó ahí.
     fun closeNowPlaying() {
         if (nowPlayingOverlay) onNowPlayingOverlayChange(false)
         if (activeConfig is ScreenConfig.NowPlaying) rootComponent.onBack()
     }
+
     val animationsEnabled = LocalAnimationsEnabled.current
     val musicChrome = appMode == AppMode.MUSIC
     // Fuente del cristal del MiniPlayer: la provee App (contentHazeState) y aquí
@@ -232,41 +229,42 @@ fun NavigationDesktop(
         CompositionLocalProvider(LocalMiniPlayerInset provides contentBottomInset) {
             SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                 val sharedTransitionScope = this
-                val miniPlayerSlot: @Composable (Modifier, AnimatedVisibilityScope?) -> Unit = { m, visibilityScope ->
-                    MiniPlayer(
-                        isOnNowPlaying = isOnNowPlaying,
-                        onNowPlaying = {
-                            if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
-                                closeNowPlaying()
-                            } else if (currentSong != null) {
-                                isQueueVisible = false
-                                onNowPlayingOverlayChange(true)
-                            }
-                        },
-                        onToggleQueue = {
-                            isQueueVisible = !isQueueVisible
-                        },
-                        isQueueVisible = isQueueVisible && !isOnNowPlaying,
-                        modifier = m,
-                        sharedTransitionScope = sharedTransitionScope,
-                        sharedVisibilityScope = visibilityScope,
-                        floating = floatingMiniPlayer,
-                        isDocked = dockedMiniPlayer,
-                        design = miniPlayerDesign,
-                        backgroundStyle = miniPlayerBackgroundStyle,
-                        liquidGlass = effectiveLiquidGlass,
-                        hazeState = miniPlayerHazeState,
-                    )
-                }
+                val miniPlayerSlot: @Composable (Modifier, AnimatedVisibilityScope?) -> Unit =
+                    { m, visibilityScope ->
+                        MiniPlayer(
+                            isOnNowPlaying = isOnNowPlaying,
+                            onNowPlaying = {
+                                if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
+                                    closeNowPlaying()
+                                } else if (currentSong != null) {
+                                    isQueueVisible = false
+                                    onNowPlayingOverlayChange(true)
+                                }
+                            },
+                            onToggleQueue = {
+                                isQueueVisible = !isQueueVisible
+                            },
+                            isQueueVisible = isQueueVisible && !isOnNowPlaying,
+                            modifier = m,
+                            sharedTransitionScope = sharedTransitionScope,
+                            sharedVisibilityScope = visibilityScope,
+                            floating = floatingMiniPlayer,
+                            isDocked = dockedMiniPlayer,
+                            design = miniPlayerDesign,
+                            backgroundStyle = miniPlayerBackgroundStyle,
+                            liquidGlass = effectiveLiquidGlass,
+                            hazeState = miniPlayerHazeState,
+                        )
+                    }
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
                         .onPreviewKeyEvent { event ->
                             event.type == KeyEventType.KeyDown && (event.key == Key.Escape || event.key == Key.Back) && when {
-                                youtubeFullscreen -> {
-                                    youtubePlayerService.setFullscreen(false)
-                                    true
-                                }
+//                                youtubeFullscreen -> {
+//                                    youtubePlayerService.setFullscreen(false)
+//                                    true
+//                                }
 
                                 nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying -> {
                                     closeNowPlaying()
@@ -281,7 +279,7 @@ fun NavigationDesktop(
                                 else -> false
                             }
                         }
-                        .pointerInput(youtubeFullscreen, nowPlayingOverlay) {
+                        .pointerInput(nowPlayingOverlay) {
                             awaitPointerEventScope {
                                 while (true) {
                                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -289,9 +287,10 @@ fun NavigationDesktop(
                                             8
                                         )
                                     ) {
-                                        if (youtubeFullscreen) {
-                                            youtubePlayerService.setFullscreen(false)
-                                        } else if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
+//                                        if (youtubeFullscreen) {
+//                                            youtubePlayerService.setFullscreen(false)
+//                                        } else
+                                        if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
                                             closeNowPlaying()
                                         } else if (rootComponent.canGoBack()) {
                                             rootComponent.onBack()
@@ -305,19 +304,12 @@ fun NavigationDesktop(
                 ) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
 
-                        // Ancho real de la ventana: la cola superpuesta nunca debe excederlo.
                         val windowWidth = maxWidth
-                        // La cola solo se acopla al lado si al contenido le queda sitio legible
-                        // después de ceder los 420dp del panel. Con el rail al lado y una ventana
-                        // estrecha, compartir la fila dejaba ambas mitades inservibles.
                         val queueDocked = maxWidth - queueWidth >= 320.dp
 
                         Column(modifier = Modifier.fillMaxSize()) {
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
 
-                                // Now Playing siempre es pantalla completa: el rail se oculta solo.
-                                // La ventana principal no cambia de layout al entrar en
-                                // fullscreen: el vídeo se muestra en una ventana aparte.
                                 AnimatedVisibility(
                                     visible = !isOnNowPlaying && !glassNavVisible,
                                     enter = if (animationsEnabled) fadeIn(expressiveFadeTween()) + expandHorizontally(
@@ -327,44 +319,34 @@ fun NavigationDesktop(
                                         expressiveLayoutTween()
                                     ) else ExitTransition.None,
                                 ) {
-                                    if (appMode == AppMode.YOUTUBE) {
-                                        YouTubeSidebar(
-                                            activeConfig = activeConfig,
-                                            rootComponent = rootComponent,
-                                        )
-                                    } else {
-                                        if (glassNavVisible) {
 
-                                        } else {
-                                            when (navigationRailStyle) {
-                                                NavigationRailStyle.DEFAULT -> {
-                                                    NavigationRailDefault(
-                                                        activeConfig = activeConfig,
-                                                        changeQueueVisible = {
-                                                            isQueueVisible = it
-                                                        },
-                                                        rootComponent = rootComponent,
-                                                        mainTabs = musicMainTabs,
-                                                        bottomTabs = musicBottomTabs,
-                                                    )
-                                                }
-
-                                                NavigationRailStyle.WIDE -> {
-                                                    WideNavigationRail(
-                                                        activeConfig = activeConfig,
-                                                        changeQueueVisible = {
-                                                            isQueueVisible = it
-                                                        },
-                                                        rootComponent = rootComponent,
-                                                        mainTabs = musicMainTabs,
-                                                        bottomTabs = musicBottomTabs,
-                                                    )
-                                                }
-
-                                                NavigationRailStyle.FAB -> {}
+                                        when (navigationRailStyle) {
+                                            NavigationRailStyle.DEFAULT -> {
+                                                NavigationRailDefault(
+                                                    activeConfig = activeConfig,
+                                                    changeQueueVisible = {
+                                                        isQueueVisible = it
+                                                    },
+                                                    rootComponent = rootComponent,
+                                                    mainTabs = musicMainTabs,
+                                                    bottomTabs = musicBottomTabs,
+                                                )
                                             }
+
+                                            NavigationRailStyle.WIDE -> {
+                                                WideNavigationRail(
+                                                    activeConfig = activeConfig,
+                                                    changeQueueVisible = {
+                                                        isQueueVisible = it
+                                                    },
+                                                    rootComponent = rootComponent,
+                                                    mainTabs = musicMainTabs,
+                                                    bottomTabs = musicBottomTabs,
+                                                )
+                                            }
+
+                                            NavigationRailStyle.FAB -> {}
                                         }
-                                    }
                                 }
 
 
@@ -446,7 +428,11 @@ fun NavigationDesktop(
                                                     ChildStack(
                                                         stack = rootComponent.childStack,
                                                         animation = if (animationsEnabled) stackAnimation(
-                                                            fade(expressiveLayoutTween(HeroCoverMorphMs))
+                                                            fade(
+                                                                expressiveLayoutTween(
+                                                                    HeroCoverMorphMs
+                                                                )
+                                                            )
                                                         ) else stackAnimation { _, _, _, _ -> null },
                                                     ) { child ->
 
@@ -590,8 +576,6 @@ fun NavigationDesktop(
 
                             AnimatedVisibility(
                                 visible = barMiniPlayer && !isOnNowPlaying,
-                                // Misma duración que el morph: mantiene la fuente compuesta
-                                // y con bounds quietos mientras la portada viaja.
                                 enter = if (animationsEnabled) {
                                     fadeIn(expressiveTween(HeroCoverMorphMs))
                                 } else EnterTransition.None,
@@ -616,23 +600,23 @@ fun NavigationDesktop(
                             onDismiss = { playlistsViewModel.dismissCsvImportResult() },
                         )
 
-                        val miniVideo = youtubeMiniVideo
-                        if (youtubeMiniVisible && miniVideo != null) {
-                            YouTubeFloatingMiniPlayer(
-                                playerService = youtubePlayerService,
-                                video = miniVideo,
-                                onRestore = {
-                                    youtubeWatchViewModel.restoreFromMini()
-                                    rootComponent.navigateTo(
-                                        ScreenConfig.YouTubeWatch(miniVideo.id),
-                                    )
-                                },
-                                onClose = { youtubeWatchViewModel.closeMini() },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(24.dp),
-                            )
-                        }
+//                        val miniVideo = youtubeMiniVideo
+//                        if (youtubeMiniVisible && miniVideo != null) {
+//                            YouTubeFloatingMiniPlayer(
+//                                playerService = youtubePlayerService,
+//                                video = miniVideo,
+//                                onRestore = {
+//                                    youtubeWatchViewModel.restoreFromMini()
+//                                    rootComponent.navigateTo(
+//                                        ScreenConfig.YouTubeWatch(miniVideo.id),
+//                                    )
+//                                },
+//                                onClose = { youtubeWatchViewModel.closeMini() },
+//                                modifier = Modifier
+//                                    .align(Alignment.BottomEnd)
+//                                    .padding(24.dp),
+//                            )
+//                        }
 
                         // Overlay de Now Playing: la pila queda compuesta debajo,
                         // solo funde el cromo (200ms) mientras la portada viaja
@@ -746,36 +730,36 @@ fun ScreenRouter(
             )
         }
 
-        is RootComponent.Child.YouTubeHome -> {
-            YouTubeHomeScreenRoute(
-                viewModel = instance.component.viewModel,
-                onOpenVideo = { videoId ->
-                    rootComponent.navigateTo(ScreenConfig.YouTubeWatch(videoId))
-                },
-            )
-        }
+//        is RootComponent.Child.YouTubeHome -> {
+//            YouTubeHomeScreenRoute(
+//                viewModel = instance.component.viewModel,
+//                onOpenVideo = { videoId ->
+//                    rootComponent.navigateTo(ScreenConfig.YouTubeWatch(videoId))
+//                },
+//            )
+//        }
 
-        is RootComponent.Child.YouTubeShorts -> {
-            YouTubeHomeScreenRoute(
-                viewModel = instance.component.viewModel,
-                onOpenVideo = { videoId ->
-                    rootComponent.navigateTo(ScreenConfig.YouTubeWatch(videoId))
-                },
-                shortsOnly = true,
-            )
-        }
+//        is RootComponent.Child.YouTubeShorts -> {
+//            YouTubeHomeScreenRoute(
+//                viewModel = instance.component.viewModel,
+//                onOpenVideo = { videoId ->
+//                    rootComponent.navigateTo(ScreenConfig.YouTubeWatch(videoId))
+//                },
+//                shortsOnly = true,
+//            )
+//        }
 
-        is RootComponent.Child.YouTubeWatch -> {
-            val playerService = koinInject<YouTubePlayerService>()
-            YouTubeWatchScreenRoute(
-                viewModel = instance.component.viewModel,
-                playerService = playerService,
-                onBack = { rootComponent.onBack() },
-                onOpenVideo = { videoId ->
-                    rootComponent.navigateTo(ScreenConfig.YouTubeWatch(videoId))
-                },
-            )
-        }
+//        is RootComponent.Child.YouTubeWatch -> {
+//            val playerService = koinInject<YouTubePlayerService>()
+//            YouTubeWatchScreenRoute(
+//                viewModel = instance.component.viewModel,
+//                playerService = playerService,
+//                onBack = { rootComponent.onBack() },
+//                onOpenVideo = { videoId ->
+//                    rootComponent.navigateTo(ScreenConfig.YouTubeWatch(videoId))
+//                },
+//            )
+//        }
 
         is RootComponent.Child.NowPlaying -> {
             NowPlayingScreen(
@@ -786,5 +770,7 @@ fun ScreenRouter(
                 animatedVisibilityScope = animatedVisibilityScope,
             )
         }
+
+        else -> {}
     }
 }
