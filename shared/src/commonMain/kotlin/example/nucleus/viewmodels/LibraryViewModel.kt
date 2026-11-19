@@ -30,6 +30,7 @@ import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.SongItem
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -38,9 +39,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,6 +54,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 import java.io.File
 
@@ -147,13 +154,18 @@ class LibraryViewModel(
     }
 
     // Fuentes locales (SQLDelight). savedAlbums/savedPlaylists también las consume MusicOverlay.
+    // distinctUntilChanged: las queries re-emiten ante cualquier escritura en
+    // sus tablas; sin esto cada ráfaga de escrituras recalculaba todo.
     val savedAlbums = albumRepository.getSavedAlbums().map { it.map(::savedAlbumToAlbumItem) }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val savedPlaylists = playlistRepository.getSavedPlaylists().map { it.map(::savedPlaylistToPlaylistItem) }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val savedArtists = artistRepository.getSavedArtists().map { it.map(::savedArtistToArtistItem) }
+        .distinctUntilChanged()
 
     val continuation = MutableStateFlow<String?>(null)
 
@@ -163,35 +175,26 @@ class LibraryViewModel(
     val ytmState: StateFlow<YtmLibraryState> = _ytmState.asStateFlow()
     private var ytmLibraryRequested = false
 
-    // ── Combinado (local + YTM) → filtrado → ordenado en UNA sola pasada ──
+    // ── Fusión local+remoto (barata) → filtrado+ordenado en LibraryPresentation ──
     //
-    // Antes había hasta 5 StateFlow por categoría (saved*, ytm*, combined*, filtered*,
-    // sortedFiltered*), y cada stateIn retenía una copia completa de la lista en memoria.
-    // Ahora combine() calcula merged+filtrado+ordenado sobre la marcha y solo se persiste el
-    // resultado final (una copia por categoría). La pipeline de canciones (savedSongs→
-    // filteredSongs→sortedFilteredSongs) no la consume ninguna pantalla y se eliminó.
-
-    val sortedFilteredAlbums = combine(savedAlbums, ytmState, searchQuery, sortOrder) { local, ytm, query, order ->
-        mergedFilteredSorted(
-            local, (ytm as? YtmLibraryState.Success)?.albums.orEmpty(),
-            query, order, { it.id }, { it.title },
-        )
+    // Antes cada combine fusionaba, filtraba y ordenaba en el hilo de
+    // colección, y las tabs volvían a fusionar lo crudo de YTM encima. Ahora
+    // aquí solo se concatena local-primero sin duplicar por id; filtrar y
+    // ordenar lo hace LibraryPresentation en Dispatchers.Default con caché.
+    private val mergedAlbums = combine(savedAlbums, ytmState) { local, ytm ->
+        (local + (ytm as? YtmLibraryState.Success)?.albums.orEmpty()).distinctBy { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    val sortedFilteredArtists = combine(savedArtists, ytmState, searchQuery, sortOrder) { local, ytm, query, order ->
+    private val mergedArtists = combine(savedArtists, ytmState) { local, ytm ->
         // Los perfiles de usuario (isProfile) no son artistas abribles: sin
         // página ni avatar, así que se excluyen de la colección.
-        mergedFilteredSorted(
-            local.filterNot { it.isProfile }, (ytm as? YtmLibraryState.Success)?.artists.orEmpty().filterNot { it.isProfile },
-            query, order, { it.id }, { it.title },
-        )
+        (local.filterNot { it.isProfile } +
+            (ytm as? YtmLibraryState.Success)?.artists.orEmpty().filterNot { it.isProfile }
+            ).distinctBy { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    val sortedFilteredPlaylists = combine(savedPlaylists, ytmState, searchQuery, sortOrder) { local, ytm, query, order ->
-        mergedFilteredSorted(
-            local, (ytm as? YtmLibraryState.Success)?.playlists.orEmpty(),
-            query, order, { it.id }, { it.title },
-        )
+    private val mergedPlaylists = combine(savedPlaylists, ytmState) { local, ytm ->
+        (local + (ytm as? YtmLibraryState.Success)?.playlists.orEmpty()).distinctBy { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Los podcasts se guardan en la cuenta, pero tambien tienen copia local para que
@@ -199,23 +202,36 @@ class LibraryViewModel(
     // titulo y el autor cacheados del momento en que se guardo.
     val savedPodcasts = podcastRepository.getSavedPodcasts()
         .map { it.map(::savedPodcastToPodcastItem) }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val savedSongs = songRepository.getSavedSongs().map { it.map(::savedSongToSongItem) }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    val sortedFilteredSongs = combine(savedSongs, ytmState, searchQuery, sortOrder) { local, ytm, query, order ->
-        mergedFilteredSorted(
-            local, (ytm as? YtmLibraryState.Success)?.likedSongs.orEmpty(),
-            query, order, { it.id }, { it.title },
-        )
+    private val mergedSongs = combine(savedSongs, ytmState) { local, ytm ->
+        (local + (ytm as? YtmLibraryState.Success)?.likedSongs.orEmpty()).distinctBy { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    private val mergedPodcasts = combine(savedPodcasts, ytmState) { local, ytm ->
+        (local + (ytm as? YtmLibraryState.Success)?.podcasts.orEmpty()).distinctBy { it.id }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    // La búsqueda teclea por cada pulsación; el filtrado+ordenado pesado va
+    // con debounce para no recalcular a cada tecla. El campo de texto sigue
+    // ligado a searchQuery, así que el eco es instantáneo.
+    @OptIn(FlowPreview::class)
+    private val debouncedQuery = searchQuery
+        .debounce(LIBRARY_SEARCH_DEBOUNCE_MILLIS.milliseconds)
+        .stateIn(viewModelScope, SharingStarted.Lazily, "")
 
     /**
      * Fecha de guardado (epoch ms) por clave de la parrilla mixta ("alb_<id>",
      * "art_<id>", "pl_<id>", "pod_<id>"). Solo el contenido local trae fecha
      * (la query ya la expone como `savedAt`); lo remoto de YTM no la expone y
      * va al final en orden estable.
+     *
+     * Va antes que [preparedLibrary]: el combine la captura al construirse.
      */
     val libraryAddedDates: StateFlow<Map<String, Long>> = combine(
         albumRepository.getSavedAlbums(),
@@ -231,30 +247,53 @@ class LibraryViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
 
-    val sortedFilteredPodcasts = combine(savedPodcasts, ytmState, searchQuery, sortOrder) { local, ytm, query, order ->
-        mergedFilteredSorted(
-            local, (ytm as? YtmLibraryState.Success)?.podcasts.orEmpty(),
-            query, order, { it.id }, { it.title },
-        )
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    private val presentation = LibraryPresentation()
 
-    private fun <T> mergedFilteredSorted(
-        local: List<T>,
-        remote: List<T>,
-        query: String,
-        order: LibrarySortOrder,
-        idOf: (T) -> String,
-        titleOf: (T) -> String,
-    ): List<T> {
-        val merged = (local + remote).distinctBy(idOf)
-        val filtered = if (query.isBlank()) merged else merged.filter { titleOf(it).contains(query, ignoreCase = true) }
-        return when (order) {
-            LibrarySortOrder.NAME_ASC -> filtered.sortedBy(titleOf)
-            LibrarySortOrder.NAME_DESC -> filtered.sortedByDescending(titleOf)
-            LibrarySortOrder.DATE_ADDED -> filtered
-            LibrarySortOrder.DATE_ADDED_DESC -> filtered.asReversed()
-        }
-    }
+    private data class MergedLibrary(
+        val albums: List<AlbumItem>,
+        val artists: List<ArtistItem>,
+        val playlists: List<PlaylistItem>,
+        val songs: List<SongItem>,
+        val podcasts: List<PodcastItem>,
+    )
+
+    private val mergedLibrary = combine(
+        mergedAlbums, mergedArtists, mergedPlaylists, mergedSongs, mergedPodcasts,
+    ) { albums, artists, playlists, songs, podcasts ->
+        MergedLibrary(albums, artists, playlists, songs, podcasts)
+    }.stateIn(viewModelScope, SharingStarted.Lazily, MergedLibrary(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()))
+
+    /**
+     * Resultado filtrado+ordenado listo para pintar. Un solo combine alimenta
+     * a [LibraryPresentation], que cachea por igualdad del input y calcula en
+     * Dispatchers.Default: emisiones repetidas (misma query, mismo orden,
+     * mismos datos) no recalculan nada.
+     */
+    private val preparedLibrary = combine(
+        mergedLibrary, debouncedQuery, sortOrder, libraryAddedDates,
+    ) { merged, query, order, dates ->
+        LibraryPresentationInput(
+            merged.albums, merged.artists, merged.playlists,
+            merged.songs, merged.podcasts, query, order, dates,
+        )
+    }.mapLatest { presentation.prepare(it) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Lazily, LibraryPresentationResult())
+
+    val sortedFilteredAlbums = preparedLibrary.map { it.albums }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val sortedFilteredArtists = preparedLibrary.map { it.artists }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val sortedFilteredPlaylists = preparedLibrary.map { it.playlists }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val sortedFilteredSongs = preparedLibrary.map { it.songs }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val sortedFilteredPodcasts = preparedLibrary.map { it.podcasts }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     init {
         // La biblioteca remota se solicita solo cuando el usuario abre Library, no al arrancar.
@@ -264,11 +303,21 @@ class LibraryViewModel(
             }?.launchIn(viewModelScope)
     }
 
+    private var lastYtmRefreshEpoch = 0L
+    private val _isRefreshingYtm = MutableStateFlow(false)
+    /** Refresco de fondo con datos en pantalla: no hay skeleton, solo revalida. */
+    val isRefreshingYtm: StateFlow<Boolean> = _isRefreshingYtm.asStateFlow()
+
+    private fun isYtmRefreshStale(now: Long = Clock.System.now().toEpochMilliseconds()) =
+        now - lastYtmRefreshEpoch >= LIBRARY_REFRESH_TTL_MILLIS
+
     /** Solicita la biblioteca remota al entrar en la pantalla Library. */
     fun ensureYtmLibraryLoaded() {
-        if (ytmLibraryRequested) return
         ytmLibraryRequested = true
-        if (loginState?.value == true) loadYtmLibrary()
+        if (loginState?.value != true) return
+        // Con datos frescos no se pega a red al re-entrar: TTL de 5 min.
+        if (_ytmState.value is YtmLibraryState.Success && !isYtmRefreshStale()) return
+        loadYtmLibrary()
     }
 
     /** Carga la biblioteca remota de YouTube Music:
@@ -279,9 +328,14 @@ class LibraryViewModel(
      *
      *  Los podcasts van en un estante aparte del de música: no aparecen en ninguno de los
      *  tres anteriores, por eso hace falta pedirlo explícitamente.
+     *
+     *  Con datos en pantalla no se pasa por Loading (evita el flash del
+     *  skeleton): se marca isRefreshingYtm y se sustituye al llegar.
      */
     fun loadYtmLibrary() {
-        _ytmState.value = YtmLibraryState.Loading
+        val hadData = _ytmState.value is YtmLibraryState.Success
+        if (hadData) _isRefreshingYtm.value = true
+        else _ytmState.value = YtmLibraryState.Loading
         viewModelScope.launch {
             try {
                 // Playlists
@@ -307,8 +361,14 @@ class LibraryViewModel(
                     artists = ytmArtists,
                     podcasts = ytmPodcasts,
                 )
+                lastYtmRefreshEpoch = Clock.System.now().toEpochMilliseconds()
             } catch (e: Exception) {
-                _ytmState.value = YtmLibraryState.Error(e.message ?: "Error al cargar biblioteca")
+                // Con datos en pantalla se conservan: el error no vacía la lista.
+                if (_ytmState.value is YtmLibraryState.Loading) {
+                    _ytmState.value = YtmLibraryState.Error(e.message ?: "Error al cargar biblioteca")
+                }
+            } finally {
+                _isRefreshingYtm.value = false
             }
         }
     }

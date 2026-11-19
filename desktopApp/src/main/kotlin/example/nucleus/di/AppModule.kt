@@ -11,6 +11,8 @@ import example.nucleus.data.repository.PodcastRepository
 import example.nucleus.data.repository.SearchRepository
 import example.nucleus.data.repository.SongRepository
 import example.nucleus.data.repository.YouTubeHistoryRepository
+import example.nucleus.discord.DiscordPlaybackReporter
+import example.nucleus.discord.DiscordRpc
 import example.nucleus.lifecycle.AppLifecycleManager
 import example.nucleus.viewmodels.AccountManagerViewModel
 import example.nucleus.viewmodels.AlbumManagerViewModel
@@ -92,6 +94,11 @@ val appModule = module {
     single<PendingSyncQueue> { PendingSyncQueue(get()) }
     // Interruptor de red global — debe resolverse eager al inicio (ver main()).
     single<OfflineModeController> { OfflineModeController(get()) }
+
+    // Discord Rich Presence vía IPC local (sin OAuth ni login): el reporter
+    // observa al reproductor y el transporte vive solo si está activo.
+    single { DiscordRpc(get()) }
+    single { DiscordPlaybackReporter(get()) }
     // ✅ DownloadViewModel singleton — mantiene estado de descargas compartido
     single<DownloadViewModel> { DownloadViewModel(get(), get(), get()) }
     single<PlayerViewModel> { PlayerViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
@@ -111,7 +118,7 @@ val appModule = module {
     // Escuchar Juntos (sincronización WebSocket con el servidor relay meowery)
     single<ListenTogetherClient> { ListenTogetherClient() }
     single<ListenTogetherManager> { ListenTogetherManager(get()) }
-    single<AppLifecycleManager> { AppLifecycleManager(get(), get(), get(), get(), get()) }
+    single<AppLifecycleManager> { AppLifecycleManager(get(), get(), get(), get(), get(), get()) }
 
     // Overlay de juego — el atajo global de teclado activa/desactiva una ventana de música siempre visible.
     single { GlobalHotkeyManager(onTrigger = { OverlayController.toggle() }) }

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.*
@@ -30,6 +31,7 @@ fun AudioSettingsGroup(
     val audioQuality by viewModel.audioQuality.collectAsState()
     val loudnessLevel by viewModel.loudnessLevel.collectAsState()
     val sabrEnabled by viewModel.sabrEnabled.collectAsState()
+    val hideVideoSongs by viewModel.hideVideoSongs.collectAsState()
 
     var showAudioDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
@@ -47,7 +49,7 @@ fun AudioSettingsGroup(
             currentValue = audioQuality.displayName(),
             expanded = showAudioDropdown,
             onExpandedChange = { showAudioDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
             options = AudioQuality.entries.map { it to it.displayName() },
             isSelected = { it == audioQuality },
             onSelect = { viewModel.setAudioQuality(it); showAudioDropdown = false }
@@ -56,7 +58,7 @@ fun AudioSettingsGroup(
             label = stringResource(Res.string.loudness_level),
             icon = Icons.Rounded.VolumeUp,
             currentValue = loudnessLevel.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
             options = LoudnessLevel.entries.map { it to it.displayName() },
             isSelected = { it == loudnessLevel },
             onSelect = { viewModel.setLoudnessLevel(it) }
@@ -65,15 +67,24 @@ fun AudioSettingsGroup(
             icon = { Icon(Icons.Rounded.Bolt, null) },
             title = { Text(stringResource(Res.string.sabr_streaming)) },
             subtitle = { Text(stringResource(Res.string.sabr_streaming_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
             colors = colors,
             state = sabrEnabled,
             onCheckedChange = { viewModel.setSabrEnabled(it) }
         )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.MusicNote, null) },
+            title = { Text(stringResource(Res.string.hide_video_songs)) },
+            subtitle = { Text(stringResource(Res.string.hide_video_songs_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+            colors = colors,
+            state = hideVideoSongs,
+            onCheckedChange = { viewModel.setHideVideoSongs(it) }
+        )
         SettingsMenuLink(
             icon = { Icon(Icons.Rounded.GraphicEq, null) },
             colors = colors,
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
             title = { Text(stringResource(Res.string.equalizer)) },
             action = {
                 IconButton(onClick = onOpenEqualizer) {

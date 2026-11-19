@@ -67,6 +67,8 @@ dependencies {
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
+    // Discord Rich Presence: gateway websocket propio (OAuth PKCE, sin IPC nativo).
+    implementation(libs.ktor.client.websockets)
 
     implementation(libs.materialKolor)
     implementation(libs.kmpalette.core)

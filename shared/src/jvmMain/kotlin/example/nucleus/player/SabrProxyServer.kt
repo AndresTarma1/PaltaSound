@@ -37,6 +37,13 @@ class SabrFetchState internal constructor(
     internal val mutex = Mutex()
     private val parts = mutableListOf<ByteArray>()
 
+    /**
+     * Conexiones activas de mpv hacia esta sesión. Cuando cae a 0, mpv se
+     * desconectó de la URL (seek dentro del tema la reabre casi de inmediato;
+     * cambio de tema ya nunca la vuelve a pedir).
+     */
+    val activeRequests = java.util.concurrent.atomic.AtomicInteger(0)
+
     @Volatile
     internal var size: Long = 0L
 
@@ -100,7 +107,15 @@ class SabrFetchState internal constructor(
  */
 object SabrProxyServer {
     private const val MAX_SESSIONS = 4
-    private const val SESSION_IDLE_MS = 10 * 60_000L
+
+    /**
+     * Sesión abandonada: mpv cerró sus conexiones (saltó de canción) y no las
+     * reabre en 15 s (un seek dentro del tema reabre casi al instante). Se
+     * cancela el fetch en background — sin esto seguiría descargando el tema
+     * completo que ya nadie escucha — y su buffer deja de pinear heap.
+     */
+    private const val SESSION_ABANDONED_MS = 15_000L
+
     private const val READ_TIMEOUT_MS = 60_000L
     private const val READ_POLL_MS = 200L
 
@@ -114,10 +129,21 @@ object SabrProxyServer {
 
     /** Registra el estado (ya con fetch en marcha) y devuelve la URL local para mpv. */
     fun register(state: SabrFetchState): String {
-        // Evicción: sesiones ociosas (>10min sin requests) + tope de 4 (cada buffer son
-        // 4-8MB pineados en heap; sin esto, N temas SABR acumulan decenas de MB).
         val now = System.currentTimeMillis()
-        sessions.entries.removeIf { (now - (it.value.lastAccessMs.get())) > SESSION_IDLE_MS }
+        // Evicción por abandono: el tema ACTUAL está a salvo porque mpv lo lee
+        // continuamente (activeRequests > 0); los saltados quedan en 0 y se
+        // reciclan aquí, no a los 10 min / al tope de 4.
+        val iter = sessions.entries.iterator()
+        while (iter.hasNext()) {
+            val entry = iter.next()
+            val st = entry.value
+            if (st.activeRequests.get() == 0 && now - st.lastAccessMs.get() > SESSION_ABANDONED_MS) {
+                iter.remove()
+                st.job?.cancel()
+                Napier.d("[SABR] sesión abandonada evictada (${st.size} bytes liberados)")
+            }
+        }
+        // Colchón de seguridad: tope duro por si todo está activo a la vez.
         if (sessions.size >= MAX_SESSIONS) {
             sessions.entries.minByOrNull { it.value.lastAccessMs.get() }?.let {
                 sessions.remove(it.key)?.job?.cancel()
@@ -150,6 +176,7 @@ object SabrProxyServer {
     }
 
     private fun handle(exchange: HttpExchange) {
+        var served: SabrFetchState? = null
         try {
             val id = exchange.requestURI.path.removePrefix("/sabr/").substringBefore("/")
             val state = sessions[id]
@@ -157,6 +184,8 @@ object SabrProxyServer {
                 exchange.sendResponseHeaders(404, -1)
                 return
             }
+            served = state
+            state.activeRequests.incrementAndGet()
             state.lastAccessMs.set(System.currentTimeMillis())
             val length = state.bootstrap.contentLengthBytes
             if (exchange.requestMethod == "HEAD") {
@@ -183,6 +212,7 @@ object SabrProxyServer {
             Napier.w("[SABR] proxy error: ${e.message}")
             runCatching { exchange.close() }
         } finally {
+            served?.activeRequests?.decrementAndGet()
             runCatching { exchange.close() }
         }
     }

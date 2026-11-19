@@ -33,6 +33,9 @@ class ApplicationSettingsViewModel(
     val taskbarWidgetEnabled: StateFlow<Boolean> = preferencesRepository.taskbarWidgetEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val discordRpcEnabled: StateFlow<Boolean> = preferencesRepository.discordRpcEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun setLocale(locale: AppLocale) {
         viewModelScope.launch { preferencesRepository.setLocale(locale) }
     }
@@ -55,5 +58,9 @@ class ApplicationSettingsViewModel(
 
     fun setTaskbarWidgetEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setTaskbarWidgetEnabled(enabled) }
+    }
+
+    fun setDiscordRpcEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setDiscordRpcEnabled(enabled) }
     }
 }

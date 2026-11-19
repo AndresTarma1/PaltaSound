@@ -1,29 +1,42 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package example.nucleus.ui.components.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.rounded.DragIndicator
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -31,28 +44,48 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import example.nucleus.models.MediaMetadata
+import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.components.song.DownloadIndicator
 import example.nucleus.ui.components.skeletons.AnimatedEqualizer
-import example.nucleus.ui.themes.AppShapes
-import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.ui.components.context.SongContextMenuPopup
 import example.nucleus.ui.helpers.rememberSongDownloadState
+import example.nucleus.ui.themes.LocalDimens
+import example.nucleus.ui.themes.contentSpring
+import example.nucleus.ui.themes.expressiveColorDuration
+import example.nucleus.ui.themes.expressiveFadeTween
+import example.nucleus.ui.themes.expressiveSpring
+import example.nucleus.ui.themes.interactionSpring
+import example.nucleus.ui.themes.mediaItemTitle
+import example.nucleus.ui.themes.rememberUiSpring
+import example.nucleus.ui.themes.rememberUiTween
+import example.nucleus.utils.LocalDownloadViewModel
 import com.metrolist.innertube.models.Album
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.SongItem
-import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
 
+/**
+ * Fila de la cola con el lenguaje de Material 3 Expressive:
+ *
+ *  - **Shape morphing**: el contenedor abre sus esquinas con el estado (reposo →
+ *    hover → arrastre) en vez de cambiar de forma de golpe. Es la firma de M3E.
+ *  - **Tipografía en movimiento**: la fila activa crece en tamaño y peso (eje
+ *    variable de la fuente) conducida por un solo spring que también anima el
+ *    color, para que el énfasis se lea como un gesto continuo.
+ *  - **Énfasis por color**: el tema actual se apoya en un tinte de
+ *    `primaryContainer`, no solo en texto `primary`.
+ *  - **Física sin rebote**: todos los specs salen de [rememberUiSpring] /
+ *    [rememberUiTween] para que "reduce motion" los apague de una vez.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun QueueItem(
@@ -73,21 +106,122 @@ fun QueueItem(
     var isHovered by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
 
-    val itemShape = AppShapes.medium
     val colorScheme = MaterialTheme.colorScheme
+    val itemCorner = LocalDimens.current.itemCorner
 
-    val containerBg = when {
-        isDragging -> colorScheme.surfaceContainerHighest.copy(alpha = 0.95f)
-        isHovered -> colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
-        else -> Color.Transparent
-    }
+    // Contenedor que se morphing con el estado: reposo usa el radio base del
+    // layout activo, hover lo abre un paso y el arrastre lo abre del todo.
+    val corner by animateDpAsState(
+        targetValue = when {
+            isDragging -> (itemCorner * 2.2f).coerceAtMost(28.dp)
+            isHovered -> itemCorner * 1.5f
+            else -> itemCorner
+        },
+        animationSpec = rememberUiSpring { interactionSpring() },
+        label = "queueItemCorner",
+    )
+    val itemShape = RoundedCornerShape(corner)
 
+    // La carátula acompaña al contenedor: también abre su radio al pasar el ratón.
+    val artCorner by animateDpAsState(
+        targetValue = if (isHovered && !isDragging) itemCorner * 1.4f else itemCorner,
+        animationSpec = rememberUiSpring { interactionSpring() },
+        label = "queueItemArtCorner",
+    )
+    val artShape = RoundedCornerShape(artCorner)
+
+    // "Agarrar" una fila la levanta: sombra + micro-escala con spring crítico.
+    val lift by animateDpAsState(
+        targetValue = if (isDragging) 8.dp else 0.dp,
+        animationSpec = rememberUiSpring { expressiveSpring() },
+        label = "queueItemLift",
+    )
+    val grabScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.02f else 1f,
+        animationSpec = rememberUiSpring { interactionSpring() },
+        label = "queueItemGrabScale",
+    )
+
+    // Tono y alpha van SEPARADOS a proposito. Animar el color completo desde
+    // Color.Transparent (negro con alpha 0) hacia el color Material hace que el
+    // lerp RGB cruce por un velo oscuro translucido: el hover "pasaba de oscuro
+    // y luego a color". Manteniendo el tono estable y animando solo el alpha,
+    // el hover aparece directamente con su color final.
+    val containerHue by animateColorAsState(
+        targetValue = when {
+            isCurrent -> colorScheme.primaryContainer
+            else -> colorScheme.surfaceContainerHighest
+        }.copy(alpha = 1f),
+        animationSpec = rememberUiTween(durationMillis = expressiveColorDuration),
+        label = "queueItemHue",
+    )
+    val containerAlpha by animateFloatAsState(
+        targetValue = when {
+            isDragging -> 0.95f
+            isCurrent -> 0.16f
+            isHovered -> 0.5f
+            else -> 0f
+        },
+        animationSpec = rememberUiTween(durationMillis = expressiveColorDuration),
+        label = "queueItemAlpha",
+    )
+    val containerBg = containerHue.copy(alpha = containerAlpha)
+
+    // Eje variable de la fuente: la fila activa crece en tamaño y peso. Un solo
+    // spring conduce tipo y color para que el énfasis sea un gesto continuo.
+    val emphasis by animateFloatAsState(
+        targetValue = if (isCurrent) 1f else 0f,
+        animationSpec = rememberUiSpring { contentSpring() },
+        label = "queueItemEmphasis",
+    )
+    val titleStyle = lerp(
+        MaterialTheme.typography.mediaItemTitle,
+        MaterialTheme.typography.titleMediumEmphasized.copy(fontWeight = FontWeight.Bold),
+        emphasis,
+    )
+    val titleColor = lerp(colorScheme.onSurface, colorScheme.primary, emphasis)
+    val numberColor = lerp(
+        colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+        colorScheme.primary,
+        emphasis,
+    )
+    val durationColor = lerp(
+        colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+        colorScheme.primary.copy(alpha = 0.9f),
+        emphasis,
+    )
+    val artistsColor = lerp(
+        colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+        colorScheme.onSurfaceVariant.copy(alpha = 0.95f),
+        emphasis,
+    )
+
+    val handleWidth by animateDpAsState(
+        targetValue = if (!queueLocked) 24.dp else 0.dp, // 16 + 8
+        animationSpec = rememberUiSpring { expressiveSpring() },
+        label = "dragHandleWidth",
+    )
+    val handleAlpha by animateFloatAsState(
+        targetValue = if (isHovered || isDragging) 1f else 0.15f,
+        animationSpec = rememberUiTween(),
+        label = "dragHandleAlpha",
+    )
+    val artScale by animateFloatAsState(
+        targetValue = if (isHovered && !isDragging && !isCurrent) 1.05f else 1f,
+        animationSpec = rememberUiSpring { interactionSpring() },
+        label = "queueArtScale",
+    )
 
     Surface(
         color = containerBg,
         shape = itemShape,
+        shadowElevation = lift,
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = grabScale
+                scaleY = grabScale
+            }
             .clip(itemShape)
             .clickable(onClick = onClick)
             .onPointerEvent(PointerEventType.Press) { event ->
@@ -99,7 +233,7 @@ fun QueueItem(
             .pointerHoverIcon(if (isDragging) PointerIcon.Crosshair else PointerIcon.Hand),
     ) {
         Row(
-            modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+            modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -111,46 +245,44 @@ fun QueueItem(
                         fontFeatureSettings = "tnum",
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = if (isCurrent) colorScheme.primary else colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    color = numberColor,
                     maxLines = 1,
                     modifier = Modifier.width(30.dp),
                 )
             }
 
-            // Indicador de arrastre: espacio reservado, solo visible en hover o arrastrando
-
-            val handleWidth by animateDpAsState(
-                targetValue = if (!queueLocked) 24.dp else 0.dp, // 16 + 8
-                label = "dragHandleWidth",
-            )
-                Box(
+            // Agarradero de arrastre: espacio reservado que se revela en hover.
+            Box(
+                modifier = Modifier
+                    .width(handleWidth)
+                    .height(40.dp)
+                    .then(if (!queueLocked) dragModifier else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DragIndicator,
+                    contentDescription = null,
+                    tint = if (isDragging) colorScheme.primary else colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .width(handleWidth)
-                        .height(40.dp)
-                        .then(if (!queueLocked) dragModifier else Modifier),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DragIndicator,
-                        contentDescription = null,
-                        tint = if (isDragging) colorScheme.primary else colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .alpha(if (isHovered || isDragging) 1f else 0.15f),
-                    )
-                }
-
+                        .size(16.dp)
+                        .alpha(handleAlpha),
+                )
+            }
 
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .graphicsLayer {
+                        scaleX = artScale
+                        scaleY = artScale
+                    }
+                    .clip(artShape),
             ) {
                 MusicPlayerImage(
                     url = song.thumbnailUrl,
                     contentDescription = song.title,
                     modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = artShape,
                     isLowRes = true,
                     placeholderType = PlaceholderType.SONG,
                     iconSize = 20.dp,
@@ -161,7 +293,7 @@ fun QueueItem(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.45f), shape = RoundedCornerShape(10.dp)),
+                            .background(Color.Black.copy(alpha = 0.45f), shape = artShape),
                     ) {
                         AnimatedEqualizer(
                             isPlaying = isPlaying,
@@ -172,7 +304,7 @@ fun QueueItem(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.35f), shape = RoundedCornerShape(10.dp)),
+                            .background(Color.Black.copy(alpha = 0.35f), shape = artShape),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
@@ -191,28 +323,15 @@ fun QueueItem(
             ) {
                 Text(
                     text = song.title,
-                    style = if (isCurrent) {
-                        MaterialTheme.typography.titleMediumEmphasized.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.15).sp,
-                        )
-                    } else {
-                        MaterialTheme.typography.mediaItemTitle.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.05).sp,
-                        )
-                    },
-                    color = if (isCurrent) colorScheme.primary else colorScheme.onSurface,
+                    style = titleStyle,
+                    color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = song.artists.joinToString(", ") { it.name }.ifEmpty { "—" },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.05.sp,
-                    ),
-                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = artistsColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -232,9 +351,8 @@ fun QueueItem(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFeatureSettings = "tnum",
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                            letterSpacing = 0.1.sp,
                         ),
-                        color = if (isCurrent) colorScheme.primary.copy(alpha = 0.9f) else colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                        color = durationColor,
                     )
                 }
 
@@ -242,7 +360,19 @@ fun QueueItem(
                     modifier = Modifier.size(30.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (isHovered && !isDragging) {
+                    // El botón entra con física (escala + fundido) en vez de
+                    // aparecer de golpe: la fila no baila porque el hueco de
+                    // 30dp ya está reservado. Va cualificado porque el scope
+                    // Row exterior provee otra extensión con el mismo nombre.
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isHovered && !isDragging,
+                        enter = scaleIn(
+                            animationSpec = rememberUiSpring { interactionSpring() },
+                        ) + fadeIn(expressiveFadeTween()),
+                        exit = scaleOut(
+                            animationSpec = rememberUiSpring { interactionSpring() },
+                        ) + fadeOut(expressiveFadeTween()),
+                    ) {
                         IconButton(
                             onClick = onRemove,
                             modifier = Modifier.size(28.dp),

@@ -27,6 +27,9 @@ class AudioSettingsViewModel(
     val sabrEnabled: StateFlow<Boolean> = preferencesRepository.sabrEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val hideVideoSongs: StateFlow<Boolean> = preferencesRepository.hideVideoSongs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun setAudioQuality(quality: AudioQuality) {
         viewModelScope.launch { preferencesRepository.setAudioQuality(quality) }
     }
@@ -41,5 +44,9 @@ class AudioSettingsViewModel(
 
     fun setSabrEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setSabrEnabled(enabled) }
+    }
+
+    fun setHideVideoSongs(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setHideVideoSongs(enabled) }
     }
 }
