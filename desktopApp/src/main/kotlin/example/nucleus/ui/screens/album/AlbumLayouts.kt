@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.dialogs.DownloadConfirmationDialog
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.context.isBrowsableArtistId
-import example.nucleus.ui.components.layout.AppScrollbarGutter
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.components.LoadingMoreSongsItem
@@ -57,7 +56,6 @@ import example.nucleus.ui.screens.shared.CollectionWidePaddingStart
 import example.nucleus.ui.screens.shared.CollectionWidePaddingTop
 import example.nucleus.ui.screens.shared.calculateTotalDuration
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.collectionTitle
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
@@ -222,7 +220,7 @@ internal fun AlbumWideLayout(
                 .fillMaxSize()
                 .padding(
                     start = CollectionWidePaddingStart,
-                    end = AppScrollbarGutter,
+
                     top = CollectionWidePaddingTop,
                     bottom = CollectionWidePaddingBottom,
                 ),
@@ -317,10 +315,7 @@ internal fun AlbumCompactLayout(
             modifier = Modifier.fillMaxSize(),
             state = lazyColumnState,
             contentPadding = appScrollContentPadding(
-                bottom = maxOf(
-                    if (selectedSongIds.isNotEmpty()) 72.dp else 0.dp,
-                    LocalMiniPlayerInset.current,
-                ),
+                bottom = if (selectedSongIds.isNotEmpty()) 72.dp else 24.dp,
             ),
         ) {
             if (showStickHeader) {
@@ -432,11 +427,8 @@ private fun AlbumSongList(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                bottom = maxOf(
-                    if (selectedSongIds.isNotEmpty()) 72.dp else 0.dp,
-                    LocalMiniPlayerInset.current,
-                ),
+            contentPadding = appScrollContentPadding(
+                bottom = if (selectedSongIds.isNotEmpty()) 72.dp else 24.dp,
             ),
         ) {
             itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->

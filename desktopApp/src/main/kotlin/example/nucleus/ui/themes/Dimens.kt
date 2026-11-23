@@ -84,11 +84,20 @@ val LocalDimens = staticCompositionLocalOf { dimensFor(LayoutMode.ATTACHED) }
 val LocalLayoutMode = staticCompositionLocalOf { LayoutMode.ATTACHED }
 
 /**
- * Espacio inferior que el mini reproductor flotante ocupa sobre las screens (0 cuando el
- * mini reproductor es una barra pegada). Las screens lo suman al `contentPadding` de sus
- * listas para que el contenido pueda pasar por debajo de la tarjeta sin quedar oculto.
+ * Espacio inferior que el mini reproductor flotante y el FAB de navegación
+ * ocupan sobre las pantallas. Las listas lo suman al `contentPadding` de sus
+ * `LazyColumn`/`LazyGrid` para que el último elemento quede visible por encima
+ * del player, sin quedar tapado por el overlay inferior.
  */
 val LocalMiniPlayerInset = staticCompositionLocalOf { 0.dp }
+
+/**
+ * Altura que el carril del scrollbar debe dejar libre abajo para no dibujarse
+ * detrás del mini player acoplado (pegado a los bordes, ancho completo).
+ * Con el player flotante el carril llega hasta el borde inferior, como pide el
+ * diseño; en ese caso vale 0.dp.
+ */
+val LocalScrollbarBottomInset = staticCompositionLocalOf { 0.dp }
 
 /**
  * Alto que el contenido de la pantalla debe dejar libre ARRIBA porque la barra de título se

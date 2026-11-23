@@ -164,8 +164,7 @@ fun LyricsContent(
                     state = scrollState,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .width(6.dp)
-                        .padding(vertical = 12.dp)
+                        .fillMaxHeight(),
                 )
             }
         }

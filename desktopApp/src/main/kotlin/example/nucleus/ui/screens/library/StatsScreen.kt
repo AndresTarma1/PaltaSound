@@ -31,6 +31,8 @@ import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import example.nucleus.ui.components.layout.appScrollContentPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** Periodo de las estadísticas (en ms), como Metrolist (1s/1m/3m/6m/1y/all). */
 private enum class StatsPeriod(val label: String, val windowMs: Long?) {
@@ -105,15 +107,25 @@ fun StatsScreen(onBack: () -> Unit) {
         ) {
             when {
                 isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                else -> {
+                    val statsListState = rememberLazyListState()
+                    Box(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            state = statsListState,
+                            contentPadding = appScrollContentPadding(
+                                start = 20.dp,
+                                end = 20.dp,
+                                top = 12.dp,
+                                bottom = 24.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 0.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
                             StatCard(
                                 label = stringResource(Res.string.stats_time_listened),
                                 value = formatPlaybackTime(totalTime),
@@ -142,7 +154,13 @@ fun StatsScreen(onBack: () -> Unit) {
                         StatsArtistRow(artist)
                     }
 
-                    item { Spacer(Modifier.height(24.dp)) }
+                            item { Spacer(Modifier.height(24.dp)) }
+                        }
+                        AppVerticalScrollbar(
+                            state = statsListState,
+                            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                        )
+                    }
                 }
             }
         }
