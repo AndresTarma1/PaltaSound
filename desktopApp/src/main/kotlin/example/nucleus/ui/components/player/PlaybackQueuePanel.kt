@@ -63,7 +63,6 @@ fun PlaybackQueuePanel(
     modifier: Modifier = Modifier,
     containerColor: Color = Color.Transparent,
     showCloseButton: Boolean = true,
-    bottomInset: Dp = 0.dp,
 ) {
     val playerViewModel = LocalPlayerViewModel.current
     val downloadViewModel = LocalDownloadViewModel.current
@@ -156,7 +155,6 @@ fun PlaybackQueuePanel(
                     onPlayAt = { index -> playerViewModel.playAtIndex(index) },
                     onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
                     modifier = Modifier.weight(1f),
-                    bottomInset = bottomInset,
                     listStartPadding = 12.dp,
                 )
             }

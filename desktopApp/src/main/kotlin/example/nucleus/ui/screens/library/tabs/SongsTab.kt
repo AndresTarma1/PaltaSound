@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
-import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.viewmodels.PlayerViewModel
@@ -67,7 +67,7 @@ fun SongsTab(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(),
+            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
             horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
             verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
         ) {
@@ -82,8 +82,9 @@ fun SongsTab(
                     modifier = libraryAnimatedItem(),
                 )
             }
+            libraryBottomSpacer()
         }
-        AppVerticalScrollbar(
+        LibraryGridScrollbar(
             state = gridState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)

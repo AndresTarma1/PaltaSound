@@ -272,6 +272,9 @@
 
     <!-- Account -->
     <string name="account_title">Cuenta</string>
+    <string name="account_loading">Cargando…</string>
+    <string name="account_cookie_expired">Cookies caducadas — renueva la sesión</string>
+    <string name="account_not_logged_in">Sin iniciar sesión</string>
     <string name="login_title">Iniciar sesión</string>
     <string name="login_description">Conecta tu cuenta de YouTube Music pegando el token de Metrolist</string>
     <string name="need_metrolist">Para conectarte necesitas Metrolist</string>

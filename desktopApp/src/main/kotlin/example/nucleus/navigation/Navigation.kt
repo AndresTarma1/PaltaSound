@@ -89,6 +89,7 @@ import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalMiniPlayerInset
+import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -107,7 +108,6 @@ val musicMainTabs = listOf(
 
 val musicBottomTabs = listOf(
     TabInfo(ScreenConfig.ListenTogether, Icons.Filled.Groups),
-    TabInfo(ScreenConfig.Account, Icons.Filled.Person),
     TabInfo(ScreenConfig.Settings, Icons.Filled.Settings),
 )
 
@@ -212,6 +212,16 @@ fun NavigationDesktop(
     // en el inset global para que ningún listado quede debajo de él.
     val fabBottomInset = if (fabMenuVisible) 72.dp else 0.dp
     val contentBottomInset = baseBottomInset + fabBottomInset
+    // El carril del scrollbar: con el flotante baja hasta el borde (queda a la
+    // misma base que el player, como se pidió); con el acoplado —pegado a los
+    // bordes, ancho completo— termina encima para no dibujarse detrás.
+    val scrollbarBottomInset = if (isOnNowPlaying) {
+        0.dp
+    } else if (dockedMiniPlayer) {
+        dimens.miniPlayerHeight
+    } else {
+        0.dp
+    }
 
     // Nos permite entender o mostrar los errores de reproducción en un Snackbar, sin bloquear la UI principal.
     LaunchedEffect(playerViewModel) {
@@ -227,6 +237,7 @@ fun NavigationDesktop(
         LocalLiquidGlass provides effectiveLiquidGlass,
     ) {
         CompositionLocalProvider(LocalMiniPlayerInset provides contentBottomInset) {
+            CompositionLocalProvider(LocalScrollbarBottomInset provides scrollbarBottomInset) {
             SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                 val sharedTransitionScope = this
                 val miniPlayerSlot: @Composable (Modifier, AnimatedVisibilityScope?) -> Unit =
@@ -521,7 +532,6 @@ fun NavigationDesktop(
                                                                 else Modifier
                                                             ),
                                                         containerColor = Color.Transparent,
-                                                        bottomInset = LocalMiniPlayerInset.current,
                                                     )
                                                 }
                                             } else {
@@ -565,7 +575,6 @@ fun NavigationDesktop(
                                                                 else Modifier
                                                             ),
                                                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                        bottomInset = LocalMiniPlayerInset.current,
                                                     )
                                                 }
                                             }
@@ -641,6 +650,7 @@ fun NavigationDesktop(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -709,7 +719,7 @@ fun ScreenRouter(
         }
 
         is RootComponent.Child.Settings -> {
-            SettingsScreen()
+            SettingsScreen(onNavigate = navigator)
         }
 
         is RootComponent.Child.Stats -> {

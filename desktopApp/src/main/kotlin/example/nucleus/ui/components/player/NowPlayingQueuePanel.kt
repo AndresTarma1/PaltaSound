@@ -49,7 +49,6 @@ import org.jetbrains.compose.resources.stringResource
 fun NowPlayingQueuePanel(
     state: PlayerUiState,
     modifier: Modifier = Modifier,
-    bottomInset: Dp = 0.dp,
 ) {
     val playerViewModel = LocalPlayerViewModel.current
     val downloadViewModel = LocalDownloadViewModel.current
@@ -113,7 +112,6 @@ fun NowPlayingQueuePanel(
             onPlayAt = { index -> playerViewModel.playAtIndex(index) },
             onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
             modifier = Modifier.weight(1f),
-            bottomInset = bottomInset,
             listStartPadding = 4.dp,
         )
     }

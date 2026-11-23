@@ -51,7 +51,6 @@ import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.screens.shared.CollectionHeroIconButton
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.expressiveTween
@@ -69,6 +68,8 @@ import example.nucleus.data.account.CookieExtractResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import example.nucleus.ui.components.layout.AppVerticalScrollPane
+import example.nucleus.ui.components.layout.appScrollContentPadding
 
 data class AccountScreenState(
     val uiState: AccountState = AccountState.NotLoggedIn,
@@ -279,14 +280,15 @@ private fun LoginSection(
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
+    AppVerticalScrollPane(
+        state = rememberScrollState(),
+        contentPadding = appScrollContentPadding(
             start = 20.dp,
             end = 20.dp,
             top = 20.dp,
-            bottom = 20.dp + LocalMiniPlayerInset.current
+            bottom = 20.dp,
         ),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier.widthIn(max = 680.dp),
@@ -1052,14 +1054,15 @@ private fun CookieExpiredSection(
 ) {
     var showCookie by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(
+    AppVerticalScrollPane(
+        state = rememberScrollState(),
+        contentPadding = appScrollContentPadding(
             start = 20.dp,
             end = 20.dp,
             top = 20.dp,
-            bottom = 20.dp + LocalMiniPlayerInset.current
+            bottom = 20.dp,
         ),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier.widthIn(max = 680.dp),

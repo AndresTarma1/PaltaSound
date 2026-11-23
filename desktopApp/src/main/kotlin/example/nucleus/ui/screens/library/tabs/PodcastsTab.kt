@@ -21,7 +21,7 @@ import example.nucleus.generated.resources.no_results
 import example.nucleus.generated.resources.no_saved_podcasts
 import example.nucleus.generated.resources.save_podcasts_hint
 import example.nucleus.navigation.ScreenConfig
-import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import example.nucleus.ui.screens.shared.PodcastGridItem
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,7 +82,7 @@ fun PodcastsTab(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(),
+            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
             horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
             verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
         ) {
@@ -94,9 +94,10 @@ fun PodcastsTab(
                     onClick = { onNavigate(ScreenConfig.Playlist(podcast.id)) },
                 )
             }
+            libraryBottomSpacer()
         }
 
-        AppVerticalScrollbar(
+        LibraryGridScrollbar(
             state = gridState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)

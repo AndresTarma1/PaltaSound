@@ -125,13 +125,6 @@ fun YouTubeSidebar(
             Spacer(Modifier.height(16.dp))
             WideNavigationRailItem(
                 railExpanded = isExpanded,
-                icon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                label = { Text("Cuenta") },
-                selected = activeConfig is ScreenConfig.Account,
-                onClick = { rootComponent.switchTab(ScreenConfig.Account) },
-            )
-            WideNavigationRailItem(
-                railExpanded = isExpanded,
                 icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                 label = { Text("Ajustes") },
                 selected = activeConfig is ScreenConfig.Settings,

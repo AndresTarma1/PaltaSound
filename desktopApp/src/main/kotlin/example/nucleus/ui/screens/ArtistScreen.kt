@@ -46,7 +46,6 @@ import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.expressiveFadeDuration
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -183,7 +182,7 @@ private fun ArtistScreenContent(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = appScrollContentPadding(bottom = LocalMiniPlayerInset.current),
+            contentPadding = appScrollContentPadding(bottom = 24.dp),
         ) {
             item(key = "banner") {
                 ArtistBanner(

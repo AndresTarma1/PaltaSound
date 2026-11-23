@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.MediaGridItem
-import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import com.metrolist.innertube.models.AlbumItem
 
 @Composable
@@ -87,12 +87,12 @@ fun AlbumsTab(
         return
     }
 
-    val gridState = remember { LazyGridState(0, 0) }
+    val gridState = rememberLazyGridState()
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(),
+            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
             horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
             verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
         ) {
@@ -120,9 +120,10 @@ fun AlbumsTab(
                     modifier = libraryAnimatedItem()
                 )
             }
+            libraryBottomSpacer()
         }
 
-        AppVerticalScrollbar(
+        LibraryGridScrollbar(
             state = gridState,
             modifier = Modifier
                 .align(Alignment.CenterEnd)

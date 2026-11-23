@@ -1,6 +1,5 @@
 package example.nucleus.ui.components.layout
 
-import androidx.compose.foundation.HorizontalScrollbar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +25,6 @@ fun HorizontalScrollableRow(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: LazyListScope.() -> Unit
 ) {
-    val scrollbarStyle = appScrollbarStyle()
-
     Box(modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth()) {
             LazyRow(
@@ -41,14 +37,12 @@ fun HorizontalScrollableRow(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        HorizontalScrollbar(
-            adapter = rememberScrollbarAdapter(state),
+        AppHorizontalScrollbar(
+            state = state,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth() // Ocupa todo el ancho para simular la integración nativa
-                .height(12.dp)
                 .padding(vertical = 2.dp, horizontal = 28.dp),
-            style = scrollbarStyle
         )
     }
 }

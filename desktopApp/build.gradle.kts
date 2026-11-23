@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlin.serialization)
-    id("dev.nucleusframework") version "3.0.0-dev-202611141550"
+    id("dev.nucleusframework") version "3.0.0-dev-202611211631"
 
 }
 
@@ -18,7 +18,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
-    val nucleusVersion = "3.0.0-dev-202611141550"
+    val nucleusVersion = "3.0.0-dev-202611211631"
 
 
 
@@ -132,6 +132,24 @@ tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
 
 nucleus.application {
     mainClass = "example.nucleus.MainKt"
+    // Optimizaciones runtime de Nucleus (master + per-knob). SerialGC se deja
+    // fuera a propósito: el colector explícito ganaría al G1 tuneado de jvmArgs.
+    // mallocArenas solo actúa en Linux (glibc); compactHeap no añade nada porque
+    // ya fijamos -Xms/-Xmx. En Windows aportan idleGc (GC al minimizar) y
+    // partialRedraw (solo repinta lo cambiado en Tao) + singleJar.
+    nucleusOptimization = true
+    nucleusOptimization {
+        serialGc = false
+        // lastJdk descargaría el último feature release (JDK 27) para
+        // empaquetar/ejecutar: ni lo necesitamos ni hay red para ello en este
+        // entorno. Se sigue usando el toolchain del proyecto.
+        lastJdk = false
+        // singleJar fusiona los JARs del runtime en uno solo y arrastra las
+        // firmas .SF/.DSA de BouncyCastle (PipePipeExtractor) → la JVM aborta
+        // con "Invalid signature file digest". Las exclusiones de las tareas
+        // Jar propias no cubren la fusión del plugin.
+        singleJar = false
+    }
     jvmArgs(
         "-Xms64m", "-Xmx384m",
         "-XX:+UseG1GC",
@@ -151,6 +169,26 @@ nucleus.application {
         "-Dskiko.gpu.resourceCacheLimit=32M",
     )
 
+
+    // ── Build release con ProGuard (shrink + optimize + obfuscate) ──
+    // Como el Lab: recorta clases no alcanzadas (menos metaspace/JIT), con las
+    // consumer rules de cada librería + reglas propias abajo. Solo empaquetado
+    // release (createReleaseDistributable / CI), nunca `run` en dev.
+    buildTypes {
+        release {
+            proguard {
+                isEnabled = true
+                // optimize=false: el optimizador de ProGuard aborta con
+                // NegativeStackSizeException en bytecode Kotlin complejo
+                // (innertube ArtistPage$Companion). El shrink+obfuscate es lo
+                // que recorta metaspace/RAM; el optimize era extra.
+                optimize = false
+                obfuscate = true
+                consumerRules = true
+                configurationFiles.from(project.file("proguard-rules.pro"))
+            }
+        }
+    }
 
     nativeDistributions {
         // Cache AOT de Leyden para arranque rapido en JVM. Con `-PaotCache=false` se omite
