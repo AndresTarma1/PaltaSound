@@ -60,7 +60,6 @@ internal fun NowPlayingTabContent(
             NowPlayingTab.QUEUE -> NowPlayingQueuePanel(
                 state = state,
                 modifier = Modifier.fillMaxSize(),
-                bottomInset = 0.dp,
             )
         }
     }

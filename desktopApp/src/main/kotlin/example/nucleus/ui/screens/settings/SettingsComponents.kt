@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.ThemePalette
@@ -36,9 +37,12 @@ import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.systemFontFamily
 import example.nucleus.ui.themes.systemFontNames
 import example.nucleus.generated.resources.*
+import example.nucleus.viewmodels.AccountManagerViewModel
+import example.nucleus.viewmodels.AccountState
 import example.nucleus.viewmodels.AppViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /** Paleta de colores compartida por todas las secciones de Ajustes. */
 val LocalSettingsColors = staticCompositionLocalOf<ListItemColors> {
@@ -511,5 +515,46 @@ internal fun ResponsiveSettingsDialog(
                 }
             }
         }
+    }
+}
+
+
+/**
+ * Acceso a la cuenta desde Ajustes -> Biblioteca: la pantalla Cuenta ya no es
+ * una pestana propia de la navegacion principal, pero sigue siendo su propia
+ * ruta (se apila sobre Ajustes y Escape vuelve aqui).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AccountSettingsGroup(onOpenAccount: () -> Unit) {
+    val colors = LocalSettingsColors.current
+    val accountViewModel: AccountManagerViewModel = koinInject()
+    val accountState by accountViewModel.uiState.collectAsState()
+
+    val status = when (val state = accountState) {
+        is AccountState.LoggedIn -> state.accountInfo.name
+        AccountState.Loading -> stringResource(Res.string.account_loading)
+        AccountState.CookieExpired -> stringResource(Res.string.account_cookie_expired)
+        AccountState.NotLoggedIn -> stringResource(Res.string.account_not_logged_in)
+        is AccountState.Error -> state.message
+    }
+
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.account_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SettingsMenuLink(
+            icon = { Icon(Icons.Rounded.Person, null) },
+            title = { Text(stringResource(Res.string.nav_account)) },
+            subtitle = { Text(status) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            colors = colors,
+            onClick = onOpenAccount,
+        )
     }
 }

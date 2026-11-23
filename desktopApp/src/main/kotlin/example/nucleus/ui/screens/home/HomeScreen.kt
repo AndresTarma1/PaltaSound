@@ -35,7 +35,6 @@ import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlayerViewModel
@@ -106,7 +105,7 @@ fun HomeScreen(
                         playerViewModel = playerViewModel,
                         contentPadding = appScrollContentPadding(
                             top = 16.dp,
-                            bottom = LocalMiniPlayerInset.current,
+                            bottom = 16.dp,
                         ),
                     )
                 }

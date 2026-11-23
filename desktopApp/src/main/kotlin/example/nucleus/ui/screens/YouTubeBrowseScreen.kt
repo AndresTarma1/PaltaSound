@@ -26,7 +26,6 @@ import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.screens.shared.SectionGridItem
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.viewmodels.YouTubeBrowseState
 import example.nucleus.viewmodels.YouTubeBrowseManagerViewModel
@@ -34,6 +33,7 @@ import com.metrolist.innertube.pages.BrowseResult
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import example.nucleus.ui.components.layout.appScrollContentPadding
 
 @Composable
 fun YouTubeBrowseScreenRoute(
@@ -123,7 +123,7 @@ private fun BrowseContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = maxOf(80.dp, LocalMiniPlayerInset.current)),
+            contentPadding = appScrollContentPadding(bottom = 24.dp),
         ) {
             result.items.forEach { section ->
                 item {

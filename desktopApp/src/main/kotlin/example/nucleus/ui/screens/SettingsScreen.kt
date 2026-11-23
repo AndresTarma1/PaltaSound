@@ -24,12 +24,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.layout.AppScreenContentHorizontal
-import example.nucleus.ui.components.layout.AppScrollbarGutter
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.screens.settings.*
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.generated.resources.*
@@ -67,7 +65,7 @@ private enum class SettingsCategory(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit = {}) {
     var activeDialog by remember { mutableStateOf<SettingsDialog?>(null) }
     // Sin selección solo se ve la lista; al elegir aparece el detalle.
     var selected by remember { mutableStateOf<SettingsCategory?>(SettingsCategory.APPEARANCE) }
@@ -80,12 +78,14 @@ fun SettingsScreen() {
                     onSelect = { selected = it },
                     onBack = { selected = null },
                     onDialog = { activeDialog = it },
+                    onNavigate = onNavigate,
                 )
             } else {
                 WideSettingsLayout(
                     selected = selected,
                     onSelect = { selected = it },
                     onDialog = { activeDialog = it },
+                    onNavigate = onNavigate,
                 )
             }
         }
@@ -120,6 +120,7 @@ private fun WideSettingsLayout(
     selected: SettingsCategory?,
     onSelect: (SettingsCategory?) -> Unit,
     onDialog: (SettingsDialog?) -> Unit,
+    onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit = {},
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     Row(modifier = Modifier.fillMaxSize()) {
@@ -141,7 +142,7 @@ private fun WideSettingsLayout(
                 label = "settings_detail",
             ) { cat ->
                 if (cat != null) {
-                    SettingsCategoryDetail(category = cat, onDialog = onDialog)
+                    SettingsCategoryDetail(category = cat, onDialog = onDialog, onNavigate = onNavigate)
                 } else {
                     SettingsEmptyState()
                 }
@@ -156,6 +157,7 @@ private fun NarrowSettingsLayout(
     onSelect: (SettingsCategory?) -> Unit,
     onBack: () -> Unit,
     onDialog: (SettingsDialog?) -> Unit,
+    onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit = {},
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
     AnimatedContent(
@@ -191,7 +193,7 @@ private fun NarrowSettingsLayout(
                     )
                 }
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    SettingsCategoryDetail(category = cat, onDialog = onDialog)
+                    SettingsCategoryDetail(category = cat, onDialog = onDialog, onNavigate = onNavigate)
                 }
             }
         }
@@ -214,7 +216,7 @@ private fun SettingsSectionList(
                 start = AppScreenContentHorizontal,
                 end = AppScreenContentHorizontal,
                 top = 20.dp,
-                bottom = 24.dp + LocalMiniPlayerInset.current,
+                bottom = 24.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(
                 space = 8.dp,
@@ -317,6 +319,7 @@ private fun SettingsEmptyState() {
 private fun SettingsCategoryDetail(
     category: SettingsCategory,
     onDialog: (SettingsDialog?) -> Unit,
+    onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit = {},
     contentTopPadding: Dp = 20.dp,
 ) {
     val listState = rememberLazyListState()
@@ -342,9 +345,9 @@ private fun SettingsCategoryDetail(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = appScrollContentPadding(
                     start = AppScreenContentHorizontal + 4.dp,
-                    end = AppScrollbarGutter + AppScreenContentHorizontal,
+                    end = AppScreenContentHorizontal,
                     top = contentTopPadding,
-                    bottom = 24.dp + LocalMiniPlayerInset.current,
+                    bottom = 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -373,8 +376,16 @@ private fun SettingsCategoryDetail(
                         item { NowPlayingSettingsGroup() }
                     }
 
-                    SettingsCategory.LIBRARY -> item {
-                        SyncSettingsGroup(onShowYtmSyncWarning = { onDialog(SettingsDialog.YTM_SYNC_WARNING) })
+                    SettingsCategory.LIBRARY -> {
+                        item {
+                            SyncSettingsGroup(onShowYtmSyncWarning = { onDialog(SettingsDialog.YTM_SYNC_WARNING) })
+                        }
+                        // La cuenta dejó de ser pestaña propia: se gestiona desde aquí.
+                        item {
+                            AccountSettingsGroup(
+                                onOpenAccount = { onNavigate(example.nucleus.navigation.ScreenConfig.Account) },
+                            )
+                        }
                     }
 
                     SettingsCategory.SYSTEM -> {

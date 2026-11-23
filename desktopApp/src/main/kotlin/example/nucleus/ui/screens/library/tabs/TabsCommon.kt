@@ -24,8 +24,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import example.nucleus.ui.themes.LocalMiniPlayerInset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
@@ -47,7 +50,6 @@ import example.nucleus.ui.components.SectionHeaderRow
 import example.nucleus.ui.components.glass.LocalProgressiveTopInset
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.screens.shared.SectionListItem
@@ -55,6 +57,7 @@ import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.YTItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.ui.components.layout.appScrollContentPadding
 
 internal val LibraryGridMinCellWidth = 150.dp
 internal val LibraryGridSpacing = 12.dp
@@ -76,15 +79,35 @@ internal fun LazyGridItemScope.libraryAnimatedItem(): Modifier =
     Modifier.animateItem(placementSpec = libraryPlacementSpec())
 
 @Composable
-internal fun libraryGridContentPadding(): PaddingValues = PaddingValues(
+internal fun libraryGridContentPadding(includeMiniPlayerInset: Boolean = true): PaddingValues = appScrollContentPadding(
     start = 20.dp,
     end = 20.dp,
     // Las barras fijas (título + tabs) flotan sobre el contenido: el top inset
     // hace que la primera fila arranque debajo y que al scrollear el contenido
     // pase por detrás del difuminado.
     top = 8.dp + LocalProgressiveTopInset.current,
-    bottom = maxOf(80.dp, LocalMiniPlayerInset.current),
+    // Aire estándar al final; el inset del player (overlay flotante/acoplado +
+    // FAB) se suma vía appScrollContentPadding para las listas. Las cuadrículas
+    // usan includeMiniPlayerInset = false + libraryBottomSpacer(): el drag del
+    // scrollbar del LazyVerticalGrid no tiene en cuenta el contentPadding
+    // inferior, pero sí un item real, así el thumb llega a la última fila.
+    bottom = 16.dp,
+    includeMiniPlayerInset = includeMiniPlayerInset,
 )
+
+/**
+ * Espaciador final full-span para las cuadrículas de Library. El adapter oficial
+ * del scrollbar mapea el drag a índices de items e ignora el contentPadding
+ * inferior: sin este item real, arrastrar el thumb deja la última fila debajo
+ * del mini player (con la rueda sí se llega porque scrollea píxeles). Al ser un
+ * item más, el thumb al fondo = espaciador visible = última fila por encima del
+ * overlay, en flotante y en acoplado.
+ */
+internal fun LazyGridScope.libraryBottomSpacer() {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "library_bottom_spacer") {
+        Spacer(Modifier.height(LocalMiniPlayerInset.current))
+    }
+}
 
 /**
  * Cabecera de las secciones de la biblioteca. Ambas delegan en [SectionHeaderRow], el

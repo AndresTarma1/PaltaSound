@@ -71,7 +71,6 @@ import example.nucleus.ui.components.glass.GlassDropdownMenu
 import example.nucleus.ui.components.player.GlassItemActionButton
 import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.screenTitle
 import example.nucleus.ui.utils.circleAwareShape
@@ -83,6 +82,8 @@ import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import example.nucleus.ui.components.layout.AppVerticalScrollPane
+import example.nucleus.ui.components.layout.appScrollContentPadding
 
 /** Elemento de miembro estable para uso de clave en LazyColumn. */
 private data class MemberItem(
@@ -133,17 +134,17 @@ fun ListenTogetherScreen() {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    AppVerticalScrollPane(
+        state = rememberScrollState(),
+        contentPadding = appScrollContentPadding(
+            start = 24.dp,
+            end = 24.dp,
+            top = 24.dp,
+            bottom = 24.dp,
+        ),
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 24.dp,
-                    end = 24.dp,
-                    top = 24.dp,
-                    bottom = 24.dp + LocalMiniPlayerInset.current,
-                ),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(

@@ -88,7 +88,6 @@ import example.nucleus.db.entities.SearchHistoryEntry
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.SectionHeaderRow
-import example.nucleus.ui.components.layout.AppScrollbarGutter
 import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.ChipRowSkeleton
@@ -99,7 +98,6 @@ import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.screens.shared.onYTItemClick
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.viewmodels.PlayerViewModel
@@ -326,11 +324,11 @@ fun SearchSection(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = appScrollContentPadding(
                 start = 16.dp,
                 end = 16.dp,
                 top = 16.dp,
-                bottom = 16.dp + LocalMiniPlayerInset.current
+                bottom = 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -647,9 +645,8 @@ fun ResultsList(
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         contentPadding = appScrollContentPadding(
-                            end = AppScrollbarGutter + 4.dp,
                             top = topInset,
-                            bottom = LocalMiniPlayerInset.current,
+                            bottom = 12.dp,
                         ),
                     ) {
                         if (isLoading) {
@@ -739,9 +736,9 @@ private fun SearchChartsContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = appScrollContentPadding(
             start = AppScreenContentHorizontal,
-            end = AppScrollbarGutter + AppScreenContentHorizontal,
+            end = AppScreenContentHorizontal,
             top = 16.dp + topInset,
-            bottom = LocalMiniPlayerInset.current + 16.dp,
+            bottom = 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

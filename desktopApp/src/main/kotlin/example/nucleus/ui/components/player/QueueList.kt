@@ -104,7 +104,6 @@ internal fun QueueList(
     onPlayAt: (Int) -> Unit,
     onRemoveAt: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    bottomInset: Dp = 0.dp,
     listStartPadding: Dp = 12.dp,
     emptyContent: @Composable () -> Unit = { EmptyQueuePlaceholder() },
 ) {
@@ -125,7 +124,10 @@ internal fun QueueList(
                 contentPadding = appScrollContentPadding(
                     start = listStartPadding,
                     top = 4.dp,
-                    bottom = 16.dp + bottomInset,
+                    bottom = 16.dp,
+                    // El panel de cola es de alto completo; el bottom coincide
+                    // con el borde inferior de la ventana.
+                    includeMiniPlayerInset = false,
                 ),
                 verticalArrangement = Arrangement.spacedBy(LocalDimens.current.sm),
             ) {
