@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlin.serialization)
-    id("dev.nucleusframework") version "3.0.0-dev-202611211631"
+    id("dev.nucleusframework") version "3.0.3"
 
 }
 
@@ -18,14 +18,14 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
-    val nucleusVersion = "3.0.0-dev-202611211631"
+    val nucleusVersion = "3.0.3"
 
 
 
     implementation("dev.nucleusframework:nucleus.nucleus-application:${nucleusVersion}")
     implementation("dev.nucleusframework:nucleus.updater-runtime:${nucleusVersion}")
-    implementation("dev.nucleusframework:nucleus.decorated-window-tao:${nucleusVersion}")
-    implementation("dev.nucleusframework:nucleus.decorated-window-material3:${nucleusVersion}")
+    implementation("dev.nucleusframework:nucleus.window-runtime:${nucleusVersion}")
+    implementation("dev.nucleusframework:nucleus.window-material3:${nucleusVersion}")
     implementation("dev.nucleusframework:nucleus.graalvm-runtime:${nucleusVersion}")
     // Add only the modules you need:
     implementation("dev.nucleusframework:nucleus.notification-common:${nucleusVersion}")
@@ -33,7 +33,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.media-control:${nucleusVersion}")
     implementation("dev.nucleusframework:nucleus.autolaunch:${nucleusVersion}")
 
-    implementation("dev.nucleusframework:composenativetray:2.1.3")
+    implementation("dev.nucleusframework:nucleus.tray:${nucleusVersion}")
 
 
     implementation(libs.compose.runtime)
@@ -84,7 +84,6 @@ dependencies {
     implementation(libs.heze.glass)
     implementation(libs.heze.glass.material3)
 
-    implementation("ir.mahozad.multiplatform:wavy-slider:2.2.0")
 
     implementation(libs.composeSettings.ui)
     implementation(libs.composeSettings.ui.expressive)
@@ -158,7 +157,9 @@ nucleus.application {
         "-XX:G1PeriodicGCSystemLoadThreshold=0.0",
         "-XX:+UseStringDeduplication",
         "-XX:MinHeapFreeRatio=10",
-        "-XX:MaxHeapFreeRatio=30",
+        "-XX:MaxHeapFreeRatio=20",
+        "-XX:MaxDirectMemorySize=128m",
+        "-XX:TrimNativeHeapInterval=5000",
         "-XX:MaxMetaspaceSize=192m",
         "-XX:CompressedClassSpaceSize=96m",
         "-XX:ReservedCodeCacheSize=96m",
@@ -166,7 +167,7 @@ nucleus.application {
         "-XX:-UsePerfData",
         "-Xss1m",
         "-Dkotlinx.coroutines.io.parallelism=16",
-        "-Dskiko.gpu.resourceCacheLimit=32M",
+        "-Dskiko.gpu.resourceCacheLimit=16M",
     )
 
 
@@ -242,7 +243,11 @@ nucleus.application {
         imageName = "paltasound"
         buildArgs.add("--initialize-at-build-time=org.slf4j")
         buildArgs.add("-H:IncludeResources=thumbbar/.*")
-        maxHeapSize = "512m"
+        // 320m: A/B en la Native Image ya construida mostró que -Xmx256m aguanta navegación,
+        // reproducción y cola sin OOM y ahorra ~45-65 MiB privados en estados cargados;
+        // 320m deja margen para pantallas pesadas aún no probadas. Es un techo por defecto
+        // (se puede sobrescribir con -Xmx al lanzar). Validar en CI antes de bajarlo más.
+        maxHeapSize = "320m"
     }
 
     // Los recursos Windows de runtime a veces no se propagan desde appResources al app-image
