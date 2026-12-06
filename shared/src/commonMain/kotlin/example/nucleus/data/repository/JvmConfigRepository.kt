@@ -60,9 +60,9 @@ data class JvmConfig(
         args.add("-XX:ActiveProcessorCount=4")
         args.add("-Xss768k")
         args.add("-Dkotlinx.coroutines.io.parallelism=16")
-        // Debe coincidir con `jvmArgs` de desktopApp/build.gradle.kts y con AppRestarter: el
-        // límite real del caché de texturas de Skia (32M), no el 128M que se colaba al reiniciar.
-        args.add("-Dskiko.gpu.resourceCacheLimit=32M")
+        // Debe coincidir con `jvmArgs` de desktopApp/build.gradle.kts, con AppRestarter y con
+        // el default de main(): 16M para el caché de texturas de Skia.
+        args.add("-Dskiko.gpu.resourceCacheLimit=16M")
         args.add("-Dskiko.buffering=DOUBLE")
         args.add("-Dskiko.vsync.enabled=true")
         return args

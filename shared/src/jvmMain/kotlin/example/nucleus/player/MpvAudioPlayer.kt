@@ -279,11 +279,16 @@ class MpvAudioPlayer {
         }
     }
 
-    /** Seek absoluto en milisegundos (recovery mid-track). */
+    /**
+     * Seek absoluto en milisegundos, exacto (`absolute+exact`, como el player
+     * de vídeo): mpv decodifica desde el keyframe anterior hasta el punto
+     * pedido en vez de quedarse en el keyframe (`hr-seek=no` lo dejaba unos
+     * segundos atrás en streams de audio).
+     */
     fun seekToMs(millis: Long) {
         handle?.let {
             val seconds = (millis.coerceAtLeast(0L) / 1000.0)
-            MpvLib.mpv_command(it, arrayOf("seek", "$seconds", "absolute", null))
+            MpvLib.mpv_command(it, arrayOf("seek", "$seconds", "absolute+exact", null))
             MpvLib.mpv_set_property_string(it, "pause", "no")
         }
     }

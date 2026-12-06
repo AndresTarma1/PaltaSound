@@ -14,6 +14,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 /**
@@ -28,6 +30,11 @@ object AppFileLogger {
 
     private val installed = AtomicBoolean(false)
     private val queue = ConcurrentLinkedQueue<String>()
+
+    /** Tope de líneas pendientes: un pico de log verbose no debe crecer sin límite. */
+    private const val MAX_QUEUED_LINES = 8192
+    private val queuedLines = AtomicInteger()
+    private val droppedLines = AtomicLong()
     private val wake = Object()
     @Volatile private var running = false
 
@@ -102,7 +109,10 @@ object AppFileLogger {
         thread(name = "AppFileLogger", isDaemon = true, priority = Thread.NORM_PRIORITY - 1) {
             while (running) {
                 val line = queue.poll()
+                if (line != null) queuedLines.decrementAndGet()
                 if (line == null) {
+                    val dropped = droppedLines.getAndSet(0)
+                    if (dropped > 0) writeLine("AppFileLogger dropped $dropped queued lines")
                     synchronized(wake) {
                         if (queue.isEmpty()) {
                             try {
@@ -120,7 +130,12 @@ object AppFileLogger {
     }
 
     private fun enqueueRaw(message: String) {
+        if (queuedLines.get() >= MAX_QUEUED_LINES) {
+            droppedLines.incrementAndGet()
+            return
+        }
         queue.offer(message)
+        queuedLines.incrementAndGet()
         synchronized(wake) { wake.notify() }
     }
 
