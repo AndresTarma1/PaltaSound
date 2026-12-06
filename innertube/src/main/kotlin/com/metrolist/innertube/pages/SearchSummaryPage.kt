@@ -26,6 +26,8 @@ import com.metrolist.innertube.utils.parseTime
 data class SearchSummary(
     val title: String,
     val items: List<YTItem>,
+    /** Viene del `musicCardShelfRenderer`: es el resultado destacado, no una sección normal. */
+    val isTopResult: Boolean = false,
 )
 
 data class SearchSummaryPage(
@@ -41,6 +43,7 @@ data class SearchSummaryPage(
                             s.items.filterExplicit().ifEmpty {
                                 return@mapNotNull null
                             },
+                        isTopResult = s.isTopResult,
                     )
                 },
             )
@@ -58,6 +61,7 @@ data class SearchSummaryPage(
                             s.items.filterVideoSongs(true).ifEmpty {
                                 return@mapNotNull null
                             },
+                        isTopResult = s.isTopResult,
                     )
                 },
             )
@@ -75,6 +79,7 @@ data class SearchSummaryPage(
                             s.items.filterYoutubeShorts(true).ifEmpty {
                                 return@mapNotNull null
                             },
+                        isTopResult = s.isTopResult,
                     )
                 },
             )

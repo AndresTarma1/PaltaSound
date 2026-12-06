@@ -73,6 +73,11 @@ class PlayerService(
         const val STALL_TICKS = 12
         const val RECOVERY_COOLDOWN_MS = 15_000L
         const val MIN_POS_FOR_STALL_MS = 1_500L
+        /**
+         * Margen anti-EOF en seeks de usuario: buscar al último aliento + una
+         * duración estimada de más = EOF espurio = salto a la siguiente pista.
+         */
+        const val END_SEEK_MARGIN_MS = 2_000L
     }
 
     fun init() {
@@ -233,19 +238,25 @@ class PlayerService(
         mpvPlayer.stop()
     }
 
+    /**
+     * Seek de usuario en ms exactos (no porcentaje): mpv mapea
+     * `absolute-percent` con SU estimación de duración — desviada en streams —,
+     * así que el porcentaje caía en otro punto y `hr-seek=no` lo retrasaba al
+     * keyframe anterior. Con segundos absolutos + exact cae donde se pidió.
+     * Siempre se quiere SEGUIR en esta pista, así que el ended que mpv pueda
+     * disparar al re-resolver se ignora.
+     */
     fun seekTo(millis: Long) {
         if (isMpvDisabled) return
+        endNotified = false
+        frozenTicks = 0
         val dur = _duration.value
         if (dur > 0) {
-            val endThresholdMs = 1000L
-            if (millis < dur - endThresholdMs) {
-                endNotified = false
-            }
-            frozenTicks = 0
-            lastPolledPos = millis
-            mpvPlayer.seekTo(millis.toFloat() / dur.toFloat())
+            val target = millis.coerceIn(0L, (dur - END_SEEK_MARGIN_MS).coerceAtLeast(0L))
+            lastPolledPos = target
+            mpvPlayer.seekToMs(target)
         } else if (millis >= 0) {
-            frozenTicks = 0
+            lastPolledPos = millis
             mpvPlayer.seekToMs(millis)
         }
     }
