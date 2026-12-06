@@ -108,7 +108,7 @@ fun AppearanceSettingsGroup() {
                         presets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
-                    colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+                    colors = ToggleButtonDefaults.colors(),
                     modifier = Modifier.semantics { role = Role.RadioButton },
                 ) {
                     if (selected) {

@@ -59,7 +59,7 @@ fun onYTItemClick(
     }
 }
 
-private fun playYTItem(
+fun playYTItem(
     item: YTItem,
     onNavigate: (ScreenConfig) -> Unit,
     playerViewModel: PlayerViewModel,
@@ -85,7 +85,7 @@ private fun playYTItem(
     }
 }
 
-private fun shuffleYTItem(
+fun shuffleYTItem(
     item: YTItem,
     playerViewModel: PlayerViewModel,
     onClick: (YTItem) -> Unit,

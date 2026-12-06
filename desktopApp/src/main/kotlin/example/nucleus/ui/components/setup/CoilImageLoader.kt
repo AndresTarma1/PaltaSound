@@ -4,12 +4,19 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.crossfade
 import example.nucleus.data.AppDirs
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpResponseValidator
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.http.contentLength
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.newFixedThreadPoolContext
 import okio.Path.Companion.toPath
+import java.io.IOException
 
 /**
  * Crea un [ImageLoader] optimizado con caché en memoria y en disco.
@@ -23,6 +30,10 @@ object CoilSetup {
     // mostrándose. Aislar Coil en su propio pool soluciona esto sin elevar el límite global.
     @OptIn(DelicateCoroutinesApi::class)
     private val imageDispatcher = newFixedThreadPoolContext(4, "coil-io")
+
+    /** Tope de respuesta de red para carátulas: más de 12 MiB se rechaza antes de
+     *  decodificar, como el `ArtworkResponseSizeLimitInterceptor` de Metrolist. */
+    private const val MAX_ARTWORK_BYTES = 12L * 1024 * 1024
 
     /** Loader singleton activo — permite evictar el memory cache en runtime sin acoplarse a Coil. */
     @Volatile
@@ -39,6 +50,30 @@ object CoilSetup {
         if (!cacheDir.exists()) cacheDir.mkdirs()
 
         return ImageLoader.Builder(context)
+            .components {
+                // Cliente propio: timeouts acotados y rechazo de respuestas gigantes.
+                // Tiene prioridad sobre el fetcher por defecto del ServiceLoader.
+                add(
+                    KtorNetworkFetcherFactory(
+                        httpClient = {
+                            HttpClient(CIO) {
+                                install(HttpTimeout) {
+                                    connectTimeoutMillis = 10_000
+                                    requestTimeoutMillis = 30_000
+                                }
+                                HttpResponseValidator {
+                                    validateResponse { response ->
+                                        val length = response.contentLength()
+                                        if (length != null && length > MAX_ARTWORK_BYTES) {
+                                            throw IOException("Carátula de $length bytes supera el tope de $MAX_ARTWORK_BYTES")
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                    ),
+                )
+            }
             .fetcherCoroutineContext(imageDispatcher)
             .decoderCoroutineContext(imageDispatcher)
             .memoryCachePolicy(CachePolicy.ENABLED)

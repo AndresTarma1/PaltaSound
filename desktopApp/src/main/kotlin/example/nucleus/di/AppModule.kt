@@ -41,7 +41,6 @@ import example.nucleus.viewmodels.PlayerCoordinator
 import example.nucleus.viewmodels.PlayerCoordinatorImpl
 import example.nucleus.viewmodels.YouTubeBrowseManagerViewModel
 import example.nucleus.viewmodels.YouTubeHomeViewModel
-import example.nucleus.viewmodels.YouTubeWatchViewModel
 import example.youtube.YouTubeService
 import example.nucleus.db.DatabaseDao
 import example.nucleus.db.MusicPlayerDatabase
@@ -53,7 +52,6 @@ import example.nucleus.player.YouTubeHomeFeedService
 import example.nucleus.player.PlayerService
 import example.nucleus.player.QueueManager
 import example.nucleus.player.WindowsMediaSession
-import example.nucleus.player.YouTubePlayerService
 import example.nucleus.listentogether.ListenTogetherClient
 import example.nucleus.listentogether.ListenTogetherManager
 import example.nucleus.utils.OfflineModeController
@@ -112,7 +110,8 @@ val appModule = module {
             localDecoder = get<PipePipeLocalDecoder>(),
         )
     }
-    single { YouTubePlayerService() }
+    // Vídeo mpv deshabilitado: no se usa reproductor de vídeo en desktop.
+    // (YouTubePlayerService/MpvVideoPlayer solo existían para el Watch, sin rutas activas.)
     single { YouTubeHomeFeedService() }
 
     // Escuchar Juntos (sincronización WebSocket con el servidor relay meowery)
@@ -127,7 +126,7 @@ val appModule = module {
     factory { AccountManagerViewModel(get(), get(), get()) }
     factory { YouTubeBrowseManagerViewModel() }
     single { YouTubeHomeViewModel(get(), get()) }
-    single { YouTubeWatchViewModel(get(), get(), get(), get(), get()) }
+    // Watch deshabilitado: sin reproductor de vídeo mpv en desktop (ver nota arriba).
     single { HomeViewModel(databaseDao = get(), loginState = AccountManager.loginState, preferencesRepository = get()) }
     single { SearchViewModel(get()) }
     single { LibraryViewModel(get(), get(), get(), get(), get(), get(), get(), loginState = AccountManager.loginState) }
