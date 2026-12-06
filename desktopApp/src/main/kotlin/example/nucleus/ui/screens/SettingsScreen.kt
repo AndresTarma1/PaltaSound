@@ -8,6 +8,10 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,10 +20,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -200,7 +206,11 @@ private fun NarrowSettingsLayout(
     }
 }
 
-/** Lista de secciones con su descripción: primera columna / pantalla inicial. */
+/**
+ * Lista de secciones como en Metrolist: segmentos conectados (20dp fuera,
+ * 5dp dentro, con morph al presionar) sobre `surfaceContainer`; la activa
+ * va en `secondaryContainer` animado y título en semibold.
+ */
 @Composable
 private fun SettingsSectionList(
     selected: SettingsCategory?,
@@ -218,10 +228,7 @@ private fun SettingsSectionList(
                 top = 20.dp,
                 bottom = 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(
-                space = 8.dp,
-                alignment = Alignment.CenterVertically
-            ),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(
                 count = SettingsCategory.entries.size,
@@ -231,6 +238,8 @@ private fun SettingsSectionList(
                 SettingsSectionRow(
                     cat = cat,
                     isSelected = cat == selected,
+                    first = index == 0,
+                    last = index == SettingsCategory.entries.lastIndex,
                     onClick = { onSelect(cat) },
                 )
             }
@@ -246,42 +255,73 @@ private fun SettingsSectionList(
 private fun SettingsSectionRow(
     cat: SettingsCategory,
     isSelected: Boolean,
+    first: Boolean,
+    last: Boolean,
     onClick: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val topRadius by animateDpAsState(
+        targetValue = if (first || pressed) 20.dp else 5.dp,
+        label = "sectionTop",
+    )
+    val bottomRadius by animateDpAsState(
+        targetValue = if (last || pressed) 20.dp else 5.dp,
+        label = "sectionBottom",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            pressed -> colorScheme.surfaceContainerHighest
+            isSelected -> colorScheme.secondaryContainer
+            else -> colorScheme.surfaceContainer
+        },
+        label = "sectionContainer",
+    )
     Surface(
         onClick = onClick,
-        shape = AppShapes.large,
-        color = if (isSelected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(
+            topStart = topRadius,
+            topEnd = topRadius,
+            bottomStart = bottomRadius,
+            bottomEnd = bottomRadius,
+        ),
+        color = containerColor,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth().padding(),
+        interactionSource = interactionSource,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                cat.icon, null,
-                tint = if (isSelected) colorScheme.onSecondaryContainer
-                else colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    cat.icon, null,
+                    tint = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     stringResource(cat.titleRes),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = if (isSelected) colorScheme.onSecondaryContainer
-                    else colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     stringResource(cat.descRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isSelected) colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                    else colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

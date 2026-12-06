@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
@@ -27,8 +28,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NorthWest
@@ -38,8 +42,10 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import example.nucleus.ui.components.glass.GlassFilterChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -78,6 +84,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,9 +101,19 @@ import example.nucleus.ui.components.ChipRowSkeleton
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.components.SongSkeleton
+import example.nucleus.ui.components.context.CollectionContextMenuPopup
+import example.nucleus.ui.components.context.SongContextMenuPopup
+import example.nucleus.ui.components.images.MusicPlayerImage
+import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.resizeThumbnailUrl
+import example.nucleus.ui.components.song.AddToPlaylistDialog
 import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.screens.shared.onYTItemClick
+import example.nucleus.ui.screens.shared.playYTItem
+import example.nucleus.ui.screens.shared.shuffleYTItem
+import example.nucleus.ui.utils.circleAwareShape
+import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -106,6 +123,10 @@ import example.nucleus.viewmodels.SearchViewModel
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
+import com.metrolist.innertube.models.EpisodeItem
+import com.metrolist.innertube.models.PlaylistItem
+import com.metrolist.innertube.models.PodcastItem
+import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.ChartsPage
 import com.metrolist.innertube.pages.ExplorePage
@@ -653,11 +674,26 @@ fun ResultsList(
                             items(10, key = { "skeleton_$it" }) { SongSkeleton() }
                         } else {
                             summaries.forEachIndexed { index, summary ->
-                                item(key = "header_$index") {
-                                    EyebrowHeader(summary.title)
+                                // La sección del card shelf es el resultado destacado:
+                                // tarjeta héroe (portada + Reproducir/Guardar) en vez
+                                // de una fila más de la lista.
+                                val topItem = summary.items.firstOrNull().takeIf { summary.isTopResult }
+                                if (topItem != null) {
+                                    item(key = "top_result") {
+                                        TopResultCard(
+                                            item = topItem,
+                                            playerViewModel = playerViewModel,
+                                            onItemClick = onItemClick,
+                                            onNavigate = onNavigate,
+                                        )
+                                    }
+                                } else {
+                                    item(key = "header_$index") {
+                                        EyebrowHeader(summary.title)
+                                    }
                                 }
                                 items(
-                                    items = summary.items,
+                                    items = if (topItem != null) summary.items.drop(1) else summary.items,
                                     // La misma canción puede salir en dos secciones,
                                     // por eso la key incluye la sección.
                                     key = { "${index}_${it.id}" },
@@ -713,6 +749,161 @@ private fun ResultRow(
         dividerBelow = true,
     )
 }
+
+/**
+ * Resultado destacado del resumen, con el diseño de YouTube Music: portada
+ * grande + título + subtítulo y botones (Reproducir / Guardar / ⋮), en vez
+ * de parecer una fila más de la lista.
+ */
+@Composable
+private fun TopResultCard(
+    item: YTItem,
+    playerViewModel: PlayerViewModel,
+    onItemClick: (YTItem) -> Unit,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
+) {
+    val nav: (ScreenConfig) -> Unit = onNavigate ?: {}
+    var showMenu by remember { mutableStateOf(false) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    val saveSong: SongItem? = when (item) {
+        is SongItem -> item
+        is EpisodeItem -> item.asSongItem()
+        else -> null
+    }
+    // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
+    val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onItemClick(item) }
+            .padding(horizontal = AppScreenContentHorizontal, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MusicPlayerImage(
+            url = item.thumbnail.resizeThumbnailUrl(240),
+            contentDescription = item.title,
+            modifier = Modifier.size(112.dp),
+            shape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(12.dp),
+            placeholderType = when (item) {
+                is ArtistItem -> PlaceholderType.ARTIST
+                is AlbumItem -> PlaceholderType.ALBUM
+                is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
+                else -> PlaceholderType.SONG
+            },
+            contentScale = ContentScale.Crop,
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = topResultSubtitle(item),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = { playYTItem(item, nav, playerViewModel, onItemClick) }) {
+                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.play))
+                }
+                if (saveSong != null) {
+                    OutlinedButton(onClick = { showSaveDialog = true }) {
+                        Icon(imageVector = Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.btn_save))
+                    }
+                }
+                if (hasMenu) {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(Res.string.more_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSaveDialog && saveSong != null) {
+        AddToPlaylistDialog(
+            song = saveSong,
+            playlistsViewModel = LocalPlaylistsViewModel.current,
+            onDismiss = { showSaveDialog = false },
+        )
+    }
+    when (item) {
+        is SongItem -> SongContextMenuPopup(
+            expanded = showMenu,
+            onDismiss = { showMenu = false },
+            song = item,
+            onGoToArtist = onNavigate?.let { nav2 -> { id: String -> nav2(ScreenConfig.Artist(id)) } },
+            onGoToAlbum = onNavigate?.let { nav2 -> { id: String -> nav2(ScreenConfig.collection(id)) } },
+        )
+        is EpisodeItem -> SongContextMenuPopup(
+            expanded = showMenu,
+            onDismiss = { showMenu = false },
+            song = item.asSongItem(),
+        )
+        is AlbumItem, is PlaylistItem, is PodcastItem -> CollectionContextMenuPopup(
+            expanded = showMenu,
+            onDismiss = { showMenu = false },
+            title = item.title,
+            isPlaylist = item is PlaylistItem,
+            onOpen = { onItemClick(item) },
+            onPlay = { playYTItem(item, nav, playerViewModel, onItemClick) },
+            onShuffle = { shuffleYTItem(item, playerViewModel, onItemClick) },
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun topResultSubtitle(item: YTItem): String =
+    when (item) {
+        is SongItem -> {
+            val type = if (item.isVideoSong) {
+                stringResource(Res.string.item_video)
+            } else {
+                stringResource(Res.string.item_song)
+            }
+            val artists = item.artists.joinToString { it.name }
+            val album = item.album?.name?.let { " • $it" } ?: ""
+            "$type • $artists$album"
+        }
+        is AlbumItem -> {
+            val artists = item.artists?.joinToString { it.name } ?: stringResource(Res.string.item_album)
+            "${stringResource(Res.string.item_album)} • $artists"
+        }
+        is ArtistItem -> stringResource(Res.string.item_artist)
+        is PlaylistItem -> {
+            val author = item.author?.name?.let { " • $it" } ?: ""
+            "${stringResource(Res.string.item_playlist)}$author"
+        }
+        is PodcastItem -> {
+            val author = item.author?.name?.let { " • $it" } ?: ""
+            val count = item.episodeCountText?.let { " • $it" } ?: ""
+            "${stringResource(Res.string.item_podcast)}$author$count"
+        }
+        is EpisodeItem -> {
+            val podcast = item.podcast?.name ?: item.author?.name ?: ""
+            val date = item.publishDateText?.let { " • $it" } ?: ""
+            "${stringResource(Res.string.item_episode)} • $podcast$date"
+        }
+    }
 
 @Composable
 private fun SearchChartsContent(

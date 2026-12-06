@@ -36,33 +36,78 @@ fun YouTubeVideoSurface(
     val texture by playerService.textureInfo.collectAsState()
     val fallback by playerService.textureFallback.collectAsState()
     val info = texture
-    if (Platform.isWindows && info != null) {
-        val controller = rememberTextureViewController()
-        val source = remember(info.sharedHandle, info.width, info.height) {
-            nucleusD3D11SharedTextureSource(info.sharedHandle, info.width, info.height)
+    when {
+        Platform.isWindows && info != null -> {
+            TextureViewRenderer(
+                playerService = playerService,
+                sharedHandle = info.sharedHandle,
+                width = info.width,
+                height = info.height,
+                modifier = modifier,
+                contentScale = contentScale,
+            )
         }
-        DisposableEffect(playerService, controller) {
-            val registration = playerService.addFrameListener {
-                controller.markFrameAvailable()
-            }
-            onDispose { registration.close() }
+
+        Platform.isWindows && !fallback -> {
+            // The texture is still being prepared. Keep a black box until the
+            // service decides between the shared-texture and HWND renderers.
+            Box(modifier.background(Color.Black))
         }
-        TextureView(
-            source = source,
-            modifier = modifier,
-            controller = controller,
-            filterQuality = FilterQuality.Low,
-            contentScale = contentScale,
-        )
-    } else if (Platform.isWindows && !fallback) {
-        // The texture is still being prepared. Keep a black box until the
-        // service decides between TextureView and the HWND fallback.
-        Box(modifier.background(Color.Black))
-    } else {
-        NativeVideoSurface(
-            playerService = playerService,
-            visible = visible,
-            modifier = modifier,
-        )
+
+        else -> {
+            NativeHwndRenderer(
+                playerService = playerService,
+                visible = visible,
+                modifier = modifier,
+            )
+        }
     }
+}
+
+/**
+ * Nucleus shared-texture renderer. This is the first stable seam for a future
+ * renderer that produces a D3D11 shared texture without owning the window.
+ */
+@Composable
+private fun TextureViewRenderer(
+    playerService: YouTubePlayerService,
+    sharedHandle: Long,
+    width: Int,
+    height: Int,
+    modifier: Modifier,
+    contentScale: ContentScale,
+) {
+    val controller = rememberTextureViewController()
+    val source = remember(sharedHandle, width, height) {
+        nucleusD3D11SharedTextureSource(sharedHandle, width, height)
+    }
+    DisposableEffect(playerService, controller) {
+        val registration = playerService.addFrameListener {
+            controller.markFrameAvailable()
+        }
+        onDispose { registration.close() }
+    }
+    TextureView(
+        source = source,
+        modifier = modifier,
+        controller = controller,
+        filterQuality = FilterQuality.Low,
+        contentScale = contentScale,
+    )
+}
+
+/**
+ * Existing HWND fallback kept isolated from the shared-texture path.
+ */
+@Composable
+private fun NativeHwndRenderer(
+    playerService: YouTubePlayerService,
+    visible: Boolean,
+    modifier: Modifier,
+) {
+    NativeVideoSurface(
+        playerService = playerService,
+        visible = visible,
+        modifier = modifier,
+    )
 }

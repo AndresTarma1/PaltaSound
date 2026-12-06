@@ -2,6 +2,8 @@ package example.nucleus
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
@@ -32,6 +34,7 @@ import example.nucleus.discord.PlayerProgress
 import example.nucleus.lifecycle.AppLifecycleManager
 import example.nucleus.logging.AppFileLogger
 import example.nucleus.navigation.RootComponent
+import example.nucleus.render.RendererBootstrap
 import example.nucleus.ui.components.CoilSetup
 import example.nucleus.utils.OfflineModeController
 import example.nucleus.viewmodels.AppViewModel
@@ -59,8 +62,24 @@ import org.koin.core.context.GlobalContext.startKoin
  * composicion de verdad (remember, windowState, aotTraining y el arbol de la UI); todo lo que
  * muta el mundo ocurre antes, una sola vez, en el cuerpo de `main`.
  */
-@OptIn(ExperimentalDecomposeApi::class)
+@OptIn(ExperimentalDecomposeApi::class, InternalComposeUiApi::class)
 fun main(args: Array<String>) {
+    // La distribución JVM recibe este límite por jvmArgs (16M), pero la Native Image no
+    // tiene .cfg de lanzador: sin esto, Nucleus usa su default de 256M para el caché de
+    // recursos GPU de Skia. Se fija antes de crear cualquier contexto Skia.
+    if (System.getProperty("skiko.gpu.resourceCacheLimit") == null) {
+        System.setProperty("skiko.gpu.resourceCacheLimit", "16M")
+    }
+
+    // CMP 1.13 exige que el backend de ventana registre los gráficos Skia
+    // (PlatformGraphicsRegistry); el Tao de nucleus 3.0.0-dev no lo hace y
+    // `ImageBitmap` revienta al abrir la ventana. Es idempotente (mismo
+    // singleton SkikoGraphics): si nucleus lo registra después, es no-op.
+    runCatching { registerSkikoComposeImplementation() }
+        .onFailure { PlatformCrashHandler.logStartupError("No se pudo registrar el backend gráfico Skiko", it) }
+
+    RendererBootstrap.initialize()
+
     // ─────────── Fase 1: arranque, una sola vez, FUERA de composicion ───────────
     // Arrancamos la aplicacion en la bandeja del sistema y minimizada
     val startedAtLogin = runCatching {

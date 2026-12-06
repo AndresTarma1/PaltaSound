@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -83,7 +84,7 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.glass.LocalGlassHaze
 import example.nucleus.ui.components.glass.rememberLiquidGlassStyle
 import example.nucleus.ui.components.player.heroCoverElement
-import example.nucleus.ui.helpers.blockPointerEventsBehind
+
 import example.nucleus.ui.components.player.HeroCoverMorphMs
 import example.nucleus.ui.components.player.PlayerIconToggle
 import example.nucleus.ui.components.player.PlayerProgressRow
@@ -224,8 +225,11 @@ fun MiniPlayer(
                 .padding(bottom = dimens.miniPlayerFloatingMargin)
                 .height(dimens.miniPlayerHeight)
                 // Los huecos entre controles no deben dejar pasar clics ni
-                // scroll a la lista de detrás.
-                .blockPointerEventsBehind()
+                // scroll a la lista de detrás. OJO: no usar blockPointerEventsBehind
+                // aquí: consume en Main y el waitForUpOrCancellation de los botones
+                // ve el evento consumido en el pase Final y cancela el tap
+                // (PRESS → CANCEL sin moverse). El clickable vacío ya frena a los
+                // hermanos de detrás vía hit-test, sin consumir nada.
                 .clip(floatingShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -331,7 +335,14 @@ fun MiniPlayer(
             modifier = modifier
                 .fillMaxWidth()
                 .height(dimens.miniPlayerHeight)
-                .blockPointerEventsBehind()
+                // clickable vacío como en flotante: frena a los hermanos de
+                // detrás vía hit-test sin consumir (blockPointerEventsBehind
+                // cancelaba los taps: ver comentario arriba).
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
                 .then(
                     if (isOnNowPlaying || bgTransparent) {
                         Modifier.background(Color.Transparent)
