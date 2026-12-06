@@ -114,7 +114,7 @@ private fun GroupMenuItem(
     DropdownMenuItem(
         text = { Text(text) },
         leadingIcon = { MenuLeadingIcon(icon, tint) },
-        trailingIcon = trailingIcon,
+        trailingContent = trailingIcon ?: {},
         shape = groupItemShapeOf(itemIndex, groupItemCount),
         onClick = onClick,
     )

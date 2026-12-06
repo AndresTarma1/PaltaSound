@@ -112,8 +112,10 @@ import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.utils.SyncUtils
+import example.nucleus.utils.NativeMemoryTrimmer
 import example.nucleus.utils.WorkingSetTrimmer
 import example.nucleus.utils.cipher.PlayerPipelineWarmup
+import kotlinx.coroutines.flow.map
 import example.nucleus.viewmodels.AppViewModel
 import example.nucleus.viewmodels.DownloadViewModel
 import example.nucleus.viewmodels.LibraryPlaylistsViewModel
@@ -190,6 +192,15 @@ fun NucleusApplicationScope.App(
             runCatching { CoilSetup.evictMemoryCache() }
             WorkingSetTrimmer.trim()
         }
+    }
+
+    // Recorte periódico de memoria nativa + cachés de Skia cada 5 canciones
+    // (malloc_trim/_heapmin/pressure_relief según el SO; no toca el heap JVM).
+    LaunchedEffect(Unit) {
+        NativeMemoryTrimmer.startForSongs(
+            scope = this,
+            songs = playerViewModel.uiState.map { it.currentSong?.id },
+        )
     }
 
     LaunchedEffect(Unit) {

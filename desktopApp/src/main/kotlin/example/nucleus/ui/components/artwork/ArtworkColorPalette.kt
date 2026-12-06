@@ -2,11 +2,17 @@ package example.nucleus.ui.components.artwork
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.luminance
+import coil3.BitmapImage
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.kmpalette.color
-import com.kmpalette.loader.NetworkLoader
+import com.kmpalette.loader.ImageBitmapLoader
 import com.kmpalette.rememberPaletteState
-import io.ktor.http.Url
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,10 +63,18 @@ private class ArtworkPaletteCache(private val maxSize: Int = 64) {
 
 private val artworkPaletteCache = ArtworkPaletteCache()
 
+/** La imagen ya la trae Coil: kmpalette solo la necesita como ImageBitmap. */
+private val passthroughBitmapLoader = object : ImageBitmapLoader<ImageBitmap> {
+    override suspend fun load(input: ImageBitmap): ImageBitmap = input
+}
+
+/** Lado de la miniatura que basta para extraer la paleta (el cuantizador reduce más). */
+private const val PALETTE_SAMPLE_SIZE_PX = 64
+
 @Composable
 fun rememberArtworkColors(url: String?, enabled: Boolean = true): ArtworkColors {
-    val loader = remember { NetworkLoader.Default }
-    val paletteState = rememberPaletteState(loader = loader)
+    val platformContext = LocalPlatformContext.current
+    val paletteState = rememberPaletteState(loader = passthroughBitmapLoader)
 
     // 1. SOLUCIÓN AL PARPADEO: Inicializamos el estado directamente buscando en la caché.
     // Si ya existe, se renderiza instantáneamente con los colores correctos sin esperar al LaunchedEffect.
@@ -86,8 +100,21 @@ fun rememberArtworkColors(url: String?, enabled: Boolean = true): ArtworkColors 
 
         try {
             delay(120.milliseconds)
+            // Reutiliza la caché en memoria/disco de Coil y decodifica a 64 px: antes
+            // NetworkLoader.Default descargaba y decodificaba la portada original por una
+            // ruta paralela a Coil, duplicando red y bitmaps temporales por cada tarjeta.
+            val result = SingletonImageLoader.get(platformContext).execute(
+                ImageRequest.Builder(platformContext)
+                    .data(url)
+                    .size(PALETTE_SAMPLE_SIZE_PX)
+                    .build(),
+            )
+            val sample = ((result as? SuccessResult)?.image as? BitmapImage)
+                ?.bitmap
+                ?.asComposeImageBitmap()
+            if (sample == null) return@LaunchedEffect
             withContext(Dispatchers.IO) {
-                paletteState.generate(Url(url))
+                paletteState.generate(sample)
             }
 
             val dominant = paletteState.palette?.dominantSwatch?.color

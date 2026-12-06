@@ -70,14 +70,10 @@ import example.nucleus.ui.screens.library.CsvImportProgressOverlay
 import example.nucleus.ui.screens.library.StatsScreen
 import example.nucleus.viewmodels.LibraryPlaylistsViewModel
 import example.nucleus.viewmodels.PlayerViewModel
-import example.nucleus.viewmodels.YouTubeWatchViewModel
 import org.koin.compose.koinInject
-import example.nucleus.player.YouTubePlayerService
 import example.nucleus.ui.screens.*
 import example.nucleus.ui.screens.album.AlbumScreenRoute
 import example.nucleus.ui.screens.youtube.YouTubeHomeScreenRoute
-import example.nucleus.ui.screens.youtube.YouTubeWatchScreenRoute
-import example.nucleus.ui.youtube.YouTubeFloatingMiniPlayer
 import example.nucleus.ui.screens.home.HomeScreenRoute
 import example.nucleus.ui.screens.library.LibraryScreenRoute
 import example.nucleus.ui.themes.LocalDimens

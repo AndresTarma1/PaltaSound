@@ -40,7 +40,9 @@ class RootComponent(
             is ScreenConfig.YouTubeBrowse -> Child.YouTubeBrowse(YouTubeBrowseComponent(componentContext, config.browseId, config.params, get()))
             is ScreenConfig.YouTubeHome -> Child.YouTubeHome(YouTubeHomeComponent(componentContext, get()))
             is ScreenConfig.YouTubeShorts -> Child.YouTubeShorts(YouTubeHomeComponent(componentContext, get()))
-            is ScreenConfig.YouTubeWatch -> Child.YouTubeWatch(YouTubeWatchComponent(componentContext, config.videoId, get()))
+            // Watch deshabilitado (sin vídeo mpv): cae al Home de YouTube en vez de
+            // instanciar YouTubePlayerService/MpvVideoPlayer.
+            is ScreenConfig.YouTubeWatch -> Child.YouTubeHome(YouTubeHomeComponent(componentContext, get()))
         }
     }
 
