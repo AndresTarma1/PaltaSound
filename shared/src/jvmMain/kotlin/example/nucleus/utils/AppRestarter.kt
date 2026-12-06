@@ -29,9 +29,9 @@ object AppRestarter {
         "-XX:-UsePerfData",
         "-Xss768k",
         "-Dkotlinx.coroutines.io.parallelism=16",
-        // 32M, igual que `jvmArgs` de desktopApp/build.gradle.kts: aquí estaba en 128M y el
-        // reinicio desde Ajustes cuadruplicaba el caché de texturas respecto al arranque normal.
-        "-Dskiko.gpu.resourceCacheLimit=32M",
+        // 16M, igual que `jvmArgs` de desktopApp/build.gradle.kts y el default de main():
+        // aquí estaba en 128M y el reinicio desde Ajustes cuadruplicaba el caché de texturas.
+        "-Dskiko.gpu.resourceCacheLimit=16M",
         "-Dskiko.buffering=DOUBLE",
         "-Dskiko.vsync.enabled=true",
     )

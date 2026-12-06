@@ -447,6 +447,7 @@
     <string name="item_artist">Artista</string>
     <string name="item_playlist">Playlist</string>
     <string name="item_song">Canción</string>
+    <string name="item_video">Vídeo</string>
     <string name="item_list">Lista</string>
     <string name="item_podcast">Pódcast</string>
     <string name="item_episode">Episodio</string>
