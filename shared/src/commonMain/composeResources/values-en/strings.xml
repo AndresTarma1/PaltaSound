@@ -825,4 +825,17 @@
     <string name="storage_api_limit">API cache limit</string>
     <string name="storage_restart_note">Applies on restart</string>
     <string name="storage_clear_images">Clear image cache</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_storage_subtitle">Disk usage, caches and downloads</string>
+    <string name="storage_used">Used</string>
+    <string name="storage_refresh">Refresh</string>
+    <string name="storage_breakdown">Breakdown</string>
+    <string name="storage_limits">Cache limits</string>
+    <string name="storage_limits_subtitle">Control how much disk and memory caches may use</string>
+    <string name="storage_images_subtitle">Covers and artwork</string>
+    <string name="storage_songs_subtitle">Downloaded files for offline listening</string>
+    <string name="storage_database_subtitle">Library, playlists and preferences</string>
+    <string name="storage_api_subtitle">YouTube Music responses</string>
+    <string name="storage_logs_subtitle">Diagnostic logs</string>
+    <string name="storage_files_count">files</string>
 </resources>
