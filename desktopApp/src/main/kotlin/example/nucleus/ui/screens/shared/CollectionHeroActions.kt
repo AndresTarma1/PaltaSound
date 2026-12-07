@@ -1,5 +1,9 @@
 package example.nucleus.ui.screens.shared
 
+import example.nucleus.ui.components.common.PButtonIconTonal
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonPill
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -29,7 +33,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -64,8 +67,6 @@ import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
 import example.nucleus.ui.components.glass.rememberLiquidGlassStyle
-import example.nucleus.ui.components.player.GlassIconButton
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -205,7 +206,7 @@ fun CollectionHeroPlayButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    GlassTextPillButton(
+    PButtonPill(
         onClick = { if (!isLoading) onClick() },
         text = stringResource(Res.string.play_item),
         leadingIcon = if (isLoading) null else Icons.Default.PlayArrow,
@@ -236,49 +237,7 @@ fun CollectionHeroIconButton(
     val hazeState = LocalRailHaze.current ?: LocalContentHaze.current
     val colorScheme = MaterialTheme.colorScheme
     val clickable = enabled || isLoading
-    if (useGlass && hazeState != null) {
-        // Lente con el mismo Crossfade de carga del clásico.
-        val interaction = remember { MutableInteractionSource() }
-        val style = rememberLiquidGlassControlStyle(
-            shape = RoundedCornerShape(50.dp),
-            selected = active,
-            containerColor = colorScheme.surfaceContainer,
-        )
-        Box(
-            modifier = modifier
-                .size(CollectionHeroActionSize)
-                .hazeGlass(
-                    input = HazeInput.Sources(hazeState),
-                    style = style,
-                    interactionSource = interaction,
-                )
-                .clip(RoundedCornerShape(50.dp))
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    enabled = clickable,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .focusable(enabled = clickable, interactionSource = interaction)
-                .pointerHoverIcon(
-                    if (enabled && !isLoading) PointerIcon.Hand else PointerIcon.Default,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            CollectionHeroIconContent(
-                isLoading = isLoading,
-                useWavyProgress = useWavyProgress,
-                icon = icon,
-                contentColor = if (active) {
-                    colorScheme.primary
-                } else {
-                    colorScheme.onSurfaceVariant
-                },
-            )
-        }
-        return
-    }
+
 
     val containerColor = if (active) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
@@ -291,7 +250,9 @@ fun CollectionHeroIconButton(
         MaterialTheme.colorScheme.onSurface
     }
 
-    FilledTonalIconButton(
+    PButtonIconTonal(
+        selected = active,
+        hazeState = hazeState,
         onClick = onClick,
         enabled = enabled || isLoading,
         modifier = modifier
@@ -299,7 +260,6 @@ fun CollectionHeroIconButton(
             .pointerHoverIcon(
                 if (enabled && !isLoading) PointerIcon.Hand else PointerIcon.Default,
             ),
-        shape = circleAwareShape(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = containerColor,
             contentColor = contentColor,
@@ -453,7 +413,7 @@ private fun CollectionStickyHeaderRow(
             )
 
             if (hazeState != null) {
-                GlassIconButton(
+                PButtonIcon(
                     onClick = onPlayClick,
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = playContentDescription,
@@ -463,12 +423,11 @@ private fun CollectionStickyHeaderRow(
                     iconSize = 22.dp,
                 )
             } else {
-                FilledTonalIconButton(
+                PButtonIconTonal(
                     onClick = onPlayClick,
                     modifier = Modifier
                         .size(CollectionHeroActionSize)
                         .pointerHoverIcon(PointerIcon.Hand),
-                    shape = circleAwareShape(),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

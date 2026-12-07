@@ -1,5 +1,7 @@
 package example.nucleus.navigation
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -19,7 +21,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
@@ -66,7 +67,7 @@ fun YouTubeSidebar(
                     modifier = Modifier.padding(start = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(
+                    PButtonIcon(
                         onClick = {
                             scope.launch {
                                 if (isExpanded) state.collapse() else state.expand()

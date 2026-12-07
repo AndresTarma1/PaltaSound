@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.components
 
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonIconFilled
+
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -34,7 +37,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -209,12 +211,11 @@ internal fun MiniPlayerCompactContent(
                         strokeWidth = 3.dp,
                     )
                 } else {
-                    FilledIconButton(
+                    PButtonIconFilled(
                         onClick = { if (interactive) onTogglePlay() },
                         modifier = Modifier
                             .size(44.dp)
                             .then(if (interactive) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier),
-                        shape = CircleShape,
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -267,7 +268,7 @@ private fun CompactIconButton(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    androidx.compose.material3.IconButton(
+    PButtonIcon(
         onClick = { if (enabled) onClick() },
         enabled = enabled,
         modifier = modifier
@@ -481,12 +482,11 @@ internal fun MiniPlayerVinylContent(
                     strokeWidth = 3.dp,
                 )
             } else {
-                FilledIconButton(
+                PButtonIconFilled(
                     onClick = { if (interactive) onTogglePlay() },
                     modifier = Modifier
                         .size(44.dp)
                         .then(if (interactive) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier),
-                    shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

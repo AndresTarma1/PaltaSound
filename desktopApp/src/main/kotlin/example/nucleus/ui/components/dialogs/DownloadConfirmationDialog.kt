@@ -1,12 +1,13 @@
 package example.nucleus.ui.components.dialogs
 
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonText
+
 import androidx.compose.material3.AlertDialog
 import example.nucleus.ui.components.glass.GlassAlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
@@ -26,7 +27,7 @@ fun DownloadConfirmationDialog(
         title = { Text(stringResource(Res.string.download_confirm_title)) },
         text = { Text(stringResource(Res.string.download_confirm_message)) },
         confirmButton = {
-            Button(
+            PButton(
                 onClick = {
                     onConfirm()
                     onDismiss()
@@ -40,7 +41,7 @@ fun DownloadConfirmationDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            PButtonText(onClick = onDismiss) {
                 Text(stringResource(Res.string.cancel))
             }
         }

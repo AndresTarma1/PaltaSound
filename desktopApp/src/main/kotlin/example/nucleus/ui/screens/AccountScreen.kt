@@ -2,6 +2,10 @@
 
 package example.nucleus.ui.screens
 
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonIconTonal
+import example.nucleus.ui.components.common.PButtonPill
+
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -44,8 +48,6 @@ import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.player.GlassIconButton
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.ui.helpers.desktopClickableCursor
 import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.utils.circleAwareShape
@@ -167,29 +169,18 @@ fun AccountScreen(
                     if (state.uiState is AccountState.LoggedIn) {
                         val logoutGlass = LocalLiquidGlass.current
                         val logoutHaze = LocalRailHaze.current ?: LocalContentHaze.current
-                        if (logoutGlass && logoutHaze != null) {
-                            GlassIconButton(
-                                onClick = actions.onLogout,
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                        PButtonIconTonal(
+                            hazeState = logoutHaze,
+                            onClick = actions.onLogout,
+                            modifier = Modifier.desktopClickableCursor(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error,
+                            ),
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Logout,
                                 contentDescription = stringResource(Res.string.logout),
-                                hazeState = logoutHaze,
-                                contentTint = MaterialTheme.colorScheme.error,
-                                size = 40.dp,
-                                iconSize = 20.dp,
                             )
-                        } else {
-                            FilledTonalIconButton(
-                                onClick = actions.onLogout,
-                                modifier = Modifier.desktopClickableCursor(),
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
-                                ),
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.Logout,
-                                    contentDescription = stringResource(Res.string.logout),
-                                )
-                            }
                         }
                     }
                 },
@@ -403,7 +394,7 @@ private fun LoginSection(
             }
 
             if (browsers.isNotEmpty()) {
-                GlassTextPillButton(
+                PButtonPill(
                     onClick = { showAdvanced = !showAdvanced },
                     text = stringResource(Res.string.import_from_browser),
                     leadingIcon = if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -547,7 +538,7 @@ private fun LoginSection(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (cookieInput.isNotBlank()) onLogin() }),
                 trailingIcon = {
-                    IconButton(
+                    PButtonIcon(
                         onClick = { showCookie = !showCookie },
                         modifier = Modifier.desktopClickableCursor(),
                     ) {
@@ -584,7 +575,7 @@ private fun LoginSection(
                 }
             }
 
-            GlassTextPillButton(
+            PButtonPill(
                 onClick = onLogin,
                 text = stringResource(Res.string.login_title),
                 leadingIcon = Icons.AutoMirrored.Filled.Login,
@@ -684,14 +675,14 @@ private fun ErrorSection(message: String, onRetry: () -> Unit, onReset: () -> Un
                 modifier = Modifier.heightIn(max = 280.dp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassTextPillButton(
+                PButtonPill(
                     onClick = onReset,
                     text = stringResource(Res.string.back_to_login),
                     leadingIcon = Icons.Default.Close,
                     iconSize = 16.dp,
                     textStyle = MaterialTheme.typography.ctaLabel,
                 )
-                GlassTextPillButton(
+                PButtonPill(
                     onClick = onRetry,
                     text = stringResource(Res.string.retry),
                     leadingIcon = Icons.Default.Refresh,
@@ -1103,7 +1094,7 @@ private fun CookieExpiredSection(
                 placeholder = { Text(stringResource(Res.string.cookie_placeholder), style = MaterialTheme.typography.bodySmall) },
                 visualTransformation = if (showCookie) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
-                    IconButton(
+                    PButtonIcon(
                         onClick = { showCookie = !showCookie },
                         modifier = Modifier.desktopClickableCursor(),
                     ) {
@@ -1137,7 +1128,7 @@ private fun CookieExpiredSection(
                 }
             }
 
-            GlassTextPillButton(
+            PButtonPill(
                 onClick = onRenew,
                 text = stringResource(Res.string.renew_session),
                 leadingIcon = Icons.Default.Refresh,
@@ -1151,7 +1142,7 @@ private fun CookieExpiredSection(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            GlassTextPillButton(
+            PButtonPill(
                 onClick = onLogout,
                 text = stringResource(Res.string.logout),
                 leadingIcon = Icons.AutoMirrored.Filled.Logout,
