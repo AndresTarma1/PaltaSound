@@ -9,6 +9,7 @@ import example.nucleus.utils.PendingSyncQueue
 import example.nucleus.utils.retryWithBackoff
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.pages.ArtistPage
+import com.metrolist.innertube.models.filterVideoSongs
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -40,8 +42,21 @@ class ArtistManagerViewModel(
 
     private var loadJob: Job? = null
 
+    private val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private val _uiState = MutableStateFlow<ArtistState>(ArtistState.Loading)
-    val uiState = _uiState.asStateFlow()
+
+    /** Solo canciones global: filtra las video-songs de cada sección del artista. */
+    val uiState: StateFlow<ArtistState> = combine(_uiState, songsOnly) { state, only ->
+        if (state is ArtistState.Success && only) state.copy(
+            artistPage = state.artistPage.copy(
+                sections = state.artistPage.sections.map { section ->
+                    section.copy(items = section.items.filterVideoSongs(true))
+                }
+            )
+        ) else state
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ArtistState.Loading)
 
     private val _currentBrowseId = MutableStateFlow<String?>(null)
     val currentBrowseId = _currentBrowseId.asStateFlow()
