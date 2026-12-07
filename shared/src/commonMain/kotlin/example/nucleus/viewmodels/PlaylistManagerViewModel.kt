@@ -103,6 +103,28 @@ class PlaylistManagerViewModel(
         }
     }
 
+    /**
+     * Texto de conteo honesto: refleja las canciones visibles cargadas, no el encabezado
+     * de YouTube (que miente con "100 canciones" en listas grandes). Se recalcula tras
+     * cada carga y al cambiar Solo canciones.
+     */
+    private fun updateCountText() {
+        val count = songs.value.size
+        updateSuccess {
+            copy(
+                playlistPage = playlistPage.copy(
+                    playlist = playlistPage.playlist.copy(songCountText = "$count canciones")
+                )
+            )
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            songs.collect { updateCountText() }
+        }
+    }
+
     fun loadPlaylist(playlistId: String, force: Boolean = false) {
         if (!force && _currentPlaylistId.value == playlistId && playlistId != "LOCAL_DOWNLOADS") return
         _currentPlaylistId.value = playlistId
@@ -276,6 +298,17 @@ class PlaylistManagerViewModel(
                 .onSuccess { page ->
                         if (page.songs.isNotEmpty()) {
                             _songs.value += page.songs
+                            // La caché refleja lo cargado: al reabrir no se empieza de cero
+                            // aunque la sincronización automática esté desactivada.
+                            if (_currentPlaylistId.value?.let { repository.isPlaylistSavedOnce(it) } == true) {
+                                val merged = _songs.value
+                                repository.savePlaylistWithSongs(
+                                    playlist = (_uiState.value as? PlaylistState.Success)?.playlistPage?.playlist
+                                        ?.copy(songCountText = "${merged.size} canciones")
+                                        ?: return@onSuccess,
+                                    songs = merged
+                                )
+                            }
                         }
                         _continuation.value = page.continuation?.takeIf { it.isNotBlank() }
                         success = true
@@ -412,7 +445,9 @@ class PlaylistManagerViewModel(
                     }
 
                     repository.savePlaylistWithSongs(
-                        playlist = state.playlistPage.playlist,
+                        playlist = state.playlistPage.playlist.copy(
+                            songCountText = "${allSongs.size} canciones"
+                        ),
                         songs = allSongs
                     )
                     _lastSyncedAt.value = repository.getSavedAt(playlistId)
@@ -440,15 +475,29 @@ class PlaylistManagerViewModel(
                         if (_currentPlaylistId.value != playlistId) return@onSuccess
                         _songs.value = page.songs
                         _continuation.value = page.songsContinuation?.takeIf { it.isNotBlank() }
+                        // Si la playlist está guardada, traer TODAS las páginas antes de reemplazar:
+                        // antes la caché completa se sustituía por la primera página de red y la
+                        // lista volvía a modo lazy aunque ya estuviera en BD.
+                        val allSongs = if (_continuation.value != null &&
+                            repository.isPlaylistSavedOnce(playlistId)
+                        ) {
+                            fetchAllRemainingPages()
+                        } else {
+                            page.songs
+                        }
+                        if (_currentPlaylistId.value != playlistId) return@onSuccess
                         // Guardar bajo el id con el que se abrió (no el browseId remoto), para
-                        // no partir la caché cuando difieren.
+                        // no partir la caché cuando difieren. Conteo real, no el encabezado de YT.
                         repository.savePlaylistWithSongs(
-                            playlist = page.playlist.copy(id = playlistId),
-                            songs = page.songs
+                            playlist = page.playlist.copy(
+                                id = playlistId,
+                                songCountText = "${allSongs.size} canciones"
+                            ),
+                            songs = allSongs
                         )
                         _lastSyncedAt.value = repository.getSavedAt(playlistId)
                         updateSuccess { copy(isFromCache = false) }
-                        log.info("Playlist refrescada desde YouTube: $playlistId (${page.songs.size} canciones)")
+                        log.info("Playlist refrescada desde YouTube: $playlistId (${allSongs.size} canciones)")
                     }
                     .onFailure {
                         log.warning("Refresh de $playlistId falló, se mantiene caché: ${it.message}")
