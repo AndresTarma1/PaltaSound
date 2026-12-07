@@ -2,6 +2,13 @@
 
 package example.nucleus.ui.screens
 
+import example.nucleus.ui.components.common.PButtonOutline
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIconFilled
+import example.nucleus.ui.components.common.PButtonIconTonal
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonPill
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -36,8 +43,6 @@ import example.nucleus.ui.components.*
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.player.GlassIconButton
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
@@ -397,7 +402,7 @@ fun ArtistBanner(
                         }
 
                         if (desc.length > 120) {
-                            TextButton(
+                            PButtonText(
                                 onClick = { descExpanded = !descExpanded },
                                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
@@ -423,98 +428,65 @@ fun ArtistBanner(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (bannerGlass && hasPlayable) {
-                    GlassIconButton(
-                        onClick = actions.onPlayArtist,
-                        imageVector = Icons.Rounded.PlayArrow,
+                PButtonIconFilled(
+                    hazeState = bannerHaze,
+                    glassContainerColor = lensContainer,
+                    glassContentColor = Color.White,
+                    onClick = { if (hasPlayable) actions.onPlayArtist() },
+                    enabled = hasPlayable,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = onBanner,
+                        contentColor = surfaceColor,
+                        disabledContainerColor = onBanner.copy(alpha = 0.12f),
+                        disabledContentColor = surfaceColor.copy(alpha = 0.38f),
+                    ),
+                    modifier = Modifier
+                        .size(56.dp)
+                        .pointerHoverIcon(if (hasPlayable) PointerIcon.Hand else PointerIcon.Default),
+                ) {
+                    Icon(
+                        Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(Res.string.play_item),
-                        hazeState = bannerHaze,
-                        contentTint = Color.White,
-                        containerColor = lensContainer,
-                        size = 56.dp,
-                        iconSize = 28.dp,
+                        modifier = Modifier.size(28.dp),
                     )
-                } else {
-                    FilledIconButton(
-                        onClick = { if (hasPlayable) actions.onPlayArtist() },
-                        enabled = hasPlayable,
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = onBanner,
-                            contentColor = surfaceColor,
-                            disabledContainerColor = onBanner.copy(alpha = 0.12f),
-                            disabledContentColor = surfaceColor.copy(alpha = 0.38f),
-                        ),
-                        modifier = Modifier
-                            .size(56.dp)
-                            .pointerHoverIcon(if (hasPlayable) PointerIcon.Hand else PointerIcon.Default),
-                    ) {
-                        Icon(
-                            Icons.Rounded.PlayArrow,
-                            contentDescription = stringResource(Res.string.play_item),
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
                 }
 
-                if (bannerGlass && hasPlayable) {
-                    GlassIconButton(
-                        onClick = { actions.onShuffleArtist() },
-                        imageVector = Icons.Rounded.Shuffle,
-                        contentDescription = stringResource(Res.string.shuffle),
-                        hazeState = bannerHaze,
-                        contentTint = Color.White,
-                        containerColor = lensContainer,
-                        size = 48.dp,
-                        iconSize = 22.dp,
-                    )
-                } else {
-                    FilledTonalIconButton(
-                        onClick = { if (hasPlayable) actions.onShuffleArtist() },
-                        enabled = hasPlayable,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .pointerHoverIcon(if (hasPlayable) PointerIcon.Hand else PointerIcon.Default),
-                        shape = circleAwareShape(),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = onBanner.copy(alpha = 0.22f),
-                            contentColor = onBanner,
-                            disabledContainerColor = onBanner.copy(alpha = 0.08f),
-                            disabledContentColor = onBanner.copy(alpha = 0.35f),
-                        ),
-                    ) {
-                        Icon(Icons.Rounded.Shuffle, stringResource(Res.string.shuffle), modifier = Modifier.size(22.dp))
-                    }
+                PButtonIconTonal(
+                    hazeState = bannerHaze,
+                    glassContainerColor = lensContainer,
+                    glassContentColor = Color.White,
+                    onClick = { if (hasPlayable) actions.onShuffleArtist() },
+                    enabled = hasPlayable,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .pointerHoverIcon(if (hasPlayable) PointerIcon.Hand else PointerIcon.Default),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = onBanner.copy(alpha = 0.22f),
+                        contentColor = onBanner,
+                        disabledContainerColor = onBanner.copy(alpha = 0.08f),
+                        disabledContentColor = onBanner.copy(alpha = 0.35f),
+                    ),
+                ) {
+                    Icon(Icons.Rounded.Shuffle, stringResource(Res.string.shuffle), modifier = Modifier.size(22.dp))
                 }
 
-                if (bannerGlass && hasPlayable) {
-                    GlassIconButton(
-                        onClick = { actions.onRadioArtist() },
-                        imageVector = Icons.Rounded.Radio,
-                        contentDescription = stringResource(Res.string.radio_text),
-                        hazeState = bannerHaze,
-                        contentTint = Color.White,
-                        containerColor = lensContainer,
-                        size = 48.dp,
-                        iconSize = 22.dp,
-                    )
-                } else {
-                    FilledTonalIconButton(
-                        onClick = { if (hasPlayable) actions.onRadioArtist() },
-                        enabled = hasPlayable,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .pointerHoverIcon(if (hasPlayable) PointerIcon.Hand else PointerIcon.Default),
-                        shape = circleAwareShape(),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = onBanner.copy(alpha = 0.22f),
-                            contentColor = onBanner,
-                            disabledContainerColor = onBanner.copy(alpha = 0.08f),
-                            disabledContentColor = onBanner.copy(alpha = 0.35f),
-                        ),
-                    ) {
-                        Icon(Icons.Rounded.Radio, stringResource(Res.string.radio_text), modifier = Modifier.size(22.dp))
-                    }
+                PButtonIconTonal(
+                    hazeState = bannerHaze,
+                    glassContainerColor = lensContainer,
+                    glassContentColor = Color.White,
+                    onClick = { if (hasPlayable) actions.onRadioArtist() },
+                    enabled = hasPlayable,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .pointerHoverIcon(if (hasPlayable) PointerIcon.Hand else PointerIcon.Default),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = onBanner.copy(alpha = 0.22f),
+                        contentColor = onBanner,
+                        disabledContainerColor = onBanner.copy(alpha = 0.08f),
+                        disabledContentColor = onBanner.copy(alpha = 0.35f),
+                    ),
+                ) {
+                    Icon(Icons.Rounded.Radio, stringResource(Res.string.radio_text), modifier = Modifier.size(22.dp))
                 }
 
                 val subscribedText = stringResource(Res.string.subscribed)
@@ -524,48 +496,29 @@ fun ArtistBanner(
                     artistPage.subscriberCountText?.let { append("  $it") }
                 }
 
-                if (bannerGlass) {
-                    GlassTextPillButton(
-                        onClick = actions.onToggleSave,
-                        text = subLabel,
-                        leadingIcon = if (isSaved) Icons.Rounded.Check else null,
-                        selected = isSaved,
-                        hazeState = bannerHaze,
-                        containerColor = lensContainer,
-                        contentTint = Color.White,
-                        fallbackContainer = if (isSaved) {
-                            Color.White.copy(alpha = 0.18f)
-                        } else {
-                            Color.Transparent
-                        },
-                        fallbackContent = Color.White,
-                        iconSize = 18.dp,
-                        textStyle = MaterialTheme.typography.ctaLabel,
-                        modifier = Modifier.height(48.dp),
-                    )
-                } else {
-                    OutlinedButton(
-                        onClick = actions.onToggleSave,
-                        shape = AppShapes.extraLarge,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = onBanner,
-                            containerColor = Color.Transparent,
-                        ),
-                        border = BorderStroke(
-                            width = 1.5.dp,
-                            color = onBanner.copy(alpha = 0.65f),
-                        ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        if (isSaved) {
-                            Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Text(subLabel, style = MaterialTheme.typography.ctaLabel, maxLines = 1)
+                PButtonOutline(
+                    hazeState = bannerHaze,
+                    glassContainerColor = lensContainer,
+                    glassContentColor = Color.White,
+                    onClick = actions.onToggleSave,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = onBanner,
+                        containerColor = Color.Transparent,
+                    ),
+                    border = BorderStroke(
+                        width = 1.5.dp,
+                        color = onBanner.copy(alpha = 0.65f),
+                    ),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    if (isSaved) {
+                        Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
                     }
+                    Text(subLabel, style = MaterialTheme.typography.ctaLabel, maxLines = 1)
                 }
         }
     }

@@ -210,11 +210,7 @@ internal fun AlbumWideLayout(
     Box(Modifier.fillMaxSize()) {
         // Resplandor a pantalla completa detrás de todo: se expande en
         // horizontal desde el panel (wide).
-        CollectionAmbientWash(
-            thumbnailUrl = albumPage.album.thumbnail,
-            horizontal = true,
-            modifier = Modifier.fillMaxSize(),
-        )
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -298,13 +294,6 @@ internal fun AlbumCompactLayout(
     onNavigate: (ScreenConfig) -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        // Resplandor a pantalla completa detrás de todo: se expande en
-        // vertical desde la cabecera (compacto).
-        CollectionAmbientWash(
-            thumbnailUrl = albumPage.album.thumbnail,
-            horizontal = false,
-            modifier = Modifier.fillMaxSize(),
-        )
         val lazyColumnState = rememberLazyListState()
 
         val showStickHeader by remember {

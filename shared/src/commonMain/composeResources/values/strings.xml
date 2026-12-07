@@ -81,8 +81,8 @@
     <string name="navigation_rail_style">Estilo de la barra de navegación</string>
     <string name="color_palette">Paleta de colores</string>
     <string name="dynamic_colors">Colores dinámicos desde la carátula</string>
-    <string name="liquid_glass_beta">Liquid Glass (Beta)</string>
-    <string name="liquid_glass_beta_subtitle">Cristal en mini reproductor, barra y botones</string>
+    <string name="liquid_glass_beta">Liquid Glass (Experimental)</string>
+    <string name="liquid_glass_beta_subtitle">Experimental: cristal en mini reproductor, barra y botones. Puede mostrar artefactos visuales.</string>
     <string name="liquid_glass_restart_required">Reinicia PaltaSound para aplicar el cristal</string>
     <string name="liquid_glass_restart_title">Reinicia para aplicar Liquid Glass</string>
     <string name="liquid_glass_restart_message">El cristal compila sus shaders al arrancar. Cierra y vuelve a abrir PaltaSound para activarlo.</string>

@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.screens.youtube
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,13 +41,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import example.nucleus.ui.themes.LocalDimens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -211,7 +212,7 @@ fun YouTubeWatchScreen(
                         state.error?.let { error ->
                             Spacer(Modifier.height(8.dp))
                             Text(error, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = onRetry) { Text("Reintentar") }
+                            PButtonText(onClick = onRetry) { Text("Reintentar") }
                         }
                         Spacer(Modifier.height(14.dp))
                         Box(
@@ -257,7 +258,7 @@ fun YouTubeWatchScreen(
                         state.error?.let { error ->
                             Spacer(Modifier.height(8.dp))
                             Text(error, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = onRetry) { Text("Reintentar") }
+                            PButtonText(onClick = onRetry) { Text("Reintentar") }
                         }
                         Spacer(Modifier.height(12.dp))
                         Box(
@@ -385,7 +386,7 @@ internal fun PlayerCard(
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onTogglePlayPause) {
+                PButtonIcon(onClick = onTogglePlayPause) {
                     Icon(
                         imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
@@ -427,14 +428,14 @@ internal fun PlayerCard(
                         inactiveTrackColor = Color.White.copy(alpha = 0.3f),
                     ),
                 )
-                IconButton(onClick = onToggleFullscreen) {
+                PButtonIcon(onClick = onToggleFullscreen) {
                     Icon(
                         if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                         contentDescription = if (fullscreen) "Salir de pantalla completa" else "Pantalla completa",
                         tint = Color.White,
                     )
                 }
-                IconButton(onClick = onMinimize) {
+                PButtonIcon(onClick = onMinimize) {
                     Icon(
                         Icons.Filled.KeyboardArrowDown,
                         contentDescription = "Minimizar reproductor",

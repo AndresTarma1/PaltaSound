@@ -2,6 +2,10 @@
 
 package example.nucleus.ui.screens.youtube
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonItemAction
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -46,12 +50,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -85,7 +87,6 @@ import example.nucleus.ui.components.formatVideoDuration
 import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.player.GlassItemActionButton
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.viewmodels.YouTubeHomeUiState
@@ -229,7 +230,7 @@ private fun SearchRow(
             placeholder = { Text("Buscar") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
-                IconButton(onClick = onSearch) {
+                PButtonIcon(onClick = onSearch) {
                     Icon(Icons.Filled.Search, contentDescription = "Buscar")
                 }
             },
@@ -297,7 +298,7 @@ private fun HomeGrid(
             }
             if (state.homeContinuation != null && !state.homeLoading) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    TextButton(onClick = onLoadMoreHome) { Text("Mostrar más") }
+                    PButtonText(onClick = onLoadMoreHome) { Text("Mostrar más") }
                 }
             }
         }
@@ -557,7 +558,7 @@ private fun VideoCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            GlassItemActionButton(
+            PButtonItemAction(
                 onClick = { },
                 imageVector = Icons.Filled.MoreVert,
                 contentDescription = null,
@@ -611,7 +612,7 @@ private fun ErrorState(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(message, color = MaterialTheme.colorScheme.error)
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onRetry) { Text("Reintentar") }
+            PButtonText(onClick = onRetry) { Text("Reintentar") }
         }
     }
 }

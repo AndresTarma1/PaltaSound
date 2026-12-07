@@ -1,4 +1,7 @@
 package example.nucleus.ui.components
+import example.nucleus.ui.components.common.PButtonItemAction
+
+import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -6,7 +9,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +29,6 @@ import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalGlassHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
-import example.nucleus.ui.components.player.GlassIconButton
 import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.onHover
 
@@ -71,63 +72,21 @@ fun HoverCornerActionButton(
 ) {
     var isButtonHovered by remember { mutableStateOf(false) }
 
-    val useGlass = LocalLiquidGlass.current
-    val hazeState = LocalRailHaze.current ?: LocalContentHaze.current
-    if (useGlass && hazeState != null) {
-        // Lente sobre la portada: conserva el reveal por hover y avisa al
-        // padre para que no parpadee al cruzar al botón.
-        GlassIconButton(
-            onClick = onClick,
-            imageVector = icon,
-            contentDescription = contentDescription,
-            hazeState = hazeState,
-            modifier = modifier
-                .graphicsLayer { alpha = if (visible) 1f else 0f }
-                .onHover {
-                    isButtonHovered = it
-                    onButtonHoverChange(it)
-                },
-            contentTint = Color.White,
-            size = size,
-            iconSize = iconSize,
-        )
-        return
-    }
-
-    Box(
-        modifier = modifier.graphicsLayer { alpha = if (visible) 1f else 0f },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(
-                    if (isButtonHovered) Color.White.copy(alpha = 0.25f)
-                    else Color.Black.copy(alpha = 0.40f)
-                )
-        )
-        IconButton(
-            onClick = onClick,
-            modifier = buttonModifier
-                .size(size)
-                .onPointerEvent(PointerEventType.Enter) {
-                    isButtonHovered = true
-                    onButtonHoverChange(true)
-                }
-                .onPointerEvent(PointerEventType.Exit) {
-                    isButtonHovered = false
-                    onButtonHoverChange(false)
-                }
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = Color.White,
-                modifier = Modifier.size(iconSize),
-
-            )
-        }
-    }
+    PButtonItemAction(
+        onClick = onClick,
+        imageVector = icon,
+        contentDescription = contentDescription,
+        modifier = modifier.then(buttonModifier)
+            .graphicsLayer { alpha = if (visible) 1f else 0f }
+            .onHover {
+                isButtonHovered = it
+                onButtonHoverChange(it)
+            },
+        enabled = visible,
+        contentTint = Color.White,
+        fallbackContainer = if (isButtonHovered) Color.White.copy(alpha = 0.25f)
+            else Color.Black.copy(alpha = 0.40f),
+        size = size,
+        iconSize = iconSize,
+    )
 }
-

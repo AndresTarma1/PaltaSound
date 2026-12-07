@@ -1,5 +1,8 @@
 package example.nucleus.ui.components
 
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonItemAction
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,10 +34,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -71,8 +72,6 @@ import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.player.GlassIconButton
-import example.nucleus.ui.components.player.GlassItemActionButton
 import example.nucleus.ui.helpers.animateDesktopPressScale
 import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.desktopInteractiveSurface
@@ -454,7 +453,7 @@ fun MediaGridItem(
 
                     if (showImageActions) {
                         // Lente sobre la portada en modo cristal; scrim clásico si no.
-                        GlassItemActionButton(
+                        PButtonItemAction(
                             onClick = openMenuFromButton,
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(Res.string.options),
@@ -469,7 +468,7 @@ fun MediaGridItem(
                     }
 
                     if (onPlay != null && showImageActions) {
-                        GlassItemActionButton(
+                        PButtonItemAction(
                             onClick = onPlay,
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = stringResource(Res.string.play_item),
@@ -550,8 +549,12 @@ fun MediaGridItem(
 
 internal fun String?.resizeThumbnailUrl(size: Int): String? {
     if (this.isNullOrEmpty()) return this
-    val replaced = Regex("w\\d+-h\\d+").replace(this, "w$size-h$size")
-    if (replaced != this) return replaced
+    val whReplaced = Regex("w\\d+-h\\d+").replace(this, "w$size-h$size")
+    if (whReplaced != this) return whReplaced
+    // Formato =s1200 (típico en portadas de playlist del usuario): hay que SUSTITUIR el
+    // sufijo, no añadir otro encima (=s1200=w160... devuelve 400 y la imagen no carga).
+    val sReplaced = Regex("=s\\d+").replace(this, "=s$size")
+    if (sReplaced != this) return sReplaced
     return if (startsWith("https://lh3.googleusercontent.com") ||
         startsWith("https://yt3.ggpht.com") ||
         startsWith("https://yt3.googleusercontent.com")
@@ -702,54 +705,11 @@ fun YoutubeListItem(
             },
             trailingContent = {
                 if (item is SongItem || isEpisodeItem || isCollectionItem) {
-                    // En cristal, lente directa (su hover ya responde). En clásico,
-                    // el icono se ve siempre y el fondo tonal aparece al hover.
-                    // Fuente ambiental: la fila vive dentro del contenido y el
-                    // estado del contenido ahí selecciona vacío (solo rines).
-                    val useRowGlass = LocalLiquidGlass.current
-                    val rowGlassHaze = LocalRailHaze.current ?: LocalContentHaze.current
-                    if (useRowGlass && rowGlassHaze != null) {
-                        GlassIconButton(
-                            onClick = { showMenu = true },
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(Res.string.more_options),
-                            hazeState = rowGlassHaze,
-                            size = 36.dp,
-                            iconSize = 18.dp,
-                        )
-                    } else {
-                        var isButtonHovered by remember { mutableStateOf(false) }
-                        val bgAlpha by animateFloatAsState(
-                            targetValue = if (isButtonHovered) 1f else 0f,
-                            animationSpec = expressiveFadeTween(),
-                            label = "rowMenuBg",
-                        )
-                        Box(
-                            modifier = Modifier.size(36.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .alpha(bgAlpha)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            )
-                            IconButton(
-                                onClick = { showMenu = true },
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .onHover { isButtonHovered = it },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(Res.string.more_options),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
+                    PButtonItemAction(
+                        onClick = { showMenu = true },
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = stringResource(Res.string.more_options),
+                    )
                 }
             }
         )

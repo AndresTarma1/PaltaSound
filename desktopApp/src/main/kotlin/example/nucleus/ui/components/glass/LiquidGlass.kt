@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.glass.RefractionProfile
 import dev.chrisbanes.haze.glass.GlassOptics
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.OpticalSizeValue
@@ -137,6 +138,9 @@ fun rememberLiquidGlassStyle(
                     blurRadius = OpticalSizeValue.Fixed(blur.dp),
                     depth = OpticalSizeValue.Fixed(1f),
                     refractionStrength = refr,
+                    refractionDisplacement = 20.dp,
+                    refractionProfile = RefractionProfile.Edge(12.dp),
+                    refractionDetailIntensity = 0f,
                 )
             }
         }
@@ -145,8 +149,8 @@ fun rememberLiquidGlassStyle(
 
 /**
  * Estilo Glass para CONTROLES pequeños (IconButtons de transporte, cola,
- * volumen, like). Basado en `GlassStyle.clear`: refracción concentrada en una
- * banda del borde que forma loops en las esquinas — la "lente" se lee como
+ * volumen, like). Basado en `GlassStyle.regular`: refracción concentrada en una
+ * banda estrecha del borde — la "lente" se lee como
  * cristal sobre la barra, en vez de fundirse con ella como un círculo
  * translúcido plano. Blur y refracción salen del ajuste de usuario.
  *
@@ -204,24 +208,29 @@ fun rememberLiquidGlassControlStyle(
             specularIntensity(spec.coerceAtMost(1f))
             ambientResponse(0.35f)
             edgeShadow(if (isDark) Color.Black.copy(alpha = 0.14f) else Color.Transparent)
-            chromaticAberrationStrength(0.15f)
+            chromaticAberrationStrength(0.12f)
+            rimHighlight(0.25f, 0.7.dp, 0f)
             // Mismo esmerilado que la barra: las lentes no dejan distinguir el
             // fondo, pero conservan la refracción de borde de Clear.
             optics {
                 copy(
-                    blurRadius = OpticalSizeValue.Fixed(blur.dp),
+                    blurRadius = OpticalSizeValue.Fixed(0.12.dp),
                     depth = OpticalSizeValue.Fixed(1f),
                     refractionStrength = refr,
+                    // Borde de lente acotado: Clear usa 56 dp y deforma texto lejano.
+                    refractionDisplacement = 6.dp,
+                    refractionProfile = RefractionProfile.Edge(4.dp),
+                    refractionDetailIntensity = 0f,
                 )
             }
             pressed {
-                lightingIntensity(1f)
-                refractionMultiplier(1.08f)
+                lightingIntensity(0.55f)
+                refractionMultiplier(1.02f)
                 whitePointDelta(0.04f)
                 scale(0.98f)
             }
             hovered {
-                lightingIntensity(0.35f)
+                lightingIntensity(0.12f)
             }
             focused {
                 lightingIntensity(0.35f)

@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.screens.library
 
+import example.nucleus.ui.components.common.PButtonText
+
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,10 +49,10 @@ internal fun CreatePlaylistDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.btn_create)) }
+            PButtonText(onClick = onConfirm) { Text(stringResource(Res.string.btn_create)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            PButtonText(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -92,7 +93,7 @@ internal fun CsvTutorialDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(openExtractPage) }) {
+            PButtonText(onClick = { onConfirm(openExtractPage) }) {
                 Text(
                     if (openExtractPage) stringResource(Res.string.csv_tutorial_btn) else stringResource(
                         Res.string.csv_import_open_picker)
@@ -100,7 +101,7 @@ internal fun CsvTutorialDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            PButtonText(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -131,12 +132,12 @@ internal fun CsvImportNameDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            PButtonText(
                 onClick = { onConfirm(name.trim().ifBlank { suggestedName }) },
             ) { Text(stringResource(Res.string.csv_btn_import)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            PButtonText(onClick = onDismiss) {
                 Text(stringResource(Res.string.cancel))
             }
         },
@@ -153,10 +154,10 @@ internal fun DeletePlaylistDialog(
         title = { Text(stringResource(Res.string.delete_playlist_title)) },
         text = { Text(stringResource(Res.string.delete_playlist_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.delete_playlist_confirm)) }
+            PButtonText(onClick = onConfirm) { Text(stringResource(Res.string.delete_playlist_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            PButtonText(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }

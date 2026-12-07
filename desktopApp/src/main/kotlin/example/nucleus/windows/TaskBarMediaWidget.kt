@@ -1,4 +1,5 @@
 package example.nucleus.windows
+import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -317,19 +318,14 @@ private fun TaskBarIconButton(
     tint: Color,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription, tint = tint, modifier = Modifier.size(16.dp))
-    }
+    PButtonIcon(
+        onClick = onClick,
+        imageVector = icon,
+        contentDescription = contentDescription,
+        contentTint = tint,
+        size = 22.dp,
+        iconSize = 16.dp,
+    )
 }
 
 /** Scrubber de posición con arrastre local (mismo patrón que el MiniPlayer). */

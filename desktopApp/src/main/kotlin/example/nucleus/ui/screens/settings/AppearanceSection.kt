@@ -1,4 +1,10 @@
 package example.nucleus.ui.screens.settings
+import example.nucleus.ui.components.common.PButtonToggle
+
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonPill
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -29,7 +35,6 @@ import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.data.repository.*
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
 import example.nucleus.generated.resources.*
@@ -91,32 +96,17 @@ fun AppearanceSettingsGroup() {
                 viewModel.setAnimationsEnabled(p.animations)
             }
 
-            if (glass) {
-                GlassTextPillButton(
-                    onClick = apply,
-                    text = p.label,
-                    modifier = Modifier.weight(1f),
-                    fallbackContainer = MaterialTheme.colorScheme.primaryContainer,
-                    fallbackContent = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            } else {
-                ToggleButton(
-                    checked = selected,
-                    onCheckedChange = { apply() },
-                    shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        presets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                    colors = ToggleButtonDefaults.colors(),
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                ) {
-                    if (selected) {
-                        Icon(Icons.Filled.Check, null, Modifier.size(ToggleButtonDefaults.IconSize))
-                        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-                    }
-                    Text(p.label, maxLines = 1)
+            PButtonToggle(
+                checked = selected,
+                onCheckedChange = { apply() },
+                colors = ToggleButtonDefaults.colors(),
+                modifier = Modifier.semantics { role = Role.RadioButton },
+            ) {
+                if (selected) {
+                    Icon(Icons.Filled.Check, null, Modifier.size(ToggleButtonDefaults.IconSize))
+                    Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
                 }
+                Text(p.label, maxLines = 1)
             }
         }
     }
@@ -316,7 +306,7 @@ fun AppearanceSettingsGroup() {
             title = { Text(stringResource(Res.string.liquid_glass_restart_title)) },
             text = { Text(stringResource(Res.string.liquid_glass_restart_message)) },
             confirmButton = {
-                TextButton(onClick = { showGlassRestartNotice = false }) {
+                PButtonText(onClick = { showGlassRestartNotice = false }) {
                     Text(stringResource(Res.string.liquid_glass_restart_confirm))
                 }
             },
@@ -355,7 +345,7 @@ private fun CustomColorRow(
         shapes = segmentedShape,
         colors = colors,
         action = {
-            IconButton(onClick = onOpen) {
+            PButtonIcon(onClick = onOpen) {
                 Icon(Icons.Rounded.ChevronRight, null)
             }
         },
@@ -488,9 +478,9 @@ private fun CustomColorDialog(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
             if (hasCustom) {
-                TextButton(onClick = onReset) { Text(stringResource(Res.string.reset)) }
+                PButtonText(onClick = onReset) { Text(stringResource(Res.string.reset)) }
             }
-            Button(onClick = { onSave(draft) }) { Text(stringResource(Res.string.btn_save)) }
+            PButton(onClick = { onSave(draft) }) { Text(stringResource(Res.string.btn_save)) }
         }
     }
 }

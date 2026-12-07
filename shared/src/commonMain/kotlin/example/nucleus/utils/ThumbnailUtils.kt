@@ -40,6 +40,10 @@ fun YTItem.thumbnailAspectRatio(): Float = if (isWideThumbnail()) 16f / 9f else 
  */
 fun String?.resize(width: Int, height: Int): String? {
     if (this == null) return null
+    // =s1200 (portadas de playlist): sustituir, no apilar sufijos (=s1200=w544... → 400).
+    if (Regex("=s\\d+").containsMatchIn(this)) {
+        return this.replaceFirst(Regex("=s\\d+"), "=s$width")
+    }
     return if (this.contains("=w") || this.contains("-w")) {
         this.replaceFirst(Regex("([=-])w\\d+"), "$1w$width")
             .replaceFirst(Regex("([=-])h\\d+"), "$1h$height")

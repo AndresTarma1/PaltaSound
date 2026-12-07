@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.library
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -26,7 +28,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -124,7 +125,7 @@ private fun SearchingContent(state: CsvImportState.Searching, onCancel: () -> Un
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        IconButton(
+        PButtonIcon(
             onClick = onCancel,
             modifier = Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand),
         ) {
@@ -179,7 +180,7 @@ private fun DoneContent(state: CsvImportState.Done, onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(
+        PButtonIcon(
             onClick = onDismiss,
             modifier = Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand),
         ) {
@@ -209,7 +210,7 @@ private fun ErrorContent(message: String, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        IconButton(
+        PButtonIcon(
             onClick = onDismiss,
             modifier = Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand),
         ) {
