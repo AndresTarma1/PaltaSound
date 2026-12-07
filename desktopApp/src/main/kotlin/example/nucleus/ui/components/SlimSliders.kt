@@ -50,10 +50,19 @@ fun SlimSlider(
         label = "slimThumb",
     )
     val fraction = value.coerceIn(0f, 1f)
+    val thumbRadiusPx = with(density) { (thumbDiameter / 2).toPx() }
 
     // Mantener siempre la referencia más reciente de los callbacks
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
+    val currentThumbRadiusPx by rememberUpdatedState(thumbRadiusPx)
+
+    // x → fracción dentro del recorrido útil (inset por el radio del thumb, como en M3):
+    // sin esto, en los extremos el thumb quedaba centrado en x=0/x=ancho y se recortaba.
+    fun fractionFromX(x: Float, widthPx: Int): Float {
+        val travel = (widthPx - 2 * currentThumbRadiusPx).coerceAtLeast(1f)
+        return ((x - currentThumbRadiusPx) / travel).coerceIn(0f, 1f)
+    }
 
     val interaction = if (enabled) {
         Modifier
@@ -61,7 +70,7 @@ fun SlimSlider(
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val width = size.width.takeIf { it > 0 } ?: 1
-                    currentOnValueChange((offset.x / width).coerceIn(0f, 1f))
+                    currentOnValueChange(fractionFromX(offset.x, width))
                     currentOnValueChangeFinished?.invoke()
                 }
             }
@@ -73,7 +82,7 @@ fun SlimSlider(
                 ) { change, _ ->
                     change.consume()
                     val width = size.width.takeIf { it > 0 } ?: 1
-                    currentOnValueChange((change.position.x / width).coerceIn(0f, 1f))
+                    currentOnValueChange(fractionFromX(change.position.x, width))
                 }
             }
     } else {
@@ -82,12 +91,17 @@ fun SlimSlider(
 
     BoxWithConstraints(modifier = modifier.height(20.dp).then(interaction)) {
         val widthPx = with(density) { maxWidth.toPx() }
-        val thumbRadiusPx = with(density) { (thumbDiameter / 2).toPx() }
+        // Recorrido útil insetado por el radio: el centro del thumb va de radio a
+        // ancho-radio, así nunca se recorta en los extremos (antes: centro en 0/ancho).
+        val insetPx = thumbRadiusPx
+        val travelPx = (widthPx - 2 * insetPx).coerceAtLeast(0f)
+        val thumbCenterPx = insetPx + fraction * travelPx
 
         Box(
             Modifier
                 .align(Alignment.CenterStart)
-                .fillMaxWidth()
+                .offset { IntOffset(insetPx.roundToInt(), 0) }
+                .width(with(density) { travelPx.toDp() })
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50.dp))
                 .background(inactiveColor)
@@ -95,7 +109,8 @@ fun SlimSlider(
         Box(
             Modifier
                 .align(Alignment.CenterStart)
-                .fillMaxWidth(fraction)
+                .offset { IntOffset(insetPx.roundToInt(), 0) }
+                .width(with(density) { (travelPx * fraction).toDp() })
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50.dp))
                 .background(activeColor)
@@ -104,7 +119,7 @@ fun SlimSlider(
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
-                    .offset { IntOffset((widthPx * fraction - thumbRadiusPx).roundToInt(), 0) }
+                    .offset { IntOffset((thumbCenterPx - thumbRadiusPx).roundToInt(), 0) }
                     .size(thumbDiameter)
                     .clip(CircleShape)
                     .background(activeColor)

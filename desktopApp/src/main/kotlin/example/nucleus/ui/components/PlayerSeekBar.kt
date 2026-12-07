@@ -4,7 +4,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -36,11 +37,11 @@ fun PlayerSeekBar(
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
 ) {
-    // clipToBounds: el Slider M3 reclama 48dp táctiles (minimumInteractiveComponentSize)
-    // y sin recorte invadía la fila de transporte de arriba. El arrastre sigue
-    // funcionando fuera de la caja una vez iniciado dentro.
+    // Constrain M3's touch target at the source; no rectangular clipping layer
+    // around the slider inside a refracting Glass surface.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
     Box(
-        modifier = modifier.height(24.dp).clipToBounds(),
+        modifier = modifier.height(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         when (style) {
@@ -128,4 +129,5 @@ fun PlayerSeekBar(
             )
         }
     }
+}
 }

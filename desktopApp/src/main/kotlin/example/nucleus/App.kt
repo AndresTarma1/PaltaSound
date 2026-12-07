@@ -1,5 +1,7 @@
 package example.nucleus
 
+import example.nucleus.ui.components.common.PButtonText
+
 
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
@@ -16,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -488,7 +489,7 @@ fun NucleusApplicationScope.App(
                                 },
                                 text = { Text(mpvError ?: "", color = scheme.onSurfaceVariant) },
                                 confirmButton = {
-                                    TextButton(onClick = { playerViewModel.clearMpvError() }) {
+                                    PButtonText(onClick = { playerViewModel.clearMpvError() }) {
                                         Text(
                                             stringResource(Res.string.mpv_error_ok),
                                             color = scheme.primary
@@ -648,7 +649,7 @@ private fun UpdateReadyDialog(
                 )
             },
             confirmButton = {
-                TextButton(onClick = onInstall) {
+                PButtonText(onClick = onInstall) {
                     Text(
                         stringResource(Res.string.update_install_now),
                         color = scheme.primary
@@ -656,7 +657,7 @@ private fun UpdateReadyDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onPostpone) {
+                PButtonText(onClick = onPostpone) {
                     Text(
                         stringResource(Res.string.update_install_later),
                         color = scheme.primary
@@ -694,7 +695,7 @@ private fun YtmSyncWarningDialog(
                 )
             },
             confirmButton = {
-                TextButton(onClick = onConfirm) {
+                PButtonText(onClick = onConfirm) {
                     Text(
                         stringResource(Res.string.ytm_sync_warning_confirm),
                         color = scheme.primary
@@ -702,7 +703,7 @@ private fun YtmSyncWarningDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                PButtonText(onClick = onDismiss) {
                     Text(
                         stringResource(Res.string.cancel),
                         color = scheme.primary

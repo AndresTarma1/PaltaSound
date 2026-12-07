@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
@@ -187,7 +189,7 @@ private fun NarrowSettingsLayout(
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack) {
+                    PButtonIcon(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.back),
