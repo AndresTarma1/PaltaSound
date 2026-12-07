@@ -437,6 +437,9 @@ private fun SettingsCategoryDetail(
                                 onShowClearDownloadsDialog = { onDialog(SettingsDialog.CLEAR_DOWNLOADS) },
                             )
                         }
+                        item {
+                            StorageSettingsGroup()
+                        }
                     }
 
                     SettingsCategory.ABOUT -> {
