@@ -36,7 +36,8 @@ class SearchViewModel(
     private val searchRepository: SearchRepository,
     userPreferences: UserPreferencesRepository,
 ) : ViewModel() {
-    private val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
+    /** Solo canciones: además de filtrar resultados, oculta la pestaña Videos del buscador. */
+    val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _uiState = MutableStateFlow<SearchState>(SearchState.Idle)

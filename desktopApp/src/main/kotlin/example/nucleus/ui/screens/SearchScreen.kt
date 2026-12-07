@@ -153,6 +153,7 @@ data class SearchScreenState(
     val charts: ChartsPage? = null,
     val explore: ExplorePage? = null,
     val moodAndGenres: List<MoodAndGenres> = emptyList(),
+    val songsOnly: Boolean = false,
 )
 
 data class SearchActions(
@@ -176,12 +177,18 @@ fun SearchScreenRoute(
     val query by viewModel.searchQuery.collectAsState()
     val suggestions by viewModel.suggestions.collectAsState()
     val filter by viewModel.filter.collectAsState()
+    val songsOnly by viewModel.songsOnly.collectAsState()
+    // Si Solo canciones está activo y había un filtro de Videos, se vuelve a "Todo".
+    LaunchedEffect(songsOnly) {
+        if (songsOnly && filter == YouTube.SearchFilter.FILTER_VIDEO) viewModel.onFilterChange(null)
+    }
     val searchHistory by viewModel.searchHistory.collectAsState()
     val charts by viewModel.charts.collectAsState()
     val explore by viewModel.explore.collectAsState()
     val moodAndGenres by viewModel.moodAndGenres.collectAsState()
 
     val state = SearchScreenState(
+        songsOnly = songsOnly,
         uiState = uiState,
         query = query,
         suggestions = suggestions,
@@ -278,7 +285,11 @@ fun SearchScreen(
             )
 
             if (showFilters) {
-                FilterRow(selectedFilter = state.filter, onFilterSelected = actions.onFilterChange)
+                FilterRow(
+                    selectedFilter = state.filter,
+                    onFilterSelected = actions.onFilterChange,
+                    hideVideos = state.songsOnly,
+                )
             }
         }
     }
@@ -526,10 +537,11 @@ private fun EmptyStateText() {
 fun FilterRow(
     selectedFilter: YouTube.SearchFilter?,
     onFilterSelected: (YouTube.SearchFilter?) -> Unit,
+    hideVideos: Boolean = false,
 ) {
     val filters = listOf(
         stringResource(Res.string.filter_all) to null,
-        stringResource(Res.string.filter_videos) to YouTube.SearchFilter.FILTER_VIDEO,
+        *if (!hideVideos) arrayOf(stringResource(Res.string.filter_videos) to YouTube.SearchFilter.FILTER_VIDEO) else emptyArray(),
         stringResource(Res.string.filter_songs) to YouTube.SearchFilter.FILTER_SONG,
         stringResource(Res.string.filter_albums) to YouTube.SearchFilter.FILTER_ALBUM,
         stringResource(Res.string.filter_artists) to YouTube.SearchFilter.FILTER_ARTIST,
