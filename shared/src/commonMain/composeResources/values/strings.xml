@@ -831,4 +831,17 @@
     <string name="storage_api_limit">Límite de caché de la API</string>
     <string name="storage_restart_note">Se aplica al reiniciar</string>
     <string name="storage_clear_images">Borrar caché de imágenes</string>
+    <string name="section_storage">Almacenamiento</string>
+    <string name="section_storage_subtitle">Uso de disco, cachés y descargas</string>
+    <string name="storage_used">Usado</string>
+    <string name="storage_refresh">Actualizar</string>
+    <string name="storage_breakdown">Desglose</string>
+    <string name="storage_limits">Límites de caché</string>
+    <string name="storage_limits_subtitle">Controla cuánto disco y memoria pueden usar las cachés</string>
+    <string name="storage_images_subtitle">Portadas y carátulas</string>
+    <string name="storage_songs_subtitle">Archivos descargados para escuchar sin conexión</string>
+    <string name="storage_database_subtitle">Biblioteca, playlists y preferencias</string>
+    <string name="storage_api_subtitle">Respuestas de YouTube Music</string>
+    <string name="storage_logs_subtitle">Registros de diagnóstico</string>
+    <string name="storage_files_count">archivos</string>
 </resources>
