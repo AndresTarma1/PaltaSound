@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.MediaGridItem
+import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import com.metrolist.innertube.models.AlbumItem
 
@@ -114,6 +115,7 @@ fun AlbumsTab(
                             onNavigate(ScreenConfig.collection(album.browseId))
                         }
                     },
+                    onShare = { copyTextToClipboard(album.shareLink) },
                     onRemove = { onRemove(album.browseId) },
                     isRemovable = source == ItemContentSource.LOCAL,
                     source = source,
