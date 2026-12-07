@@ -5,6 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -64,6 +67,8 @@ private fun iconButtonContainer(
     content: @Composable () -> Unit,
 ) {
     // Default 40dp first so caller .size() wins; M3 minimum disabled so 30dp stays 30dp.
+    val hovered by interaction.collectIsHoveredAsState()
+    val pressed by interaction.collectIsPressedAsState()
     val base = modifier.then(Modifier.size(40.dp)).clip(shape)
     val glassModifier = if (useGlass && hazeState != null) {
         val style = rememberLiquidGlassControlStyle(
@@ -87,7 +92,14 @@ private fun iconButtonContainer(
     Box(
         modifier = glassModifier
             .then(if (!useGlass) Modifier.background(materialContainer, shape) else Modifier)
+            // Hover de Material: el IconButton de M3 lo perdía al usar el contenedor propio.
+            .then(
+                if (!useGlass && enabled && (hovered || pressed)) {
+                    Modifier.background(materialContent.copy(alpha = if (pressed) 0.14f else 0.10f), shape)
+                } else Modifier
+            )
             .then(if (!useGlass && border != null) Modifier.border(border, shape) else Modifier)
+            .hoverable(interactionSource = interaction, enabled = enabled)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
