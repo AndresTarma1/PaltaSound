@@ -394,9 +394,9 @@ fun SectionListItem(
         onShuffle = { shuffleYTItem(it, playerViewModel, onClick) },
         onNavigate = onNavigate,
         onRemoveCollection = onRemoveCollection,
-        onRadio = onRadio ?: { item: YTItem ->
-            if (item is ArtistItem) radioArtistItem(item, playerViewModel) { onClick(item) }
-        },
+        onRadio = onRadio ?: (if (item is ArtistItem) {
+            { radioArtistItem(item, playerViewModel) { onClick(item) } }
+        } else null),
         onShare = onShare ?: { item: YTItem ->
             copyTextToClipboard(item.shareLink)
             Unit
