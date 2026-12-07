@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonItemAction
+
 import dev.chrisbanes.haze.hazeSource
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -186,9 +189,8 @@ fun PlaybackQueuePanel(
                 )
             },
             confirmButton = {
-                TextButton(
+                PButtonText(
                     enabled = queuePlaylistName.isNotBlank(),
-                    shape = AppShapes.large,
                     onClick = {
                         playlistsViewModel.createLocalPlaylist(queuePlaylistName.trim(), queueSongs)
                         scope.launch { snackbar.showSnackbar(getString(Res.string.queue_saved_as, queuePlaylistName.trim())) }
@@ -197,8 +199,7 @@ fun PlaybackQueuePanel(
                 ) { Text(stringResource(Res.string.btn_save)) }
             },
             dismissButton = {
-                TextButton(
-                    shape = AppShapes.large,
+                PButtonText(
                     onClick = { showSaveQueueDialog = false }
                 ) { Text(stringResource(Res.string.cancel)) }
             }
@@ -257,7 +258,7 @@ private fun QueueHeader(
             )
 
             Box {
-                GlassItemActionButton(
+                PButtonItemAction(
                     onClick = { showMenu = true },
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.options),
@@ -277,7 +278,7 @@ private fun QueueHeader(
             }
 
             if (showCloseButton) {
-                GlassItemActionButton(
+                PButtonItemAction(
                     onClick = onDismiss,
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(Res.string.close_queue),

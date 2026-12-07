@@ -2,6 +2,10 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonItemAction
+
 import dev.chrisbanes.haze.hazeSource
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -141,9 +145,8 @@ fun NowPlayingQueuePanel(
                 )
             },
             confirmButton = {
-                Button(
+                PButton(
                     enabled = queuePlaylistName.isNotBlank(),
-                    shape = AppShapes.large,
                     onClick = {
                         playlistsViewModel.createLocalPlaylist(queuePlaylistName.trim(), queueSongs)
                         scope.launch { snackbar.showSnackbar(getString(Res.string.queue_saved_as, queuePlaylistName.trim())) }
@@ -152,8 +155,7 @@ fun NowPlayingQueuePanel(
                 ) { Text(stringResource(Res.string.btn_save)) }
             },
             dismissButton = {
-                TextButton(
-                    shape = AppShapes.large,
+                PButtonText(
                     onClick = { showSaveQueueDialog = false },
                 ) { Text(stringResource(Res.string.cancel)) }
             },
@@ -245,7 +247,7 @@ private fun NowPlayingQueueHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            GlassItemActionButton(
+            PButtonItemAction(
                 onClick = onToggleLock,
                 imageVector = if (queueLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                 contentDescription = null,
@@ -255,7 +257,7 @@ private fun NowPlayingQueueHeader(
             )
 
             Box {
-                GlassItemActionButton(
+                PButtonItemAction(
                     onClick = { showMenu = true },
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.options),

@@ -2,6 +2,10 @@
 
 package example.nucleus.ui.screens
 
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonOutline
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -42,10 +46,7 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import example.nucleus.ui.components.glass.GlassFilterChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -333,7 +334,7 @@ fun SearchSection(
                 },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
+                        PButtonIcon(onClick = { onQueryChange("") }) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.cd_clear))
                         }
                     }
@@ -498,7 +499,7 @@ private fun HistoryListItem(query: String, onClick: () -> Unit, onDelete: () -> 
             )
         },
         trailingContent = {
-            IconButton(onClick = onDelete) {
+            PButtonIcon(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(Res.string.cd_delete),
@@ -813,20 +814,20 @@ private fun TopResultCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = { playYTItem(item, nav, playerViewModel, onItemClick) }) {
+                PButton(onClick = { playYTItem(item, nav, playerViewModel, onItemClick) }) {
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(Res.string.play))
                 }
                 if (saveSong != null) {
-                    OutlinedButton(onClick = { showSaveDialog = true }) {
+                    PButtonOutline(onClick = { showSaveDialog = true }) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(Res.string.btn_save))
                     }
                 }
                 if (hasMenu) {
-                    IconButton(onClick = { showMenu = true }) {
+                    PButtonIcon(onClick = { showMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(Res.string.more_options),

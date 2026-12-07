@@ -1,5 +1,8 @@
 package example.nucleus.ui.screens.playlist
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonPill
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +19,10 @@ import androidx.compose.material3.AlertDialog
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import example.nucleus.ui.components.player.GlassTextPillButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,7 +123,7 @@ fun PlaylistSettingsDialog(
                             iconSize = 22.dp,
                             contentScale = ContentScale.Crop,
                         )
-                        GlassTextPillButton(
+                        PButtonPill(
                             onClick = onEditCover,
                             text = stringResource(Res.string.playlist_cover_change),
                             leadingIcon = Icons.Filled.Image,
@@ -174,7 +175,7 @@ fun PlaylistSettingsDialog(
         },
         confirmButton = {
             if (canRename) {
-                TextButton(
+                PButtonText(
                     enabled = nameChanged,
                     onClick = {
                         onRename(name.trim())
@@ -187,7 +188,7 @@ fun PlaylistSettingsDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            PButtonText(
                 onClick = onDismiss,
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {

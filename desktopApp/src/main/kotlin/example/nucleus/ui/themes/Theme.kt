@@ -3,6 +3,7 @@ package example.nucleus.ui.themes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.ColorScheme
@@ -36,6 +37,13 @@ val LocalIsSolidBackground = staticCompositionLocalOf { true }
  * [MaterialTheme.shapes].
  */
 object AppShapes {
+    /**
+     * Forma única de todos los botones (Material y Glass): círculo/píldora al 50 %.
+     * Un radio fijo de 12-16 dp se lee cuadrado en controles pequeños; el 50 %
+     * garantiza el borde completamente redondo en cualquier tamaño.
+     */
+    val control: RoundedCornerShape @Composable get() = CircleShape
+
     val extraSmall: RoundedCornerShape @Composable get() = LocalAppShapes.current.extraSmall
     val small: RoundedCornerShape @Composable get() = LocalAppShapes.current.small
     val medium: RoundedCornerShape @Composable get() = LocalAppShapes.current.medium
