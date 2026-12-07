@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -215,7 +217,7 @@ internal fun NowPlayingCompactBody(
                     trackHeight = 88.dp,
                     onBusyChange = { autoHide.volumePopup = it },
                 )
-                IconButton(
+                PButtonIcon(
                     onClick = onCollapse,
                     modifier = Modifier
                         .size(40.dp)

@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -373,7 +374,7 @@ fun QueueItem(
                             animationSpec = rememberUiSpring { interactionSpring() },
                         ) + fadeOut(expressiveFadeTween()),
                     ) {
-                        IconButton(
+                        PButtonIcon(
                             onClick = onRemove,
                             modifier = Modifier.size(28.dp),
                         ) {

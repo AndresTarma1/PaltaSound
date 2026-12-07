@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.screens.home
 
+import example.nucleus.ui.components.common.PButton
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.*
@@ -414,9 +416,8 @@ fun HomeScreenEmpty(modifier: Modifier = Modifier, onRetry: () -> Unit) {
             modifier = Modifier.weight(1f, fill = false).heightIn(max = 280.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Button(
+        PButton(
             onClick = onRetry,
-            shape = AppShapes.extraLarge,
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
         ) {
             Text(
@@ -443,9 +444,8 @@ fun HomeScreenError(message: String, isOffline: Boolean = false, onRetry: () -> 
             modifier = Modifier.weight(1f, fill = false).heightIn(max = 280.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Button(
+        PButton(
             onClick = onRetry,
-            shape = AppShapes.extraLarge,
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
         ) {
             Text(

@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.*
@@ -180,38 +182,23 @@ fun NowPlayingLayout(
                 if (!isCompact) {
                     val collapseGlass = LocalLiquidGlass.current
                     val collapseHaze = LocalContentHaze.current
-                    if (collapseGlass && collapseHaze != null) {
-                        GlassIconButton(
-                            onClick = onCollapse,
+                    PButtonIcon(
+                        hazeState = collapseHaze,
+                        onClick = onCollapse,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 12.dp, bottom = 8.dp)
+                            .size(40.dp)
+                            .autoHideChrome(autoHide, sink = 16.dp)
+                            .onHover { autoHide.chromeHover = it }
+                            .pointerHoverIcon(PointerIcon.Hand),
+                    ) {
+                        Icon(
                             imageVector = Icons.Rounded.ExpandMore,
                             contentDescription = stringResource(Res.string.mp_collapse),
-                            hazeState = collapseHaze,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 12.dp, bottom = 8.dp)
-                                .autoHideChrome(autoHide, sink = 16.dp)
-                                .onHover { autoHide.chromeHover = it },
-                            size = 40.dp,
-                            iconSize = 26.dp,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(26.dp),
                         )
-                    } else {
-                        IconButton(
-                            onClick = onCollapse,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 12.dp, bottom = 8.dp)
-                                .size(40.dp)
-                                .autoHideChrome(autoHide, sink = 16.dp)
-                                .onHover { autoHide.chromeHover = it }
-                                .pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ExpandMore,
-                                contentDescription = stringResource(Res.string.mp_collapse),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
                     }
                 }
             }

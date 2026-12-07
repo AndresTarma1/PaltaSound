@@ -1,5 +1,8 @@
 package example.nucleus.ui.components.song
 
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,11 +20,9 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.AlertDialog
 import example.nucleus.ui.components.glass.GlassAlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -227,7 +228,7 @@ fun AddToPlaylistDialog(
         },
         confirmButton = {
             if (isCreatingNew) {
-                Button(
+                PButton(
                     onClick = {
                         if (newPlaylistName.isNotBlank()) {
                             playlistsViewModel.createLocalPlaylist(newPlaylistName.trim(), songs)
@@ -243,7 +244,7 @@ fun AddToPlaylistDialog(
                     Text(stringResource(Res.string.create_and_add))
                 }
             } else {
-                Button(
+                PButton(
                     onClick = { isCreatingNew = true }
                 ) {
                     Text(stringResource(Res.string.new_playlist))
@@ -251,7 +252,7 @@ fun AddToPlaylistDialog(
             }
         },
         dismissButton = {
-            TextButton(
+            PButtonText(
                 onClick = {
                     if (isCreatingNew) {
                         isCreatingNew = false

@@ -1,5 +1,11 @@
 package example.nucleus.overlay
 
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonOutline
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonIconFilled
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -218,7 +224,7 @@ private fun OverlayContent(
                     }
                 }
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp).pointerHoverIcon(PointerIcon.Hand)) {
+            PButtonIcon(onClick = onDismiss, modifier = Modifier.size(32.dp).pointerHoverIcon(PointerIcon.Hand)) {
                 Icon(Icons.Rounded.Close, stringResource(Res.string.close_label), modifier = Modifier.size(20.dp))
             }
         }
@@ -270,16 +276,16 @@ private fun OverlayContent(
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { playerViewModel.toggleShuffle() }, modifier = Modifier.size(38.dp).pointerHoverIcon(PointerIcon.Hand)) {
+            PButtonIcon(onClick = { playerViewModel.toggleShuffle() }, modifier = Modifier.size(38.dp).pointerHoverIcon(PointerIcon.Hand)) {
                 Icon(
                     Icons.Rounded.Shuffle, stringResource(Res.string.mp_shuffle), modifier = Modifier.size(18.dp),
                     tint = if (state.isShuffled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = { playerViewModel.previous() }, modifier = Modifier.size(44.dp).pointerHoverIcon(PointerIcon.Hand)) {
+            PButtonIcon(onClick = { playerViewModel.previous() }, modifier = Modifier.size(44.dp).pointerHoverIcon(PointerIcon.Hand)) {
                 Icon(Icons.Rounded.SkipPrevious, stringResource(Res.string.mp_previous), modifier = Modifier.size(26.dp))
             }
-            FilledIconButton(
+            PButtonIconFilled(
                 onClick = { playerViewModel.togglePlayPause() },
                 modifier = Modifier.size(50.dp).pointerHoverIcon(PointerIcon.Hand),
                 colors = IconButtonDefaults.filledIconButtonColors(
@@ -297,10 +303,10 @@ private fun OverlayContent(
                     )
                 }
             }
-            IconButton(onClick = { playerViewModel.next() }, modifier = Modifier.size(44.dp).pointerHoverIcon(PointerIcon.Hand)) {
+            PButtonIcon(onClick = { playerViewModel.next() }, modifier = Modifier.size(44.dp).pointerHoverIcon(PointerIcon.Hand)) {
                 Icon(Icons.Rounded.SkipNext, stringResource(Res.string.mp_next), modifier = Modifier.size(26.dp))
             }
-            IconButton(onClick = { playerViewModel.toggleRepeat() }, modifier = Modifier.size(38.dp).pointerHoverIcon(PointerIcon.Hand)) {
+            PButtonIcon(onClick = { playerViewModel.toggleRepeat() }, modifier = Modifier.size(38.dp).pointerHoverIcon(PointerIcon.Hand)) {
                 Icon(
                     if (state.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     stringResource(Res.string.mp_repeat), modifier = Modifier.size(18.dp),
@@ -558,7 +564,7 @@ private fun TogetherTab() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { manager.leaveRoom() }) {
+                PButtonText(onClick = { manager.leaveRoom() }) {
                     Text(stringResource(Res.string.lt_leave_btn), color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -589,7 +595,7 @@ private fun TogetherTab() {
             shape = AppShapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(
+        PButton(
             onClick = {
                 val name = username.ifBlank { defaultHost }
                 persistName(name)
@@ -611,7 +617,7 @@ private fun TogetherTab() {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedButton(
+        PButtonOutline(
             onClick = {
                 val name = username.ifBlank { defaultGuest }
                 persistName(name)
@@ -710,7 +716,7 @@ private fun SongRow(
 
 @Composable
 private fun IconAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(34.dp).pointerHoverIcon(PointerIcon.Hand)) {
+    PButtonIcon(onClick = onClick, modifier = Modifier.size(34.dp).pointerHoverIcon(PointerIcon.Hand)) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

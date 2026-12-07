@@ -1,5 +1,7 @@
 package example.nucleus.bootstrap
 
+import example.nucleus.ui.components.common.PButtonText
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -10,7 +12,6 @@ import androidx.compose.material3.AlertDialog
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -79,12 +80,12 @@ fun CrashReportDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSend) {
+            PButtonText(onClick = onSend) {
                 Text(stringResource(Res.string.crash_send), color = scheme.primary)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            PButtonText(onClick = onDismiss) {
                 Text(stringResource(Res.string.crash_no_send), color = scheme.primary)
             }
         },

@@ -34,8 +34,8 @@ import kotlin.math.sin
  * usa API pública (`coercedValueAsFraction`) sobre el `track` del `Slider`
  * de M3, así que no se rompe con futuras subidas.
  *
- * Dibuja la línea inactiva completa y la onda activa (seno) hasta el progreso,
- * con fase animada en bucle mientras suena.
+ * Dibuja la onda senoidal en color hasta el progreso y una recta tenue en la parte
+ * no reproducida, con fase animada en bucle mientras suena.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,10 +73,11 @@ fun WavyTrack(
         val centerY = size.height / 2f
         val progressX = (width * sliderState.coercedValueAsFraction).coerceIn(0f, width)
 
-        // Línea inactiva completa.
+        // Parte no reproducida: recta, pero SOLO desde el progreso a la derecha. Dibujarla
+        // a todo lo ancho la dejaba visible atravesando la onda por detrás en la izquierda.
         drawLine(
             color = inactiveColor,
-            start = Offset(0f, centerY),
+            start = Offset(progressX, centerY),
             end = Offset(width, centerY),
             strokeWidth = trackThickness.toPx(),
             cap = StrokeCap.Round,
@@ -84,19 +85,8 @@ fun WavyTrack(
 
         if (progressX <= 0f) return@Canvas
 
-        if (waveHeight <= 0.dp) {
-            // Sin onda: línea activa recta (mismo look que waveHeight = 0 en el library).
-            drawLine(
-                color = activeColor,
-                start = Offset(0f, centerY),
-                end = Offset(progressX, centerY),
-                strokeWidth = waveThickness.toPx(),
-                cap = StrokeCap.Round,
-            )
-            return@Canvas
-        }
-
-        // Onda senoidal hasta el progreso.
+        // Onda senoidal hasta el progreso. Con waveHeight = 0 (pausa) la amplitud es 0
+        // y colapsa a la recta activa de siempre.
         val wavelengthPx = waveLength.toPx().coerceAtLeast(1f)
         val amplitudePx = waveHeight.toPx() / 2f
         val path = Path().apply {

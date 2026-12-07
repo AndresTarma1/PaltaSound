@@ -1,6 +1,11 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package example.nucleus.ui.components.player
+import example.nucleus.ui.components.common.PButtonGlass
+
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonIconFilled
+import example.nucleus.ui.components.common.PButtonIconTonal
 
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -54,7 +59,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.glass.GlassStyle
 import example.nucleus.ui.components.glass.rememberLiquidGlassStyle
 import dev.chrisbanes.haze.glass.hazeGlass
-import dev.chrisbanes.haze.glass.hazeGlassContainer
 import example.nucleus.ui.components.PlayerSeekBar
 import example.nucleus.ui.components.TimeText
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -92,6 +96,8 @@ fun PlayerIconToggle(
     modifier: Modifier = Modifier,
     size: Dp = 36.dp,
     iconSize: Dp = 20.dp,
+    hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
+    glass: PButtonGlass = PButtonGlass.Auto,
     selectedContainer: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
     selectedContent: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     unselectedContent: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -104,12 +110,15 @@ fun PlayerIconToggle(
         else -> Color.Transparent
     }
 
-    IconButton(
+    PButtonIcon(
         onClick = onClick,
         modifier = modifier
             .size(size)
             .pointerHoverIcon(PointerIcon.Hand),
         interactionSource = interaction,
+        hazeState = hazeState,
+        glass = glass,
+        selected = selected,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = container,
             contentColor = if (selected) selectedContent else unselectedContent,
@@ -140,68 +149,45 @@ fun PlayerTransportRow(
     val isLoading = state.playbackState == PlaybackState.LOADING ||
         state.playbackState == PlaybackState.BUFFERING
 
-    val useGlass = liquidGlass && hazeState != null
     Row(
-        modifier = modifier.then(
-            if (useGlass) Modifier.hazeGlassContainer() else Modifier,
-        ),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        if (useGlass) {
-            GlassIconButton(
-                onClick = { playerViewModel.toggleShuffle() },
-                imageVector = Icons.Rounded.Shuffle,
-                contentDescription = stringResource(Res.string.mp_shuffle),
-                hazeState = hazeState,
-                selected = state.isShuffled,
-                size = 36.dp,
-                iconSize = 20.dp,
-            )
-        } else {
-            PlayerIconToggle(
-                selected = state.isShuffled,
-                onClick = { playerViewModel.toggleShuffle() },
-                imageVector = Icons.Rounded.Shuffle,
-                contentDescription = stringResource(Res.string.mp_shuffle),
-                size = 36.dp,
-                iconSize = 20.dp,
-            )
-        }
+        PlayerIconToggle(
+            hazeState = hazeState,
+            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+            selected = state.isShuffled,
+            onClick = { playerViewModel.toggleShuffle() },
+            imageVector = Icons.Rounded.Shuffle,
+            contentDescription = stringResource(Res.string.mp_shuffle),
+            size = 36.dp,
+            iconSize = 20.dp,
+        )
 
-        if (useGlass) {
-            GlassIconButton(
-                onClick = { playerViewModel.previous() },
-                imageVector = Icons.Rounded.SkipPrevious,
+        PButtonIcon(
+            hazeState = hazeState,
+            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+            onClick = { playerViewModel.previous() },
+            modifier = Modifier
+                .size(44.dp)
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Icon(
+                Icons.Rounded.SkipPrevious,
                 contentDescription = stringResource(Res.string.mp_previous),
-                hazeState = hazeState,
-                size = 44.dp,
-                iconSize = 28.dp,
+                tint = colorScheme.onSurface,
+                modifier = Modifier.size(28.dp),
             )
-        } else {
-            IconButton(
-                onClick = { playerViewModel.previous() },
-                modifier = Modifier
-                    .size(44.dp)
-                    .pointerHoverIcon(PointerIcon.Hand),
-            ) {
-                Icon(
-                    Icons.Rounded.SkipPrevious,
-                    contentDescription = stringResource(Res.string.mp_previous),
-                    tint = colorScheme.onSurface,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
         }
 
         // Play pill con acento Expressive principal
         if (isLoading) {
-            FilledIconButton(
+            PButtonIconFilled(
                 onClick = { playerViewModel.togglePlayPause() },
                 modifier = Modifier
                     .size(width = 56.dp, height = 48.dp)
                     .pointerHoverIcon(PointerIcon.Hand),
-                shape = AppShapes.extraLarge,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
@@ -212,26 +198,14 @@ fun PlayerTransportRow(
                     color = colorScheme.onPrimary,
                 )
             }
-        } else if (useGlass) {
-            GlassIconButton(
-                onClick = { playerViewModel.togglePlayPause() },
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) {
-                    stringResource(Res.string.tray_pause)
-                } else {
-                    stringResource(Res.string.tray_play)
-                },
-                hazeState = hazeState!!,
-                size = 52.dp,
-                iconSize = 28.dp,
-            )
         } else {
-            FilledIconButton(
+            PButtonIconFilled(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
                 onClick = { playerViewModel.togglePlayPause() },
                 modifier = Modifier
                     .size(width = 56.dp, height = 48.dp)
                     .pointerHoverIcon(PointerIcon.Hand),
-                shape = AppShapes.extraLarge,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
@@ -249,60 +223,37 @@ fun PlayerTransportRow(
             }
         }
 
-        if (useGlass) {
-            GlassIconButton(
-                onClick = { playerViewModel.next() },
-                imageVector = Icons.Rounded.SkipNext,
+        PButtonIcon(
+            hazeState = hazeState,
+            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+            onClick = { playerViewModel.next() },
+            modifier = Modifier
+                .size(44.dp)
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Icon(
+                Icons.Rounded.SkipNext,
                 contentDescription = stringResource(Res.string.mp_next),
-                hazeState = hazeState,
-                size = 44.dp,
-                iconSize = 28.dp,
+                tint = colorScheme.onSurface,
+                modifier = Modifier.size(28.dp),
             )
-        } else {
-            IconButton(
-                onClick = { playerViewModel.next() },
-                modifier = Modifier
-                    .size(44.dp)
-                    .pointerHoverIcon(PointerIcon.Hand),
-            ) {
-                Icon(
-                    Icons.Rounded.SkipNext,
-                    contentDescription = stringResource(Res.string.mp_next),
-                    tint = colorScheme.onSurface,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
         }
 
         val repeatOn = state.repeatMode != RepeatMode.OFF
-        if (useGlass) {
-            GlassIconButton(
-                onClick = { playerViewModel.toggleRepeat() },
-                imageVector = if (state.repeatMode == RepeatMode.ONE) {
-                    Icons.Rounded.RepeatOne
-                } else {
-                    Icons.Rounded.Repeat
-                },
-                contentDescription = stringResource(Res.string.mp_repeat),
-                hazeState = hazeState,
-                selected = repeatOn,
-                size = 36.dp,
-                iconSize = 20.dp,
-            )
-        } else {
-            PlayerIconToggle(
-                selected = repeatOn,
-                onClick = { playerViewModel.toggleRepeat() },
-                imageVector = if (state.repeatMode == RepeatMode.ONE) {
-                    Icons.Rounded.RepeatOne
-                } else {
-                    Icons.Rounded.Repeat
-                },
-                contentDescription = stringResource(Res.string.mp_repeat),
-                size = 36.dp,
-                iconSize = 20.dp,
-            )
-        }
+        PlayerIconToggle(
+            hazeState = hazeState,
+            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+            selected = repeatOn,
+            onClick = { playerViewModel.toggleRepeat() },
+            imageVector = if (state.repeatMode == RepeatMode.ONE) {
+                Icons.Rounded.RepeatOne
+            } else {
+                Icons.Rounded.Repeat
+            },
+            contentDescription = stringResource(Res.string.mp_repeat),
+            size = 36.dp,
+            iconSize = 20.dp,
+        )
     }
 }
 
@@ -512,56 +463,37 @@ fun PlayerVolumeTooltip(
             }
         },
     ) {
-        if (useGlass) {
-            GlassIconButton(
-                onClick = { playerViewModel.toggleMute() },
+        PButtonIconTonal(
+            hazeState = hazeState,
+            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+            onClick = { playerViewModel.toggleMute() },
+            modifier = Modifier
+                .size(40.dp)
+                .onHover { isButtonHovered = it }
+                .pointerScrollToInt(
+                    value = volumePercent,
+                    range = 0..100,
+                    onValueChange = { playerViewModel.setVolume(it) },
+                )
+                .pointerHoverIcon(PointerIcon.Hand),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = if (isButtonHovered || isVisible) {
+                    colorScheme.secondaryContainer
+                } else {
+                    colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+                },
+                contentColor = when {
+                    isMuted -> colorScheme.error
+                    isButtonHovered || isVisible -> colorScheme.onSecondaryContainer
+                    else -> colorScheme.onSurfaceVariant
+                },
+            ),
+        ) {
+            Icon(
                 imageVector = volumeIcon,
                 contentDescription = stringResource(Res.string.mp_volume),
-                hazeState = hazeState!!,
-                modifier = Modifier
-                    .size(40.dp)
-                    .onHover { isButtonHovered = it }
-                    .pointerScrollToInt(
-                        value = volumePercent,
-                        range = 0..100,
-                        onValueChange = { playerViewModel.setVolume(it) },
-                    )
-                    .pointerHoverIcon(PointerIcon.Hand),
-                size = 40.dp,
-                iconSize = 20.dp,
+                modifier = Modifier.size(20.dp),
             )
-        } else {
-            FilledTonalIconButton(
-                onClick = { playerViewModel.toggleMute() },
-                modifier = Modifier
-                    .size(40.dp)
-                    .onHover { isButtonHovered = it }
-                    .pointerScrollToInt(
-                        value = volumePercent,
-                        range = 0..100,
-                        onValueChange = { playerViewModel.setVolume(it) },
-                    )
-                    .pointerHoverIcon(PointerIcon.Hand),
-                shape = AppShapes.medium,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = if (isButtonHovered || isVisible) {
-                        colorScheme.secondaryContainer
-                    } else {
-                        colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                    },
-                    contentColor = when {
-                        isMuted -> colorScheme.error
-                        isButtonHovered || isVisible -> colorScheme.onSecondaryContainer
-                        else -> colorScheme.onSurfaceVariant
-                    },
-                ),
-            ) {
-                Icon(
-                    imageVector = volumeIcon,
-                    contentDescription = stringResource(Res.string.mp_volume),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }
@@ -604,14 +536,7 @@ private fun VolumeTrackCard(
         modifier = Modifier
             .onHover(onHoverChange)
             .then(
-                if (useGlass) {
-                    Modifier.hazeGlass(
-                        input = HazeInput.Sources(hazeState),
-                        style = glassStyle!!,
-                    )
-                } else {
-                    Modifier
-                },
+                Modifier,
             ),
         shape = cardShape,
         color = if (useGlass) Color.Transparent else colorScheme.surfaceContainerHigh,
@@ -744,25 +669,15 @@ fun LikeToggle(
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    if (liquidGlass && hazeState != null) {
-        GlassIconButton(
-            onClick = onToggle,
-            imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(Res.string.mp_like),
-            hazeState = hazeState,
-            modifier = modifier,
-            selected = liked,
-            selectedTint = colorScheme.error,
-        )
-    } else {
-        PlayerIconToggle(
-            selected = liked,
-            onClick = onToggle,
-            imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(Res.string.mp_like),
-            modifier = modifier,
-            selectedContent = colorScheme.error,
-            unselectedContent = colorScheme.onSurfaceVariant,
-        )
-    }
+    PlayerIconToggle(
+        hazeState = hazeState,
+        glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+        selected = liked,
+        onClick = onToggle,
+        imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+        contentDescription = stringResource(Res.string.mp_like),
+        modifier = modifier,
+        selectedContent = colorScheme.error,
+        unselectedContent = colorScheme.onSurfaceVariant,
+    )
 }

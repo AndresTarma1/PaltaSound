@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.settings
 
+import example.nucleus.ui.components.common.PButtonText
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Keyboard
@@ -9,7 +11,6 @@ import example.nucleus.ui.components.glass.GlassAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -71,7 +72,7 @@ private fun OverlayCaptureDialog(onDismiss: () -> Unit) {
         text = { Text(stringResource(Res.string.overlay_capture_message)) },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            PButtonText(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -87,13 +88,13 @@ private fun YtmSyncWarningDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(Res.string.ytm_sync_warning_title)) },
         text = { Text(stringResource(Res.string.ytm_sync_warning_message)) },
         confirmButton = {
-            TextButton(onClick = {
+            PButtonText(onClick = {
                 viewModel.setYtmSyncEnabled(true)
                 onDismiss()
             }) { Text(stringResource(Res.string.ytm_sync_warning_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            PButtonText(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -108,12 +109,12 @@ private fun ClearDownloadsDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(Res.string.clear_downloads_title)) },
         text = { Text(stringResource(Res.string.clear_downloads_message)) },
         confirmButton = {
-            TextButton(onClick = { downloadViewModel.clearCache(); onDismiss() }) {
+            PButtonText(onClick = { downloadViewModel.clearCache(); onDismiss() }) {
                 Text(stringResource(Res.string.btn_clear))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            PButtonText(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }

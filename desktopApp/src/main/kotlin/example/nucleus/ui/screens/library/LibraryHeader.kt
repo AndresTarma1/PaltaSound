@@ -2,7 +2,10 @@
 
 package example.nucleus.ui.screens.library
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -25,22 +30,24 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.ViewList
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,14 +55,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.LibraryViewMode
@@ -115,245 +128,283 @@ internal fun LibraryHeader(
             selectedTab = state.selectedTab,
             onTabSelected = actions.onTabSelected,
         )
-            // Controles con scroll horizontal: al encoger la ventana se
-            // desplazan en vez de solaparse.
+        // Controles con scroll horizontal: al encoger la ventana se
+        // desplazan en vez de solaparse.
 
-            HorizontalScrollableRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                horizontalArrangement = Arrangement.End,
-                state = rememberLazyListState(),
-            ){
-                item {
-                    // Búsqueda expansible en la misma fila: el icono crece a la derecha.
-                    ExpandingSearchField(
-                        expanded = showSearch,
-                        onExpandedChange = { showSearch = it },
-                        query = state.searchQuery,
-                        onQueryChange = actions.onSearchQueryChange,
-                        onClear = actions.onClearSearch,
-                        modifier = Modifier.weight(1f),
+        HorizontalScrollableRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalArrangement = Arrangement.End,
+            state = rememberLazyListState(),
+        ) {
+            item {
+                // Búsqueda expansible en la misma fila: el icono crece a la derecha.
+                ExpandingSearchField(
+                    expanded = showSearch,
+                    onExpandedChange = { showSearch = it },
+                    query = state.searchQuery,
+                    onQueryChange = actions.onSearchQueryChange,
+                    onClear = actions.onClearSearch,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            item {
+                Box {
+                    val sortField = state.sortOrder.field
+                    val ascending = state.sortOrder.ascending
+                    val fieldLabel = sortField.displayName()
+
+                    val directionLabel = stringResource(
+                        if (ascending) Res.string.sort_ascending
+                        else Res.string.sort_descending
                     )
-                }
-                item {
-                    Box {
-                        val sortField = state.sortOrder.field
-                        val ascending = state.sortOrder.ascending
-                        val fieldLabel = sortField.displayName()
-                        val directionLabel = stringResource(
-                            if (ascending) Res.string.sort_ascending else Res.string.sort_descending
-                        )
-                        ButtonGroup(
-                            overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                            expandedRatio = 0f,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            toggleableItem(
-                                checked = true,
-                                onCheckedChange = { _ -> showSortMenu = true },
-                                label = fieldLabel,
-                                icon = {},
-                            )
-                            toggleableItem(
-                                checked = true,
-                                onCheckedChange = { _ -> actions.onSortOrderChange(state.sortOrder.withDirection(!ascending)) },
-                                label = "",
-                                icon = {
-                                    Icon(
-                                        if (ascending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                                        contentDescription = directionLabel,
+
+                    SplitButtonLayout(
+                        leadingButton = {
+                            SplitButtonDefaults.LeadingButton(
+                                onClick = { showSortMenu = !showSortMenu },
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Text(fieldLabel)
+                            }
+                        },
+                        trailingButton = {
+                            SplitButtonDefaults.TrailingButton(
+                                checked = ascending,
+                                onCheckedChange = {
+                                    actions.onSortOrderChange(
+                                        state.sortOrder.withDirection(it)
                                     )
                                 },
-                            )
-                        }
-                        GlassDropdownMenu(
-                            expanded = showSortMenu,
-                            onDismissRequest = { showSortMenu = false },
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 8.dp,
-                        ) {
-                            Text(
-                                stringResource(Res.string.library_section_sort),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                            LibrarySortField.entries.forEach { field ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            field.displayName(),
-                                            fontWeight = if (state.sortOrder.field == field) FontWeight.Bold else FontWeight.Normal,
-                                        )
+                                modifier = Modifier
+                                    .pointerHoverIcon(PointerIcon.Hand)
+                                    .semantics {
+                                        stateDescription = directionLabel
+                                        contentDescription = directionLabel
                                     },
-                                    onClick = { actions.onSortOrderChange(state.sortOrder.withField(field)); showSortMenu = false },
-                                    leadingIcon = {
-                                        if (state.sortOrder.field == field) Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
-                                    },
+                            ) {
+                                val rotation by animateFloatAsState(
+                                    targetValue = if (ascending) 180f else 0f,
+                                    label = "Sort Direction Rotation",
+                                )
+
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDownward,
+                                    modifier = Modifier
+                                        .size(SplitButtonDefaults.TrailingIconSize)
+                                        .graphicsLayer {
+                                            rotationZ = rotation
+                                        },
+                                    contentDescription = null,
                                 )
                             }
-                        }
-                    }
-                }
+                        },
+                    )
 
-                item {
-                    // Filtros YTM.
-                    Box {
-                        IconButton(
-                            onClick = { showFilterMenu = true },
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                Icons.Default.Tune,
-                                contentDescription = stringResource(Res.string.library_filter_sort),
-                                tint = if (state.selectedYtmFilter != null) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        GlassDropdownMenu(
-                            expanded = showFilterMenu,
-                            onDismissRequest = { showFilterMenu = false },
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 8.dp,
-                        ) {
-                            Text(
-                                stringResource(Res.string.library_section_ytm),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
+                    GlassDropdownMenu(
+                        expanded = showSortMenu,
+                        onDismissRequest = { showSortMenu = false },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 8.dp,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.library_section_sort),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                horizontal = 16.dp,
+                                vertical = 8.dp,
+                            ),
+                        )
+
+                        LibrarySortField.entries.forEach { field ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        stringResource(Res.string.filter_library),
-                                        fontWeight = if (state.selectedYtmFilter == null) FontWeight.Bold else FontWeight.Normal
+                                        text = field.displayName(),
+                                        fontWeight = if (sortField == field)
+                                            FontWeight.Bold
+                                        else
+                                            FontWeight.Normal,
                                     )
                                 },
                                 onClick = {
-                                    actions.onYtmFilterChange(null); showFilterMenu = false
+                                    actions.onSortOrderChange(
+                                        state.sortOrder.withField(field)
+                                    )
+                                    showSortMenu = false
                                 },
                                 leadingIcon = {
-                                    if (state.selectedYtmFilter == null) Icon(
+                                    if (sortField == field) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                // Filtros YTM.
+                Box {
+                    PButtonIcon(
+                        onClick = { showFilterMenu = true },
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                    ) {
+                        Icon(
+                            Icons.Default.Tune,
+                            contentDescription = stringResource(Res.string.library_filter_sort),
+                            tint = if (state.selectedYtmFilter != null) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    GlassDropdownMenu(
+                        expanded = showFilterMenu,
+                        onDismissRequest = { showFilterMenu = false },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 8.dp,
+                    ) {
+                        Text(
+                            stringResource(Res.string.library_section_ytm),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(Res.string.filter_library),
+                                    fontWeight = if (state.selectedYtmFilter == null) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            onClick = {
+                                actions.onYtmFilterChange(null); showFilterMenu = false
+                            },
+                            leadingIcon = {
+                                if (state.selectedYtmFilter == null) Icon(
+                                    Icons.Default.Check,
+                                    null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        )
+                        YtmLibraryFilter.entries.forEach { filter ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        filter.displayName(),
+                                        fontWeight = if (state.selectedYtmFilter == filter) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    actions.onYtmFilterChange(filter); showFilterMenu = false
+                                },
+                                leadingIcon = {
+                                    if (state.selectedYtmFilter == filter) Icon(
                                         Icons.Default.Check,
                                         null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             )
-                            YtmLibraryFilter.entries.forEach { filter ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            filter.displayName(),
-                                            fontWeight = if (state.selectedYtmFilter == filter) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    },
-                                    onClick = {
-                                        actions.onYtmFilterChange(filter); showFilterMenu = false
-                                    },
-                                    leadingIcon = {
-                                        if (state.selectedYtmFilter == filter) Icon(
-                                            Icons.Default.Check,
-                                            null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                )
-                            }
                         }
                     }
                 }
+            }
 
-                item {
-                    // Más acciones (antes en el TopBar).
-                    Box {
-                        IconButton(
-                            onClick = { showMoreMenu = true },
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(Icons.Default.MoreVert, contentDescription = null)
-                        }
-                        GlassDropdownMenu(
-                            expanded = showMoreMenu,
-                            onDismissRequest = { showMoreMenu = false },
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 8.dp,
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.stats_title)) },
-                                leadingIcon = { Icon(Icons.Default.BarChart, null) },
-                                onClick = { actions.onOpenStats(); showMoreMenu = false },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.cd_import_csv)) },
-                                leadingIcon = { Icon(Icons.Default.FileOpen, null) },
-                                onClick = { actions.onImportCsv(); showMoreMenu = false },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.cd_create_playlist)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
-                                onClick = { onCreatePlaylistClick(); showMoreMenu = false },
-                            )
-                            if (state.ytmState !is YtmLibraryState.Idle) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.refresh_ytm)) },
-                                    leadingIcon = {
-                                        if (state.ytmState is YtmLibraryState.Loading) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(20.dp),
-                                                strokeWidth = 2.dp
-                                            )
-                                        } else {
-                                            Icon(Icons.Default.Refresh, null)
-                                        }
-                                    },
-                                    enabled = state.ytmState !is YtmLibraryState.Loading,
-                                    onClick = { actions.onRefreshYtm(); showMoreMenu = false },
-                                )
-                            }
-                        }
-                    }
-                }
-                // Vista lista / parrilla como grupo conectado. Los textos se izan
-                // porque el content de ButtonGroup no es @Composable.
-
-                item {
-                    val listActive = state.viewMode == LibraryViewMode.LIST
-                    val listLabel = stringResource(Res.string.library_view_list)
-                    val gridLabel = stringResource(Res.string.library_view_grid)
-                    ButtonGroup(
-                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                        expandedRatio = 0f,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+            item {
+                // Más acciones (antes en el TopBar).
+                Box {
+                    PButtonIcon(
+                        onClick = { showMoreMenu = true },
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                     ) {
-                        toggleableItem(
-                            checked = listActive,
-                            onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.LIST) },
-                            label = listLabel,
-                            icon = {
-                                Icon(Icons.Default.ViewList, listLabel)
-                            },
+                        Icon(Icons.Default.MoreVert, contentDescription = null)
+                    }
+                    GlassDropdownMenu(
+                        expanded = showMoreMenu,
+                        onDismissRequest = { showMoreMenu = false },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 8.dp,
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.stats_title)) },
+                            leadingIcon = { Icon(Icons.Default.BarChart, null) },
+                            onClick = { actions.onOpenStats(); showMoreMenu = false },
                         )
-                        toggleableItem(
-                            checked = !listActive,
-                            onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.GRID) },
-                            label = gridLabel,
-                            icon = {
-                                Icon(Icons.Default.GridView, gridLabel)
-                            },
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.cd_import_csv)) },
+                            leadingIcon = { Icon(Icons.Default.FileOpen, null) },
+                            onClick = { actions.onImportCsv(); showMoreMenu = false },
                         )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.cd_create_playlist)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) },
+                            onClick = { onCreatePlaylistClick(); showMoreMenu = false },
+                        )
+                        if (state.ytmState !is YtmLibraryState.Idle) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.refresh_ytm)) },
+                                leadingIcon = {
+                                    if (state.ytmState is YtmLibraryState.Loading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(Icons.Default.Refresh, null)
+                                    }
+                                },
+                                enabled = state.ytmState !is YtmLibraryState.Loading,
+                                onClick = { actions.onRefreshYtm(); showMoreMenu = false },
+                            )
+                        }
                     }
                 }
+            }
+            // Vista lista / parrilla como grupo conectado. Los textos se izan
+            // porque el content de ButtonGroup no es @Composable.
 
-                item {
+            item {
+                val listActive = state.viewMode == LibraryViewMode.LIST
+                val listLabel = stringResource(Res.string.library_view_list)
+                val gridLabel = stringResource(Res.string.library_view_grid)
+                ButtonGroup(
+                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                    expandedRatio = 0f,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    toggleableItem(
+                        checked = listActive,
+                        onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.LIST) },
+                        label = listLabel,
+                        icon = {
+                            Icon(Icons.AutoMirrored.Filled.ViewList, listLabel)
+                        },
+                    )
+                    toggleableItem(
+                        checked = !listActive,
+                        onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.GRID) },
+                        label = gridLabel,
+                        icon = {
+                            Icon(Icons.Default.GridView, gridLabel)
+                        },
+                    )
+                }
+            }
+
+            item {
                 state.selectedYtmFilter?.let { filter ->
                     Row(
                         modifier = Modifier
@@ -405,7 +456,7 @@ private fun ExpandingSearchField(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
+        PButtonIcon(
             onClick = { onExpandedChange(!expanded) },
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
         ) {
@@ -431,8 +482,11 @@ private fun ExpandingSearchField(
                 placeholder = { Text(stringResource(Res.string.library_search_hint)) },
                 trailingIcon = {
                     if (query.isNotBlank()) {
-                        IconButton(onClick = onClear) {
-                            Icon(Icons.Default.Close, stringResource(Res.string.library_clear_search))
+                        PButtonIcon(onClick = onClear) {
+                            Icon(
+                                Icons.Default.Close,
+                                stringResource(Res.string.library_clear_search)
+                            )
                         }
                     }
                 },

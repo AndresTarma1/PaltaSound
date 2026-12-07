@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.screens
 
+import example.nucleus.ui.components.common.PButtonItemAction
+import example.nucleus.ui.components.common.PButtonPill
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarOutline
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -37,12 +39,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,8 +67,6 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.helpers.desktopClickableCursor
 import example.nucleus.ui.components.glass.GlassDropdownMenu
-import example.nucleus.ui.components.player.GlassItemActionButton
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.screenTitle
@@ -299,7 +296,7 @@ private fun LobbyContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            GlassTextPillButton(
+            PButtonPill(
                 onClick = onCreate,
                 text = stringResource(Res.string.lt_create_btn),
                 enabled = !busy,
@@ -338,7 +335,7 @@ private fun LobbyContent(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            GlassTextPillButton(
+            PButtonPill(
                 onClick = onJoin,
                 text = stringResource(Res.string.lt_join_btn),
                 enabled = !busy && joinCode.isNotBlank(),
@@ -394,7 +391,7 @@ private fun RoomContent(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.width(4.dp))
-                GlassItemActionButton(
+                PButtonItemAction(
                     onClick = onCopyCode,
                     imageVector = Icons.Filled.ContentCopy,
                     contentDescription = stringResource(Res.string.lt_copy_code),
@@ -425,7 +422,7 @@ private fun RoomContent(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLargeEmphasized)
-                    GlassItemActionButton(
+                    PButtonItemAction(
                         onClick = { onApprove(userId) },
                         imageVector = Icons.Filled.Check,
                         contentDescription = stringResource(Res.string.lt_approve),
@@ -435,7 +432,7 @@ private fun RoomContent(
                         fallbackContainer = MaterialTheme.colorScheme.primaryContainer,
                         fallbackContent = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
-                    GlassItemActionButton(
+                    PButtonItemAction(
                         onClick = { onReject(userId) },
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(Res.string.lt_reject),
@@ -492,7 +489,7 @@ private fun RoomContent(
                     if (isHost && !member.isMe) {
                         var showMenu by remember { mutableStateOf(false) }
                         Box {
-                            GlassItemActionButton(
+                            PButtonItemAction(
                                 onClick = { showMenu = true },
                                 imageVector = Icons.Filled.MoreVert,
                                 contentDescription = stringResource(Res.string.lt_member_options),
@@ -545,7 +542,7 @@ private fun RoomContent(
     }
 
     Spacer(Modifier.height(4.dp))
-    GlassTextPillButton(
+    PButtonPill(
         onClick = onLeave,
         text = stringResource(Res.string.lt_leave_btn),
         leadingIcon = Icons.AutoMirrored.Filled.Logout,

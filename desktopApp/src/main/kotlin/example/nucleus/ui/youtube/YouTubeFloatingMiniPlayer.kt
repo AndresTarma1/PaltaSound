@@ -1,5 +1,7 @@
 package example.nucleus.ui.youtube
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,6 @@ import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +85,7 @@ fun YouTubeFloatingMiniPlayer(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { playerService.togglePlayPause() }) {
+            PButtonIcon(onClick = { playerService.togglePlayPause() }) {
                 Icon(
                     if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription = if (isPlaying) "Pausar" else "Reproducir",
@@ -109,10 +110,10 @@ fun YouTubeFloatingMiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onRestore) {
+            PButtonIcon(onClick = onRestore) {
                 Icon(Icons.Filled.OpenInFull, contentDescription = "Volver al reproductor")
             }
-            IconButton(onClick = onClose) {
+            PButtonIcon(onClick = onClose) {
                 Icon(Icons.Filled.Close, contentDescription = "Cerrar reproductor")
             }
         }

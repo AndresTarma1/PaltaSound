@@ -1,5 +1,7 @@
 package example.nucleus.navigation
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -19,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -295,7 +296,7 @@ fun WideNavigationRail(
                         horizontalArrangement = if (isExpanded) Arrangement.Start else Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(
+                        PButtonIcon(
                             modifier = Modifier.semantics {
                                 stateDescription = if (isExpanded) "Expanded" else "Collapsed"
                             },
@@ -373,7 +374,7 @@ fun WideNavigationRail(
             containerColor = LocalChromeSurface.current,
         ),
         header = {
-            IconButton(
+            PButtonIcon(
                 modifier =
                     Modifier.padding(start = 24.dp).semantics {
                         stateDescription = if (isExpanded) "Expanded" else "Collapsed"

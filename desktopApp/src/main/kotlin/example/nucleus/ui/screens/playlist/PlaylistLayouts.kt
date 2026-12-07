@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.playlist
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
@@ -166,13 +168,7 @@ internal fun PlaylistWideLayout(
 
     // Scrollbar anclado al borde derecho de la pantalla (no al final de la columna de la lista).
     Box(Modifier.fillMaxSize()) {
-        // Resplandor a pantalla completa detrás de todo: se expande en
-        // horizontal desde el panel (wide).
-        CollectionAmbientWash(
-            thumbnailUrl = playlistPage.playlist.thumbnail,
-            horizontal = true,
-            modifier = Modifier.fillMaxSize(),
-        )
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -240,13 +236,7 @@ internal fun PlaylistCompactLayout(
     onSongPlay: (Int) -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        // Resplandor a pantalla completa detrás de todo: se expande en
-        // vertical desde la cabecera (compacto).
-        CollectionAmbientWash(
-            thumbnailUrl = playlistPage.playlist.thumbnail,
-            horizontal = false,
-            modifier = Modifier.fillMaxSize(),
-        )
+
         val lazyColumnState = rememberLazyListState()
 
         val showStickHeader by remember {
@@ -512,7 +502,7 @@ internal fun PlaylistInfoPanel(
         )
         // Configurar: renombrar, portada y sincronización. Solo si hay algo que ajustar.
         if (controls.showSettings) {
-            IconButton(
+            PButtonIcon(
                 onClick = { showSettings = true },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

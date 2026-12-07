@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.context
+import example.nucleus.ui.components.common.PButtonToggle
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,6 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -180,10 +180,9 @@ fun SongContextMenuContent(
                 modifier = Modifier.fillMaxWidth().padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
-                ToggleButton(
+                PButtonToggle(
                     checked = false,
                     onCheckedChange = { onAction(SongMenuAction.StartRadio) },
-                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -191,10 +190,9 @@ fun SongContextMenuContent(
                         contentDescription = radioLabel,
                     )
                 }
-                ToggleButton(
+                PButtonToggle(
                     checked = liked,
                     onCheckedChange = { onAction(SongMenuAction.ToggleLike) },
-                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
@@ -202,7 +200,7 @@ fun SongContextMenuContent(
                         contentDescription = likeLabel,
                     )
                 }
-                ToggleButton(
+                PButtonToggle(
                     checked = downloadState is DownloadState.Completed,
                     onCheckedChange = {
                         if (downloadState is DownloadState.Completed) {
@@ -213,7 +211,6 @@ fun SongContextMenuContent(
                             onAction(SongMenuAction.Download)
                         }
                     },
-                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(

@@ -1,4 +1,7 @@
 package example.nucleus
+import example.nucleus.ui.components.common.PButtonIcon
+
+import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.basicMarquee
@@ -32,7 +35,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -77,65 +79,16 @@ private fun TitleBarNavButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val useGlass = LocalLiquidGlass.current
-    val hazeState = LocalContentHaze.current
-    // La titlebar está sobre el contenido: la fuente queda fuera de rango y la
-    // lente vive de su base esmerilada (consistente con el resto del cristal).
-    if (useGlass && enabled && hazeState != null) {
-        val interaction = remember { MutableInteractionSource() }
-        val style = rememberLiquidGlassControlStyle(
-            shape = RoundedCornerShape(10.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        )
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .hazeGlass(
-                    input = HazeInput.Sources(hazeState),
-                    style = style,
-                    interactionSource = interaction,
-                )
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .focusable(interactionSource = interaction)
-                .pointerHoverIcon(PointerIcon.Hand)
-                .padding(6.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        return
-    }
-    Box(
-        modifier = Modifier
-            .size(30.dp)
-            .clip(RoundedCornerShape(7.dp))
-            .then(
-                if (enabled) Modifier
-                    .clickable(onClick = onClick)
-                    .pointerHoverIcon(PointerIcon.Hand)
-                else Modifier
-            )
-            .padding(6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(18.dp),
-            tint = if (enabled) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-        )
-    }
+    PButtonIcon(
+        onClick = onClick,
+        imageVector = icon,
+        contentDescription = contentDescription,
+        enabled = enabled,
+        hazeState = LocalContentHaze.current,
+        contentTint = MaterialTheme.colorScheme.onSurface,
+        size = 30.dp,
+        iconSize = 18.dp,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -160,7 +113,7 @@ fun TitleBarScope.DesktopTitleBar(
     Row(
         modifier = Modifier.align(Alignment.Start).padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         TitleBarNavButton(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
@@ -186,7 +139,7 @@ fun TitleBarScope.DesktopTitleBar(
     // hiciera falta); el bloque de sincronización se oculta.
     Box(modifier = Modifier.align(Alignment.End).padding(end = 4.dp)) {
         var showMenu by remember { mutableStateOf(false) }
-        IconButton(
+        PButtonIcon(
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             onClick = { showMenu = true },
         ) {

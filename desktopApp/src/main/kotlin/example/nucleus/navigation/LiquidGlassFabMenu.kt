@@ -1,4 +1,9 @@
 package example.nucleus.navigation
+import example.nucleus.ui.components.common.PButtonFab
+import example.nucleus.ui.components.common.PButtonPill
+import example.nucleus.ui.components.common.PButtonGlass
+
+import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -49,7 +54,6 @@ import example.nucleus.generated.resources.navigation_rail
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
-import example.nucleus.ui.components.player.GlassIconButton
 import example.nucleus.utils.LocalAnimationsEnabled
 
 import org.jetbrains.compose.resources.stringResource
@@ -122,26 +126,16 @@ internal fun NavigationFabMenu(
         }
 
         Box {
-            if (useGlass) {
-                GlassIconButton(
-                    onClick = { expanded = !expanded },
+            PButtonFab(
+                hazeState = contentHaze,
+                selected = expanded,
+                onClick = { expanded = !expanded },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(
                     imageVector = if (expanded) Icons.Filled.Close else Icons.Filled.Menu,
                     contentDescription = stringResource(Res.string.navigation_rail),
-                    hazeState = contentHaze,
-                    selected = expanded,
-                    size = 56.dp,
-                    iconSize = 26.dp,
                 )
-            } else {
-                FloatingActionButton(
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                ) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Filled.Close else Icons.Filled.Menu,
-                        contentDescription = stringResource(Res.string.navigation_rail),
-                    )
-                }
             }
         }
     }
@@ -159,72 +153,19 @@ private fun FabMenuItem(
     hazeState: HazeState?,
     onClick: () -> Unit,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val pillShape = RoundedCornerShape(50.dp)
-    val interactionSource = remember { MutableInteractionSource() }
-    val style = if (useGlass && hazeState != null) {
-        rememberLiquidGlassControlStyle(
-            shape = pillShape,
-            selected = selected,
-            containerColor = colorScheme.surfaceContainer,
-        )
-    } else null
-
-    Row(
-        modifier = Modifier
-            .then(
-                if (useGlass && hazeState != null) {
-                    Modifier.hazeGlass(
-                        input = HazeInput.Sources(hazeState),
-                        style = style!!,
-                        interactionSource = interactionSource,
-                    )
-                } else {
-                    Modifier
-                        .shadow(4.dp, pillShape, clip = false)
-                        .background(
-                            if (selected) {
-                                colorScheme.primaryContainer
-                            } else {
-                                colorScheme.surfaceContainerHigh
-                            },
-                            pillShape,
-                        )
-                },
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .focusable(interactionSource = interactionSource)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = null,
-            tint = if (selected) {
-                colorScheme.primary
-            } else {
-                colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.size(22.dp),
-        )
-        Text(
-            text = navLabel(tab.config),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) {
-                colorScheme.onSurface
-            } else {
-                colorScheme.onSurfaceVariant
-            },
-            maxLines = 1,
-        )
-    }
+    PButtonPill(
+        onClick = onClick,
+        text = navLabel(tab.config),
+        leadingIcon = tab.icon,
+        selected = selected,
+        hazeState = hazeState,
+        glass = if (useGlass) PButtonGlass.On else PButtonGlass.Off,
+        fallbackContainer = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHigh,
+        fallbackContent = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        iconSize = 22.dp,
+    )
 }
 
 @Composable

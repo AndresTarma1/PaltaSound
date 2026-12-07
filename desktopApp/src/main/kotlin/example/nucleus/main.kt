@@ -154,11 +154,7 @@ fun main(args: Array<String>) {
         )
     }
 
-    // Modo de cristal con el que arranca ESTE proceso. Haze Glass compila su
-    // shader en el primer frame (7-11 s en algunos equipos), así que si la app
-    // empieza en material no se activa en caliente: queda pendiente hasta
-    // reiniciar. Si ya arranca en cristal, los shaders están compilados y el
-    // interruptor puede alternar sin coste.
+
     val startedWithLiquidGlass = runBlocking {
         userPreferencesRepository.liquidGlassEnabled.first() &&
             userPreferencesRepository.appBackgroundStyle.first() == BackgroundStyle.SOLID_COLOR
@@ -167,8 +163,6 @@ fun main(args: Array<String>) {
     // ─────────── Fase 2: composicion. Solo remember y UI. ───────────
     nucleusApplication {
 
-        // Coil exige composición para registrar el ImageLoader (su lambda es @Composable), asi
-        // que esta es de las pocas cosas que no se puede subir a la fase 1. Es idempotente.
         setSingletonImageLoaderFactory { context -> CoilSetup.createImageLoader(context) }
 
         val windowState = rememberWindowState(

@@ -1,5 +1,7 @@
 package example.nucleus.ui.components.dialogs
 
+import example.nucleus.ui.components.common.PButtonText
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -21,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,13 +92,12 @@ fun BoxScope.SnackBar(
 
                 snackbarData.visuals.actionLabel?.let { actionLabel ->
                     Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(
+                    PButtonText(
                         onClick = { snackbarData.performAction() },
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.inversePrimary
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        shape = AppShapes.large,
                     ) {
                         Text(
                             text = actionLabel,

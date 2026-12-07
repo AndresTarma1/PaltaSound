@@ -1,5 +1,7 @@
 package example.nucleus.ui.components
 
+import example.nucleus.ui.components.common.PButton
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,9 +81,8 @@ fun ExpressiveEmptyState(
             }
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(12.dp))
-                Button(
+                PButton(
                     onClick = onAction,
-                    shape = AppShapes.extraLarge,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,

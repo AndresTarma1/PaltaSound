@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.settings
 
+import example.nucleus.ui.components.common.PButtonPill
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -14,7 +16,6 @@ import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import example.nucleus.overlay.HotkeyCombo.Companion.DEFAULT
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.viewmodels.OverlaySettingsViewModel
 import example.nucleus.generated.resources.*
@@ -64,7 +65,7 @@ fun OverlaySettingsGroup(
                 subtitle = { Text(overlayHotkeyLabel.ifBlank { defaultHotkeyLabel }) },
                 colors = colors,
                 action = {
-                    GlassTextPillButton(
+                    PButtonPill(
                         onClick = onOpenCapture,
                         text = stringResource(Res.string.overlay_shortcut_set),
                         fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,
