@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.settings
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +19,6 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -51,7 +52,7 @@ import example.nucleus.viewmodels.MiniPlayerSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 @Composable
 fun MiniPlayerSettingsGroup(
     onOpenSeekBarStyleDialog: () -> Unit
@@ -90,7 +91,7 @@ fun MiniPlayerSettingsGroup(
 
     var showMiniPlayerStyleDropdown by remember { mutableStateOf(false) }
     var showMiniPlayerBgStyleDropdown by remember { mutableStateOf(false) }
-    val itemCount = if (miniPlayerStyle == MiniPlayerStyle.FLOATING) 2 else 1
+    val itemCount = if (miniPlayerStyle != MiniPlayerStyle.BAR) 2 else 1
     var idx = 0
 
     SettingsGroup(
@@ -113,7 +114,7 @@ fun MiniPlayerSettingsGroup(
             isSelected = { it == miniPlayerStyle },
             onSelect = { viewModel.setMiniPlayerStyle(it); showMiniPlayerStyleDropdown = false },
         )
-        if (miniPlayerStyle == MiniPlayerStyle.FLOATING) {
+        if (miniPlayerStyle != MiniPlayerStyle.BAR) {
             DropdownSelector(
                 label = stringResource(Res.string.mini_player_background_style),
                 icon = Icons.Rounded.BlurOn,
@@ -133,7 +134,7 @@ fun MiniPlayerSettingsGroup(
             subtitle = { Text(seekBarStyle.displayName()) },
             colors = colors,
             action = {
-                IconButton(onClick = onOpenSeekBarStyleDialog) {
+                PButtonIcon(onClick = onOpenSeekBarStyleDialog) {
                     Icon(Icons.Rounded.ChevronRight, null)
                 }
             },

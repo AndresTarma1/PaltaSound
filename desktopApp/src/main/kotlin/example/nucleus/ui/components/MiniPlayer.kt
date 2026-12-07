@@ -1,6 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package example.nucleus.ui.components
+import example.nucleus.ui.components.common.PButtonGlass
+
+import example.nucleus.ui.components.common.PButtonIconTonal
+import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -29,7 +33,6 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +67,6 @@ import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
-import dev.chrisbanes.haze.glass.hazeGlassContainer
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerDesign
@@ -91,7 +93,6 @@ import example.nucleus.ui.components.player.PlayerProgressRow
 import example.nucleus.ui.components.player.PlayerTransportRow
 import example.nucleus.ui.components.player.PlayerVolumeControl
 import example.nucleus.ui.components.player.LikeToggle
-import example.nucleus.ui.components.player.GlassIconButton
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalDimens
@@ -284,7 +285,7 @@ fun MiniPlayer(
                         // planos donde la refracción no da contraste.
                         Modifier.border(
                             width = 1.dp,
-                            color = Color.White.copy(alpha = 0.25f),
+                            color = Color.Transparent, // sin filete: lo dibuja Haze
                             shape = floatingShape,
                         )
                     } else {
@@ -652,15 +653,10 @@ internal fun MiniPlayerCompactRow(
             )
         }
 
-        // Cluster de acciones: contenedor Glass para que las lentes vecinas
-        // fusionen en una sola forma (mergeDistance) en vez de recortes sueltos.
-        val actionsGlass = liquidGlass && hazeState != null
+        // Acciones independientes: cada lente respeta sus propios límites.
         Row(
-            modifier = Modifier.then(
-                if (actionsGlass) Modifier.hazeGlassContainer(mergeDistance = 12.dp) else Modifier,
-            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LikeToggle(
                 liked = song.liked,
@@ -669,69 +665,44 @@ internal fun MiniPlayerCompactRow(
                 hazeState = hazeState,
             )
 
-            if (actionsGlass) {
-                GlassIconButton(
-                    onClick = onToggleQueue,
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                    contentDescription = stringResource(Res.string.mp_queue),
-                    hazeState = hazeState,
-                    selected = isQueueVisible,
-                    size = 36.dp,
-                    iconSize = 20.dp,
-                )
-            } else {
-                PlayerIconToggle(
-                    selected = isQueueVisible,
-                    onClick = onToggleQueue,
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                    contentDescription = stringResource(Res.string.mp_queue),
-                    size = 36.dp,
-                    iconSize = 20.dp,
-                )
-            }
+            PlayerIconToggle(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isQueueVisible,
+                onClick = onToggleQueue,
+                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                contentDescription = stringResource(Res.string.mp_queue),
+                size = 36.dp,
+                iconSize = 20.dp,
+            )
 
-            if (actionsGlass) {
-                GlassIconButton(
-                    onClick = onNowPlaying,
+            PButtonIconTonal(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                onClick = onNowPlaying,
+                modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (isOnNowPlaying) {
+                        colorScheme.primaryContainer
+                    } else {
+                        colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+                    },
+                    contentColor = if (isOnNowPlaying) {
+                        colorScheme.onPrimaryContainer
+                    } else {
+                        colorScheme.onSurfaceVariant
+                    },
+                ),
+            ) {
+                Icon(
                     imageVector = if (isOnNowPlaying) {
                         Icons.Rounded.ExpandMore
                     } else {
                         Icons.Rounded.ExpandLess
                     },
                     contentDescription = stringResource(Res.string.mp_expand),
-                    hazeState = hazeState,
-                    selected = isOnNowPlaying,
-                    size = 40.dp,
-                    iconSize = 24.dp,
+                    modifier = Modifier.size(24.dp),
                 )
-            } else {
-                FilledTonalIconButton(
-                    onClick = onNowPlaying,
-                    modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = if (isOnNowPlaying) {
-                            colorScheme.primaryContainer
-                        } else {
-                            colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                        },
-                        contentColor = if (isOnNowPlaying) {
-                            colorScheme.onPrimaryContainer
-                        } else {
-                            colorScheme.onSurfaceVariant
-                        },
-                    ),
-                ) {
-                    Icon(
-                        imageVector = if (isOnNowPlaying) {
-                            Icons.Rounded.ExpandMore
-                        } else {
-                            Icons.Rounded.ExpandLess
-                        },
-                        contentDescription = stringResource(Res.string.mp_expand),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
             }
         }
     }
@@ -895,86 +866,57 @@ internal fun MiniPlayerWideRow(
         }
 
         // —— DERECHA: volumen + cola + expand ——
-        // Contenedor Glass: las tres lentes fusionan bordes al estar juntas.
-        val rightGlass = liquidGlass && hazeState != null
+        // Lentes independientes, sin morph ni agrupación de superficies.
         Row(
             modifier = Modifier
-                .weight(1f)
-                .then(
-                    if (rightGlass) Modifier.hazeGlassContainer(mergeDistance = 12.dp) else Modifier,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerVolumeControl(
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = Modifier,
                 liquidGlass = liquidGlass,
                 hazeState = hazeState,
             )
 
-            if (liquidGlass && hazeState != null) {
-                GlassIconButton(
-                    onClick = onToggleQueue,
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                    contentDescription = stringResource(Res.string.mp_queue),
-                    hazeState = hazeState,
-                    selected = isQueueVisible,
-                    size = 40.dp,
-                    iconSize = 22.dp,
-                )
-            } else {
-                PlayerIconToggle(
-                    selected = isQueueVisible,
-                    onClick = onToggleQueue,
-                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                    contentDescription = stringResource(Res.string.mp_queue),
-                    size = 40.dp,
-                    iconSize = 22.dp,
-                )
-            }
+            PlayerIconToggle(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isQueueVisible,
+                onClick = onToggleQueue,
+                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                contentDescription = stringResource(Res.string.mp_queue),
+                size = 40.dp,
+                iconSize = 22.dp,
+            )
 
-            if (liquidGlass && hazeState != null) {
-                GlassIconButton(
-                    onClick = onNowPlaying,
+            PButtonIconTonal(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                onClick = onNowPlaying,
+                modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (isOnNowPlaying) {
+                        colorScheme.primaryContainer
+                    } else {
+                        colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+                    },
+                    contentColor = if (isOnNowPlaying) {
+                        colorScheme.onPrimaryContainer
+                    } else {
+                        colorScheme.onSurfaceVariant
+                    },
+                ),
+            ) {
+                Icon(
                     imageVector = if (isOnNowPlaying) {
                         Icons.Rounded.ExpandMore
                     } else {
                         Icons.Rounded.ExpandLess
                     },
                     contentDescription = stringResource(Res.string.play_item),
-                    hazeState = hazeState,
-                    selected = isOnNowPlaying,
-                    size = 40.dp,
-                    iconSize = 24.dp,
+                    modifier = Modifier.size(24.dp),
                 )
-            } else {
-                FilledTonalIconButton(
-                    onClick = onNowPlaying,
-                    modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = if (isOnNowPlaying) {
-                            colorScheme.primaryContainer
-                        } else {
-                            colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                        },
-                        contentColor = if (isOnNowPlaying) {
-                            colorScheme.onPrimaryContainer
-                        } else {
-                            colorScheme.onSurfaceVariant
-                        },
-                    ),
-                ) {
-                    Icon(
-                        imageVector = if (isOnNowPlaying) {
-                            Icons.Rounded.ExpandMore
-                        } else {
-                            Icons.Rounded.ExpandLess
-                        },
-                        contentDescription = stringResource(Res.string.play_item),
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.settings
 
+import example.nucleus.ui.components.common.PButtonPill
+
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
@@ -14,7 +16,6 @@ import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.platform.NativeDesktop
-import example.nucleus.ui.components.player.GlassTextPillButton
 import example.nucleus.ui.screens.shared.updateCheckSubtitle
 import example.nucleus.viewmodels.AppViewModel
 import example.nucleus.viewmodels.UpdateCheckState
@@ -56,7 +57,7 @@ fun SupportSettingsGroup() {
             action = {
                 when {
                     ready -> {
-                        GlassTextPillButton(
+                        PButtonPill(
                             onClick = { appViewModel.checkForUpdates(manual = true) },
                             text = stringResource(Res.string.btn_install_update),
                             fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -69,7 +70,7 @@ fun SupportSettingsGroup() {
                     // cambiaria de variante.
                     manualOnly != null -> {
                         val url = manualOnly.info.releaseUrl
-                        GlassTextPillButton(
+                        PButtonPill(
                             onClick = {
                                 if (url != null) NativeDesktop.browse(URI(url))
                             },
@@ -81,7 +82,7 @@ fun SupportSettingsGroup() {
                     }
                     downloading != null || updateCheckState is UpdateCheckState.Checking ->
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else -> GlassTextPillButton(
+                    else -> PButtonPill(
                         onClick = { appViewModel.checkForUpdates(manual = true) },
                         text = stringResource(Res.string.btn_check),
                         fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -133,7 +134,7 @@ fun SupportSettingsGroup() {
             colors = colors,
             action = {
                 if (pendingCrashReports > 0) {
-                    GlassTextPillButton(
+                    PButtonPill(
                         onClick = { appViewModel.sendCrashReports() },
                         text = stringResource(Res.string.crash_send),
                         fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,

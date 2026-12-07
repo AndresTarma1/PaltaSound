@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.playlist
 
+import example.nucleus.ui.components.common.PButtonItemAction
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,11 +40,8 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import example.nucleus.ui.components.player.GlassItemActionButton
 import example.nucleus.ui.components.player.LikeToggle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
@@ -247,7 +246,7 @@ internal fun MultiSongSelectionBar(
             )
             if (onSelectAll != null && allSongIds.isNotEmpty()) {
                 if (allSelected) {
-                    GlassItemActionButton(
+                    PButtonItemAction(
                         onClick = onClearSelection,
                         imageVector = Icons.Default.Clear,
                         contentDescription = stringResource(Res.string.cd_deselect_all),
@@ -257,7 +256,7 @@ internal fun MultiSongSelectionBar(
                         fallbackContent = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 } else {
-                    GlassItemActionButton(
+                    PButtonItemAction(
                         onClick = onSelectAll,
                         imageVector = Icons.Default.AddBox,
                         contentDescription = stringResource(Res.string.cd_select_all),
@@ -268,7 +267,7 @@ internal fun MultiSongSelectionBar(
                     )
                 }
             }
-            GlassItemActionButton(
+            PButtonItemAction(
                 onClick = { showPlaylistDialog = true },
                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
                 contentDescription = stringResource(Res.string.cd_add_to_playlist),
@@ -277,7 +276,7 @@ internal fun MultiSongSelectionBar(
                 fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,
                 fallbackContent = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            GlassItemActionButton(
+            PButtonItemAction(
                 onClick = { downloadViewModel.downloadAll(selectedSongs) },
                 imageVector = Icons.Default.Download,
                 contentDescription = stringResource(Res.string.cd_download),
@@ -287,7 +286,7 @@ internal fun MultiSongSelectionBar(
                 fallbackContent = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             if (isLocalPlaylist && onRemoveFromPlaylist != null) {
-                GlassItemActionButton(
+                PButtonItemAction(
                     onClick = { showRemoveConfirm = true },
                     imageVector = Icons.Default.Delete,
                     contentDescription = stringResource(Res.string.cd_remove_from_playlist),
@@ -298,7 +297,7 @@ internal fun MultiSongSelectionBar(
                     fallbackContent = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
-            GlassItemActionButton(
+            PButtonItemAction(
                 onClick = onClearSelection,
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(Res.string.btn_cancel),
@@ -489,7 +488,7 @@ internal fun SongListItem(
                                         liked = liked,
                                         onToggle = { playerViewModel.toggleLikeForSong(song) },
                                     )
-                                    GlassItemActionButton(
+                                    PButtonItemAction(
                                         onClick = openMenuFromButton,
                                         imageVector = Icons.Default.MoreVert,
                                         contentDescription = null,

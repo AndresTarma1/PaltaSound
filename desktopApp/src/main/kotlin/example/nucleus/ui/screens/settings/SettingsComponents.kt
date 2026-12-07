@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.screens.settings
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,7 +130,7 @@ internal fun <T> DropdownSelector(
             shapes = segmentedShape,
             colors = colors,
             action = {
-                IconButton(
+                PButtonIcon(
                     onClick = { onExpandedChange(!expanded) },
                     enabled = enabled,
                 ) {
@@ -201,7 +204,7 @@ internal fun <T> SingleChoiceRow(
             shapes = segmentedShape,
             colors = colors,
             action = {
-                IconButton(
+                PButtonIcon(
                     onClick = { if (enabled) showDialog = true },
                     enabled = enabled,
                 ) {
@@ -276,7 +279,7 @@ internal fun SystemFontSelector(
             shapes = segmentedShape,
             colors = colors,
             action = {
-                IconButton(onClick = { expanded = !expanded }) {
+                PButtonIcon(onClick = { expanded = !expanded }) {
                     Icon(Icons.Rounded.ChevronRight, null)
                     GlassDropdownMenu(
                         expanded = expanded,
@@ -348,7 +351,7 @@ internal fun ActionRow(
         shapes = segmentedShape,
         colors = colors,
         action = {
-            TextButton(onClick = onClick) {
+            PButtonText(onClick = onClick) {
                 Text(btnLabel)
             }
         },
@@ -500,7 +503,7 @@ internal fun ResponsiveSettingsDialog(
                             Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                         }
-                        IconButton(onClick = onDismiss) {
+                        PButtonIcon(onClick = onDismiss) {
                             Icon(Icons.Rounded.Close, stringResource(Res.string.close_label))
                         }
                     }

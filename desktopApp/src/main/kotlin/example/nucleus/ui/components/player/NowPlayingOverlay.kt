@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -51,7 +54,7 @@ fun NowPlayingTopActions(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Box {
-            TextButton(
+            PButtonText(
                 onClick = { showSpeedMenu = true },
                 modifier = Modifier
                     .height(40.dp)
@@ -114,28 +117,18 @@ fun NowPlayingTopActions(
         Box {
             val moreGlass = LocalLiquidGlass.current
             val moreHaze = LocalContentHaze.current
-            if (moreGlass && moreHaze != null) {
-                GlassIconButton(
-                    onClick = { onMenuToggle(true) },
-                    imageVector = Icons.Filled.MoreVert,
+            PButtonIcon(
+                hazeState = moreHaze,
+                onClick = { onMenuToggle(true) },
+                modifier = Modifier
+                    .size(40.dp)
+                    .pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(
+                    Icons.Filled.MoreVert,
                     contentDescription = stringResource(Res.string.more_options),
-                    hazeState = moreHaze,
-                    size = 40.dp,
-                    iconSize = 22.dp,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                IconButton(
-                    onClick = { onMenuToggle(true) },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .pointerHoverIcon(PointerIcon.Hand),
-                ) {
-                    Icon(
-                        Icons.Filled.MoreVert,
-                        contentDescription = stringResource(Res.string.more_options),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
             GlassDropdownMenu(
                 expanded = showMenu,

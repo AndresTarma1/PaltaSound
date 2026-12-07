@@ -1,5 +1,7 @@
 package example.nucleus.ui.screens.settings
 
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -87,7 +89,7 @@ fun AudioSettingsGroup(
             shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
             title = { Text(stringResource(Res.string.equalizer)) },
             action = {
-                IconButton(onClick = onOpenEqualizer) {
+                PButtonIcon(onClick = onOpenEqualizer) {
                     Icon(Icons.Rounded.ChevronRight, null)
                 }
             },

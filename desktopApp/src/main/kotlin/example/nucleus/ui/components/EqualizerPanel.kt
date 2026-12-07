@@ -1,5 +1,8 @@
 package example.nucleus.ui.components
 
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -103,7 +106,7 @@ fun EqualizerDialog(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(onClick = { onBandsChange(List(bands.size) { 0f }) }) {
+                    PButtonIcon(onClick = { onBandsChange(List(bands.size) { 0f }) }) {
                         Icon(
                             imageVector = Icons.Rounded.RestartAlt,
                             contentDescription = stringResource(Res.string.eq_reset),
@@ -144,7 +147,7 @@ fun EqualizerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    PButtonText(onClick = onDismiss) {
                         Text(stringResource(Res.string.close_equalizer))
                     }
                 }
