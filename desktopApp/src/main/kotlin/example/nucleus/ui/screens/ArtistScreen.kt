@@ -7,6 +7,8 @@ import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.common.PButtonIconFilled
 import example.nucleus.ui.components.common.PButtonIconTonal
 import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.context.ArtistContextMenuPopup
+import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.common.PButtonPill
 
 import androidx.compose.animation.*
@@ -21,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.rounded.*
@@ -194,7 +197,8 @@ private fun ArtistScreenContent(
                     artistPage = artistPage,
                     isSaved = isSaved,
                     actions = actions,
-                    surfaceColor = surface
+                    surfaceColor = surface,
+                    onNavigate = onNavigate
                 )
             }
 
@@ -266,6 +270,7 @@ fun ArtistBanner(
     isSaved: Boolean,
     actions: ArtistScreenActions,
     surfaceColor: Color,
+    onNavigate: (ScreenConfig) -> Unit,
     modifier: Modifier = Modifier // Añadido para mejor reutilización
 ) {
     var descExpanded by remember { mutableStateOf(false) }
@@ -424,6 +429,7 @@ fun ArtistBanner(
             // radio son tonales del mismo color y subscribe es outline.
             // Con cristal son lentes oscuras sobre la foto (siempre legibles
             // en claro y oscuro); sin cristal, los de abajo.
+            var showHeroMenu by remember { mutableStateOf(false) }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -520,6 +526,30 @@ fun ArtistBanner(
                     }
                     Text(subLabel, style = MaterialTheme.typography.ctaLabel, maxLines = 1)
                 }
+
+                PButtonIcon(
+                    hazeState = bannerHaze,
+                    containerColor = lensContainer,
+                    contentTint = Color.White,
+                    fallbackContent = Color.White,
+                    onClick = { showHeroMenu = true },
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = stringResource(Res.string.more_options),
+                    size = 48.dp,
+                    iconSize = 22.dp,
+                )
+                ArtistContextMenuPopup(
+                    expanded = showHeroMenu,
+                    onDismiss = { showHeroMenu = false },
+                    title = artistPage.artist.title,
+                    isSaved = isSaved,
+                    onOpen = { onNavigate(ScreenConfig.Artist(artistPage.artist.id)) },
+                    onPlay = { if (hasPlayable) actions.onPlayArtist() },
+                    onShuffle = { if (hasPlayable) actions.onShuffleArtist() },
+                    onRadio = { if (hasPlayable) actions.onRadioArtist() },
+                    onToggleSave = actions.onToggleSave,
+                    onShare = { copyTextToClipboard(artistPage.artist.shareLink) },
+                )
         }
     }
 }}
