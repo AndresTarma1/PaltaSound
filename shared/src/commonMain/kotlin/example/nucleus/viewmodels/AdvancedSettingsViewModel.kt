@@ -26,6 +26,27 @@ class AdvancedSettingsViewModel(
         viewModelScope.launch { preferencesRepository.setCacheImages(enabled) }
     }
 
+    val imageDiskCacheMb: StateFlow<Int> = preferencesRepository.imageDiskCacheMb
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 128)
+
+    fun setImageDiskCacheMb(mb: Int) {
+        viewModelScope.launch { preferencesRepository.setImageDiskCacheMb(mb) }
+    }
+
+    val imageMemoryCacheMb: StateFlow<Int> = preferencesRepository.imageMemoryCacheMb
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 12)
+
+    fun setImageMemoryCacheMb(mb: Int) {
+        viewModelScope.launch { preferencesRepository.setImageMemoryCacheMb(mb) }
+    }
+
+    val apiDiskCacheMb: StateFlow<Int> = preferencesRepository.apiDiskCacheMb
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 50)
+
+    fun setApiDiskCacheMb(mb: Int) {
+        viewModelScope.launch { preferencesRepository.setApiDiskCacheMb(mb) }
+    }
+
     fun setLogToFile(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setLogToFile(enabled) }
     }

@@ -815,4 +815,18 @@
     <string name="preset_compact">Compacto</string>
     <string name="preset_comfortable">Cómodo</string>
     <string name="preset_accessible">Accesible</string>
+    <string name="storage_title">Almacenamiento</string>
+    <string name="storage_images">Caché de imágenes</string>
+    <string name="storage_songs">Canciones descargadas</string>
+    <string name="storage_songs_count">%d canciones</string>
+    <string name="storage_database">Base de datos</string>
+    <string name="storage_api_cache">Caché de la API</string>
+    <string name="storage_logs">Registros</string>
+    <string name="storage_calculating">Calculando…</string>
+    <string name="storage_total">Total</string>
+    <string name="storage_image_disk_limit">Límite de imágenes en disco</string>
+    <string name="storage_image_memory_limit">Límite de imágenes en memoria</string>
+    <string name="storage_api_limit">Límite de caché de la API</string>
+    <string name="storage_restart_note">Se aplica al reiniciar</string>
+    <string name="storage_clear_images">Borrar caché de imágenes</string>
 </resources>

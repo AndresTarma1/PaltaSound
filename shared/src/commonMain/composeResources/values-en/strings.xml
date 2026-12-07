@@ -809,4 +809,18 @@
     <string name="preset_compact">Compact</string>
     <string name="preset_comfortable">Comfortable</string>
     <string name="preset_accessible">Accessible</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_images">Image cache</string>
+    <string name="storage_songs">Downloaded songs</string>
+    <string name="storage_songs_count">%d songs</string>
+    <string name="storage_database">Database</string>
+    <string name="storage_api_cache">API cache</string>
+    <string name="storage_logs">Logs</string>
+    <string name="storage_calculating">Calculating…</string>
+    <string name="storage_total">Total</string>
+    <string name="storage_image_disk_limit">Image disk cache limit</string>
+    <string name="storage_image_memory_limit">Image memory cache limit</string>
+    <string name="storage_api_limit">API cache limit</string>
+    <string name="storage_restart_note">Applies on restart</string>
+    <string name="storage_clear_images">Clear image cache</string>
 </resources>
