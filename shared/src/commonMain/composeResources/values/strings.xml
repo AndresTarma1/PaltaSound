@@ -379,6 +379,8 @@
     <!-- Context Menus -->
     <string name="context_open_playlist">Abrir playlist</string>
     <string name="context_open_album">Abrir álbum</string>
+    <string name="context_open_artist">Abrir artista</string>
+    <string name="context_share">Compartir</string>
     <string name="context_play">Reproducir</string>
     <string name="context_shuffle">Reproducir en aleatorio</string>
     <string name="context_remove_library">Eliminar de biblioteca</string>

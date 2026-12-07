@@ -223,9 +223,16 @@ fun CollectionContextMenuPopup(
     onDismiss: () -> Unit,
     title: String,
     isPlaylist: Boolean,
+    isArtist: Boolean = false,
     onOpen: () -> Unit,
     onPlay: (() -> Unit)? = null,
     onShuffle: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onToggleSave: (() -> Unit)? = null,
+    isSaved: Boolean = false,
+    onShare: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
+    onGoToArtist: (() -> Unit)? = null,
     onRemoveFromLibrary: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
 ) {
@@ -233,11 +240,48 @@ fun CollectionContextMenuPopup(
         CollectionContextMenuContent(
             title = title,
             isPlaylist = isPlaylist,
+            isArtist = isArtist,
             onOpen = { onOpen(); onDismiss() },
             onPlay = onPlay.withDismiss(onDismiss),
             onShuffle = onShuffle.withDismiss(onDismiss),
+            onRadio = onRadio.withDismiss(onDismiss),
+            onToggleSave = onToggleSave.withDismiss(onDismiss),
+            isSaved = isSaved,
+            onShare = onShare.withDismiss(onDismiss),
+            onDownload = onDownload.withDismiss(onDismiss),
+            onGoToArtist = onGoToArtist.withDismiss(onDismiss),
             onRemoveFromLibrary = onRemoveFromLibrary.withDismiss(onDismiss),
             onExport = onExport?.withDismiss(onDismiss),
+        )
+    }
+}
+
+/** Menú de artista (click derecho / botón ···): abrir, reproducir, radio, guardar y compartir. */
+@Composable
+fun ArtistContextMenuPopup(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    title: String,
+    isSaved: Boolean,
+    onOpen: () -> Unit,
+    onPlay: (() -> Unit)? = null,
+    onShuffle: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onToggleSave: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+    onRemoveFromLibrary: (() -> Unit)? = null,
+) {
+    ContextMenuPopup(expanded = expanded, onDismiss = onDismiss) {
+        ArtistContextMenuContent(
+            title = title,
+            isSaved = isSaved,
+            onOpen = { onOpen(); onDismiss() },
+            onPlay = onPlay.withDismiss(onDismiss),
+            onShuffle = onShuffle.withDismiss(onDismiss),
+            onRadio = onRadio.withDismiss(onDismiss),
+            onToggleSave = onToggleSave.withDismiss(onDismiss),
+            onShare = onShare.withDismiss(onDismiss),
+            onRemoveFromLibrary = onRemoveFromLibrary.withDismiss(onDismiss),
         )
     }
 }

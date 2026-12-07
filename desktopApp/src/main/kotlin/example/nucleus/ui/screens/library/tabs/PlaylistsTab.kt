@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.MediaGridItem
+import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.exportPlaylistWithFeedback
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
@@ -314,6 +315,7 @@ fun PlaylistsTab(
                             isRemovable = entry.isRemovable,
                             source = entry.source,
                             onExport = entry.onExport,
+                            onShare = entry.item?.let { item -> { copyTextToClipboard(item.shareLink) } },
                         )
                     } else {
                         MediaGridItem(

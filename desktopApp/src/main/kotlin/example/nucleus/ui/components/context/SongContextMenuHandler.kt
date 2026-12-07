@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.outlined.Favorite
@@ -335,26 +336,37 @@ fun SongContextMenuContent(
 fun CollectionContextMenuContent(
     title: String,
     isPlaylist: Boolean,
+    isArtist: Boolean = false,
     onOpen: () -> Unit,
     onPlay: (() -> Unit)? = null,
     onShuffle: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onToggleSave: (() -> Unit)? = null,
+    isSaved: Boolean = false,
+    onShare: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
+    onGoToArtist: (() -> Unit)? = null,
     onRemoveFromLibrary: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
 ) {
-    // Cuántos GRUPOS tiene el menu. Los de export y remove solo existen si su accion no es null,
-    // y eso es lo que decide si cada grupo queda leading, middle o trailing.
-    val groupCount = 1 + // Main (open/play/shuffle) siempre
-            (if (onExport != null) 1 else 0) +
-            (if (onRemoveFromLibrary != null) 1 else 0)
-
-    // Cuántos items tiene el primer grupo (título es aparte, sin grupo).
-    val mainGroupCount = 1 + // Open siempre
-            (if (onPlay != null) 1 else 0) +
-            (if (onShuffle != null) 1 else 0)
+    // Grupo principal (abrir/reproducir) + grupo de acciones (guardar/compartir/descargar) +
+    // exportar + eliminar. Cada grupo solo existe si alguna de sus acciones no es null.
+    val hasActions = onToggleSave != null || onShare != null || onDownload != null || onGoToArtist != null
+    val groupCount = 1 +
+        (if (hasActions) 1 else 0) +
+        (if (onExport != null) 1 else 0) +
+        (if (onRemoveFromLibrary != null) 1 else 0)
+    val mainCount = 1 +
+        (if (onPlay != null) 1 else 0) +
+        (if (onShuffle != null) 1 else 0) +
+        (if (onRadio != null) 1 else 0)
+    var actionsCount = 0
+    if (onToggleSave != null) actionsCount++
+    if (onShare != null) actionsCount++
+    if (onDownload != null) actionsCount++
+    if (onGoToArtist != null) actionsCount++
 
     Column(modifier = Modifier.width(260.dp)) {
-        // Título con el mismo cristal que los grupos (antes Surface sólida).
-        // En popup (ventana aparte) selecciona el fondo ambiental, válido.
         val titleGlass = LocalLiquidGlass.current
         val titleHaze = LocalContentHaze.current ?: LocalGlassHaze.current
         val useTitleGlass = titleGlass && titleHaze != null
@@ -376,14 +388,18 @@ fun CollectionContextMenuContent(
             )
         }
         if (useTitleGlass) {
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.hazeGlass(
-                    input = HazeInput.Sources(titleHaze),
-                    style = titleStyle!!,
-                ),
-                contentAlignment = androidx.compose.ui.Alignment.CenterStart,
-                content = { titleText() },
-            )
+            val glassHaze = titleHaze
+            val glassStyle = titleStyle
+            if (glassHaze != null && glassStyle != null) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.hazeGlass(
+                        input = HazeInput.Sources(glassHaze),
+                        style = glassStyle,
+                    ),
+                    contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+                    content = { titleText() },
+                )
+            } else titleText()
         } else {
             Surface(
                 shape = AppShapes.large,
@@ -394,42 +410,93 @@ fun CollectionContextMenuContent(
         }
 
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-
+        var mi = 0
         StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
             GroupMenuItem(
                 text = stringResource(
-                    if (isPlaylist) Res.string.context_open_playlist else Res.string.context_open_album
+                    if (isArtist) Res.string.context_open_artist
+                    else if (isPlaylist) Res.string.context_open_playlist
+                    else Res.string.context_open_album
                 ),
                 icon = Icons.AutoMirrored.Filled.OpenInNew,
-                itemIndex = 0,
-                groupItemCount = mainGroupCount,
+                itemIndex = mi++,
+                groupItemCount = mainCount,
                 onClick = onOpen,
             )
-
             onPlay?.let { action ->
                 GroupMenuItem(
                     text = stringResource(Res.string.context_play),
                     icon = Icons.Default.PlayArrow,
-                    itemIndex = 1,
-                    groupItemCount = mainGroupCount,
+                    itemIndex = mi++,
+                    groupItemCount = mainCount,
                     onClick = action,
                 )
             }
-
             onShuffle?.let { action ->
                 GroupMenuItem(
                     text = stringResource(Res.string.context_shuffle),
                     icon = Icons.Default.Shuffle,
-                    itemIndex = if (onPlay != null) 2 else 1,
-                    groupItemCount = mainGroupCount,
+                    itemIndex = mi++,
+                    groupItemCount = mainCount,
                     onClick = action,
                 )
+            }
+            onRadio?.let { action ->
+                GroupMenuItem(
+                    text = stringResource(Res.string.radio_text),
+                    icon = Icons.Default.Radio,
+                    itemIndex = mi++,
+                    groupItemCount = mainCount,
+                    onClick = action,
+                )
+            }
+        }
+        if (hasActions) {
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            var ai = 0
+            StableDropdownMenuGroup(groupIndex = 1, groupCount = groupCount) {
+                onToggleSave?.let { action ->
+                    GroupMenuItem(
+                        text = stringResource(if (isSaved) Res.string.subscribed else Res.string.subscribe_text),
+                        icon = if (isSaved) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                        itemIndex = ai++,
+                        groupItemCount = actionsCount,
+                        onClick = action,
+                    )
+                }
+                onShare?.let { action ->
+                    GroupMenuItem(
+                        text = stringResource(Res.string.context_share),
+                        icon = Icons.Default.Share,
+                        itemIndex = ai++,
+                        groupItemCount = actionsCount,
+                        onClick = action,
+                    )
+                }
+                onDownload?.let { action ->
+                    GroupMenuItem(
+                        text = stringResource(Res.string.context_download),
+                        icon = Icons.Default.Download,
+                        itemIndex = ai++,
+                        groupItemCount = actionsCount,
+                        onClick = action,
+                    )
+                }
+                onGoToArtist?.let { action ->
+                    GroupMenuItem(
+                        text = stringResource(Res.string.context_go_to_artist),
+                        icon = Icons.Default.Person,
+                        itemIndex = ai++,
+                        groupItemCount = actionsCount,
+                        onClick = action,
+                    )
+                }
             }
         }
 
         onExport?.let { action ->
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            StableDropdownMenuGroup(groupIndex = 1, groupCount = groupCount) {
+            StableDropdownMenuGroup(groupIndex = groupCount - (if (onRemoveFromLibrary != null) 2 else 1), groupCount = groupCount) {
                 GroupMenuItem(
                     text = stringResource(Res.string.export_playlist),
                     icon = Icons.Default.Save,
@@ -454,4 +521,32 @@ fun CollectionContextMenuContent(
             }
         }
     }
+}
+
+/** Menú de contexto de artista estilo Metrolist: abrir, reproducir, radio, guardar y compartir. */
+@Composable
+fun ArtistContextMenuContent(
+    title: String,
+    isSaved: Boolean,
+    onOpen: () -> Unit,
+    onPlay: (() -> Unit)? = null,
+    onShuffle: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onToggleSave: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+    onRemoveFromLibrary: (() -> Unit)? = null,
+) {
+    CollectionContextMenuContent(
+        title = title,
+        isPlaylist = false,
+        isArtist = true,
+        onOpen = onOpen,
+        onPlay = onPlay,
+        onShuffle = onShuffle,
+        onRadio = onRadio,
+        onToggleSave = onToggleSave,
+        isSaved = isSaved,
+        onShare = onShare,
+        onRemoveFromLibrary = onRemoveFromLibrary,
+    )
 }

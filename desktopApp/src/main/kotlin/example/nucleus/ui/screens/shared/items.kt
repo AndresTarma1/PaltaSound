@@ -22,6 +22,7 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.YoutubeListItem
 import example.nucleus.ui.components.YouTubeGridItem
 import example.nucleus.ui.components.context.CollectionContextMenuPopup
+import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.context.SongContextMenuPopup
 import example.nucleus.ui.components.dialogs.ArtistsModal
 import example.nucleus.ui.components.song.DownloadIndicator
@@ -81,7 +82,8 @@ fun playYTItem(
             onEmpty = { onClick(item) }
         )
         is PodcastItem -> onNavigate(ScreenConfig.Playlist(item.id))
-        is ArtistItem -> if (!item.isProfile) onNavigate(ScreenConfig.Artist(item.id))
+        // El artista se reproduce directo por endpoint (como en su hero); sin endpoint se abre su página.
+        is ArtistItem -> playArtistItem(item, playerViewModel) { onNavigate(ScreenConfig.Artist(item.id)) }
     }
 }
 
@@ -106,7 +108,37 @@ fun shuffleYTItem(
             onEmpty = { onClick(item) }
         )
         is PodcastItem -> onClick(item)
+        is ArtistItem -> playArtistItem(item, playerViewModel, shuffle = true) { onClick(item) }
         else -> onClick(item)
+    }
+}
+
+/** Reproduce un artista por endpoint sin abrir su página; con fallback a navegar. */
+fun playArtistItem(
+    item: ArtistItem,
+    playerViewModel: PlayerViewModel?,
+    shuffle: Boolean = false,
+    onFallback: () -> Unit,
+) {
+    val endpoint = (if (shuffle) item.shuffleEndpoint else item.playEndpoint) ?: item.playEndpoint
+    if (endpoint != null && playerViewModel != null && !item.isProfile) {
+        playerViewModel.playEndpoint(endpoint)
+    } else {
+        onFallback()
+    }
+}
+
+/** Radio de un artista por endpoint; si no hay, fallback (normalmente navegar). */
+fun radioArtistItem(
+    item: ArtistItem,
+    playerViewModel: PlayerViewModel?,
+    onFallback: () -> Unit,
+) {
+    val endpoint = item.radioEndpoint ?: item.playEndpoint
+    if (endpoint != null && playerViewModel != null && !item.isProfile) {
+        playerViewModel.playEndpoint(endpoint)
+    } else {
+        onFallback()
     }
 }
 
@@ -349,6 +381,8 @@ fun SectionListItem(
     playerViewModel: PlayerViewModel,
     source: ItemContentSource = ItemContentSource.YOUTUBE,
     onRemoveCollection: ((YTItem) -> Unit)? = null,
+    onRadio: ((YTItem) -> Unit)? = null,
+    onShare: ((YTItem) -> Unit)? = null,
 ) {
     val nav = onNavigate ?: {}
     val onClick = { it: YTItem -> onYTItemClick(it, nav, playerViewModel) }
@@ -360,6 +394,13 @@ fun SectionListItem(
         onShuffle = { shuffleYTItem(it, playerViewModel, onClick) },
         onNavigate = onNavigate,
         onRemoveCollection = onRemoveCollection,
+        onRadio = onRadio ?: { item: YTItem ->
+            if (item is ArtistItem) radioArtistItem(item, playerViewModel) { onClick(item) }
+        },
+        onShare = onShare ?: { item: YTItem ->
+            copyTextToClipboard(item.shareLink)
+            Unit
+        },
         modifier = modifier,
         dividerBelow = dividerBelow,
         source = source,
