@@ -274,10 +274,9 @@ private fun SettingsSectionRow(
         label = "sectionBottom",
     )
     val containerColor by animateColorAsState(
-        // La categoría activa conserva el mismo fondo que las inactivas;
-        // solo cambia el peso del título (y el press feedback).
         targetValue = when {
             pressed -> colorScheme.surfaceContainerHighest
+            isSelected -> colorScheme.secondaryContainer
             else -> colorScheme.surfaceContainer
         },
         label = "sectionContainer",
