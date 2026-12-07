@@ -96,7 +96,7 @@ class PlaylistRepository(
                 isAgeRestricted = 0L,
                 isDownloaded = 0L,
                 isUploaded = 0L,
-                isVideo = 0L
+                isVideo = if (song.isVideoSong) 1L else 0L
             )
         }
         database.songQueries.updateSongLike(
@@ -286,7 +286,7 @@ class PlaylistRepository(
                     isAgeRestricted = 0L,
                     isDownloaded = 0L,
                     isUploaded = 0L,
-                    isVideo = 0L
+                    isVideo = if (song.isVideoSong) 1L else 0L
                 )
 
                 song.artists.forEachIndexed { artistIdx, artist ->
@@ -355,7 +355,7 @@ class PlaylistRepository(
             isAgeRestricted = 0L,
             isDownloaded = 0L,
             isUploaded = 0L,
-            isVideo = 0L
+            isVideo = if (song.isVideoSong) 1L else 0L
         )
 
         song.artists.forEachIndexed { artistIdx, artist ->
