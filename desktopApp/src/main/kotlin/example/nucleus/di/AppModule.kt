@@ -124,19 +124,19 @@ val appModule = module {
 
     // ViewModels — loginState de AccountManager para reaccionar a cambios de sesión
     factory { AccountManagerViewModel(get(), get(), get()) }
-    factory { YouTubeBrowseManagerViewModel() }
+    factory { YouTubeBrowseManagerViewModel(get()) }
     single { YouTubeHomeViewModel(get(), get()) }
     // Watch deshabilitado: sin reproductor de vídeo mpv en desktop (ver nota arriba).
     single { HomeViewModel(databaseDao = get(), loginState = AccountManager.loginState, preferencesRepository = get()) }
-    single { SearchViewModel(get()) }
+    single { SearchViewModel(get(), get()) }
     single { LibraryViewModel(get(), get(), get(), get(), get(), get(), get(), loginState = AccountManager.loginState) }
     single { LibrarySongsViewModel(get(), get(), get(), get()) }
     single { LibraryAlbumsViewModel(get()) }
     single { LibraryArtistsViewModel(get()) }
     single { LibraryPlaylistsViewModel(get(), get()) }
     single { LibraryMixedViewModel(get()) }
-    factory { AlbumManagerViewModel(get(), get()) }
-    factory { PlaylistManagerViewModel(get(), get(), get(), get(), get()) }
+    factory { AlbumManagerViewModel(get(), get(), get()) }
+    factory { PlaylistManagerViewModel(get(), get(), get(), get(), get(), get()) }
     factory { ArtistManagerViewModel(get(), get(), get()) }
     // ViewModels de Ajustes — uno por dominio, inyectados en su propia sección
     single { AudioSettingsViewModel(get()) }

@@ -26,3 +26,7 @@ fun SongItem.toMediaMetadata(): MediaMetadata = MediaMetadata(
     libraryAddToken = libraryAddToken,
     libraryRemoveToken = libraryRemoveToken,
 )
+
+/** Solo canciones global (estilo Metrolist): oculta las video-songs de cualquier lista. */
+fun List<MediaMetadata>.filterSongsOnly(enabled: Boolean): List<MediaMetadata> =
+    if (enabled) filterNot(MediaMetadata::isVideoSong) else this

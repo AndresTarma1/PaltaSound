@@ -5,6 +5,8 @@ import example.nucleus.data.account.AccountManager
 import example.nucleus.data.repository.PlaylistRepository
 import example.nucleus.data.repository.PodcastRepository
 import example.nucleus.data.repository.SongRepository
+import example.nucleus.data.repository.UserPreferencesRepository
+import com.metrolist.innertube.models.filterVideoSongs
 import example.nucleus.db.DatabaseDao
 import example.nucleus.models.toMediaMetadata
 import example.nucleus.platform.ImageFilePicker
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -50,7 +53,10 @@ class PlaylistManagerViewModel(
     private val podcastRepository: PodcastRepository,
     private val playerCoordinator: PlayerCoordinator,
     private val databaseDao: DatabaseDao,
+    private val userPreferences: UserPreferencesRepository,
 ) : ApplicationViewModel() {
+    private val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val log = Logger.getLogger("PlaylistViewModel")
 
@@ -61,9 +67,13 @@ class PlaylistManagerViewModel(
 
     private val _currentPlaylistId = MutableStateFlow<String?>(null)
 
-    /** Canciones acumuladas de todas las páginas cargadas */
+    /** Canciones acumuladas de todas las páginas cargadas (sin filtrar: la BD guarda todo). */
     private val _songs = MutableStateFlow<List<SongItem>>(emptyList())
-    val songs: StateFlow<List<SongItem>> = _songs.asStateFlow()
+
+    /** Vista filtrada: con Solo canciones oculta las video-songs en UI y reproducción. */
+    val songs: StateFlow<List<SongItem>> = combine(_songs, songsOnly) { list, only ->
+        list.filterVideoSongs(only)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _continuation = MutableStateFlow<String?>(null)
 
@@ -321,7 +331,7 @@ class PlaylistManagerViewModel(
             val queue = YouTubePlaylistQueue(
                 playlistId = state.playlistPage.playlist.id,
                 playlistTitle = state.playlistPage.playlist.title,
-                initialSongs = _songs.value,
+                initialSongs = songs.value,
                 initialContinuation = _continuation.value,
             )
             playerCoordinator.playPlaylistWithQueue(queue, shuffle)
@@ -334,7 +344,7 @@ class PlaylistManagerViewModel(
             val queue = YouTubePlaylistQueue(
                 playlistId = state.playlistPage.playlist.id,
                 playlistTitle = state.playlistPage.playlist.title,
-                initialSongs = _songs.value,
+                initialSongs = songs.value,
                 initialContinuation = _continuation.value,
                 startIndex = index,
             )
