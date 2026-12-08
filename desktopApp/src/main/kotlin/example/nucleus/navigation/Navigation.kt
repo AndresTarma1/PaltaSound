@@ -88,6 +88,7 @@ import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalThemeConfig
+import example.nucleus.ui.themes.LocalAppBackdrop
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import example.nucleus.utils.LocalPlayerViewModel
@@ -446,7 +447,12 @@ fun NavigationDesktop(
                                 val square = LocalLayoutMode.current == LayoutMode.SQUARE
 
                                 val contentShape: Shape =
-                                    if (dimens.surfaceCorner > 0.dp && navigationRailStyle != NavigationRailStyle.COMPACT) {
+                                    if (LocalAppBackdrop.current.active) {
+                                        // Con la imagen del artista a pantalla completa, el
+                                        // contenido va a ras de las esquinas (sin la muesca
+                                        // redondeada sobre la foto).
+                                        RectangleShape
+                                    } else if (dimens.surfaceCorner > 0.dp && navigationRailStyle != NavigationRailStyle.COMPACT) {
                                         val roundedFullContent =
                                             if (isQueueVisible) dimens.surfaceCorner else 0.dp
                                         val corner = dimens.surfaceCorner
