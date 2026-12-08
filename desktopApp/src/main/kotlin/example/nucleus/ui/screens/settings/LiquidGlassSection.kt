@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.ui.SettingsGroup
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.liquid_glass_beta
+import example.nucleus.generated.resources.settings_sec_glass_fine
 import example.nucleus.generated.resources.liquid_glass_blur
 import example.nucleus.generated.resources.liquid_glass_opacity
 import example.nucleus.generated.resources.liquid_glass_refraction
@@ -48,7 +49,7 @@ fun LiquidGlassSettings() {
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.liquid_glass_beta),
+                stringResource(Res.string.settings_sec_glass_fine),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },

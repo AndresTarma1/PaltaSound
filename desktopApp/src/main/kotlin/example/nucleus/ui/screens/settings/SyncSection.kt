@@ -29,13 +29,13 @@ fun SyncSettingsGroup(
     val ytmSyncEnabled by viewModel.ytmSyncEnabled.collectAsState()
     val syncState by viewModel.syncState.collectAsState()
     val isSyncing = syncState.overallStatus is example.nucleus.utils.SyncStatus.Syncing
-    // Sin sesión iniciada no hay nada que sincronizar (cuenta = cookie de YouTube Music).
+    // Sin sesion iniciada no hay nada que sincronizar (cuenta = cookie de YouTube Music).
     val isLoggedIn by remember { AccountManager.loginState }.collectAsState(false)
 
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_sync),
+                stringResource(Res.string.settings_sec_connection),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -45,17 +45,27 @@ fun SyncSettingsGroup(
             icon = { Icon(Icons.Rounded.WifiOff, null) },
             title = { Text(stringResource(Res.string.offline_mode)) },
             subtitle = { Text(stringResource(Res.string.offline_mode_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = if (isLoggedIn) 3 else 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = offlineModeEnabled,
             onCheckedChange = { viewModel.setOfflineModeEnabled(it) }
         )
-        if (isLoggedIn) {
+    }
+    if (isLoggedIn) {
+        SettingsGroup(
+            title = {
+                Text(
+                    stringResource(Res.string.section_sync),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+            },
+            colors = colors,
+        ) {
             SettingsSwitch(
                 icon = { Icon(Icons.Rounded.CloudSync, null) },
                 title = { Text(stringResource(Res.string.ytm_sync)) },
                 subtitle = { Text(stringResource(Res.string.ytm_sync_subtitle)) },
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
                 colors = colors,
                 state = ytmSyncEnabled,
                 onCheckedChange = { checked ->
@@ -65,7 +75,7 @@ fun SyncSettingsGroup(
             )
             SettingsMenuLink(
                 icon = { Icon(Icons.Rounded.Sync, null) },
-                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
                 title = { Text(stringResource(Res.string.sync_now)) },
                 subtitle = {
                     Text(syncNowSubtitle(isSyncing, syncState.currentOperation))

@@ -904,4 +904,25 @@
     <string name="design_section_layout">Disposición</string>
     <string name="design_section_effects">Efectos visuales</string>
     <string name="design_section_nowplaying">Now Playing</string>
+    <string name="settings_sec_quick_appearance">Aspecto rápido</string>
+    <string name="settings_sec_color">Color</string>
+    <string name="settings_sec_layout_corners">Disposición y esquinas</string>
+    <string name="settings_sec_glass_fine">Ajuste fino del cristal</string>
+    <string name="settings_sec_quality">Calidad de audio</string>
+    <string name="settings_sec_streaming">Streaming</string>
+    <string name="settings_sec_content">Contenido</string>
+    <string name="settings_sec_image">Imagen</string>
+    <string name="settings_sec_transitions">Transiciones</string>
+    <string name="settings_sec_controls">Controles</string>
+    <string name="settings_sec_lyrics">Letras</string>
+    <string name="settings_sec_queue">Cola de reproducción</string>
+    <string name="settings_sec_connection">Conexión</string>
+    <string name="settings_sec_language_region">Idioma y región</string>
+    <string name="settings_sec_window">Ventana</string>
+    <string name="settings_sec_startup">Arranque</string>
+    <string name="settings_sec_integrations">Integraciones</string>
+    <string name="settings_sec_cache_data">Caché y datos</string>
+    <string name="settings_sec_logs">Registros</string>
+    <string name="settings_sec_updates">Actualizaciones</string>
+    <string name="settings_sec_reports">Reportar problemas</string>
 </resources>

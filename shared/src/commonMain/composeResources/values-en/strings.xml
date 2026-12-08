@@ -898,4 +898,25 @@
     <string name="design_section_layout">Layout</string>
     <string name="design_section_effects">Visual effects</string>
     <string name="design_section_nowplaying">Now Playing</string>
+    <string name="settings_sec_quick_appearance">Quick appearance</string>
+    <string name="settings_sec_color">Color</string>
+    <string name="settings_sec_layout_corners">Layout &amp; corners</string>
+    <string name="settings_sec_glass_fine">Fine-tune the glass</string>
+    <string name="settings_sec_quality">Audio quality</string>
+    <string name="settings_sec_streaming">Streaming</string>
+    <string name="settings_sec_content">Content</string>
+    <string name="settings_sec_image">Image</string>
+    <string name="settings_sec_transitions">Transitions</string>
+    <string name="settings_sec_controls">Controls</string>
+    <string name="settings_sec_lyrics">Lyrics</string>
+    <string name="settings_sec_queue">Playback queue</string>
+    <string name="settings_sec_connection">Connection</string>
+    <string name="settings_sec_language_region">Language &amp; region</string>
+    <string name="settings_sec_window">Window</string>
+    <string name="settings_sec_startup">Startup</string>
+    <string name="settings_sec_integrations">Integrations</string>
+    <string name="settings_sec_cache_data">Cache &amp; data</string>
+    <string name="settings_sec_logs">Logs</string>
+    <string name="settings_sec_updates">Updates</string>
+    <string name="settings_sec_reports">Report issues</string>
 </resources>
