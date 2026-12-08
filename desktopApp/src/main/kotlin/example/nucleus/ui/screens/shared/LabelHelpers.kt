@@ -70,6 +70,7 @@ fun DarkLevel.displayName(): String = when (this) {
 fun NavigationRailStyle.displayName(): String = when (this) {
     NavigationRailStyle.DEFAULT -> stringResource(Res.string.navigation_rail_default)
     NavigationRailStyle.WIDE -> stringResource(Res.string.navigation_rail_wide)
+    NavigationRailStyle.COMPACT -> stringResource(Res.string.navigation_rail_compact)
     NavigationRailStyle.FAB -> stringResource(Res.string.navigation_rail_fab)
 }
 
