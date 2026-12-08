@@ -899,4 +899,9 @@
     <string name="design_nowplaying_autohide">Auto-ocultar en Now Playing</string>
     <string name="design_miniplayer_design">Diseño del miniplayer</string>
     <string name="design_miniplayer_bg">Fondo del miniplayer</string>
+    <string name="design_section_size">Tamaño</string>
+    <string name="design_section_icons">Iconos y etiquetas</string>
+    <string name="design_section_layout">Disposición</string>
+    <string name="design_section_effects">Efectos visuales</string>
+    <string name="design_section_nowplaying">Now Playing</string>
 </resources>
