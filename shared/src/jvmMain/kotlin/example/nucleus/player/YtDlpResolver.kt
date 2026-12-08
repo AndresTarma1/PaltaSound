@@ -2,6 +2,8 @@ package example.nucleus.player
 
 import example.nucleus.data.repository.AudioQuality
 import example.nucleus.platform.findExecutableOnPath
+import example.nucleus.utils.cipher.PoTokenManager
+import com.metrolist.innertube.YouTube
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -98,7 +100,19 @@ object YtDlpResolver {
             if (url == null) {
                 val cookies = cookiesFile()
                 if (cookies != null) {
-                    url = runResolve(exe, watchUrl, videoId, quality, useCookies = true)
+                    // La sesión web exige PO token. Reutilizamos el que la app ya
+                    // calienta al arrancar: el de streaming (gvs) va atado al video y
+                    // el visitorData debe coincidir con el que lo acuñó.
+                    val visitorData = YouTube.visitorData
+                    val pot = visitorData?.let {
+                        runCatching { PoTokenManager.getWebClientPoToken(videoId, it) }.getOrNull()
+                    }
+                    url = runResolve(
+                        exe, watchUrl, videoId, quality,
+                        useCookies = true,
+                        poToken = pot?.streamingDataPoToken,
+                        visitorData = visitorData,
+                    )
                 }
             }
             if (url != null) {
@@ -119,12 +133,20 @@ object YtDlpResolver {
         videoId: String,
         quality: AudioQuality,
         useCookies: Boolean,
+        poToken: String? = null,
+        visitorData: String? = null,
     ): String? {
         val args = buildList {
             add(exe); add("--no-warnings"); add("--no-playlist")
             add("-f"); add(formatSelector(quality))
             if (useCookies) {
                 cookiesFile()?.let { add("--cookies"); add(it.absolutePath) }
+            }
+            if (poToken != null && visitorData != null) {
+                // Forzar el cliente web para que use el token; sin él, yt-dlp cae a
+                // visionos y la sesión con cookies devuelve "page needs to be reloaded".
+                add("--extractor-args")
+                add("youtube:player_client=web;po_token=web.gvs+$poToken;visitor_data=$visitorData")
             }
             add("-g"); add(watchUrl)
         }
