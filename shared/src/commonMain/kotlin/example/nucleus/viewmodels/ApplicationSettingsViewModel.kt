@@ -3,6 +3,7 @@ package example.nucleus.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.AppLocale
+import example.nucleus.data.repository.TitleBarCenterContent
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.data.repository.YouTubeRegion
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,13 @@ class ApplicationSettingsViewModel(
 
     val taskbarWidgetEnabled: StateFlow<Boolean> = preferencesRepository.taskbarWidgetEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val titleBarCenter: StateFlow<TitleBarCenterContent> = preferencesRepository.titleBarCenter
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TitleBarCenterContent.NOW_PLAYING)
+
+    fun setTitleBarCenter(value: TitleBarCenterContent) {
+        viewModelScope.launch { preferencesRepository.setTitleBarCenter(value) }
+    }
 
     val discordRpcEnabled: StateFlow<Boolean> = preferencesRepository.discordRpcEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)

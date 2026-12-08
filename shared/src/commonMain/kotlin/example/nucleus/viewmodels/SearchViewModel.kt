@@ -3,6 +3,8 @@ package example.nucleus.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.SearchRepository
+import example.nucleus.data.repository.UserPreferencesRepository
+import com.metrolist.innertube.models.filterVideoSongs
 import example.nucleus.db.entities.SearchHistoryEntry
 import io.github.aakira.napier.Napier
 import com.metrolist.innertube.YouTube
@@ -12,6 +14,7 @@ import com.metrolist.innertube.pages.ExplorePage
 import com.metrolist.innertube.pages.MoodAndGenres
 import com.metrolist.innertube.pages.SearchSummaryPage
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,11 +33,23 @@ sealed class SearchState {
 }
 
 class SearchViewModel(
-    private val searchRepository: SearchRepository
+    private val searchRepository: SearchRepository,
+    userPreferences: UserPreferencesRepository,
 ) : ViewModel() {
+    /** Solo canciones: además de filtrar resultados, oculta la pestaña Videos del buscador. */
+    val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _uiState = MutableStateFlow<SearchState>(SearchState.Idle)
-    val uiState = _uiState.asStateFlow()
+
+    /** Solo canciones global: oculta las video-songs de resultados y resúmenes. */
+    val uiState: StateFlow<SearchState> = combine(_uiState, songsOnly) { state, only ->
+        when (state) {
+            is SearchState.Success -> state.copy(items = state.items.filterVideoSongs(only))
+            is SearchState.SummarySuccess -> state.copy(summary = state.summary.filterVideoSongs(only))
+            else -> state
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchState.Idle)
 
     private val _charts = MutableStateFlow<ChartsPage?>(null)
     val charts = _charts.asStateFlow()

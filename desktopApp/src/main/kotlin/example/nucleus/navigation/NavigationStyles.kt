@@ -1,6 +1,25 @@
 package example.nucleus.navigation
 
 import example.nucleus.ui.components.common.PButtonIcon
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Surface
+import androidx.compose.material.icons.automirrored.rounded.MenuOpen
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -54,6 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalChromeSurface
+import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.LocalLayoutMode
 
@@ -448,5 +468,118 @@ fun WideNavigationRail(
                 .background(MaterialTheme.colorScheme.outlineVariant)
         )
     }
+    }
+}
+
+/**
+ * Rail compacto: colapso, navegación principal y acciones inferiores. Sin logo,
+ * Me gusta ni crear: solo lo esencial. Fondo transparente para que se vea el
+ * fondo real de la app. Se expande con etiquetas desde el icono de panel.
+ */
+@Composable
+fun CompactNavigationRail(
+    activeConfig: ScreenConfig,
+    changeQueueVisible: (Boolean) -> Unit,
+    rootComponent: RootComponent,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val width by animateDpAsState(
+        targetValue = if (expanded) 216.dp else 76.dp,
+        animationSpec = tween(220),
+        label = "compactRailWidth",
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            // El hueco alrededor del panel debe verse como el fondo real de la app,
+            // no como la superficie de chrome del contenido.
+            .background(
+                if (LocalIsSolidBackground.current) MaterialTheme.colorScheme.background
+                else Color.Transparent
+            )
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        Surface(
+            modifier = Modifier.width(width).fillMaxHeight(),
+            shape = RoundedCornerShape(30.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            tonalElevation = 0.dp,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CompactRailItem(
+                    icon = Icons.AutoMirrored.Rounded.MenuOpen,
+                    label = stringResource(if (expanded) Res.string.nav_collapse else Res.string.nav_expand),
+                    selected = false,
+                    expanded = expanded,
+                    onClick = { expanded = !expanded },
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                CompactRailItem(Icons.Rounded.Home, stringResource(Res.string.nav_home), activeConfig == ScreenConfig.Home, expanded) {
+                    rootComponent.switchTab(ScreenConfig.Home)
+                }
+                CompactRailItem(Icons.Rounded.LibraryMusic, stringResource(Res.string.nav_library), activeConfig == ScreenConfig.Library, expanded) {
+                    rootComponent.switchTab(ScreenConfig.Library)
+                }
+                CompactRailItem(Icons.Rounded.Search, stringResource(Res.string.nav_search), activeConfig == ScreenConfig.Search, expanded) {
+                    rootComponent.switchTab(ScreenConfig.Search)
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                CompactRailItem(Icons.Rounded.Settings, stringResource(Res.string.nav_settings), activeConfig == ScreenConfig.Settings, expanded) {
+                    changeQueueVisible(false)
+                    rootComponent.switchTab(ScreenConfig.Settings)
+                }
+                CompactRailItem(Icons.Rounded.Person, stringResource(Res.string.nav_account), activeConfig == ScreenConfig.Account, expanded) {
+                    changeQueueVisible(false)
+                    rootComponent.switchTab(ScreenConfig.Account)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactRailItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val container = when {
+        selected -> scheme.surfaceContainerHighest
+        hovered -> scheme.surfaceContainerHigh
+        else -> Color.Transparent
+    }
+    val content = if (selected) scheme.onSurface else scheme.onSurfaceVariant
+    Row(
+        modifier = Modifier
+            .height(46.dp)
+            .then(if (expanded) Modifier.fillMaxWidth() else Modifier.width(46.dp))
+            .clip(RoundedCornerShape(50))
+            .background(container)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = if (expanded) 12.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(22.dp))
+        }
+        if (expanded) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

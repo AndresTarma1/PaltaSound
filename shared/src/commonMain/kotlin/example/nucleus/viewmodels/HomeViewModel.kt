@@ -10,6 +10,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.Album
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.pages.ChartsPage
 import com.metrolist.innertube.pages.HomePage
 import kotlinx.coroutines.Job
@@ -21,6 +22,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -50,6 +54,10 @@ class HomeViewModel(
     private val preferencesRepository: UserPreferencesRepository? = null,
 ) : ViewModel() {
 
+    private val songsOnly: StateFlow<Boolean> =
+        (preferencesRepository?.hideVideoSongs ?: flowOf(false))
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     /** Verdadero cuando el usuario activó el modo sin conexión, o una sonda de conectividad indica que estamos caídos. */
     private suspend fun isEffectivelyOffline(): Boolean =
         preferencesRepository?.offlineModeEnabled?.first() == true || !NetworkMonitor.isOnline()
@@ -64,7 +72,7 @@ class HomeViewModel(
         }
     }
 
-    val recentSongs: StateFlow<List<SongItem>> = databaseDao?.recentPlayedSongs(15)?.map { list ->
+    private val recentSongsRaw: Flow<List<SongItem>> = (databaseDao?.recentPlayedSongs(15) ?: flowOf(emptyList())).map { list ->
         list.map { row ->
             SongItem(
                 id = row.song.id,
@@ -74,15 +82,34 @@ class HomeViewModel(
                 duration = row.song.duration.takeIf { it >= 0 },
                 thumbnail = row.song.thumbnailUrl.orEmpty(),
                 explicit = row.song.explicit,
+                musicVideoType = if (row.song.isVideo) "MUSIC_VIDEO_TYPE_OMV" else null,
             )
         }
-    }?.stateIn(viewModelScope, SharingStarted.Lazily, emptyList()) ?: MutableStateFlow(emptyList())
+    }
+
+    /** Recientes sin video-songs cuando Solo canciones está activo (requiere flag de BD). */
+    val recentSongs: StateFlow<List<SongItem>> = combine(recentSongsRaw, songsOnly) { list, only ->
+        list.filterVideoSongs(only)
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val _uiState = MutableStateFlow<HomeState>(HomeState.Loading)
-    val uiState: StateFlow<HomeState> = _uiState.asStateFlow()
+
+    /** Solo canciones global: filtra las video-songs de cada sección del Home. */
+    val uiState: StateFlow<HomeState> = combine(_uiState, songsOnly) { state, only ->
+        if (state is HomeState.Success) state.copy(page = state.page.filterVideoSongs(only))
+        else state
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeState.Loading)
 
     private val _charts = MutableStateFlow<ChartsPage?>(null)
-    val charts: StateFlow<ChartsPage?> = _charts.asStateFlow()
+
+    /** Solo canciones global también en charts. */
+    val charts: StateFlow<ChartsPage?> = combine(_charts, songsOnly) { page, only ->
+        if (only && page != null) page.copy(
+            sections = page.sections.map { section ->
+                section.copy(items = section.items.filterVideoSongs(true))
+            }
+        ) else page
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // Para disparar efectos de una sola vez hacia la UI (snackbars, navegar, etc.)
     val events = MutableSharedFlow<String>(extraBufferCapacity = 1)

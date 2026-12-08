@@ -47,7 +47,7 @@
     <string name="sabr_streaming">SABR streaming</string>
     <string name="sabr_streaming_subtitle">In-process SABR download for YouTube audio and video. Video downloads the full file before playback; off uses DASH/yt-dlp.</string>
     <string name="hide_video_songs">Songs only</string>
-    <string name="hide_video_songs_subtitle">Skips video songs (MVs) from the auto queue and radio</string>
+    <string name="hide_video_songs_subtitle">Hides music videos in every section, list and radio</string>
     <string name="equalizer">Equalizer</string>
     <string name="ten_bands">5 bands</string>
     <string name="loudness_level">Volume normalization</string>
@@ -372,6 +372,8 @@
     <!-- Context Menus -->
     <string name="context_open_playlist">Open playlist</string>
     <string name="context_open_album">Open album</string>
+    <string name="context_open_artist">Open artist</string>
+    <string name="context_share">Share</string>
     <string name="context_play">Play</string>
     <string name="context_shuffle">Shuffle play</string>
     <string name="context_remove_library">Remove from library</string>
@@ -781,6 +783,7 @@
     <!-- Navigation rail (missing EN) -->
     <string name="navigation_rail">Navigation rail</string>
     <string name="navigation_rail_style">Navigation rail style</string>
+    <string name="navigation_rail_compact">Compact</string>
 
     <!-- Spotify import (missing EN) -->
     <string name="cd_import_spotify">Import from Spotify</string>
@@ -809,4 +812,41 @@
     <string name="preset_compact">Compact</string>
     <string name="preset_comfortable">Comfortable</string>
     <string name="preset_accessible">Accessible</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_images">Image cache</string>
+    <string name="storage_songs">Downloaded songs</string>
+    <string name="storage_songs_count">%d songs</string>
+    <string name="storage_database">Database</string>
+    <string name="storage_api_cache">API cache</string>
+    <string name="storage_logs">Logs</string>
+    <string name="storage_calculating">Calculating…</string>
+    <string name="storage_total">Total</string>
+    <string name="storage_image_disk_limit">Image disk cache limit</string>
+    <string name="storage_image_memory_limit">Image memory cache limit</string>
+    <string name="storage_api_limit">API cache limit</string>
+    <string name="storage_restart_note">Applies on restart</string>
+    <string name="storage_clear_images">Clear image cache</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_storage_subtitle">Disk usage, caches and downloads</string>
+    <string name="storage_used">Used</string>
+    <string name="storage_refresh">Refresh</string>
+    <string name="storage_breakdown">Breakdown</string>
+    <string name="storage_limits">Cache limits</string>
+    <string name="storage_limits_subtitle">Control how much disk and memory caches may use</string>
+    <string name="storage_images_subtitle">Covers and artwork</string>
+    <string name="storage_songs_subtitle">Downloaded files for offline listening</string>
+    <string name="storage_database_subtitle">Library, playlists and preferences</string>
+    <string name="storage_api_subtitle">YouTube Music responses</string>
+    <string name="storage_logs_subtitle">Diagnostic logs</string>
+    <string name="storage_files_count">files</string>
+    <string name="title_bar_center">Title bar center</string>
+    <string name="title_bar_center_now_playing">Current song</string>
+    <string name="title_bar_center_search">Search</string>
+    <string name="title_bar_search_placeholder">Search songs, artists, albums…</string>
+    <string name="title_bar_search_hint">Type to search</string>
+    <string name="title_bar_search_suggestions">Suggestions</string>
+    <string name="title_bar_search_results">Results</string>
+    <string name="title_bar_search_empty">No results</string>
+    <string name="nav_expand">Expand</string>
+    <string name="nav_collapse">Collapse</string>
 </resources>

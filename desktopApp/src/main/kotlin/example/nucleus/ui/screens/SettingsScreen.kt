@@ -68,6 +68,7 @@ private enum class SettingsCategory(
         Res.string.section_library_subtitle
     ),
     SYSTEM(Icons.Rounded.Settings, Res.string.section_system, Res.string.section_system_subtitle),
+    STORAGE(Icons.Rounded.Storage, Res.string.section_storage, Res.string.section_storage_subtitle),
     ABOUT(Icons.Rounded.Info, Res.string.section_about, Res.string.section_about_subtitle),
 }
 
@@ -437,6 +438,10 @@ private fun SettingsCategoryDetail(
                                 onShowClearDownloadsDialog = { onDialog(SettingsDialog.CLEAR_DOWNLOADS) },
                             )
                         }
+                    }
+
+                    SettingsCategory.STORAGE -> item {
+                        StorageSettingsSection()
                     }
 
                     SettingsCategory.ABOUT -> {
