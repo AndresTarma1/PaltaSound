@@ -190,6 +190,7 @@ private fun ArtistScreenContent(
     LaunchedEffect(artistPage.artist.thumbnail) {
         backdrop.imageUrl = upscaleThumbnailUrl(artistPage.artist.thumbnail, 1200)
         backdrop.scrollFraction = 0f
+        backdrop.scrollOffsetPx = 0f
         backdrop.active = true
     }
     DisposableEffect(Unit) {
@@ -197,12 +198,18 @@ private fun ArtistScreenContent(
             backdrop.active = false
             backdrop.imageUrl = null
             backdrop.scrollFraction = 0f
+            backdrop.scrollOffsetPx = 0f
         }
     }
     LaunchedEffect(lazyListState, bannerHeightPx) {
         snapshotFlow {
             lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
         }.collect { (index, offset) ->
+            backdrop.scrollOffsetPx = if (index == 0) {
+                offset.toFloat()
+            } else {
+                bannerHeightPx + offset.toFloat()
+            }
             backdrop.scrollFraction = if (index == 0) {
                 (offset / bannerHeightPx).coerceIn(0f, 1f)
             } else {
