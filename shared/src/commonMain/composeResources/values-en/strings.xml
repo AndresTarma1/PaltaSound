@@ -875,4 +875,12 @@
     <string name="design_preview_music">Music</string>
     <string name="design_preview_podcasts">Podcasts</string>
     <string name="design_preview_section">Made for you</string>
+    <string name="design_rail_position">Rail position</string>
+    <string name="design_miniplayer_position">Miniplayer position</string>
+    <string name="design_position_left">Left</string>
+    <string name="design_position_right">Right</string>
+    <string name="design_position_top">Top</string>
+    <string name="design_position_bottom">Bottom</string>
+    <string name="design_rail_height">Horizontal rail height</string>
+    <string name="design_edge_drag_hint">Drag the rail or the miniplayer in the preview toward an edge to move it.</string>
 </resources>
