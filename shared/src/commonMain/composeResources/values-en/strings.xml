@@ -850,4 +850,11 @@
     <string name="title_bar_search_empty">No results</string>
     <string name="nav_expand">Expand</string>
     <string name="nav_collapse">Collapse</string>
+    <string name="design_studio">Design Studio</string>
+    <string name="design_studio_subtitle">Customize colors, typography, shapes and layout</string>
+    <string name="design_undo">Undo</string>
+    <string name="design_redo">Redo</string>
+    <string name="design_discard">Discard</string>
+    <string name="design_apply">Apply</string>
+    <string name="design_text_scale">Text scale</string>
 </resources>

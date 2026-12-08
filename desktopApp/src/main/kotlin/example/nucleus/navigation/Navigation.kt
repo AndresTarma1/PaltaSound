@@ -75,6 +75,7 @@ import example.nucleus.ui.screens.album.AlbumScreenRoute
 import example.nucleus.ui.screens.youtube.YouTubeHomeScreenRoute
 import example.nucleus.ui.screens.home.HomeScreenRoute
 import example.nucleus.ui.screens.library.LibraryScreenRoute
+import example.nucleus.ui.screens.designstudio.DesignStudioScreen
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -775,6 +776,13 @@ fun ScreenRouter(
                 onBack = { rootComponent.onBack() },
                 sharedTransitionScope = sharedAnimatedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
+            )
+        }
+
+        is RootComponent.Child.DesignStudio -> {
+            DesignStudioScreen(
+                repository = instance.component.themeConfigRepository,
+                onBack = { rootComponent.onBack() },
             )
         }
 

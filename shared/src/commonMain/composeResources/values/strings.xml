@@ -856,4 +856,11 @@
     <string name="title_bar_search_empty">Sin resultados</string>
     <string name="nav_expand">Expandir</string>
     <string name="nav_collapse">Contraer</string>
+    <string name="design_studio">Estudio de diseño</string>
+    <string name="design_studio_subtitle">Personaliza colores, tipografía, formas y disposición</string>
+    <string name="design_undo">Deshacer</string>
+    <string name="design_redo">Rehacer</string>
+    <string name="design_discard">Descartar</string>
+    <string name="design_apply">Aplicar</string>
+    <string name="design_text_scale">Escala del texto</string>
 </resources>
