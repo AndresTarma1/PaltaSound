@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -220,24 +224,26 @@ private fun SettingsSectionList(
     onSelect: (SettingsCategory?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
-    Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = appScrollContentPadding(
-                start = AppScreenContentHorizontal,
-                end = AppScreenContentHorizontal,
-                top = 20.dp,
-                bottom = 24.dp,
-            ),
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    var contentHeight by remember { mutableStateOf(0.dp) }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val trackHeight = (contentHeight - 44.dp)
+            .coerceIn(0.dp, (maxHeight - 44.dp).coerceAtLeast(0.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .onSizeChanged { contentHeight = with(density) { it.height.toDp() } }
+                .padding(
+                    start = AppScreenContentHorizontal,
+                    end = AppScreenContentHorizontal,
+                    top = 20.dp,
+                    bottom = 24.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(
-                count = SettingsCategory.entries.size,
-                key = { SettingsCategory.entries[it] },
-            ) { index ->
-                val cat = SettingsCategory.entries[index]
+            SettingsCategory.entries.forEachIndexed { index, cat ->
                 SettingsSectionRow(
                     cat = cat,
                     isSelected = cat == selected,
@@ -247,10 +253,15 @@ private fun SettingsSectionList(
                 )
             }
         }
-        AppVerticalScrollbar(
-            state = listState,
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-        )
+        if (trackHeight > 0.dp) {
+            AppVerticalScrollbar(
+                state = scrollState,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 20.dp, end = 10.dp)
+                    .height(trackHeight),
+            )
+        }
     }
 }
 
