@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import kotlin.math.sin
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -478,36 +479,34 @@ private fun RailInspector(
         stringResource(Res.string.navigation_rail_style),
         style = MaterialTheme.typography.titleMedium,
     )
-    NavigationRailStyle.entries.forEach { style ->
-        ChoiceRow(
-            label = style.displayName(),
-            selected = draft.layout.navigationRailStyle == style,
-            onClick = {
-                edit(
-                    draft.copy(
-                        layout = draft.layout.copy(navigationRailStyle = style),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = NavigationRailStyle.entries.size,
+        selectedIndex = NavigationRailStyle.entries.indexOf(draft.layout.navigationRailStyle),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    layout = draft.layout.copy(navigationRailStyle = NavigationRailStyle.entries[index]),
+                ),
+            )
+        },
+        label = { NavigationRailStyle.entries[it].displayName() },
+    ) { RailStyleDiagram(NavigationRailStyle.entries[it]) }
     Text(
         stringResource(Res.string.design_rail_position),
         style = MaterialTheme.typography.titleMedium,
     )
-    NavigationRailPosition.entries.forEach { pos ->
-        ChoiceRow(
-            label = pos.label(),
-            selected = draft.layout.navigationRailPosition == pos,
-            onClick = {
-                edit(
-                    draft.copy(
-                        layout = draft.layout.copy(navigationRailPosition = pos),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = NavigationRailPosition.entries.size,
+        selectedIndex = NavigationRailPosition.entries.indexOf(draft.layout.navigationRailPosition),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    layout = draft.layout.copy(navigationRailPosition = NavigationRailPosition.entries[index]),
+                ),
+            )
+        },
+        label = { NavigationRailPosition.entries[it].label() },
+    ) { RailPositionDiagram(NavigationRailPosition.entries[it]) }
     val verticalRail = draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
         draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
     if (!verticalRail) {
@@ -682,86 +681,86 @@ private fun MiniPlayerInspector(
         stringResource(Res.string.design_miniplayer_position),
         style = MaterialTheme.typography.titleMedium,
     )
-    MiniPlayerPosition.entries.forEach { pos ->
-        ChoiceRow(
-            label = pos.label(),
-            selected = draft.components.miniPlayerPosition == pos,
-            onClick = {
-                edit(
-                    draft.copy(
-                        components = draft.components.copy(miniPlayerPosition = pos),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = MiniPlayerPosition.entries.size,
+        selectedIndex = MiniPlayerPosition.entries.indexOf(draft.components.miniPlayerPosition),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    components = draft.components.copy(miniPlayerPosition = MiniPlayerPosition.entries[index]),
+                ),
+            )
+        },
+        label = { MiniPlayerPosition.entries[it].label() },
+    ) { MiniPlayerPositionDiagram(MiniPlayerPosition.entries[it]) }
     Text(
         stringResource(Res.string.design_miniplayer_style),
         style = MaterialTheme.typography.titleMedium,
     )
-    MiniPlayerStyle.entries.forEach { style ->
-        ChoiceRow(
-            label = style.displayName(),
-            selected = draft.components.miniPlayerStyle == style,
-            onClick = {
-                edit(
-                    draft.copy(
-                        components = draft.components.copy(miniPlayerStyle = style),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = MiniPlayerStyle.entries.size,
+        selectedIndex = MiniPlayerStyle.entries.indexOf(draft.components.miniPlayerStyle),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    components = draft.components.copy(miniPlayerStyle = MiniPlayerStyle.entries[index]),
+                ),
+            )
+        },
+        label = { MiniPlayerStyle.entries[it].displayName() },
+    ) { MiniPlayerStyleDiagram(MiniPlayerStyle.entries[it]) }
     Text(
         stringResource(Res.string.design_miniplayer_design),
         style = MaterialTheme.typography.titleMedium,
     )
-    MiniPlayerDesign.entries.forEach { design ->
-        ChoiceRow(
-            label = design.displayName(),
-            selected = draft.components.miniPlayerDesign == design,
-            onClick = {
-                edit(
-                    draft.copy(
-                        components = draft.components.copy(miniPlayerDesign = design),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = MiniPlayerDesign.entries.size,
+        columns = 1,
+        selectedIndex = MiniPlayerDesign.entries.indexOf(draft.components.miniPlayerDesign),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    components = draft.components.copy(miniPlayerDesign = MiniPlayerDesign.entries[index]),
+                ),
+            )
+        },
+        label = { MiniPlayerDesign.entries[it].displayName() },
+    ) { MiniPlayerDesignDiagram() }
     Text(
         stringResource(Res.string.design_miniplayer_bg),
         style = MaterialTheme.typography.titleMedium,
     )
-    MiniPlayerBackgroundStyle.entries.forEach { bg ->
-        ChoiceRow(
-            label = bg.displayName(),
-            selected = draft.components.miniPlayerBackground == bg,
-            onClick = {
-                edit(
-                    draft.copy(
-                        components = draft.components.copy(miniPlayerBackground = bg),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = MiniPlayerBackgroundStyle.entries.size,
+        selectedIndex = MiniPlayerBackgroundStyle.entries.indexOf(draft.components.miniPlayerBackground),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    components = draft.components.copy(miniPlayerBackground = MiniPlayerBackgroundStyle.entries[index]),
+                ),
+            )
+        },
+        label = { MiniPlayerBackgroundStyle.entries[it].displayName() },
+    ) { MiniPlayerBackgroundDiagram(MiniPlayerBackgroundStyle.entries[it]) }
     Text(
         stringResource(Res.string.design_seekbar_style),
         style = MaterialTheme.typography.titleMedium,
     )
-    SeekBarStyle.entries.forEach { style ->
-        ChoiceRow(
-            label = style.displayName(),
-            selected = draft.components.seekBarStyle == style,
-            onClick = {
-                edit(
-                    draft.copy(
-                        components = draft.components.copy(seekBarStyle = style),
-                    ),
-                )
-            },
-        )
+    VisualChoiceGrid(
+        count = SeekBarStyle.entries.size,
+        selectedIndex = SeekBarStyle.entries.indexOf(draft.components.seekBarStyle),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    components = draft.components.copy(seekBarStyle = SeekBarStyle.entries[index]),
+                ),
+            )
+        },
+        label = { SeekBarStyle.entries[it].displayName() },
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+            PreviewSeekBar(SeekBarStyle.entries[it])
+        }
     }
     EditorSwitchRow(
         label = stringResource(Res.string.design_nowplaying_autohide),
@@ -787,74 +786,76 @@ private fun PageInspector(
         stringResource(Res.string.settings_layout),
         style = MaterialTheme.typography.titleMedium,
     )
-    LayoutMode.entries.forEach { mode ->
-        ChoiceRow(
-            label = mode.displayName(),
-            selected = draft.layout.layoutMode == mode,
-            onClick = {
-                edit(
-                    draft.copy(
-                        layout = draft.layout.copy(layoutMode = mode),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = LayoutMode.entries.size,
+        selectedIndex = LayoutMode.entries.indexOf(draft.layout.layoutMode),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    layout = draft.layout.copy(layoutMode = LayoutMode.entries[index]),
+                ),
+            )
+        },
+        label = { LayoutMode.entries[it].displayName() },
+    ) { LayoutModeDiagram(LayoutMode.entries[it]) }
     if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
         Text(
             stringResource(Res.string.design_island_style),
             style = MaterialTheme.typography.titleMedium,
         )
-        IslandStyle.entries.forEach { style ->
-            ChoiceRow(
-                label = style.displayName(),
-                selected = draft.layout.islandStyle == style,
-                onClick = {
-                    edit(
-                        draft.copy(
-                            layout = draft.layout.copy(islandStyle = style),
-                        ),
-                    )
-                },
-            )
-        }
+        VisualChoiceGrid(
+            count = IslandStyle.entries.size,
+            selectedIndex = IslandStyle.entries.indexOf(draft.layout.islandStyle),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(islandStyle = IslandStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { IslandStyle.entries[it].displayName() },
+        ) { IslandDiagram(IslandStyle.entries[it]) }
     }
     Text(
         stringResource(Res.string.settings_corner_style),
         style = MaterialTheme.typography.titleMedium,
     )
-    CornerStyle.entries.forEach { style ->
-        ChoiceRow(
-            label = style.displayName(),
-            selected = draft.layout.cornerStyle == style,
-            onClick = {
-                edit(
-                    draft.copy(
-                        layout = draft.layout.copy(cornerStyle = style),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = CornerStyle.entries.size,
+        selectedIndex = CornerStyle.entries.indexOf(draft.layout.cornerStyle),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    layout = draft.layout.copy(cornerStyle = CornerStyle.entries[index]),
+                ),
+            )
+        },
+        label = { CornerStyle.entries[it].displayName() },
+    ) { CornerDiagram(CornerStyle.entries[it]) }
     Text(
         stringResource(Res.string.design_library_view),
         style = MaterialTheme.typography.titleMedium,
     )
-    LibraryViewMode.entries.forEach { mode ->
-        ChoiceRow(
-            label = stringResource(
-                if (mode == LibraryViewMode.GRID) Res.string.design_view_grid else Res.string.design_view_list,
-            ),
-            selected = draft.layout.libraryViewMode == mode,
-            onClick = {
-                edit(
-                    draft.copy(
-                        layout = draft.layout.copy(libraryViewMode = mode),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = LibraryViewMode.entries.size,
+        selectedIndex = LibraryViewMode.entries.indexOf(draft.layout.libraryViewMode),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    layout = draft.layout.copy(libraryViewMode = LibraryViewMode.entries[index]),
+                ),
+            )
+        },
+        label = {
+            stringResource(
+                if (LibraryViewMode.entries[it] == LibraryViewMode.GRID) {
+                    Res.string.design_view_grid
+                } else {
+                    Res.string.design_view_list
+                },
+            )
+        },
+    ) { LibraryViewDiagram(LibraryViewMode.entries[it]) }
     Text(
         stringResource(Res.string.design_surface),
         style = MaterialTheme.typography.titleMedium,
@@ -863,36 +864,34 @@ private fun PageInspector(
         stringResource(Res.string.design_app_background),
         style = MaterialTheme.typography.titleSmall,
     )
-    BackgroundStyle.entries.forEach { bg ->
-        ChoiceRow(
-            label = bg.displayName(),
-            selected = draft.surface.appBackground == bg,
-            onClick = {
-                edit(
-                    draft.copy(
-                        surface = draft.surface.copy(appBackground = bg),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = BackgroundStyle.entries.size,
+        selectedIndex = BackgroundStyle.entries.indexOf(draft.surface.appBackground),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    surface = draft.surface.copy(appBackground = BackgroundStyle.entries[index]),
+                ),
+            )
+        },
+        label = { BackgroundStyle.entries[it].displayName() },
+    ) { BackgroundDiagram(BackgroundStyle.entries[it]) }
     Text(
         stringResource(Res.string.now_playing_background),
         style = MaterialTheme.typography.titleSmall,
     )
-    BackgroundStyle.entries.forEach { bg ->
-        ChoiceRow(
-            label = bg.displayName(),
-            selected = draft.surface.nowPlayingBackground == bg,
-            onClick = {
-                edit(
-                    draft.copy(
-                        surface = draft.surface.copy(nowPlayingBackground = bg),
-                    ),
-                )
-            },
-        )
-    }
+    VisualChoiceGrid(
+        count = BackgroundStyle.entries.size,
+        selectedIndex = BackgroundStyle.entries.indexOf(draft.surface.nowPlayingBackground),
+        onSelect = { index ->
+            edit(
+                draft.copy(
+                    surface = draft.surface.copy(nowPlayingBackground = BackgroundStyle.entries[index]),
+                ),
+            )
+        },
+        label = { BackgroundStyle.entries[it].displayName() },
+    ) { BackgroundDiagram(BackgroundStyle.entries[it]) }
     Text(
         stringResource(Res.string.appearance_typography),
         style = MaterialTheme.typography.titleMedium,
@@ -2314,6 +2313,464 @@ private fun EditorSwitchRow(label: String, checked: Boolean, onCheckedChange: (B
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+/** Tarjeta de opcion visual: miniatura de la opcion + etiqueta. */
+@Composable
+private fun VisualChoiceCard(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    diagram: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            },
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                diagram()
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Rejilla de opciones visuales (2 columnas por defecto). */
+@Composable
+private fun VisualChoiceGrid(
+    count: Int,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    columns: Int = 2,
+    label: @Composable (Int) -> String,
+    diagram: @Composable (Int) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        (0 until count).chunked(columns).forEach { rowIndices ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowIndices.forEach { index ->
+                    VisualChoiceCard(
+                        label = label(index),
+                        selected = index == selectedIndex,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(index) },
+                    ) {
+                        diagram(index)
+                    }
+                }
+                repeat(columns - rowIndices.size) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagramFrame(
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp),
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), shape),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun DiagramDot(size: Dp = 6.dp) {
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurfaceVariant),
+    )
+}
+
+@Composable
+private fun RailStyleDiagram(style: NavigationRailStyle) {
+    val railColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    DiagramFrame {
+        when (style) {
+            NavigationRailStyle.DEFAULT -> Row(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.width(20.dp).fillMaxHeight().background(railColor)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    repeat(3) { DiagramDot() }
+                    Spacer(Modifier.weight(1f))
+                    DiagramDot()
+                }
+                Box(modifier = Modifier.weight(1f))
+            }
+            NavigationRailStyle.WIDE -> Row(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.width(38.dp).fillMaxHeight().background(railColor)
+                        .padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    DiagramDot(8.dp)
+                    repeat(3) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            DiagramDot()
+                            Box(
+                                modifier = Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(50))
+                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
+                            )
+                        }
+                    }
+                }
+                Box(modifier = Modifier.weight(1f))
+            }
+            NavigationRailStyle.COMPACT -> Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 7.dp)
+                        .width(18.dp).clip(RoundedCornerShape(50))
+                        .background(railColor).padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    repeat(3) { DiagramDot() }
+                    Spacer(Modifier.height(14.dp))
+                    DiagramDot()
+                }
+            }
+            NavigationRailStyle.FAB -> Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.align(Alignment.BottomStart).padding(7.dp)
+                        .width(18.dp).clip(RoundedCornerShape(50))
+                        .background(railColor).padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    repeat(3) { DiagramDot() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RailPositionDiagram(position: NavigationRailPosition) {
+    val railColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    DiagramFrame {
+        when (position) {
+            NavigationRailPosition.LEFT -> Row(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.width(16.dp).fillMaxHeight().background(railColor)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) { repeat(3) { DiagramDot() } }
+                Box(modifier = Modifier.weight(1f))
+            }
+            NavigationRailPosition.RIGHT -> Row(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f))
+                Column(
+                    modifier = Modifier.width(16.dp).fillMaxHeight().background(railColor)
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) { repeat(3) { DiagramDot() } }
+            }
+            NavigationRailPosition.TOP -> Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(16.dp).background(railColor)
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { repeat(3) { DiagramDot() } }
+                Box(modifier = Modifier.weight(1f))
+            }
+            NavigationRailPosition.BOTTOM -> Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(16.dp).background(railColor)
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { repeat(3) { DiagramDot() } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerPositionDiagram(position: MiniPlayerPosition) {
+    val barColor = MaterialTheme.colorScheme.primaryContainer
+    DiagramFrame {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (position) {
+                MiniPlayerPosition.BOTTOM -> Box(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(14.dp)
+                        .background(barColor),
+                )
+                MiniPlayerPosition.TOP -> Box(
+                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(14.dp)
+                        .background(barColor),
+                )
+                MiniPlayerPosition.LEFT -> Box(
+                    modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight().width(16.dp)
+                        .background(barColor),
+                )
+                MiniPlayerPosition.RIGHT -> Box(
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(16.dp)
+                        .background(barColor),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerStyleDiagram(style: MiniPlayerStyle) {
+    val scheme = MaterialTheme.colorScheme
+    DiagramFrame {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (style) {
+                MiniPlayerStyle.BAR -> Box(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp)
+                        .background(scheme.primaryContainer),
+                )
+                MiniPlayerStyle.DOCKED -> Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(1.dp)
+                            .background(scheme.outlineVariant),
+                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(15.dp)
+                            .background(scheme.surfaceContainerHighest),
+                    )
+                }
+                MiniPlayerStyle.FLOATING -> Box(
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .fillMaxWidth().height(20.dp).clip(RoundedCornerShape(6.dp))
+                        .background(scheme.primaryContainer),
+                )
+                MiniPlayerStyle.FLOATING_COMPACT -> Box(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)
+                        .width(64.dp).height(13.dp).clip(RoundedCornerShape(50))
+                        .background(scheme.primaryContainer),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerDesignDiagram() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(
+                modifier = Modifier.fillMaxWidth(0.7f).height(6.dp).clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant),
+            )
+            Box(
+                modifier = Modifier.fillMaxWidth(0.45f).height(5.dp).clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)),
+            )
+        }
+        Box(
+            modifier = Modifier.size(20.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
+    }
+}
+
+@Composable
+private fun LayoutModeDiagram(mode: LayoutMode) {
+    val scheme = MaterialTheme.colorScheme
+    when (mode) {
+        LayoutMode.ISLANDS -> DiagramFrame {
+            Box(modifier = Modifier.fillMaxSize().padding(9.dp)) {
+                Box(
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+                        .background(scheme.surfaceContainerHigh),
+                )
+            }
+        }
+        LayoutMode.ATTACHED -> DiagramFrame {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier.width(18.dp).fillMaxHeight()
+                        .background(scheme.surfaceContainerHigh),
+                )
+                Box(modifier = Modifier.weight(1f))
+            }
+        }
+        LayoutMode.SQUARE -> DiagramFrame(shape = RectangleShape) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier.width(18.dp).fillMaxHeight()
+                        .background(scheme.surfaceContainerHigh),
+                )
+                Box(
+                    modifier = Modifier.width(1.dp).fillMaxHeight()
+                        .background(scheme.outlineVariant),
+                )
+                Box(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun IslandDiagram(style: IslandStyle) {
+    DiagramFrame {
+        Box(modifier = Modifier.fillMaxSize().padding(style.gapDp.dp)) {
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .clip(RoundedCornerShape(style.cornerDp.dp.coerceAtMost(18.dp)))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CornerDiagram(style: CornerStyle) {
+    Box(
+        modifier = Modifier.size(44.dp)
+            .clip(RoundedCornerShape((style.scale * 18f).dp))
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape((style.scale * 18f).dp)),
+    )
+}
+
+@Composable
+private fun LibraryViewDiagram(mode: LibraryViewMode) {
+    val scheme = MaterialTheme.colorScheme
+    if (mode == LibraryViewMode.GRID) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            repeat(2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    repeat(2) {
+                        Box(
+                            modifier = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp))
+                                .background(scheme.surfaceContainerHighest),
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier.size(13.dp).clip(RoundedCornerShape(4.dp))
+                            .background(scheme.surfaceContainerHighest),
+                    )
+                    Box(
+                        modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(50))
+                            .background(scheme.onSurfaceVariant.copy(alpha = 0.55f)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackgroundDiagram(style: BackgroundStyle) {
+    val scheme = MaterialTheme.colorScheme
+    val brush = when (style) {
+        BackgroundStyle.SOLID_COLOR -> Brush.verticalGradient(
+            listOf(scheme.surfaceContainerHighest, scheme.surfaceContainerHighest),
+        )
+        BackgroundStyle.GRADIENT -> Brush.verticalGradient(
+            listOf(scheme.primaryContainer, scheme.secondaryContainer),
+        )
+        BackgroundStyle.BLURRED_COVER -> Brush.horizontalGradient(
+            listOf(scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer),
+        )
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(8.dp)).background(brush),
+    )
+}
+
+@Composable
+private fun MiniPlayerBackgroundDiagram(bg: MiniPlayerBackgroundStyle) {
+    val scheme = MaterialTheme.colorScheme
+    Box(modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Box(
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
+                .background(scheme.surfaceContainerHighest),
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().padding(5.dp).clip(RoundedCornerShape(6.dp))
+                .background(
+                    when (bg) {
+                        MiniPlayerBackgroundStyle.SOLID -> Brush.verticalGradient(
+                            listOf(scheme.surfaceContainerHigh, scheme.surfaceContainerHigh),
+                        )
+                        MiniPlayerBackgroundStyle.TRANSLUCENT -> Brush.verticalGradient(
+                            listOf(
+                                scheme.surfaceContainer.copy(alpha = 0.55f),
+                                scheme.surfaceContainerHigh.copy(alpha = 0.4f),
+                            ),
+                        )
+                        MiniPlayerBackgroundStyle.COVER -> Brush.horizontalGradient(
+                            listOf(scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer),
+                        )
+                    },
+                ),
+        )
     }
 }
 @Composable
