@@ -883,4 +883,14 @@
     <string name="design_position_bottom">Bottom</string>
     <string name="design_rail_height">Horizontal rail height</string>
     <string name="design_edge_drag_hint">Drag the rail or the miniplayer in the preview toward an edge to move it.</string>
+    <string name="design_element_miniplayer">Miniplayer</string>
+    <string name="design_element_page">Page</string>
+    <string name="design_surface">Backgrounds</string>
+    <string name="design_app_background">App background</string>
+    <string name="design_dark_level">Darkness level</string>
+    <string name="design_miniplayer_style">Miniplayer style</string>
+    <string name="design_seekbar_style">Seek bar</string>
+    <string name="design_nowplaying_autohide">Auto-hide in Now Playing</string>
+    <string name="design_miniplayer_design">Miniplayer design</string>
+    <string name="design_miniplayer_bg">Miniplayer background</string>
 </resources>
