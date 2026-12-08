@@ -20,6 +20,7 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
+import example.nucleus.data.repository.TitleBarCenterContent
 import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.YouTubeRegion
 import example.nucleus.viewmodels.LibrarySortField
@@ -69,6 +70,7 @@ fun DarkLevel.displayName(): String = when (this) {
 fun NavigationRailStyle.displayName(): String = when (this) {
     NavigationRailStyle.DEFAULT -> stringResource(Res.string.navigation_rail_default)
     NavigationRailStyle.WIDE -> stringResource(Res.string.navigation_rail_wide)
+    NavigationRailStyle.COMPACT -> stringResource(Res.string.navigation_rail_compact)
     NavigationRailStyle.FAB -> stringResource(Res.string.navigation_rail_fab)
 }
 
@@ -153,6 +155,12 @@ fun ThemePaletteStyle.displayName(): String = when (this) {
     ThemePaletteStyle.MONOCHROME -> stringResource(Res.string.palette_style_monochrome)
     ThemePaletteStyle.NEUTRAL -> stringResource(Res.string.palette_style_neutral)
     ThemePaletteStyle.CONTENT -> stringResource(Res.string.palette_style_content)
+}
+
+@Composable
+fun TitleBarCenterContent.displayName(): String = when (this) {
+    TitleBarCenterContent.NOW_PLAYING -> stringResource(Res.string.title_bar_center_now_playing)
+    TitleBarCenterContent.SEARCH -> stringResource(Res.string.title_bar_center_search)
 }
 
 @Composable

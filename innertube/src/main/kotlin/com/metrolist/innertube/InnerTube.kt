@@ -55,6 +55,15 @@ class InnerTube {
         }
     private var cookieMap = emptyMap<String, String>()
 
+    /** Tope de la caché HTTP de la API (50 MB por defecto, configurable; 0 la desactiva). */
+    @Volatile
+    var apiCacheMaxBytes: Long = 50L * 1024L * 1024L
+        set(value) {
+            field = value.coerceAtLeast(0L)
+            runCatching { httpClient.close() }
+            httpClient = createClient()
+        }
+
     var proxy: Proxy? = null
         set(value) {
             field = value
@@ -111,7 +120,7 @@ class InnerTube {
                 cache(
                     okhttp3.Cache(
                         directory = java.io.File(System.getProperty("java.io.tmpdir"), "http_cache"),
-                        maxSize = 50L * 1024L * 1024L // 50 MB
+                        maxSize = apiCacheMaxBytes
                     )
                 )
                 

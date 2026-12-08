@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.MediaGridItem
+import example.nucleus.ui.screens.shared.playArtistItem
+import example.nucleus.ui.screens.shared.radioArtistItem
+import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import com.metrolist.innertube.models.ArtistItem
 
@@ -103,6 +106,16 @@ val gridState = rememberLazyGridState()
                     item = artist,
                     modifier = libraryAnimatedItem(),
                     onClick = { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) },
+                    onPlay = playerViewModel?.let { vm ->
+                        { playArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                    },
+                    onShuffle = playerViewModel?.let { vm ->
+                        { playArtistItem(artist, vm, shuffle = true) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                    },
+                    onRadio = playerViewModel?.let { vm ->
+                        { radioArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                    },
+                    onShare = { copyTextToClipboard(artist.shareLink) },
                     onRemove = { onRemove(artist.id) },
                     isRemovable = source == ItemContentSource.LOCAL,
                     source = source,

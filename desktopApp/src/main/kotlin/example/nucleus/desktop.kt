@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +39,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,6 +99,8 @@ private fun TitleBarNavButton(
 fun TitleBarScope.DesktopTitleBar(
     currentSong: String?,
     isPlaying: Boolean,
+    centerContent: example.nucleus.data.repository.TitleBarCenterContent = example.nucleus.data.repository.TitleBarCenterContent.NOW_PLAYING,
+    onOpenSearch: () -> Unit = {},
     isLoggedIn: Boolean,
     accountInfo: AccountInfo?,
     appMode: AppMode,
@@ -244,26 +249,68 @@ fun TitleBarScope.DesktopTitleBar(
     }
 
     AnimatedContent(
-        targetState = currentSong,
+        targetState = centerContent,
         modifier = Modifier.align(Alignment.CenterHorizontally),
-    ) { song ->
-        if (song != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = song,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .widthIn(max = 450.dp)
-                        .basicMarquee(
-                            velocity = if (isPlaying) 25.dp else 0.dp,
-                        ),
-                )
+        label = "titleBarCenter",
+    ) { center ->
+        when (center) {
+            example.nucleus.data.repository.TitleBarCenterContent.NOW_PLAYING -> {
+                if (currentSong != null) {
+                    Text(
+                        text = currentSong,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = 450.dp)
+                            .basicMarquee(
+                                velocity = if (isPlaying) 25.dp else 0.dp,
+                            ),
+                    )
+                }
+            }
+
+            example.nucleus.data.repository.TitleBarCenterContent.SEARCH -> {
+                Surface(
+                    onClick = onOpenSearch,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.widthIn(max = 420.dp).height(30.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            stringResource(Res.string.title_bar_search_placeholder),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        ) {
+                            Text(
+                                "Ctrl+S",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

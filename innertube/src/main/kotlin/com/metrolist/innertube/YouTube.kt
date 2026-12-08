@@ -138,6 +138,11 @@ object YouTube {
             innerTube.useLoginForBrowse = value
         }
 
+    /** Tope en bytes de la caché HTTP de la API. Se aplica al instante (recrea el cliente). */
+    fun setApiCacheMaxBytes(bytes: Long) {
+        innerTube.apiCacheMaxBytes = bytes
+    }
+
     suspend fun searchSuggestions(query: String): Result<SearchSuggestions> =
         runCatching {
             val response = innerTube.getSearchSuggestions(WEB_REMIX, query).body<GetSearchSuggestionsResponse>()

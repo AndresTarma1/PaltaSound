@@ -39,13 +39,23 @@ object CoilSetup {
     @Volatile
     private var activeLoader: ImageLoader? = null
 
-    /** Libera los bitmaps decodificados en RAM. El disk cache (256 MB) los conserva, así que
+    /** Libera los bitmaps decodificados en RAM. El disk cache los conserva, así que
      *  solo se pierde la copia en memoria; se usa al minimizar a bandeja / presión de memoria. */
     fun evictMemoryCache() {
         runCatching { activeLoader?.memoryCache?.clear() }
     }
 
-    fun createImageLoader(context: PlatformContext): ImageLoader {
+    /** Vacía la caché de imágenes en disco (y memoria). Llamar desde corrutina. */
+    suspend fun clearDiskCache() {
+        runCatching { activeLoader?.diskCache?.clear() }
+        runCatching { activeLoader?.memoryCache?.clear() }
+    }
+
+    fun createImageLoader(
+        context: PlatformContext,
+        diskCacheMb: Long = 128L,
+        memoryCacheMb: Long = 12L,
+    ): ImageLoader {
         val cacheDir = AppDirs.imageCacheDir
         if (!cacheDir.exists()) cacheDir.mkdirs()
 
@@ -79,14 +89,14 @@ object CoilSetup {
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizeBytes(1024 * 1024 * 12)
+                    .maxSizeBytes(1024 * 1024 * memoryCacheMb)
                     .build()
             }
             .diskCachePolicy(CachePolicy.ENABLED)
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.absolutePath.toPath())
-                    .maxSizeBytes(128L * 1024 * 1024)
+                    .maxSizeBytes(diskCacheMb * 1024 * 1024)
                     .build()
             }
             .crossfade(200)

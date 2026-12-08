@@ -71,13 +71,14 @@ fun rememberSettingsListItemColors(): ListItemColors {
         overlineContentColor = scheme.onSurfaceVariant,
         supportingContentColor = scheme.onSurfaceVariant,
 
-        // Activo / checked — secondaryContainer M3 sólido + onSecondaryContainer opaco
-        selectedContainerColor = selectedContainer,
-        selectedContentColor = onSelected,
-        selectedLeadingContentColor = selectedAccent,
-        selectedTrailingContentColor = selectedAccent,
-        selectedOverlineContentColor = onSelected,
-        selectedSupportingContentColor = onSelected,
+        // Activo / checked: mismo fondo que en reposo. El estado lo comunica el
+        // propio switch/chip, no un cambio de color de la fila entera.
+        selectedContainerColor = scheme.surfaceContainerHigh,
+        selectedContentColor = scheme.onSurface,
+        selectedLeadingContentColor = scheme.onSurfaceVariant,
+        selectedTrailingContentColor = scheme.onSurfaceVariant,
+        selectedOverlineContentColor = scheme.onSurfaceVariant,
+        selectedSupportingContentColor = scheme.onSurfaceVariant,
 
         // Dragged — tertiary, distinto del seleccionado
         draggedContainerColor = scheme.tertiaryContainer,
