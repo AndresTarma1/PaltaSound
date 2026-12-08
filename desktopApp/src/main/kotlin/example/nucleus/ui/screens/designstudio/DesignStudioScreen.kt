@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -29,12 +30,15 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +56,8 @@ import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.data.theme.ThemeConfig
+import example.nucleus.data.theme.MiniPlayerPosition
+import example.nucleus.data.theme.NavigationRailPosition
 import example.nucleus.data.theme.ThemeLayoutConfig
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
@@ -169,6 +175,12 @@ fun DesignStudioScreen(
                         config = draft,
                         selectedTab = previewTab,
                         onTabSelected = { previewTab = it },
+                        onRailPositionChange = { pos ->
+                            edit(draft.copy(layout = draft.layout.copy(navigationRailPosition = pos)))
+                        },
+                        onMiniPlayerPositionChange = { pos ->
+                            edit(draft.copy(components = draft.components.copy(miniPlayerPosition = pos)))
+                        },
                     )
                 }
             }
@@ -474,6 +486,11 @@ private fun EditorInspector(
                     )
                 }
                 Text(
+                    stringResource(Res.string.design_edge_drag_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
                     stringResource(Res.string.navigation_rail_style),
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -490,8 +507,47 @@ private fun EditorInspector(
                         },
                     )
                 }
+                Text(
+                    stringResource(Res.string.design_rail_position),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                NavigationRailPosition.entries.forEach { pos ->
+                    ChoiceRow(
+                        label = pos.label(),
+                        selected = draft.layout.navigationRailPosition == pos,
+                        onClick = {
+                            edit(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailPosition = pos),
+                                ),
+                            )
+                        },
+                    )
+                }
+                if (draft.layout.navigationRailPosition == NavigationRailPosition.TOP ||
+                    draft.layout.navigationRailPosition == NavigationRailPosition.BOTTOM
+                ) {
+                    EditorSliderRow(
+                        label = stringResource(Res.string.design_rail_height),
+                        value = draft.layout.navigationRailHeightDp.toFloat(),
+                        valueRange = 48f..96f,
+                        format = { "%.0f dp".format(it) },
+                        onValueChange = { value ->
+                            editDrag(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailHeightDp = value.roundToInt()),
+                                ),
+                            )
+                        },
+                        onValueChangeFinished = { finishDrag() },
+                    )
+                }
                 when (draft.layout.navigationRailStyle) {
+
                     NavigationRailStyle.DEFAULT -> {
+                        if (draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
+                            draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
+                        ) {
                         EditorSliderRow(
                             label = stringResource(Res.string.design_rail_width),
                             value = draft.layout.navigationRailWidthDp.toFloat(),
@@ -517,8 +573,12 @@ private fun EditorInspector(
                                 )
                             },
                         )
+                        }
                     }
                     NavigationRailStyle.WIDE -> {
+                        if (draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
+                            draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
+                        ) {
                         EditorSliderRow(
                             label = stringResource(Res.string.design_rail_wide_collapsed),
                             value = draft.layout.navigationRailWideCollapsedWidthDp.toFloat(),
@@ -558,8 +618,12 @@ private fun EditorInspector(
                                 )
                             },
                         )
+                        }
                     }
                     NavigationRailStyle.COMPACT -> {
+                        if (draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
+                            draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
+                        ) {
                         EditorSliderRow(
                             label = stringResource(Res.string.design_rail_compact_collapsed),
                             value = draft.layout.navigationRailCompactCollapsedWidthDp.toFloat(),
@@ -599,6 +663,7 @@ private fun EditorInspector(
                                 )
                             },
                         )
+                        }
                     }
                     NavigationRailStyle.FAB -> {
                         Text(
@@ -633,7 +698,25 @@ private fun EditorInspector(
                         )
                     },
                 )
+                Text(
+                    stringResource(Res.string.design_miniplayer_position),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                MiniPlayerPosition.entries.forEach { pos ->
+                    ChoiceRow(
+                        label = pos.label(),
+                        selected = draft.components.miniPlayerPosition == pos,
+                        onClick = {
+                            edit(
+                                draft.copy(
+                                    components = draft.components.copy(miniPlayerPosition = pos),
+                                ),
+                            )
+                        },
+                    )
+                }
                 if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
+
                     Text(
                         stringResource(Res.string.design_island_style),
                         style = MaterialTheme.typography.titleMedium,
@@ -786,7 +869,24 @@ private fun PreviewTab.icon(): ImageVector = when (this) {
     PreviewTab.SETTINGS -> Icons.Rounded.Settings
 }
 
-private val previewMainTabs = listOf(PreviewTab.HOME, PreviewTab.SEARCH, PreviewTab.LIBRARY)
+@Composable
+private fun NavigationRailPosition.label(): String = when (this) {
+    NavigationRailPosition.LEFT -> stringResource(Res.string.design_position_left)
+    NavigationRailPosition.RIGHT -> stringResource(Res.string.design_position_right)
+    NavigationRailPosition.TOP -> stringResource(Res.string.design_position_top)
+    NavigationRailPosition.BOTTOM -> stringResource(Res.string.design_position_bottom)
+}
+
+@Composable
+private fun MiniPlayerPosition.label(): String = when (this) {
+    MiniPlayerPosition.LEFT -> stringResource(Res.string.design_position_left)
+    MiniPlayerPosition.RIGHT -> stringResource(Res.string.design_position_right)
+    MiniPlayerPosition.TOP -> stringResource(Res.string.design_position_top)
+    MiniPlayerPosition.BOTTOM -> stringResource(Res.string.design_position_bottom)
+}
+
+private val previewMainTabs
+ = listOf(PreviewTab.HOME, PreviewTab.SEARCH, PreviewTab.LIBRARY)
 private val previewBottomTabs = listOf(PreviewTab.ACCOUNT, PreviewTab.SETTINGS)
 
 private data class PreviewSong(val title: String, val artist: String)
@@ -800,84 +900,175 @@ private val previewSongs = listOf(
 )
 
 /**
- * Ventana simulada del preview: rail segun el borrador (estilo, anchos,
- * icono, etiquetas e indicador) y la pestana seleccionada a la derecha,
- * para ver el tema aplicado en una pantalla completa, no en una tarjeta.
+ * Ventana simulada del preview: rail segun el borrador anclado al borde
+ * elegido (arrastrable hacia cualquier borde), contenido al lado y
+ * miniplayer superpuesto, tambien arrastrable a los 4 bordes.
  */
 @Composable
 private fun PreviewWindow(
     config: ThemeConfig,
     selectedTab: PreviewTab,
     onTabSelected: (PreviewTab) -> Unit,
+    onRailPositionChange: (NavigationRailPosition) -> Unit,
+    onMiniPlayerPositionChange: (MiniPlayerPosition) -> Unit,
 ) {
     val layout = config.layout
+    val railPos = layout.navigationRailPosition
+    val railHorizontal = railPos == NavigationRailPosition.TOP || railPos == NavigationRailPosition.BOTTOM
     val islandsPadding = if (layout.layoutMode == LayoutMode.ISLANDS) layout.islandStyle.gapDp.dp else 0.dp
-    Box(modifier = Modifier.fillMaxSize()) {
-        Row(modifier = Modifier.fillMaxSize()) {
+    val squareDivider = layout.layoutMode == LayoutMode.SQUARE && layout.navigationRailStyle != NavigationRailStyle.FAB
+
+    val railAt: @Composable (Modifier) -> Unit = { mod ->
+        Box(
+            modifier = mod
+                .edgeDraggable(railPos) { onRailPositionChange(it.toRailPosition()) }
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
             when (layout.navigationRailStyle) {
-                NavigationRailStyle.DEFAULT -> PreviewRailDefault(layout, selectedTab, onTabSelected)
-                NavigationRailStyle.WIDE -> PreviewRailWide(layout, selectedTab, onTabSelected)
-                NavigationRailStyle.COMPACT -> PreviewRailCompact(layout, selectedTab, onTabSelected)
                 NavigationRailStyle.FAB -> {}
+                else -> if (railHorizontal) {
+                    PreviewRailHorizontal(layout, selectedTab, onTabSelected)
+                } else when (layout.navigationRailStyle) {
+                    NavigationRailStyle.DEFAULT -> PreviewRailDefault(layout, selectedTab, onTabSelected)
+                    NavigationRailStyle.WIDE -> PreviewRailWide(layout, selectedTab, onTabSelected)
+                    NavigationRailStyle.COMPACT -> PreviewRailCompact(layout, selectedTab, onTabSelected)
+                    NavigationRailStyle.FAB -> {}
+                }
             }
-            if (layout.layoutMode == LayoutMode.SQUARE && layout.navigationRailStyle != NavigationRailStyle.FAB) {
-                Box(
-                    modifier = Modifier.width(1.dp).fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight()
-                    .padding(end = islandsPadding, bottom = islandsPadding),
+        }
+    }
+
+    val contentAt: @Composable (Modifier) -> Unit = { mod ->
+        Column(
+            modifier = mod.padding(
+                start = if (railPos == NavigationRailPosition.RIGHT) islandsPadding else 0.dp,
+                end = if (railPos == NavigationRailPosition.RIGHT) 0.dp else islandsPadding,
+                top = if (railPos == NavigationRailPosition.TOP) islandsPadding else 0.dp,
+                bottom = islandsPadding,
+            ),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Text("PaltaSound", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.weight(1f))
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                 ) {
-                    Text("PaltaSound", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.weight(1f))
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                Icons.Rounded.Search,
-                                null,
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                stringResource(Res.string.title_bar_search_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Icon(
+                            Icons.Rounded.Search,
+                            null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(Res.string.title_bar_search_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    when (selectedTab) {
-                        PreviewTab.HOME -> PreviewHomePage()
-                        PreviewTab.SEARCH -> PreviewSearchPage()
-                        PreviewTab.LIBRARY -> PreviewLibraryPage(layout.libraryViewMode)
-                        PreviewTab.ACCOUNT -> PreviewAccountPage()
-                        PreviewTab.SETTINGS -> PreviewSettingsPage()
-                    }
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (selectedTab) {
+                    PreviewTab.HOME -> PreviewHomePage()
+                    PreviewTab.SEARCH -> PreviewSearchPage()
+                    PreviewTab.LIBRARY -> PreviewLibraryPage(layout.libraryViewMode)
+                    PreviewTab.ACCOUNT -> PreviewAccountPage()
+                    PreviewTab.SETTINGS -> PreviewSettingsPage()
                 }
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (railPos) {
+            NavigationRailPosition.LEFT -> Row(modifier = Modifier.fillMaxSize()) {
+                railAt(Modifier)
+                if (squareDivider) {
+                    Box(
+                        modifier = Modifier.width(1.dp).fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
+                contentAt(Modifier.weight(1f))
+            }
+            NavigationRailPosition.RIGHT -> Row(modifier = Modifier.fillMaxSize()) {
+                contentAt(Modifier.weight(1f))
+                if (squareDivider) {
+                    Box(
+                        modifier = Modifier.width(1.dp).fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
+                railAt(Modifier)
+            }
+            NavigationRailPosition.TOP -> Column(modifier = Modifier.fillMaxSize()) {
+                railAt(Modifier)
+                if (squareDivider) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(1.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
+                contentAt(Modifier.weight(1f))
+            }
+            NavigationRailPosition.BOTTOM -> Column(modifier = Modifier.fillMaxSize()) {
+                contentAt(Modifier.weight(1f))
+                if (squareDivider) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(1.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                }
+                railAt(Modifier)
             }
         }
         if (layout.navigationRailStyle == NavigationRailStyle.FAB) {
             PreviewFabMenu(layout, selectedTab, onTabSelected)
         }
+        val miniPos = config.components.miniPlayerPosition
+        val railH = layout.navigationRailHeightDp.dp
+        val railW = effectiveRailWidth(layout).dp
+        val alignedWithRail = layout.navigationRailStyle != NavigationRailStyle.FAB
+        PreviewMiniPlayer(
+            config = config,
+            modifier = Modifier
+                .align(
+                    when (miniPos) {
+                        MiniPlayerPosition.TOP -> Alignment.TopCenter
+                        MiniPlayerPosition.BOTTOM -> Alignment.BottomCenter
+                        MiniPlayerPosition.LEFT -> Alignment.CenterStart
+                        MiniPlayerPosition.RIGHT -> Alignment.CenterEnd
+                    },
+                )
+                .padding(
+                    start = if (miniPos == MiniPlayerPosition.LEFT && railPos == NavigationRailPosition.LEFT && alignedWithRail) railW + 12.dp else 12.dp,
+                    end = if (miniPos == MiniPlayerPosition.RIGHT && railPos == NavigationRailPosition.RIGHT && alignedWithRail) railW + 12.dp else 12.dp,
+                    top = if (miniPos == MiniPlayerPosition.TOP) {
+                        if (railPos == NavigationRailPosition.TOP && alignedWithRail) railH + 12.dp else 60.dp
+                    } else {
+                        12.dp
+                    },
+                    bottom = if (miniPos == MiniPlayerPosition.BOTTOM && railPos == NavigationRailPosition.BOTTOM && alignedWithRail) {
+                        railH + 12.dp
+                    } else {
+                        12.dp
+                    },
+                ),
+            onPositionChange = onMiniPlayerPositionChange,
+        )
     }
 }
-
 @Composable
 private fun PreviewRailDefault(
     layout: ThemeLayoutConfig,
@@ -1094,40 +1285,100 @@ private fun PreviewCompactRailItem(
 }
 
 @Composable
+private fun PreviewRailHorizontal(
+    layout: ThemeLayoutConfig,
+    selectedTab: PreviewTab,
+    onTabSelected: (PreviewTab) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().height(layout.navigationRailHeightDp.dp),
+        color = LocalChromeSurface.current,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            previewMainTabs.forEach { tab ->
+                PreviewHorizontalRailItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
+            }
+            Spacer(Modifier.weight(1f))
+            previewBottomTabs.forEach { tab ->
+                PreviewHorizontalRailItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewHorizontalRailItem(
+    tab: PreviewTab,
+    layout: ThemeLayoutConfig,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val bg = if (selected && layout.navigationRailShowIndicator) scheme.secondaryContainer else Color.Transparent
+    val content = when {
+        selected && layout.navigationRailShowIndicator -> scheme.onSecondaryContainer
+        selected -> scheme.primary
+        else -> scheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(bg)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(tab.icon(), null, tint = content, modifier = Modifier.size(layout.navigationRailIconSizeDp.dp))
+        if (layout.navigationRailAlwaysShowLabel || selected) {
+            Text(tab.label(), color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
 private fun PreviewFabMenu(
     layout: ThemeLayoutConfig,
     selectedTab: PreviewTab,
     onTabSelected: (PreviewTab) -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
+    val horizontalPos = layout.navigationRailPosition == NavigationRailPosition.TOP ||
+        layout.navigationRailPosition == NavigationRailPosition.BOTTOM
+    val alignment = when (layout.navigationRailPosition) {
+        NavigationRailPosition.LEFT -> Alignment.CenterStart
+        NavigationRailPosition.RIGHT -> Alignment.CenterEnd
+        NavigationRailPosition.TOP -> Alignment.TopStart
+        NavigationRailPosition.BOTTOM -> Alignment.BottomStart
+    }
+    val padTop = if (layout.navigationRailPosition == NavigationRailPosition.TOP) {
+        layout.navigationRailHeightDp.dp + 12.dp
+    } else {
+        16.dp
+    }
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .padding(start = 16.dp, end = 16.dp, top = padTop, bottom = 16.dp),
+        contentAlignment = alignment,
+    ) {
         Surface(
             shape = RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
             shadowElevation = 8.dp,
         ) {
-            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                (previewMainTabs + previewBottomTabs).forEach { tab ->
-                    val selected = selectedTab == tab
-                    Box(
-                        modifier = Modifier.size(52.dp).clip(CircleShape)
-                            .background(
-                                if (selected && layout.navigationRailShowIndicator) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else {
-                                    Color.Transparent
-                                },
-                            )
-                            .clickable { onTabSelected(tab) }
-                            .pointerHoverIcon(PointerIcon.Hand),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            tab.icon(),
-                            tab.label(),
-                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(layout.navigationRailIconSizeDp.dp),
-                        )
+            if (horizontalPos) {
+                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (previewMainTabs + previewBottomTabs).forEach { tab ->
+                        PreviewFabItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
+                    }
+                }
+            } else {
+                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (previewMainTabs + previewBottomTabs).forEach { tab ->
+                        PreviewFabItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
                     }
                 }
             }
@@ -1135,6 +1386,254 @@ private fun PreviewFabMenu(
     }
 }
 
+@Composable
+private fun PreviewFabItem(
+    tab: PreviewTab,
+    layout: ThemeLayoutConfig,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(52.dp).clip(CircleShape)
+            .background(
+                if (selected && layout.navigationRailShowIndicator) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    Color.Transparent
+                },
+            )
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            tab.icon(),
+            tab.label(),
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(layout.navigationRailIconSizeDp.dp),
+        )
+    }
+}
+
+/** Miniplayer simulado del preview: arrastrable a los 4 bordes. */
+@Composable
+private fun PreviewMiniPlayer(
+    config: ThemeConfig,
+    modifier: Modifier = Modifier,
+    onPositionChange: (MiniPlayerPosition) -> Unit,
+) {
+    val pos = config.components.miniPlayerPosition
+    val horizontal = pos == MiniPlayerPosition.TOP || pos == MiniPlayerPosition.BOTTOM
+    Surface(
+        modifier = modifier
+            .edgeDraggable(pos) { onPositionChange(it.toMiniPlayerPosition()) }
+            .pointerHoverIcon(PointerIcon.Hand),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        shadowElevation = 10.dp,
+    ) {
+        if (horizontal) {
+            Row(
+                modifier = Modifier.width(520.dp).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(52.dp).clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Canción de ejemplo",
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "Artista de ejemplo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    PreviewProgressBar()
+                }
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+                Box(
+                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.PlayArrow,
+                        null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.width(280.dp).padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(84.dp).clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.MusicNote,
+                        null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+                Text(
+                    "Canción de ejemplo",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "Artista de ejemplo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                PreviewProgressBar()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.SkipPrevious,
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Box(
+                        modifier = Modifier.size(44.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.SkipNext,
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewProgressBar() {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth(0.4f).height(3.dp).clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+    }
+}
+
+private enum class DragTarget { LEFT, RIGHT, TOP, BOTTOM }
+
+private fun DragTarget.toRailPosition(): NavigationRailPosition = when (this) {
+    DragTarget.LEFT -> NavigationRailPosition.LEFT
+    DragTarget.RIGHT -> NavigationRailPosition.RIGHT
+    DragTarget.TOP -> NavigationRailPosition.TOP
+    DragTarget.BOTTOM -> NavigationRailPosition.BOTTOM
+}
+
+private fun DragTarget.toMiniPlayerPosition(): MiniPlayerPosition = when (this) {
+    DragTarget.LEFT -> MiniPlayerPosition.LEFT
+    DragTarget.RIGHT -> MiniPlayerPosition.RIGHT
+    DragTarget.TOP -> MiniPlayerPosition.TOP
+    DragTarget.BOTTOM -> MiniPlayerPosition.BOTTOM
+}
+
+private fun dragTarget(dx: Float, dy: Float, density: Density): DragTarget? {
+    val threshold = 48f * density.density
+    val adx = kotlin.math.abs(dx)
+    val ady = kotlin.math.abs(dy)
+    if (maxOf(adx, ady) < threshold) return null
+    return if (ady >= adx) {
+        if (dy < 0) DragTarget.TOP else DragTarget.BOTTOM
+    } else {
+        if (dx < 0) DragTarget.LEFT else DragTarget.RIGHT
+    }
+}
+
+/**
+ * Arrastre hacia un borde: el elemento sigue al puntero y, al soltar,
+ * el eje dominante decide el borde destino (si supera el umbral).
+ */
+@Composable
+private fun Modifier.edgeDraggable(resetKey: Any, onDrop: (DragTarget) -> Unit): Modifier {
+    var offsetX by remember(resetKey) { mutableFloatStateOf(0f) }
+    var offsetY by remember(resetKey) { mutableFloatStateOf(0f) }
+    return this
+        .graphicsLayer {
+            translationX = offsetX
+            translationY = offsetY
+        }
+        .pointerInput(resetKey) {
+            detectDragGestures(
+                onDragEnd = {
+                    val target = dragTarget(offsetX, offsetY, this)
+                    offsetX = 0f
+                    offsetY = 0f
+                    if (target != null) onDrop(target)
+                },
+                onDragCancel = {
+                    offsetX = 0f
+                    offsetY = 0f
+                },
+            ) { change, dragAmount ->
+                change.consume()
+                offsetX += dragAmount.x
+                offsetY += dragAmount.y
+            }
+        }
+}
+
+private fun effectiveRailWidth(layout: ThemeLayoutConfig): Int = when (layout.navigationRailStyle) {
+    NavigationRailStyle.DEFAULT -> layout.navigationRailWidthDp
+    NavigationRailStyle.WIDE -> layout.navigationRailWideCollapsedWidthDp
+    NavigationRailStyle.COMPACT -> layout.navigationRailCompactCollapsedWidthDp
+    NavigationRailStyle.FAB -> 0
+}
 @Composable
 private fun PreviewChipsRow() {
     var selected by remember { mutableIntStateOf(0) }
