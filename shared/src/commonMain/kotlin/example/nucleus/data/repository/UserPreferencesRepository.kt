@@ -66,7 +66,7 @@ enum class MiniPlayerBackgroundStyle {
 
 /** Estilos del navigationRail **/
 enum class NavigationRailStyle{
-    DEFAULT, WIDE, FAB
+    DEFAULT, WIDE, COMPACT, FAB
 }
 
 /**

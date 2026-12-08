@@ -783,6 +783,7 @@
     <!-- Navigation rail (missing EN) -->
     <string name="navigation_rail">Navigation rail</string>
     <string name="navigation_rail_style">Navigation rail style</string>
+    <string name="navigation_rail_compact">Compact</string>
 
     <!-- Spotify import (missing EN) -->
     <string name="cd_import_spotify">Import from Spotify</string>
@@ -846,4 +847,6 @@
     <string name="title_bar_search_suggestions">Suggestions</string>
     <string name="title_bar_search_results">Results</string>
     <string name="title_bar_search_empty">No results</string>
+    <string name="nav_expand">Expand</string>
+    <string name="nav_collapse">Collapse</string>
 </resources>
