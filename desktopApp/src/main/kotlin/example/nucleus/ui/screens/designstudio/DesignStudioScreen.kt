@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
@@ -45,7 +47,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
+import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.CornerStyle
+import example.nucleus.data.repository.DarkLevel
+import example.nucleus.data.repository.MiniPlayerBackgroundStyle
+import example.nucleus.data.repository.MiniPlayerDesign
+import example.nucleus.data.repository.MiniPlayerStyle
+import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.data.repository.NavigationRailStyle
@@ -72,16 +80,17 @@ import example.nucleus.ui.themes.LocalIsSolidBackground
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-private enum class EditorCategory(val titleRes: StringResource) {
-    COLOR(Res.string.appearance_theme),
-    TYPOGRAPHY(Res.string.appearance_typography),
-    SHAPES(Res.string.settings_corner_style),
-    LAYOUT(Res.string.settings_layout),
-    EFFECTS(Res.string.liquid_glass_beta),
+/** Piezas personalizables del preview: al seleccionar una, aparece su inspector. */
+private enum class EditorElement { RAIL, MINIPLAYER, PAGE }
+
+@Composable
+private fun EditorElement.label(): String = when (this) {
+    EditorElement.RAIL -> stringResource(Res.string.navigation_rail)
+    EditorElement.MINIPLAYER -> stringResource(Res.string.design_element_miniplayer)
+    EditorElement.PAGE -> stringResource(Res.string.design_element_page)
 }
 
 /**
@@ -97,13 +106,20 @@ fun DesignStudioScreen(
     val scope = rememberCoroutineScope()
     val savedConfig by repository.config.collectAsState()
     var draft by remember { mutableStateOf(repository.config.value) }
+    var userEdited by remember { mutableStateOf(false) }
+    LaunchedEffect(savedConfig) {
+        if (!userEdited) {
+            draft = savedConfig
+        }
+    }
     val past = remember { mutableStateListOf<ThemeConfig>() }
     val future = remember { mutableStateListOf<ThemeConfig>() }
-    var category by remember { mutableStateOf(EditorCategory.COLOR) }
+    var selectedElement by remember { mutableStateOf<EditorElement?>(null) }
+    var paletteMenuOpen by remember { mutableStateOf(false) }
     // Valor al empezar a arrastrar un slider: la pila solo registra el
     // gesto completo, no cada tick intermedio.
     var dragStart by remember { mutableStateOf<ThemeConfig?>(null) }
-    var leftPanelWidth by remember { mutableStateOf(208.dp) }
+
     var rightPanelWidth by remember { mutableStateOf(340.dp) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var simSize by remember { mutableStateOf(1280 to 800) }
@@ -111,12 +127,14 @@ fun DesignStudioScreen(
 
     fun edit(next: ThemeConfig) {
         if (next == draft) return
+        userEdited = true
         past.add(draft)
         future.clear()
         draft = next
     }
 
     fun editDrag(next: ThemeConfig) {
+        userEdited = true
         if (dragStart == null) dragStart = draft
         draft = next
     }
@@ -143,6 +161,7 @@ fun DesignStudioScreen(
     }
 
     fun discard() {
+        userEdited = false
         draft = repository.config.value
         past.clear()
         future.clear()
@@ -157,8 +176,12 @@ fun DesignStudioScreen(
         ) {
             val baseScale = minOf(maxWidth.value / simSize.first, maxHeight.value / simSize.second)
             val scale = baseScale * zoom
-            val previewWidth = (simSize.first * scale).dp
-            val previewHeight = (simSize.second * scale).dp
+            // La escala de interfaz del borrador no cambia el tamano en
+            // pantalla del marco: divide el espacio en dp, como una
+            // ventana real (el contenido se ve mas grande, no desborda).
+            val frameUiScale = draft.typography.uiScale.coerceIn(0.7f, 2f)
+            val previewWidth = (simSize.first * scale / frameUiScale).dp
+            val previewHeight = (simSize.second * scale / frameUiScale).dp
             AppTheme(
                 artworkColors = null,
                 userPreferences = koinInject<UserPreferencesRepository>(),
@@ -175,6 +198,8 @@ fun DesignStudioScreen(
                         config = draft,
                         selectedTab = previewTab,
                         onTabSelected = { previewTab = it },
+                        selectedElement = selectedElement,
+                        onElementSelected = { selectedElement = it },
                         onRailPositionChange = { pos ->
                             edit(draft.copy(layout = draft.layout.copy(navigationRailPosition = pos)))
                         },
@@ -186,38 +211,10 @@ fun DesignStudioScreen(
             }
         }
 
-        // Panel izquierdo flotante: categorías.
-        Surface(
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp, top = 84.dp, bottom = 78.dp).width(leftPanelWidth).fillMaxHeight(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            shadowElevation = 10.dp,
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                EditorCategory.entries.forEach { cat ->
-                    ChoiceRow(
-                        label = stringResource(cat.titleRes),
-                        selected = category == cat,
-                        onClick = { category = cat },
-                    )
-                }
-            }
-        }
-        // Asa de redimensionado del panel izquierdo.
-        Box(
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp + leftPanelWidth - 7.dp, top = 84.dp, bottom = 78.dp).width(14.dp).fillMaxHeight().pointerInput(Unit) {
-                detectHorizontalDragGestures { change, dragAmount ->
-                    change.consume()
-                    leftPanelWidth = (leftPanelWidth + dragAmount.toDp()).coerceIn(180.dp, 320.dp)
-                }
-            }.pointerHoverIcon(PointerIcon.Hand),
-        )
-
-        // Panel derecho flotante: inspector.
+        // Inspector contextual: solo aparece al seleccionar una pieza
+        // del preview (rail, miniplayer o pagina).
+        val element = selectedElement
+        if (element != null) {
         Surface(
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, top = 84.dp, bottom = 78.dp).width(rightPanelWidth).fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
@@ -229,10 +226,24 @@ fun DesignStudioScreen(
                 modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                EditorInspector(category = category, draft = draft, edit = ::edit, editDrag = ::editDrag, finishDrag = ::finishDrag)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        element.label(),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                    PButtonIcon(onClick = { selectedElement = null }) {
+                        Icon(Icons.Rounded.Close, null)
+                    }
+                }
+                EditorInspectorPanel(element = element, draft = draft, edit = ::edit, editDrag = ::editDrag, finishDrag = ::finishDrag)
             }
         }
+        }
+
         // Asa de redimensionado del panel derecho.
+        if (element != null) {
         Box(
             modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp + rightPanelWidth - 7.dp, top = 84.dp, bottom = 78.dp).width(14.dp).fillMaxHeight().pointerInput(Unit) {
                 detectHorizontalDragGestures { change, dragAmount ->
@@ -241,6 +252,8 @@ fun DesignStudioScreen(
                 }
             }.pointerHoverIcon(PointerIcon.Hand),
         )
+
+        }
 
         // Toolbar flotante superior.
         Surface(
@@ -265,6 +278,109 @@ fun DesignStudioScreen(
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                 )
+                // Globales de la app: modo claro/oscuro y color.
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = draft.color.mode == mode,
+                            onClick = {
+                                edit(draft.copy(color = draft.color.copy(mode = mode)))
+                            },
+                            label = { Text(mode.displayName()) },
+                        )
+                    }
+                }
+                Box {
+                    PButtonOutline(onClick = { paletteMenuOpen = true }) {
+                        Box(
+                            modifier = Modifier.size(16.dp).clip(CircleShape)
+                                .background(Color(draft.color.palette.primary)),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(draft.color.palette.displayName())
+                    }
+                    DropdownMenu(
+                        expanded = paletteMenuOpen,
+                        onDismissRequest = { paletteMenuOpen = false },
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            ThemePalette.entries.forEach { palette ->
+                                val selected = draft.color.palette == palette
+                                Box(
+                                    modifier = Modifier.size(36.dp).clip(CircleShape)
+                                        .background(Color(palette.primary))
+                                        .border(
+                                            width = if (selected) 3.dp else 1.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                            shape = CircleShape,
+                                        )
+                                        .clickable {
+                                            edit(draft.copy(color = draft.color.copy(palette = palette)))
+                                            paletteMenuOpen = false
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Rounded.Check,
+                                            null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalDivider()
+                        Text(
+                            stringResource(Res.string.palette_style),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        ThemePaletteStyle.entries.forEach { style ->
+                            DropdownMenuItem(
+                                text = { Text(style.displayName()) },
+                                onClick = {
+                                    edit(draft.copy(color = draft.color.copy(paletteStyle = style)))
+                                    paletteMenuOpen = false
+                                },
+                                leadingIcon = {
+                                    if (draft.color.paletteStyle == style) {
+                                        Icon(Icons.Rounded.Check, null)
+                                    }
+                                },
+                            )
+                        }
+                        HorizontalDivider()
+                        Text(
+                            stringResource(Res.string.design_dark_level),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        DarkLevel.entries.forEach { level ->
+                            DropdownMenuItem(
+                                text = { Text(level.displayName()) },
+                                onClick = {
+                                    edit(draft.copy(color = draft.color.copy(darkLevel = level)))
+                                    paletteMenuOpen = false
+                                },
+                                leadingIcon = {
+                                    if (draft.color.darkLevel == level) {
+                                        Icon(Icons.Rounded.Check, null)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
                 PButtonOutline(onClick = { undo() }, enabled = past.isNotEmpty()) {
                     Text(stringResource(Res.string.design_undo))
                 }
@@ -325,530 +441,571 @@ fun DesignStudioScreen(
 }
 
 @Composable
-private fun EditorInspector(
-    category: EditorCategory,
+private fun EditorInspectorPanel(
+    element: EditorElement,
     draft: ThemeConfig,
     edit: (ThemeConfig) -> Unit,
     editDrag: (ThemeConfig) -> Unit,
     finishDrag: () -> Unit,
 ) {
-        when (category) {
-            EditorCategory.COLOR -> {
-                Text(
-                    stringResource(Res.string.theme),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = draft.color.mode == mode,
-                            onClick = {
-                                edit(draft.copy(color = draft.color.copy(mode = mode)))
-                            },
-                            label = { Text(mode.displayName()) },
-                        )
-                    }
-                }
-                Text(
-                    stringResource(Res.string.color_palette),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    ThemePalette.entries.forEach { palette ->
-                        val selected = draft.color.palette == palette
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Color(palette.primary))
-                                .border(
-                                    width = if (selected) 3.dp else 1.dp,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    },
-                                    shape = CircleShape,
-                                )
-                                .clickable {
-                                    edit(
-                                        draft.copy(
-                                            color = draft.color.copy(palette = palette),
-                                        ),
-                                    )
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selected) {
-                                Icon(
-                                    Icons.Rounded.Check,
-                                    null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-                Text(
-                    stringResource(Res.string.palette_style),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                ThemePaletteStyle.entries.forEach { style ->
-                    ChoiceRow(
-                        label = style.displayName(),
-                        selected = draft.color.paletteStyle == style,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    color = draft.color.copy(paletteStyle = style),
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-
-            EditorCategory.TYPOGRAPHY -> {
-                Text(
-                    stringResource(Res.string.appearance_typography),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                EditorSliderRow(
-                    label = stringResource(Res.string.ui_scale),
-                    value = draft.typography.uiScale,
-                    valueRange = 0.7f..2f,
-                    format = { "%.2f".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                typography = draft.typography.copy(uiScale = value),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-                EditorSliderRow(
-                    label = stringResource(Res.string.design_text_scale),
-                    value = draft.typography.textScale,
-                    valueRange = 0.85f..1.3f,
-                    format = { "%.2f".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                typography = draft.typography.copy(textScale = value),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-            }
-
-            EditorCategory.SHAPES -> {
-                Text(
-                    stringResource(Res.string.settings_corner_style),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                CornerStyle.entries.forEach { style ->
-                    ChoiceRow(
-                        label = style.displayName(),
-                        selected = draft.layout.cornerStyle == style,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    layout = draft.layout.copy(cornerStyle = style),
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-
-            EditorCategory.LAYOUT -> {
-                Text(
-                    stringResource(Res.string.settings_layout),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                LayoutMode.entries.forEach { mode ->
-                    ChoiceRow(
-                        label = mode.displayName(),
-                        selected = draft.layout.layoutMode == mode,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    layout = draft.layout.copy(layoutMode = mode),
-                                ),
-                            )
-                        },
-                    )
-                }
-                Text(
-                    stringResource(Res.string.design_edge_drag_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    stringResource(Res.string.navigation_rail_style),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                NavigationRailStyle.entries.forEach { style ->
-                    ChoiceRow(
-                        label = style.displayName(),
-                        selected = draft.layout.navigationRailStyle == style,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    layout = draft.layout.copy(navigationRailStyle = style),
-                                ),
-                            )
-                        },
-                    )
-                }
-                Text(
-                    stringResource(Res.string.design_rail_position),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                NavigationRailPosition.entries.forEach { pos ->
-                    ChoiceRow(
-                        label = pos.label(),
-                        selected = draft.layout.navigationRailPosition == pos,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    layout = draft.layout.copy(navigationRailPosition = pos),
-                                ),
-                            )
-                        },
-                    )
-                }
-                if (draft.layout.navigationRailPosition == NavigationRailPosition.TOP ||
-                    draft.layout.navigationRailPosition == NavigationRailPosition.BOTTOM
-                ) {
-                    EditorSliderRow(
-                        label = stringResource(Res.string.design_rail_height),
-                        value = draft.layout.navigationRailHeightDp.toFloat(),
-                        valueRange = 48f..96f,
-                        format = { "%.0f dp".format(it) },
-                        onValueChange = { value ->
-                            editDrag(
-                                draft.copy(
-                                    layout = draft.layout.copy(navigationRailHeightDp = value.roundToInt()),
-                                ),
-                            )
-                        },
-                        onValueChangeFinished = { finishDrag() },
-                    )
-                }
-                when (draft.layout.navigationRailStyle) {
-
-                    NavigationRailStyle.DEFAULT -> {
-                        if (draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
-                            draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
-                        ) {
-                        EditorSliderRow(
-                            label = stringResource(Res.string.design_rail_width),
-                            value = draft.layout.navigationRailWidthDp.toFloat(),
-                            valueRange = 64f..140f,
-                            format = { "%.0f dp".format(it) },
-                            onValueChange = { value ->
-                                editDrag(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailWidthDp = value.roundToInt()),
-                                    ),
-                                )
-                            },
-                            onValueChangeFinished = { finishDrag() },
-                        )
-                        EditorSwitchRow(
-                            label = stringResource(Res.string.design_rail_always_label),
-                            checked = draft.layout.navigationRailAlwaysShowLabel,
-                            onCheckedChange = { checked ->
-                                edit(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailAlwaysShowLabel = checked),
-                                    ),
-                                )
-                            },
-                        )
-                        }
-                    }
-                    NavigationRailStyle.WIDE -> {
-                        if (draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
-                            draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
-                        ) {
-                        EditorSliderRow(
-                            label = stringResource(Res.string.design_rail_wide_collapsed),
-                            value = draft.layout.navigationRailWideCollapsedWidthDp.toFloat(),
-                            valueRange = 64f..140f,
-                            format = { "%.0f dp".format(it) },
-                            onValueChange = { value ->
-                                editDrag(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailWideCollapsedWidthDp = value.roundToInt()),
-                                    ),
-                                )
-                            },
-                            onValueChangeFinished = { finishDrag() },
-                        )
-                        EditorSliderRow(
-                            label = stringResource(Res.string.design_rail_wide_expanded),
-                            value = draft.layout.navigationRailWideExpandedWidthDp.toFloat(),
-                            valueRange = 160f..320f,
-                            format = { "%.0f dp".format(it) },
-                            onValueChange = { value ->
-                                editDrag(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailWideExpandedWidthDp = value.roundToInt()),
-                                    ),
-                                )
-                            },
-                            onValueChangeFinished = { finishDrag() },
-                        )
-                        EditorSwitchRow(
-                            label = stringResource(Res.string.design_rail_expanded_default),
-                            checked = draft.layout.navigationRailExpandedByDefault,
-                            onCheckedChange = { checked ->
-                                edit(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
-                                    ),
-                                )
-                            },
-                        )
-                        }
-                    }
-                    NavigationRailStyle.COMPACT -> {
-                        if (draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
-                            draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
-                        ) {
-                        EditorSliderRow(
-                            label = stringResource(Res.string.design_rail_compact_collapsed),
-                            value = draft.layout.navigationRailCompactCollapsedWidthDp.toFloat(),
-                            valueRange = 56f..100f,
-                            format = { "%.0f dp".format(it) },
-                            onValueChange = { value ->
-                                editDrag(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailCompactCollapsedWidthDp = value.roundToInt()),
-                                    ),
-                                )
-                            },
-                            onValueChangeFinished = { finishDrag() },
-                        )
-                        EditorSliderRow(
-                            label = stringResource(Res.string.design_rail_compact_expanded),
-                            value = draft.layout.navigationRailCompactExpandedWidthDp.toFloat(),
-                            valueRange = 160f..300f,
-                            format = { "%.0f dp".format(it) },
-                            onValueChange = { value ->
-                                editDrag(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailCompactExpandedWidthDp = value.roundToInt()),
-                                    ),
-                                )
-                            },
-                            onValueChangeFinished = { finishDrag() },
-                        )
-                        EditorSwitchRow(
-                            label = stringResource(Res.string.design_rail_expanded_default),
-                            checked = draft.layout.navigationRailExpandedByDefault,
-                            onCheckedChange = { checked ->
-                                edit(
-                                    draft.copy(
-                                        layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
-                                    ),
-                                )
-                            },
-                        )
-                        }
-                    }
-                    NavigationRailStyle.FAB -> {
-                        Text(
-                            stringResource(Res.string.design_rail_fab_note),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                EditorSliderRow(
-                    label = stringResource(Res.string.design_rail_icon_size),
-                    value = draft.layout.navigationRailIconSizeDp.toFloat(),
-                    valueRange = 16f..32f,
-                    format = { "%.0f dp".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                layout = draft.layout.copy(navigationRailIconSizeDp = value.roundToInt()),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-                EditorSwitchRow(
-                    label = stringResource(Res.string.design_rail_show_indicator),
-                    checked = draft.layout.navigationRailShowIndicator,
-                    onCheckedChange = { checked ->
-                        edit(
-                            draft.copy(
-                                layout = draft.layout.copy(navigationRailShowIndicator = checked),
-                            ),
-                        )
-                    },
-                )
-                Text(
-                    stringResource(Res.string.design_miniplayer_position),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                MiniPlayerPosition.entries.forEach { pos ->
-                    ChoiceRow(
-                        label = pos.label(),
-                        selected = draft.components.miniPlayerPosition == pos,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    components = draft.components.copy(miniPlayerPosition = pos),
-                                ),
-                            )
-                        },
-                    )
-                }
-                if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
-
-                    Text(
-                        stringResource(Res.string.design_island_style),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    IslandStyle.entries.forEach { style ->
-                        ChoiceRow(
-                            label = style.displayName(),
-                            selected = draft.layout.islandStyle == style,
-                            onClick = {
-                                edit(
-                                    draft.copy(
-                                        layout = draft.layout.copy(islandStyle = style),
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                }
-                Text(
-                    stringResource(Res.string.design_library_view),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                LibraryViewMode.entries.forEach { mode ->
-                    ChoiceRow(
-                        label = stringResource(
-                            if (mode == LibraryViewMode.GRID) Res.string.design_view_grid else Res.string.design_view_list,
-                        ),
-                        selected = draft.layout.libraryViewMode == mode,
-                        onClick = {
-                            edit(
-                                draft.copy(
-                                    layout = draft.layout.copy(libraryViewMode = mode),
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-            EditorCategory.EFFECTS -> {
-                Text(
-                    stringResource(Res.string.liquid_glass_beta),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(Res.string.liquid_glass_beta),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = draft.effects.liquidGlassEnabled,
-                        onCheckedChange = { enabled ->
-                            edit(
-                                draft.copy(
-                                    effects = draft.effects.copy(
-                                        liquidGlassEnabled = enabled,
-                                    ),
-                                ),
-                            )
-                        },
-                    )
-                }
-                EditorSliderRow(
-                    label = stringResource(Res.string.liquid_glass_blur),
-                    value = draft.effects.liquidGlassBlurDp,
-                    valueRange = 0f..32f,
-                    format = { "%.1f dp".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                effects = draft.effects.copy(
-                                    liquidGlassBlurDp = value,
-                                ),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-                EditorSliderRow(
-                    label = stringResource(Res.string.liquid_glass_opacity),
-                    value = draft.effects.liquidGlassBaseAlpha,
-                    valueRange = 0.3f..0.98f,
-                    format = { "%.2f".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                effects = draft.effects.copy(
-                                    liquidGlassBaseAlpha = value,
-                                ),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-                EditorSliderRow(
-                    label = stringResource(Res.string.liquid_glass_specular),
-                    value = draft.effects.liquidGlassSpecular,
-                    valueRange = 0f..1f,
-                    format = { "%.2f".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                effects = draft.effects.copy(
-                                    liquidGlassSpecular = value,
-                                ),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-                EditorSliderRow(
-                    label = stringResource(Res.string.liquid_glass_refraction),
-                    value = draft.effects.liquidGlassRefraction,
-                    valueRange = 0f..1f,
-                    format = { "%.2f".format(it) },
-                    onValueChange = { value ->
-                        editDrag(
-                            draft.copy(
-                                effects = draft.effects.copy(
-                                    liquidGlassRefraction = value,
-                                ),
-                            ),
-                        )
-                    },
-                    onValueChangeFinished = { finishDrag() },
-                )
-            }
-        }
+    when (element) {
+        EditorElement.RAIL -> RailInspector(draft, edit, editDrag, finishDrag)
+        EditorElement.MINIPLAYER -> MiniPlayerInspector(draft, edit, editDrag, finishDrag)
+        EditorElement.PAGE -> PageInspector(draft, edit, editDrag, finishDrag)
+    }
 }
 
+@Composable
+private fun RailInspector(
+    draft: ThemeConfig,
+    edit: (ThemeConfig) -> Unit,
+    editDrag: (ThemeConfig) -> Unit,
+    finishDrag: () -> Unit,
+) {
+    Text(
+        stringResource(Res.string.design_edge_drag_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        stringResource(Res.string.navigation_rail_style),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    NavigationRailStyle.entries.forEach { style ->
+        ChoiceRow(
+            label = style.displayName(),
+            selected = draft.layout.navigationRailStyle == style,
+            onClick = {
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(navigationRailStyle = style),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_rail_position),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    NavigationRailPosition.entries.forEach { pos ->
+        ChoiceRow(
+            label = pos.label(),
+            selected = draft.layout.navigationRailPosition == pos,
+            onClick = {
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(navigationRailPosition = pos),
+                    ),
+                )
+            },
+        )
+    }
+    val verticalRail = draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
+        draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
+    if (!verticalRail) {
+        EditorSliderRow(
+            label = stringResource(Res.string.design_rail_height),
+            value = draft.layout.navigationRailHeightDp.toFloat(),
+            valueRange = 48f..96f,
+            format = { "%.0f dp".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        layout = draft.layout.copy(navigationRailHeightDp = value.roundToInt()),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
+        )
+    }
+    when (draft.layout.navigationRailStyle) {
+        NavigationRailStyle.DEFAULT -> if (verticalRail) {
+            EditorSliderRow(
+                label = stringResource(Res.string.design_rail_width),
+                value = draft.layout.navigationRailWidthDp.toFloat(),
+                valueRange = 64f..140f,
+                format = { "%.0f dp".format(it) },
+                onValueChange = { value ->
+                    editDrag(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailWidthDp = value.roundToInt()),
+                        ),
+                    )
+                },
+                onValueChangeFinished = { finishDrag() },
+            )
+            EditorSwitchRow(
+                label = stringResource(Res.string.design_rail_always_label),
+                checked = draft.layout.navigationRailAlwaysShowLabel,
+                onCheckedChange = { checked ->
+                    edit(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailAlwaysShowLabel = checked),
+                        ),
+                    )
+                },
+            )
+        }
+        NavigationRailStyle.WIDE -> if (verticalRail) {
+            EditorSliderRow(
+                label = stringResource(Res.string.design_rail_wide_collapsed),
+                value = draft.layout.navigationRailWideCollapsedWidthDp.toFloat(),
+                valueRange = 64f..140f,
+                format = { "%.0f dp".format(it) },
+                onValueChange = { value ->
+                    editDrag(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailWideCollapsedWidthDp = value.roundToInt()),
+                        ),
+                    )
+                },
+                onValueChangeFinished = { finishDrag() },
+            )
+            EditorSliderRow(
+                label = stringResource(Res.string.design_rail_wide_expanded),
+                value = draft.layout.navigationRailWideExpandedWidthDp.toFloat(),
+                valueRange = 160f..320f,
+                format = { "%.0f dp".format(it) },
+                onValueChange = { value ->
+                    editDrag(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailWideExpandedWidthDp = value.roundToInt()),
+                        ),
+                    )
+                },
+                onValueChangeFinished = { finishDrag() },
+            )
+            EditorSwitchRow(
+                label = stringResource(Res.string.design_rail_expanded_default),
+                checked = draft.layout.navigationRailExpandedByDefault,
+                onCheckedChange = { checked ->
+                    edit(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
+                        ),
+                    )
+                },
+            )
+        }
+        NavigationRailStyle.COMPACT -> if (verticalRail) {
+            EditorSliderRow(
+                label = stringResource(Res.string.design_rail_compact_collapsed),
+                value = draft.layout.navigationRailCompactCollapsedWidthDp.toFloat(),
+                valueRange = 56f..100f,
+                format = { "%.0f dp".format(it) },
+                onValueChange = { value ->
+                    editDrag(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailCompactCollapsedWidthDp = value.roundToInt()),
+                        ),
+                    )
+                },
+                onValueChangeFinished = { finishDrag() },
+            )
+            EditorSliderRow(
+                label = stringResource(Res.string.design_rail_compact_expanded),
+                value = draft.layout.navigationRailCompactExpandedWidthDp.toFloat(),
+                valueRange = 160f..300f,
+                format = { "%.0f dp".format(it) },
+                onValueChange = { value ->
+                    editDrag(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailCompactExpandedWidthDp = value.roundToInt()),
+                        ),
+                    )
+                },
+                onValueChangeFinished = { finishDrag() },
+            )
+            EditorSwitchRow(
+                label = stringResource(Res.string.design_rail_expanded_default),
+                checked = draft.layout.navigationRailExpandedByDefault,
+                onCheckedChange = { checked ->
+                    edit(
+                        draft.copy(
+                            layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
+                        ),
+                    )
+                },
+            )
+        }
+        NavigationRailStyle.FAB -> {
+            Text(
+                stringResource(Res.string.design_rail_fab_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    EditorSliderRow(
+        label = stringResource(Res.string.design_rail_icon_size),
+        value = draft.layout.navigationRailIconSizeDp.toFloat(),
+        valueRange = 16f..32f,
+        format = { "%.0f dp".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    layout = draft.layout.copy(navigationRailIconSizeDp = value.roundToInt()),
+                ),
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+    EditorSwitchRow(
+        label = stringResource(Res.string.design_rail_show_indicator),
+        checked = draft.layout.navigationRailShowIndicator,
+        onCheckedChange = { checked ->
+            edit(
+                draft.copy(
+                    layout = draft.layout.copy(navigationRailShowIndicator = checked),
+                ),
+            )
+        },
+    )
+}
+
+@Composable
+private fun MiniPlayerInspector(
+    draft: ThemeConfig,
+    edit: (ThemeConfig) -> Unit,
+    editDrag: (ThemeConfig) -> Unit,
+    finishDrag: () -> Unit,
+) {
+    Text(
+        stringResource(Res.string.design_miniplayer_position),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    MiniPlayerPosition.entries.forEach { pos ->
+        ChoiceRow(
+            label = pos.label(),
+            selected = draft.components.miniPlayerPosition == pos,
+            onClick = {
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerPosition = pos),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_miniplayer_style),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    MiniPlayerStyle.entries.forEach { style ->
+        ChoiceRow(
+            label = style.displayName(),
+            selected = draft.components.miniPlayerStyle == style,
+            onClick = {
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerStyle = style),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_miniplayer_design),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    MiniPlayerDesign.entries.forEach { design ->
+        ChoiceRow(
+            label = design.displayName(),
+            selected = draft.components.miniPlayerDesign == design,
+            onClick = {
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerDesign = design),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_miniplayer_bg),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    MiniPlayerBackgroundStyle.entries.forEach { bg ->
+        ChoiceRow(
+            label = bg.displayName(),
+            selected = draft.components.miniPlayerBackground == bg,
+            onClick = {
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerBackground = bg),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_seekbar_style),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    SeekBarStyle.entries.forEach { style ->
+        ChoiceRow(
+            label = style.displayName(),
+            selected = draft.components.seekBarStyle == style,
+            onClick = {
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(seekBarStyle = style),
+                    ),
+                )
+            },
+        )
+    }
+    EditorSwitchRow(
+        label = stringResource(Res.string.design_nowplaying_autohide),
+        checked = draft.components.nowPlayingAutoHide,
+        onCheckedChange = { checked ->
+            edit(
+                draft.copy(
+                    components = draft.components.copy(nowPlayingAutoHide = checked),
+                ),
+            )
+        },
+    )
+}
+
+@Composable
+private fun PageInspector(
+    draft: ThemeConfig,
+    edit: (ThemeConfig) -> Unit,
+    editDrag: (ThemeConfig) -> Unit,
+    finishDrag: () -> Unit,
+) {
+    Text(
+        stringResource(Res.string.settings_layout),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    LayoutMode.entries.forEach { mode ->
+        ChoiceRow(
+            label = mode.displayName(),
+            selected = draft.layout.layoutMode == mode,
+            onClick = {
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(layoutMode = mode),
+                    ),
+                )
+            },
+        )
+    }
+    if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
+        Text(
+            stringResource(Res.string.design_island_style),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        IslandStyle.entries.forEach { style ->
+            ChoiceRow(
+                label = style.displayName(),
+                selected = draft.layout.islandStyle == style,
+                onClick = {
+                    edit(
+                        draft.copy(
+                            layout = draft.layout.copy(islandStyle = style),
+                        ),
+                    )
+                },
+            )
+        }
+    }
+    Text(
+        stringResource(Res.string.settings_corner_style),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    CornerStyle.entries.forEach { style ->
+        ChoiceRow(
+            label = style.displayName(),
+            selected = draft.layout.cornerStyle == style,
+            onClick = {
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(cornerStyle = style),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_library_view),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    LibraryViewMode.entries.forEach { mode ->
+        ChoiceRow(
+            label = stringResource(
+                if (mode == LibraryViewMode.GRID) Res.string.design_view_grid else Res.string.design_view_list,
+            ),
+            selected = draft.layout.libraryViewMode == mode,
+            onClick = {
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(libraryViewMode = mode),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.design_surface),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    Text(
+        stringResource(Res.string.design_app_background),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    BackgroundStyle.entries.forEach { bg ->
+        ChoiceRow(
+            label = bg.displayName(),
+            selected = draft.surface.appBackground == bg,
+            onClick = {
+                edit(
+                    draft.copy(
+                        surface = draft.surface.copy(appBackground = bg),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.now_playing_background),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    BackgroundStyle.entries.forEach { bg ->
+        ChoiceRow(
+            label = bg.displayName(),
+            selected = draft.surface.nowPlayingBackground == bg,
+            onClick = {
+                edit(
+                    draft.copy(
+                        surface = draft.surface.copy(nowPlayingBackground = bg),
+                    ),
+                )
+            },
+        )
+    }
+    Text(
+        stringResource(Res.string.appearance_typography),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    EditorSliderRow(
+        label = stringResource(Res.string.ui_scale),
+        value = draft.typography.uiScale,
+        valueRange = 0.7f..2f,
+        format = { "%.2f".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    typography = draft.typography.copy(uiScale = value),
+                ),
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+    EditorSliderRow(
+        label = stringResource(Res.string.design_text_scale),
+        value = draft.typography.textScale,
+        valueRange = 0.85f..1.3f,
+        format = { "%.2f".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    typography = draft.typography.copy(textScale = value),
+                ),
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+    Text(
+        stringResource(Res.string.liquid_glass_beta),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.liquid_glass_beta),
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = draft.effects.liquidGlassEnabled,
+            onCheckedChange = { enabled ->
+                edit(
+                    draft.copy(
+                        effects = draft.effects.copy(
+                            liquidGlassEnabled = enabled,
+                        ),
+                    ),
+                )
+            },
+        )
+    }
+    EditorSliderRow(
+        label = stringResource(Res.string.liquid_glass_blur),
+        value = draft.effects.liquidGlassBlurDp,
+        valueRange = 0f..32f,
+        format = { "%.1f dp".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    effects = draft.effects.copy(
+                        liquidGlassBlurDp = value,
+                    ),
+                ),
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+    EditorSliderRow(
+        label = stringResource(Res.string.liquid_glass_opacity),
+        value = draft.effects.liquidGlassBaseAlpha,
+        valueRange = 0.3f..0.98f,
+        format = { "%.2f".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    effects = draft.effects.copy(
+                        liquidGlassBaseAlpha = value,
+                    ),
+                )
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+    EditorSliderRow(
+        label = stringResource(Res.string.liquid_glass_specular),
+        value = draft.effects.liquidGlassSpecular,
+        valueRange = 0f..1f,
+        format = { "%.2f".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    effects = draft.effects.copy(
+                        liquidGlassSpecular = value,
+                    ),
+                )
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+    EditorSliderRow(
+        label = stringResource(Res.string.liquid_glass_refraction),
+        value = draft.effects.liquidGlassRefraction,
+        valueRange = 0f..1f,
+        format = { "%.2f".format(it) },
+        onValueChange = { value ->
+            editDrag(
+                draft.copy(
+                    effects = draft.effects.copy(liquidGlassRefraction = value),
+                ),
+            )
+        },
+        onValueChangeFinished = { finishDrag() },
+    )
+}
 /** Pestanas simuladas de la ventana de preview (sin red ni video). */
 private enum class PreviewTab { HOME, SEARCH, LIBRARY, ACCOUNT, SETTINGS }
 
@@ -909,6 +1066,8 @@ private fun PreviewWindow(
     config: ThemeConfig,
     selectedTab: PreviewTab,
     onTabSelected: (PreviewTab) -> Unit,
+    selectedElement: EditorElement?,
+    onElementSelected: (EditorElement?) -> Unit,
     onRailPositionChange: (NavigationRailPosition) -> Unit,
     onMiniPlayerPositionChange: (MiniPlayerPosition) -> Unit,
 ) {
@@ -921,17 +1080,40 @@ private fun PreviewWindow(
     val railAt: @Composable (Modifier) -> Unit = { mod ->
         Box(
             modifier = mod
-                .edgeDraggable(railPos) { onRailPositionChange(it.toRailPosition()) }
+                .then(
+                    if (selectedElement == EditorElement.RAIL) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                    } else {
+                        Modifier
+                    },
+                )
+                .edgeDraggable(railPos) { target ->
+                    onElementSelected(EditorElement.RAIL)
+                    onRailPositionChange(target.toRailPosition())
+                }
+                .clickable { onElementSelected(EditorElement.RAIL) }
                 .pointerHoverIcon(PointerIcon.Hand),
         ) {
             when (layout.navigationRailStyle) {
                 NavigationRailStyle.FAB -> {}
                 else -> if (railHorizontal) {
-                    PreviewRailHorizontal(layout, selectedTab, onTabSelected)
+                    PreviewRailHorizontal(layout, selectedTab) { tab ->
+                        onTabSelected(tab)
+                        onElementSelected(EditorElement.RAIL)
+                    }
                 } else when (layout.navigationRailStyle) {
-                    NavigationRailStyle.DEFAULT -> PreviewRailDefault(layout, selectedTab, onTabSelected)
-                    NavigationRailStyle.WIDE -> PreviewRailWide(layout, selectedTab, onTabSelected)
-                    NavigationRailStyle.COMPACT -> PreviewRailCompact(layout, selectedTab, onTabSelected)
+                    NavigationRailStyle.DEFAULT -> PreviewRailDefault(layout, selectedTab) { tab ->
+                        onTabSelected(tab)
+                        onElementSelected(EditorElement.RAIL)
+                    }
+                    NavigationRailStyle.WIDE -> PreviewRailWide(layout, selectedTab) { tab ->
+                        onTabSelected(tab)
+                        onElementSelected(EditorElement.RAIL)
+                    }
+                    NavigationRailStyle.COMPACT -> PreviewRailCompact(layout, selectedTab) { tab ->
+                        onTabSelected(tab)
+                        onElementSelected(EditorElement.RAIL)
+                    }
                     NavigationRailStyle.FAB -> {}
                 }
             }
@@ -978,7 +1160,19 @@ private fun PreviewWindow(
                     }
                 }
             }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth()
+                    .then(
+                        if (selectedElement == EditorElement.PAGE) {
+                            Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                        onElementSelected(EditorElement.PAGE)
+                    },
+            ) {
                 when (selectedTab) {
                     PreviewTab.HOME -> PreviewHomePage()
                     PreviewTab.SEARCH -> PreviewSearchPage()
@@ -1034,7 +1228,10 @@ private fun PreviewWindow(
             }
         }
         if (layout.navigationRailStyle == NavigationRailStyle.FAB) {
-            PreviewFabMenu(layout, selectedTab, onTabSelected)
+            PreviewFabMenu(layout, selectedTab) { tab ->
+                onTabSelected(tab)
+                onElementSelected(EditorElement.RAIL)
+            }
         }
         val miniPos = config.components.miniPlayerPosition
         val railH = layout.navigationRailHeightDp.dp
@@ -1042,6 +1239,7 @@ private fun PreviewWindow(
         val alignedWithRail = layout.navigationRailStyle != NavigationRailStyle.FAB
         PreviewMiniPlayer(
             config = config,
+            selected = selectedElement == EditorElement.MINIPLAYER,
             modifier = Modifier
                 .align(
                     when (miniPos) {
@@ -1065,7 +1263,13 @@ private fun PreviewWindow(
                         12.dp
                     },
                 ),
-            onPositionChange = onMiniPlayerPositionChange,
+            onSelect = {
+                onElementSelected(if (selectedElement == EditorElement.MINIPLAYER) null else EditorElement.MINIPLAYER)
+            },
+            onPositionChange = { pos ->
+                onElementSelected(EditorElement.MINIPLAYER)
+                onMiniPlayerPositionChange(pos)
+            },
         )
     }
 }
@@ -1419,6 +1623,8 @@ private fun PreviewFabItem(
 @Composable
 private fun PreviewMiniPlayer(
     config: ThemeConfig,
+    selected: Boolean = false,
+    onSelect: () -> Unit = {},
     modifier: Modifier = Modifier,
     onPositionChange: (MiniPlayerPosition) -> Unit,
 ) {
@@ -1426,11 +1632,19 @@ private fun PreviewMiniPlayer(
     val horizontal = pos == MiniPlayerPosition.TOP || pos == MiniPlayerPosition.BOTTOM
     Surface(
         modifier = modifier
+            .clickable { onSelect() }
             .edgeDraggable(pos) { onPositionChange(it.toMiniPlayerPosition()) }
             .pointerHoverIcon(PointerIcon.Hand),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            },
+        ),
         shadowElevation = 10.dp,
     ) {
         if (horizontal) {

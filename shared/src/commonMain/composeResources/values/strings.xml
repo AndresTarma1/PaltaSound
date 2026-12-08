@@ -889,4 +889,14 @@
     <string name="design_position_bottom">Abajo</string>
     <string name="design_rail_height">Alto del rail horizontal</string>
     <string name="design_edge_drag_hint">Arrastra el rail o el miniplayer del preview hacia un borde para moverlo de sitio.</string>
+    <string name="design_element_miniplayer">Miniplayer</string>
+    <string name="design_element_page">Página</string>
+    <string name="design_surface">Fondos</string>
+    <string name="design_app_background">Fondo de la app</string>
+    <string name="design_dark_level">Nivel de oscuro</string>
+    <string name="design_miniplayer_style">Estilo del miniplayer</string>
+    <string name="design_seekbar_style">Barra de progreso</string>
+    <string name="design_nowplaying_autohide">Auto-ocultar en Now Playing</string>
+    <string name="design_miniplayer_design">Diseño del miniplayer</string>
+    <string name="design_miniplayer_bg">Fondo del miniplayer</string>
 </resources>
