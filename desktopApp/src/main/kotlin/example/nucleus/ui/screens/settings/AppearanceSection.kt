@@ -82,6 +82,15 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
         Preset(stringResource(Res.string.preset_accessible), LayoutMode.ATTACHED, 1.20f, true),
     )
 
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_quick_appearance),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
     Row(
         modifier = Modifier.padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(
@@ -110,6 +119,7 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             }
         }
     }
+    }
 
     var showThemeDropdown by remember { mutableStateOf(false) }
     var showDarkLevelDropdown by remember { mutableStateOf(false) }
@@ -117,35 +127,35 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     var showCornerStyleDropdown by remember { mutableStateOf(false) }
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
     var showNavigationRailStyle by remember { mutableStateOf(false) }
+    SettingsMenuLink(
+        icon = { Icon(Icons.Rounded.Palette, null) },
+        title = { Text(stringResource(Res.string.design_studio)) },
+        subtitle = { Text(stringResource(Res.string.design_studio_subtitle)) },
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        colors = colors,
+        action = {
+            PButtonIcon(onClick = onOpenDesignStudio) {
+                Icon(Icons.Rounded.ChevronRight, null)
+            }
+        },
+        onClick = onOpenDesignStudio,
+    )
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.appearance_theme),
-                style = MaterialTheme.typography.titleMediumEmphasized
+                stringResource(Res.string.theme),
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
         colors = colors,
     ) {
-        SettingsMenuLink(
-            icon = { Icon(Icons.Rounded.Palette, null) },
-            title = { Text(stringResource(Res.string.design_studio)) },
-            subtitle = { Text(stringResource(Res.string.design_studio_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 7),
-            colors = colors,
-            action = {
-                PButtonIcon(onClick = onOpenDesignStudio) {
-                    Icon(Icons.Rounded.ChevronRight, null)
-                }
-            },
-            onClick = onOpenDesignStudio,
-        )
         DropdownSelector(
             label = stringResource(Res.string.theme),
             icon = Icons.Rounded.DarkMode,
             currentValue = themeMode.displayName(),
             expanded = showThemeDropdown,
             onExpandedChange = { showThemeDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 7),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             options = ThemeMode.entries.map { it to it.displayName() },
             isSelected = { it == themeMode },
             onSelect = { viewModel.setThemeMode(it); showThemeDropdown = false },
@@ -156,11 +166,21 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             currentValue = darkLevel.displayName(),
             expanded = showDarkLevelDropdown,
             onExpandedChange = { showDarkLevelDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 7),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             options = DarkLevel.entries.map { it to it.displayName() },
             isSelected = { it == darkLevel },
             onSelect = { viewModel.setDarkLevel(it); showDarkLevelDropdown = false },
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_color),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SingleChoiceRow(
             label = stringResource(Res.string.color_palette),
             icon = Icons.Rounded.Palette,
@@ -169,7 +189,7 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             } else {
                 themePalette.displayName()
             },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 7),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             options = ThemePalette.entries.map { it to it.displayName() },
             isSelected = { it == themePalette },
             onSelect = { viewModel.setThemePalette(it) },
@@ -180,7 +200,7 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             label = stringResource(Res.string.palette_style),
             icon = Icons.Rounded.Style,
             currentValue = themePaletteStyle.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 4, count = 7),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             options = ThemePaletteStyle.entries.map { it to it.displayName() },
             isSelected = { it == themePaletteStyle },
             onSelect = { viewModel.setThemePaletteStyle(it) },
@@ -190,24 +210,23 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
         CustomColorRow(
             currentSeed = customSeed,
             fallbackColor = Color(themePalette.primary),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 5, count = 7),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             onOpen = { showCustomColor = true },
         )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.ColorLens, null) },
             title = { Text(stringResource(Res.string.dynamic_colors)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 6, count = 7),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
             colors = colors,
             state = dynamicColor,
             onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
         )
     }
-
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.appearance_design),
-                style = MaterialTheme.typography.titleMediumEmphasized
+                stringResource(Res.string.settings_sec_layout_corners),
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
         colors = colors,
@@ -218,7 +237,7 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             currentValue = layoutMode.displayName(),
             expanded = showLayoutDropdown,
             onExpandedChange = { showLayoutDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             options = listOf(LayoutMode.ATTACHED, LayoutMode.SQUARE).map { it to it.displayName() },
             isSelected = { it == layoutMode },
             onSelect = { viewModel.setLayoutMode(it); showLayoutDropdown = false },
@@ -229,11 +248,21 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             currentValue = cornerStyle.displayName(),
             expanded = showCornerStyleDropdown,
             onExpandedChange = { showCornerStyleDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             options = CornerStyle.entries.map { it to it.displayName() },
             isSelected = { it == cornerStyle },
             onSelect = { viewModel.setCornerStyle(it); showCornerStyleDropdown = false },
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.design_app_background),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         DropdownSelector(
             label = stringResource(Res.string.app_background_style),
             icon = Icons.Rounded.Wallpaper,
@@ -244,12 +273,22 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             },
             expanded = showAppBackgroundDropdown,
             onExpandedChange = { showAppBackgroundDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             options = BackgroundStyle.entries.map { it to it.displayName() },
             isSelected = { it == appBackgroundStyle },
             onSelect = { viewModel.setAppBackgroundStyle(it); showAppBackgroundDropdown = false },
             enabled = !liquidGlassEnabled,
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.navigation_rail),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         DropdownSelector(
             label = stringResource(Res.string.navigation_rail_style),
             icon = Icons.Rounded.Menu,
@@ -260,12 +299,22 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
             },
             expanded = showNavigationRailStyle,
             onExpandedChange = { showNavigationRailStyle = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             options = NavigationRailStyle.entries.map { it to it.displayName() },
             isSelected = { it == navigationRailStyle },
             onSelect = { viewModel.setNavigationRailStyle(it); showNavigationRailStyle = false },
             enabled = !liquidGlassEnabled,
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.design_section_effects),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.BlurOn, null) },
             title = { Text(stringResource(Res.string.liquid_glass_beta)) },
@@ -278,30 +327,26 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
                     }
                 )
             },
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = liquidGlassEnabled,
             onCheckedChange = { enabled ->
-                // El cristal solo rinde sobre fondo sólido: al activarlo se fija
+                // El cristal solo rinde sobre fondo solido: al activarlo se fija
                 // y el selector de fondo queda bloqueado (ver DropdownSelector).
                 if (enabled) viewModel.setAppBackgroundStyle(BackgroundStyle.SOLID_COLOR)
                 viewModel.setLiquidGlassEnabled(enabled)
                 // Haze Glass compila sus shaders en el primer frame que dibuja
-                // cristal. Si este proceso arrancó en material, activarlo en
-                // caliente congelaría la ventana: se aplica al reiniciar.
+                // cristal. Si este proceso arranco en material, activarlo en
+                // caliente congelaria la ventana: se aplica al reiniciar.
                 if (enabled && !canToggleLiquidGlassLive) {
                     showGlassRestartNotice = true
                 }
             }
         )
-
-        AnimatedVisibility(
-            visible = liquidGlassEnabled
-        ) {
-            LiquidGlassSettings()
-        }
     }
-
+    if (liquidGlassEnabled) {
+        LiquidGlassSettings()
+    }
     if (showCustomColor) {
         val initial = if (customSeed != 0) Color(customSeed) else Color(themePalette.primary)
         CustomColorDialog(

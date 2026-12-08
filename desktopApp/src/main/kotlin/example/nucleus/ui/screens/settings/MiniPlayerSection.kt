@@ -41,13 +41,12 @@ fun MiniPlayerSettingsGroup(
 
     var showMiniPlayerStyleDropdown by remember { mutableStateOf(false) }
     var showMiniPlayerBgStyleDropdown by remember { mutableStateOf(false) }
-    val itemCount = if (miniPlayerStyle != MiniPlayerStyle.BAR) 2 else 1
-    var idx = 0
+    val styleItemCount = if (miniPlayerStyle != MiniPlayerStyle.BAR) 2 else 1
 
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_mini_player),
+                stringResource(Res.string.mini_player_style),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -59,7 +58,7 @@ fun MiniPlayerSettingsGroup(
             currentValue = miniPlayerStyle.displayName(),
             expanded = showMiniPlayerStyleDropdown,
             onExpandedChange = { showMiniPlayerStyleDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount + 1),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = styleItemCount),
             options = MiniPlayerStyle.entries.map { it to it.displayName() },
             isSelected = { it == miniPlayerStyle },
             onSelect = { viewModel.setMiniPlayerStyle(it); showMiniPlayerStyleDropdown = false },
@@ -71,15 +70,25 @@ fun MiniPlayerSettingsGroup(
                 currentValue = miniPlayerBackgroundStyle.displayName(),
                 expanded = showMiniPlayerBgStyleDropdown,
                 onExpandedChange = { showMiniPlayerBgStyleDropdown = it },
-                segmentedShape = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount + 1),
+                segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = styleItemCount),
                 options = MiniPlayerBackgroundStyle.entries.map { it to it.displayName() },
                 isSelected = { it == miniPlayerBackgroundStyle },
                 onSelect = { viewModel.setMiniPlayerBackgroundStyle(it); showMiniPlayerBgStyleDropdown = false },
             )
         }
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.seek_bar_style),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsMenuLink(
             icon = { Icon(Icons.AutoMirrored.Rounded.ShowChart, null) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount + 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             title = { Text(stringResource(Res.string.seek_bar_style)) },
             subtitle = { Text(seekBarStyle.displayName()) },
             colors = colors,
@@ -92,7 +101,6 @@ fun MiniPlayerSettingsGroup(
         )
     }
 }
-
 /**
  * Tarjeta de selección de diseño con vista previa en vivo (no interactiva:
  * un velo transparente consume los toques y pulsar selecciona).

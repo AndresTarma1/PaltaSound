@@ -48,7 +48,7 @@ fun ApplicationSettingsGroup() {
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_application),
+                stringResource(Res.string.settings_sec_language_region),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -60,7 +60,7 @@ fun ApplicationSettingsGroup() {
             currentValue = currentLocale.displayName(),
             expanded = showLanguageDropdown,
             onExpandedChange = { showLanguageDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             options = AppLocale.entries.map { it to it.displayName() },
             isSelected = { it == currentLocale },
             onSelect = { viewModel.setLocale(it); showLanguageDropdown = false }
@@ -69,16 +69,26 @@ fun ApplicationSettingsGroup() {
             label = stringResource(Res.string.youtube_region),
             icon = Icons.Rounded.Public,
             currentValue = youtubeRegion.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             options = YouTubeRegion.entries.map { it to it.displayName() },
             isSelected = { it == youtubeRegion },
             onSelect = { viewModel.setYoutubeRegion(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_window),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors
+    ) {
         SingleChoiceRow(
             label = stringResource(Res.string.title_bar_center),
             icon = Icons.Rounded.Search,
             currentValue = titleBarCenter.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             options = TitleBarCenterContent.entries.map { it to it.displayName() },
             isSelected = { it == titleBarCenter },
             onSelect = { viewModel.setTitleBarCenter(it) },
@@ -86,7 +96,7 @@ fun ApplicationSettingsGroup() {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.NotificationsActive, null) },
             title = { Text(stringResource(Res.string.minimize_to_tray)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             colors = colors,
             state = minimizeToTray,
             onCheckedChange = { viewModel.setMinimizeToTray(it) }
@@ -100,27 +110,47 @@ fun ApplicationSettingsGroup() {
                     else stringResource(Res.string.trim_memory_requires_tray)
                 )
             },
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
             colors = colors,
             state = trimMemoryOnTray,
             enabled = minimizeToTray,
             onCheckedChange = { viewModel.setTrimMemoryOnTray(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_startup),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.RocketLaunch, null) },
             title = { Text(stringResource(Res.string.launch_at_startup)) },
             subtitle = { Text(stringResource(Res.string.launch_at_startup_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 5, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = launchAtStartup,
             onCheckedChange = { viewModel.setLaunchAtStartup(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_integrations),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors
+    ) {
         if (showTaskbarWidget) {
             SettingsSwitch(
                 icon = { Icon(Icons.Rounded.MusicNote, null) },
                 title = { Text(stringResource(Res.string.taskbar_widget)) },
                 subtitle = { Text(stringResource(Res.string.taskbar_widget_subtitle)) },
-                shapes = ListItemDefaults.segmentedShapes(index = 6, count = itemCount),
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
                 colors = colors,
                 state = taskbarWidgetEnabled,
                 onCheckedChange = { viewModel.setTaskbarWidgetEnabled(it) }
@@ -140,7 +170,7 @@ fun ApplicationSettingsGroup() {
                 val suffix = discordReplyError?.let { " • $it" } ?: ""
                 Text("$base • $state$suffix")
             },
-            shapes = ListItemDefaults.segmentedShapes(index = itemCount - 1, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = if (showTaskbarWidget) 1 else 0, count = if (showTaskbarWidget) 2 else 1),
             colors = colors,
             state = discordRpcEnabled,
             onCheckedChange = { viewModel.setDiscordRpcEnabled(it) }

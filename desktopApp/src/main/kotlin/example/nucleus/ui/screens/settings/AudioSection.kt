@@ -39,7 +39,7 @@ fun AudioSettingsGroup(
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_audio),
+                stringResource(Res.string.settings_sec_quality),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -51,7 +51,7 @@ fun AudioSettingsGroup(
             currentValue = audioQuality.displayName(),
             expanded = showAudioDropdown,
             onExpandedChange = { showAudioDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             options = AudioQuality.entries.map { it to it.displayName() },
             isSelected = { it == audioQuality },
             onSelect = { viewModel.setAudioQuality(it); showAudioDropdown = false }
@@ -60,33 +60,63 @@ fun AudioSettingsGroup(
             label = stringResource(Res.string.loudness_level),
             icon = Icons.Rounded.VolumeUp,
             currentValue = loudnessLevel.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             options = LoudnessLevel.entries.map { it to it.displayName() },
             isSelected = { it == loudnessLevel },
             onSelect = { viewModel.setLoudnessLevel(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_streaming),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Bolt, null) },
             title = { Text(stringResource(Res.string.sabr_streaming)) },
             subtitle = { Text(stringResource(Res.string.sabr_streaming_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = sabrEnabled,
             onCheckedChange = { viewModel.setSabrEnabled(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_content),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.MusicNote, null) },
             title = { Text(stringResource(Res.string.hide_video_songs)) },
             subtitle = { Text(stringResource(Res.string.hide_video_songs_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = hideVideoSongs,
             onCheckedChange = { viewModel.setHideVideoSongs(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.equalizer),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsMenuLink(
             icon = { Icon(Icons.Rounded.GraphicEq, null) },
             colors = colors,
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             title = { Text(stringResource(Res.string.equalizer)) },
             action = {
                 PButtonIcon(onClick = onOpenEqualizer) {
