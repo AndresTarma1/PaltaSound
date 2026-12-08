@@ -51,7 +51,7 @@ enum class LayoutMode {
 
 /** Estilo visual del mini reproductor. BAR = barra pegada al borde inferior de la ventana. FLOATING = tarjeta flotante sobre el contenido. DOCKED = integrado al final de las pantallas. */
 enum class MiniPlayerStyle {
-    BAR, FLOATING, DOCKED
+    BAR, FLOATING, FLOATING_COMPACT, DOCKED
 }
 
 /** Diseño interno del mini reproductor (independiente de su posición). EXPRESSIVE = completo actual. COMPACT = fila fina. VINYL = disco giratorio. */

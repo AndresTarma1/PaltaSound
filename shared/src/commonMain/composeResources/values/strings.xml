@@ -519,6 +519,7 @@
     <string name="mini_player_style">Estilo del mini reproductor</string>
     <string name="mini_player_style_bar">Barra fija inferior</string>
     <string name="mini_player_style_floating">Flotante</string>
+    <string name="mini_player_style_floating_compact">Flotante + Compacto</string>
     <string name="mini_player_style_docked">Integrado en pantalla</string>
     <string name="mini_player_background_style">Fondo del mini reproductor</string>
     <string name="mini_player_bg_solid">Color sólido</string>

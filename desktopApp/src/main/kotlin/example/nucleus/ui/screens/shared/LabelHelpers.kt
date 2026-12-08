@@ -85,6 +85,7 @@ fun LayoutMode.displayName(): String = when (this) {
 fun MiniPlayerStyle.displayName(): String = when (this) {
     MiniPlayerStyle.BAR -> stringResource(Res.string.mini_player_style_bar)
     MiniPlayerStyle.FLOATING -> stringResource(Res.string.mini_player_style_floating)
+    MiniPlayerStyle.FLOATING_COMPACT -> stringResource(Res.string.mini_player_style_floating_compact)
     MiniPlayerStyle.DOCKED -> stringResource(Res.string.mini_player_style_docked)
 }
 

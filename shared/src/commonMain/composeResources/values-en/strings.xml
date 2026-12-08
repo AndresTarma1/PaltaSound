@@ -510,6 +510,7 @@
     <string name="mini_player_style">Mini player style</string>
     <string name="mini_player_style_bar">Bottom bar</string>
     <string name="mini_player_style_floating">Floating</string>
+    <string name="mini_player_style_floating_compact">Floating + Compact</string>
     <string name="mini_player_style_docked">Docked in screen</string>
     <string name="mini_player_background_style">Mini player background</string>
     <string name="mini_player_bg_solid">Solid color</string>

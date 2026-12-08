@@ -3,6 +3,17 @@
 package example.nucleus.ui.components
 
 import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.PlayerSeekBar
+import example.nucleus.ui.components.player.PlayerVolumeControl
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import example.nucleus.ui.components.common.PButtonIconFilled
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -618,3 +629,144 @@ internal val MiniPlayerPreviewSong = MediaMetadata(
     duration = 187000,
     thumbnailUrl = null,
 )
+
+/** Contenido del estilo Flotante + Compacto: barra con portada, título, transporte, seek y acciones. */
+@Composable
+internal fun MiniPlayerFloatingCompactLive(
+    song: MediaMetadata,
+    state: PlayerUiState,
+    isError: Boolean,
+    onNowPlaying: () -> Unit,
+    onToggleQueue: () -> Unit,
+    playerViewModel: PlayerViewModel,
+    modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
+    val progress by playerViewModel.progressState.collectAsState()
+    val fraction = if (progress.durationMs > 0) {
+        (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f)
+    } else 0f
+    MiniPlayerFloatingCompactContent(
+        song = song,
+        isPlaying = state.playbackState == PlaybackState.PLAYING,
+        isError = isError,
+        errorText = state.error ?: stringResource(Res.string.mp_error),
+        progress = fraction,
+        liked = song.liked,
+        isShuffled = state.isShuffled,
+        repeatMode = state.repeatMode,
+        onTogglePlay = { playerViewModel.togglePlayPause() },
+        onPrevious = { playerViewModel.previous() },
+        onNext = { playerViewModel.next() },
+        onToggleShuffle = { playerViewModel.toggleShuffle() },
+        onToggleRepeat = { playerViewModel.toggleRepeat() },
+        onToggleLike = { playerViewModel.toggleLike() },
+        onToggleQueue = onToggleQueue,
+        onExpand = onNowPlaying,
+        onSeek = { frac -> if (progress.durationMs > 0) playerViewModel.seekTo((frac * progress.durationMs).toLong()) },
+        modifier = modifier,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
+    )
+}
+
+@Composable
+internal fun MiniPlayerFloatingCompactContent(
+    song: MediaMetadata,
+    isPlaying: Boolean,
+    isError: Boolean,
+    errorText: String?,
+    progress: Float,
+    liked: Boolean,
+    isShuffled: Boolean,
+    repeatMode: example.nucleus.viewmodels.RepeatMode,
+    onTogglePlay: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onToggleRepeat: () -> Unit,
+    onToggleLike: () -> Unit,
+    onToggleQueue: () -> Unit,
+    onExpand: () -> Unit,
+    onSeek: ((Float) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var localProgress by remember { mutableStateOf(progress) }
+    LaunchedEffect(progress) { if (!dragging) localProgress = progress }
+    val scheme = MaterialTheme.colorScheme
+    val expandModifier = if (interactive) Modifier.clickable(onClick = onExpand, role = Role.Button).pointerHoverIcon(PointerIcon.Hand) else Modifier
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compact = maxWidth < 700.dp
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            MusicPlayerImage(
+                url = song.thumbnailUrl,
+                contentDescription = song.title,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).then(expandModifier).heroCoverElement(
+                    songId = song.id,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                ),
+                shape = RoundedCornerShape(10.dp),
+                contentScale = ContentScale.Crop,
+                placeholderType = PlaceholderType.SONG,
+                iconSize = 20.dp,
+            )
+            Column(modifier = Modifier.widthIn(min = 140.dp, max = 250.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    PButtonIcon(
+                        onClick = onToggleLike,
+                        imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        contentDescription = null,
+                        contentTint = if (liked) scheme.primary else scheme.onSurfaceVariant,
+                        size = 26.dp,
+                        iconSize = 15.dp,
+                    )
+                }
+                Text(
+                    if (isError) errorText ?: "" else song.artists.joinToString { it.name },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isError) scheme.error else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Column(modifier = Modifier.weight(1f).padding(horizontal = if (compact) 2.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    PButtonIcon(onClick = onToggleShuffle, imageVector = Icons.Rounded.Shuffle, contentDescription = null, contentTint = if (isShuffled) scheme.primary else scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
+                    PButtonIcon(onClick = onPrevious, imageVector = Icons.Rounded.SkipPrevious, contentDescription = null, contentTint = scheme.onSurface, size = 34.dp, iconSize = 22.dp)
+                    PButtonIcon(onClick = onTogglePlay, imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, contentTint = scheme.onSurface, size = 38.dp, iconSize = 24.dp)
+                    PButtonIcon(onClick = onNext, imageVector = Icons.Rounded.SkipNext, contentDescription = null, contentTint = scheme.onSurface, size = 34.dp, iconSize = 22.dp)
+                    PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = null, contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
+                }
+                if (onSeek != null) {
+                    PlayerSeekBar(
+                        style = SeekBarStyle.MINIMAL,
+                        value = localProgress,
+                        onValueChange = { dragging = true; localProgress = it },
+                        onValueChangeFinished = { dragging = false; onSeek(localProgress) },
+                        modifier = Modifier.fillMaxWidth(),
+                        activeColor = scheme.primary,
+                        inactiveColor = scheme.onSurface.copy(alpha = 0.16f),
+                    )
+                }
+            }
+            if (!compact) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    PButtonIcon(onClick = onToggleQueue, imageVector = Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.mp_queue), contentTint = scheme.onSurfaceVariant, size = 36.dp, iconSize = 20.dp)
+                    PlayerVolumeControl(modifier = Modifier.size(36.dp))
+                    PButtonIcon(onClick = onExpand, imageVector = Icons.Rounded.ExpandLess, contentDescription = stringResource(Res.string.mp_expand), contentTint = scheme.onSurfaceVariant, size = 36.dp, iconSize = 20.dp)
+                }
+            }
+        }
+    }
+}
