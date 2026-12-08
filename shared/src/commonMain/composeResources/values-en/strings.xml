@@ -893,4 +893,9 @@
     <string name="design_nowplaying_autohide">Auto-hide in Now Playing</string>
     <string name="design_miniplayer_design">Miniplayer design</string>
     <string name="design_miniplayer_bg">Miniplayer background</string>
+    <string name="design_section_size">Size</string>
+    <string name="design_section_icons">Icons &amp; labels</string>
+    <string name="design_section_layout">Layout</string>
+    <string name="design_section_effects">Visual effects</string>
+    <string name="design_section_nowplaying">Now Playing</string>
 </resources>
