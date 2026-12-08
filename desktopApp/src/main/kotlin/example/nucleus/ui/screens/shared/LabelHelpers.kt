@@ -92,15 +92,11 @@ fun MiniPlayerStyle.displayName(): String = when (this) {
 @Composable
 fun MiniPlayerDesign.displayName(): String = when (this) {
     MiniPlayerDesign.EXPRESSIVE -> stringResource(Res.string.mini_player_design_expressive)
-    MiniPlayerDesign.COMPACT -> stringResource(Res.string.mini_player_design_compact)
-    MiniPlayerDesign.VINYL -> stringResource(Res.string.mini_player_design_vinyl)
 }
 
 @Composable
 fun MiniPlayerDesign.description(): String = when (this) {
     MiniPlayerDesign.EXPRESSIVE -> stringResource(Res.string.mini_player_design_expressive_desc)
-    MiniPlayerDesign.COMPACT -> stringResource(Res.string.mini_player_design_compact_desc)
-    MiniPlayerDesign.VINYL -> stringResource(Res.string.mini_player_design_vinyl_desc)
 }
 
 @Composable
