@@ -122,6 +122,8 @@ fun MiniPlayer(
     isQueueVisible: Boolean,
     bgTransparent: Boolean = false,
     floating: Boolean = false,
+    /** Estilo Flotante + Compacto: la barra envuelve su contenido en vez de ocupar todo el ancho. */
+    compactFloating: Boolean = false,
     isDocked: Boolean = false,
     backgroundStyle: MiniPlayerBackgroundStyle = MiniPlayerBackgroundStyle.TRANSLUCENT,
     hazeState: HazeState? = LocalGlassHaze.current,
@@ -156,7 +158,18 @@ fun MiniPlayer(
     val colorScheme = MaterialTheme.colorScheme
 
     val playerContent: @Composable () -> Unit = {
-        when (design) {
+        if (compactFloating) {
+            MiniPlayerFloatingCompactLive(
+                song = song,
+                state = state,
+                isError = isError,
+                onNowPlaying = onNowPlaying,
+                onToggleQueue = onToggleQueue,
+                playerViewModel = playerViewModel,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedVisibilityScope = sharedVisibilityScope,
+            )
+        } else when (design) {
             MiniPlayerDesign.COMPACT -> MiniPlayerCompactLive(
                 song = song,
                 state = state,
@@ -219,9 +232,9 @@ fun MiniPlayer(
     if (floating) {
         // Tarjeta flotante: SOLID / COVER / TRANSLUCENT (Haze).
         val floatingShape = AppShapes.extraLarge
+        Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
         Box(
-            modifier = modifier
-                .fillMaxWidth()
+            modifier = (if (compactFloating) Modifier.widthIn(min = 720.dp, max = 1000.dp).fillMaxWidth(0.75f) else Modifier.fillMaxWidth())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = dimens.miniPlayerFloatingMargin)
                 .height(dimens.miniPlayerHeight)
@@ -329,6 +342,7 @@ fun MiniPlayer(
                 )
             }
             playerContent()
+        }
         }
     } else if (isDocked) {
         // Pegado abajo, como flotante pero sin margenes flotantes — contenido de las rutas se ve por detras con Haze

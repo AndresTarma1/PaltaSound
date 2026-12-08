@@ -181,8 +181,9 @@ fun NavigationDesktop(
 
     val currentSong = playerState.currentSong
     val queueWidth = 420.dp
+    val compactFloatingMiniPlayer = miniPlayerStyle == MiniPlayerStyle.FLOATING_COMPACT
     val floatingMiniPlayer =
-        miniPlayerStyle == MiniPlayerStyle.FLOATING && currentSong != null && musicChrome
+        (miniPlayerStyle == MiniPlayerStyle.FLOATING || compactFloatingMiniPlayer) && currentSong != null && musicChrome
     val dockedMiniPlayer =
         miniPlayerStyle == MiniPlayerStyle.DOCKED && currentSong != null && musicChrome
     val barMiniPlayer =
@@ -256,6 +257,7 @@ fun NavigationDesktop(
                             sharedTransitionScope = sharedTransitionScope,
                             sharedVisibilityScope = visibilityScope,
                             floating = floatingMiniPlayer,
+                            compactFloating = compactFloatingMiniPlayer,
                             isDocked = dockedMiniPlayer,
                             design = miniPlayerDesign,
                             backgroundStyle = miniPlayerBackgroundStyle,
@@ -294,9 +296,6 @@ fun NavigationDesktop(
                                             8
                                         )
                                     ) {
-//                                        if (youtubeFullscreen) {
-//                                            youtubePlayerService.setFullscreen(false)
-//                                        } else
                                         if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
                                             closeNowPlaying()
                                         } else if (rootComponent.canGoBack()) {
@@ -369,7 +368,7 @@ fun NavigationDesktop(
                                 val square = LocalLayoutMode.current == LayoutMode.SQUARE
 
                                 val contentShape: Shape =
-                                    if (dimens.surfaceCorner > 0.dp) {
+                                    if (dimens.surfaceCorner > 0.dp && navigationRailStyle != NavigationRailStyle.COMPACT) {
                                         val roundedFullContent =
                                             if (isQueueVisible) dimens.surfaceCorner else 0.dp
                                         RoundedCornerShape(
@@ -483,9 +482,6 @@ fun NavigationDesktop(
                                                 }
                                                 AnimatedVisibility(
                                                     visible = (dockedMiniPlayer || floatingMiniPlayer) && !isOnNowPlaying,
-                                                    // Fade con la MISMA duración que el morph: el
-                                                    // MiniPlayer debe seguir compuesto (y sus
-                                                    // bounds quietos) mientras la portada viaja.
                                                     enter = if (animationsEnabled) {
                                                         fadeIn(expressiveTween(HeroCoverMorphMs))
                                                     } else EnterTransition.None,
