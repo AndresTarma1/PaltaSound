@@ -115,6 +115,7 @@ import example.nucleus.ui.components.glass.LocalLiquidGlassTuning
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.themes.AppTheme
 import example.nucleus.ui.themes.LocalChromeSurface
+import example.nucleus.ui.themes.LocalAppBackdrop
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -607,7 +608,17 @@ fun NucleusApplicationScope.App(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(LocalChromeSurface.current)
+                                    .background(
+                                        // Con backdrop activo el alpha lo aplica solo el
+                                        // chrome (titleBar/rail/contenido): si esta caja
+                                        // tambien lavara, habria doble alpha y las franjas
+                                        // del chrome se verian mas claras que el contenido.
+                                        if (LocalAppBackdrop.current.active) {
+                                            Color.Transparent
+                                        } else {
+                                            LocalChromeSurface.current
+                                        },
+                                    )
                             ) {
                                 Column {
 
