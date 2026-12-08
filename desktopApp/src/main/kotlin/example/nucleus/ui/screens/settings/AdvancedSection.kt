@@ -34,11 +34,10 @@ fun AdvancedSettingsGroup(
         AppFileLogger.applyPreferences(logToFile = logToFile, verbose = logVerbose)
     }
 
-    val itemCount = 7
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_advanced),
+                stringResource(Res.string.settings_sec_cache_data),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -47,16 +46,41 @@ fun AdvancedSettingsGroup(
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Image, null) },
             title = { Text(stringResource(Res.string.cache_images)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             colors = colors,
             state = cacheImages,
             onCheckedChange = { viewModel.setCacheImages(it) }
         )
+        ActionRow(
+            label = stringResource(Res.string.open_data_folder),
+            icon = Icons.Rounded.FolderOpen,
+            btnLabel = stringResource(Res.string.btn_open),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            onClick = { openFolder(AppDirs.dataRoot) }
+        )
+        ActionRow(
+            label = stringResource(Res.string.clear_download_cache),
+            icon = Icons.Rounded.DeleteSweep,
+            btnLabel = stringResource(Res.string.btn_clear),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            isDestructive = true,
+            onClick = onShowClearDownloadsDialog
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_logs),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Description, null) },
             title = { Text(stringResource(Res.string.log_to_file)) },
             subtitle = { Text(stringResource(Res.string.log_to_file_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             colors = colors,
             state = logToFile,
             onCheckedChange = { viewModel.setLogToFile(it) }
@@ -65,7 +89,7 @@ fun AdvancedSettingsGroup(
             icon = { Icon(Icons.Rounded.BugReport, null) },
             title = { Text(stringResource(Res.string.log_verbose)) },
             subtitle = { Text(stringResource(Res.string.log_verbose_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             colors = colors,
             state = logVerbose,
             enabled = logToFile,
@@ -75,31 +99,16 @@ fun AdvancedSettingsGroup(
             label = stringResource(Res.string.open_logs_folder),
             icon = Icons.Rounded.FolderOpen,
             btnLabel = stringResource(Res.string.btn_open),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             onClick = { openFolder(AppFileLogger.logsDirectory) }
         )
         ActionRow(
             label = stringResource(Res.string.clear_app_logs),
             icon = Icons.Rounded.DeleteSweep,
             btnLabel = stringResource(Res.string.btn_clear),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 4, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 4),
             isDestructive = true,
             onClick = { AppFileLogger.clearLogs() }
-        )
-        ActionRow(
-            label = stringResource(Res.string.open_data_folder),
-            icon = Icons.Rounded.FolderOpen,
-            btnLabel = stringResource(Res.string.btn_open),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 5, count = itemCount),
-            onClick = { openFolder(AppDirs.dataRoot) }
-        )
-        ActionRow(
-            label = stringResource(Res.string.clear_download_cache),
-            icon = Icons.Rounded.DeleteSweep,
-            btnLabel = stringResource(Res.string.btn_clear),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 6, count = itemCount),
-            isDestructive = true,
-            onClick = onShowClearDownloadsDialog
         )
     }
 }

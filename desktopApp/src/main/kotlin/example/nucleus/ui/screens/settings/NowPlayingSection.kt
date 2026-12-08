@@ -54,14 +54,11 @@ fun NowPlayingSettingsGroup() {
     val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsState()
     val queuePersistenceEnabled by viewModel.queuePersistenceEnabled.collectAsState()
 
-    val itemCount = 8
-    var idx = 0
-
     var showAnimationDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_now_playing),
+                stringResource(Res.string.settings_sec_image),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -71,7 +68,7 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.HighQuality, null) },
             title = { Text(stringResource(Res.string.high_res_artwork)) },
             subtitle = { Text(stringResource(Res.string.high_res_artwork_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = highResCover,
             onCheckedChange = { viewModel.setHighResCoverArt(it) }
@@ -80,49 +77,77 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Image, null) },
             title = { Text(stringResource(Res.string.show_images)) },
             subtitle = { Text(stringResource(Res.string.show_images_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             colors = colors,
             state = imagesEnabled,
             onCheckedChange = { viewModel.setImagesEnabled(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_transitions),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Shuffle, null) },
-            subtitle = { Text(stringResource(Res.string.crossfade_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
             title = { Text(stringResource(Res.string.crossfade)) },
+            subtitle = { Text(stringResource(Res.string.crossfade_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = crossfadeEnabled,
             onCheckedChange = { viewModel.setCrossfadeEnabled(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_controls),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Visibility, null) },
             title = { Text(stringResource(Res.string.now_playing_auto_hide)) },
             subtitle = { Text(stringResource(Res.string.now_playing_auto_hide_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = autoHideEnabled,
             onCheckedChange = { viewModel.setNowPlayingAutoHide(it) }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_lyrics),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         DropdownSelector(
             label = stringResource(Res.string.lyrics_animation_style),
             icon = Icons.Rounded.AutoAwesome,
             currentValue = lyricsAnimationStyle.displayName(),
             expanded = showAnimationDropdown,
             onExpandedChange = { showAnimationDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
             options = LyricsAnimationStyle.entries.map { it to it.displayName() },
             isSelected = { it == lyricsAnimationStyle },
             onSelect = { viewModel.setLyricsAnimationStyle(it); showAnimationDropdown = false },
         )
-        // El tamaño y el interlineado ya no son sp absolutos sino multiplicadores: el tamaño real sale
-        // de la ventana (`27 * frameScale * multiplicador`), asi que un sp fijo se descuadraba en
-        // cuanto cambiabas de ventana. Rango y etiquetas siguen a Sonora (`ui::MIN/MAX_LYRICS_SCALE`
-        // = 0.6..2.0, `ui::LEADING` = 1.25).
+        // El tamano y el interlineado son multiplicadores (ver Sonora): el
+        // tamano real sale de la ventana, un sp fijo se descuadraba.
         SingleChoiceRow(
             label = stringResource(Res.string.lyrics_text_size),
             icon = Icons.Rounded.FormatSize,
             currentValue = formatLyricsScale(lyricsTextSize),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
             options = LYRICS_SCALE_OPTIONS.map { it to formatLyricsScale(it) },
             isSelected = { it == lyricsTextSize },
             onSelect = { viewModel.setLyricsTextSize(it) },
@@ -131,7 +156,7 @@ fun NowPlayingSettingsGroup() {
             label = stringResource(Res.string.lyrics_line_spacing),
             icon = Icons.Rounded.TextFields,
             currentValue = formatLyricsScale(lyricsLineSpacing),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
             options = LYRICS_SPACING_OPTIONS.map { it to formatLyricsScale(it) },
             isSelected = { it == lyricsLineSpacing },
             onSelect = { viewModel.setLyricsLineSpacing(it) },
@@ -140,7 +165,7 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Translate, null) },
             title = { Text(stringResource(Res.string.lyrics_romanize)) },
             subtitle = { Text(stringResource(Res.string.lyrics_romanize_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
             colors = colors,
             state = lyricsRomanize,
             onCheckedChange = { viewModel.setLyricsRomanize(it) }
@@ -152,16 +177,26 @@ fun NowPlayingSettingsGroup() {
             label = stringResource(Res.string.lyrics_offset_settings),
             icon = Icons.Rounded.Timer,
             currentValue = stringResource(Res.string.lyrics_offset_value, lyricsOffsetMs),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 4, count = 5),
             options = offsetOptions.map { it to stringResource(Res.string.lyrics_offset_value, it) },
             isSelected = { it == lyricsOffsetMs },
             onSelect = { viewModel.setLyricsOffsetMs(it) },
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_queue),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Save, null) },
             title = { Text(stringResource(Res.string.queue_persistence)) },
             subtitle = { Text(stringResource(Res.string.queue_persistence_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = idx++, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = queuePersistenceEnabled,
             onCheckedChange = { viewModel.setQueuePersistenceEnabled(it) }

@@ -37,7 +37,7 @@ fun SupportSettingsGroup() {
     SettingsGroup(
         title = {
             Text(
-                stringResource(Res.string.section_support),
+                stringResource(Res.string.settings_sec_updates),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
@@ -48,7 +48,7 @@ fun SupportSettingsGroup() {
         val manualOnly = updateStatus as? UpdateStatus.ManualOnly
         SettingsMenuLink(
             icon = { Icon(Icons.Rounded.SystemUpdate, null) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             title = { Text(stringResource(Res.string.check_updates)) },
             subtitle = {
                 Text(updateCheckSubtitle(updateStatus, updateCheckState))
@@ -97,12 +97,22 @@ fun SupportSettingsGroup() {
                     appViewModel.checkForUpdates(manual = true)
             }
         )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_reports),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
         ActionRow(
             label = stringResource(Res.string.report_bug),
             subtitle = stringResource(Res.string.report_bug_subtitle),
             icon = Icons.Rounded.BugReport,
             btnLabel = stringResource(Res.string.btn_report),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             onClick = { openReportBugPage() }
         )
         SettingsMenuLink(
@@ -121,7 +131,7 @@ fun SupportSettingsGroup() {
                     Icon(Icons.Rounded.BugReport, null)
                 }
             },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             title = { Text(stringResource(Res.string.send_crash_report)) },
             subtitle = {
                 Text(
