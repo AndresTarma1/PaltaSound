@@ -408,7 +408,9 @@ private fun SettingsCategoryDetail(
                 // Contenido desacoplado por categoría — solo se compone la activa
                 when (category) {
                     SettingsCategory.APPEARANCE -> item {
-                        AppearanceSettingsGroup()
+                        AppearanceSettingsGroup(
+                            onOpenDesignStudio = { onNavigate(example.nucleus.navigation.ScreenConfig.DesignStudio) },
+                        )
                     }
 
                     SettingsCategory.ACCESSIBILITY -> item {

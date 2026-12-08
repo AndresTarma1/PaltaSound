@@ -29,6 +29,7 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.di.appModule
 import example.nucleus.di.dataStoreModule
+import example.nucleus.di.themeModule
 import example.nucleus.discord.DiscordPlaybackReporter
 import example.nucleus.discord.DiscordRpc
 import example.nucleus.discord.PlayerProgress
@@ -92,7 +93,7 @@ fun main(args: Array<String>) {
     PlatformCrashHandler.register()
 
     val koinApp = PlatformCrashHandler.runSafely("Error al iniciar Koin") {
-        startKoin { modules(appModule, dataStoreModule) }
+        startKoin { modules(appModule, dataStoreModule, themeModule) }
     }
     val koin = koinApp.koin
 

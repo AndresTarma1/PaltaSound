@@ -29,6 +29,9 @@ sealed class ScreenConfig {
     data object NowPlaying : ScreenConfig()
 
     @Serializable
+    data object DesignStudio : ScreenConfig()
+
+    @Serializable
     data class Album(val browseId: String) : ScreenConfig()
 
     @Serializable

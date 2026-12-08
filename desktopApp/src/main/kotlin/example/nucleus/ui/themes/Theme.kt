@@ -23,12 +23,23 @@ import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.UserPreferencesRepository
+import example.nucleus.data.theme.ThemeColorConfig
+import example.nucleus.data.theme.ThemeComponentsConfig
+import example.nucleus.data.theme.ThemeConfig
+import example.nucleus.data.theme.ThemeEffectsConfig
+import example.nucleus.data.theme.ThemeLayoutConfig
+import example.nucleus.data.theme.ThemeMotionConfig
+import example.nucleus.data.theme.ThemeSurfaceConfig
+import example.nucleus.data.theme.ThemeTypographyConfig
 import example.nucleus.ui.components.artwork.ArtworkColors
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicMaterialThemeState
 
 val LocalChromeSurface = staticCompositionLocalOf { Color.Transparent }
 val LocalIsSolidBackground = staticCompositionLocalOf { true }
+
+/** Config efectiva del tema: la de [AppTheme] (modelo o construida desde las preferencias legacy). */
+val LocalThemeConfig = compositionLocalOf { ThemeConfig.Defaults }
 
 /**
  * Escala de formas Material 3 Expressive: superficies más suaves que el M3 clásico
@@ -151,6 +162,7 @@ private fun materialShapes(): Shapes {
 fun AppTheme(
     artworkColors: ArtworkColors? = null,
     userPreferences: UserPreferencesRepository,
+    config: ThemeConfig? = null,
     content: @Composable () -> Unit,
 ) {
     val themeMode by userPreferences.themeMode.collectAsState(ThemeMode.SYSTEM)
@@ -166,29 +178,80 @@ fun AppTheme(
     val selectedFont by userPreferences.selectedFont.collectAsState("")
     val animationsEnabled by userPreferences.animationsEnabled.collectAsState(true)
 
-    val isDarkTheme = when (themeMode) {
+    // Puente ThemeConfig: con config manda el modelo; sin el, el efectivo se construye
+    // desde los flujos legacy para conservar exactamente el comportamiento actual.
+    // El repositorio ya entrega la config saneada; aqui solo se neutraliza el seed 0.
+    val hasConfig = config != null
+    val effectiveConfig = remember(
+        config, themeMode, dynamicEnabled, palette, paletteStyle, customSeed, darkLevel,
+        backgroundStyle, layoutMode, islandStyle, cornerStyle, selectedFont, animationsEnabled,
+    ) {
+        config ?: ThemeConfig(
+            color = ThemeColorConfig(
+                mode = themeMode,
+                palette = palette,
+                paletteStyle = paletteStyle,
+                customSeedArgb = if (customSeed != 0) customSeed.toLong() and 0xFFFFFFFFL else null,
+                dynamicFromArtwork = dynamicEnabled,
+                darkLevel = darkLevel,
+            ),
+            typography = ThemeTypographyConfig(
+                fontFamilyName = if (selectedFont.isBlank()) null else selectedFont,
+            ),
+            layout = ThemeLayoutConfig(
+                layoutMode = layoutMode,
+                islandStyle = islandStyle,
+                cornerStyle = cornerStyle,
+            ),
+            surface = ThemeSurfaceConfig(appBackground = backgroundStyle),
+            components = ThemeComponentsConfig(),
+            motion = ThemeMotionConfig(animationsEnabled = animationsEnabled),
+            effects = ThemeEffectsConfig(),
+        )
+    }
+    val effMode = effectiveConfig.color.mode
+    val effDynamic = effectiveConfig.color.dynamicFromArtwork
+    val effPalette = effectiveConfig.color.palette
+    val effPaletteStyle = effectiveConfig.color.paletteStyle
+    val effCustomSeedArgb = effectiveConfig.color.customSeedArgb?.takeIf { it != 0L }
+    val effDarkLevel = effectiveConfig.color.darkLevel
+    val effLayoutMode = effectiveConfig.layout.layoutMode
+    val effIslandStyle = effectiveConfig.layout.islandStyle
+    val effCornerStyle = effectiveConfig.layout.cornerStyle
+    val effBackgroundStyle = effectiveConfig.surface.appBackground
+    val effFontName = effectiveConfig.typography.fontFamilyName
+    val effAnimationsEnabled = effectiveConfig.motion.animationsEnabled
+
+    val isDarkTheme = when (effMode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         else -> isSystemInDarkTheme()
     }
 
-    val targetSeeds = remember(artworkColors, dynamicEnabled, palette, customSeed) {
-        val custom = if (customSeed != 0) Color(customSeed) else null
-        val basePrimary = if (dynamicEnabled && artworkColors != null && artworkColors != ArtworkColors.Default) {
-            artworkColors.vibrant
+    val targetSeeds = remember(artworkColors, effDynamic, effPalette, effCustomSeedArgb, hasConfig) {
+        val custom = effCustomSeedArgb?.let { Color(it) }
+        val fromArtwork = if (effDynamic && artworkColors != null && artworkColors != ArtworkColors.Default) {
+            artworkColors
         } else {
-            custom ?: Color(palette.primary)
+            null
         }
-        val baseSecondary = if (dynamicEnabled && artworkColors != null && artworkColors != ArtworkColors.Default) {
-            artworkColors.muted
+        // Legacy (sin config): la caratula manda sobre el seed custom, como hasta ahora.
+        // Con config: el seed custom del modelo (customSeedArgb) manda sobre la caratula.
+        val basePrimary = if (hasConfig) {
+            custom ?: fromArtwork?.vibrant ?: Color(effPalette.primary)
         } else {
-            custom ?: Color(palette.secondary)
+            fromArtwork?.vibrant ?: custom ?: Color(effPalette.primary)
+        }
+        val baseSecondary = if (hasConfig) {
+            custom ?: fromArtwork?.muted ?: Color(effPalette.secondary)
+        } else {
+            fromArtwork?.muted ?: custom ?: Color(effPalette.secondary)
         }
         basePrimary to baseSecondary
     }
 
     // Crossfade seed colors when artwork / palette changes (bloom) — snap if reduce-motion.
-    val seedSpec = if (animationsEnabled) {
+    val seedSpec = if (effAnimationsEnabled) {
         expressiveTween<Color>(durationMillis = expressiveColorDuration)
     } else {
         snap()
@@ -210,27 +273,27 @@ fun AppTheme(
         // generado por el PaletteStyle y hacían que cambiar de estilo no se notara.
         seedColor = seeds.first,
         isDark = isDarkTheme,
-        style = paletteStyle.toMaterial(),
+        style = effPaletteStyle.toMaterial(),
     )
 
     val baseScheme = dynamicThemeState.colorScheme
-    val colorScheme = remember(baseScheme, isDarkTheme, darkLevel, seeds.first) {
-        if (isDarkTheme) baseScheme.darkened(darkLevel, seeds.first) else baseScheme
+    val colorScheme = remember(baseScheme, isDarkTheme, effDarkLevel, seeds.first) {
+        if (isDarkTheme) baseScheme.darkened(effDarkLevel, seeds.first) else baseScheme
     }
 
     // Roboto (empaquetada) es la fuente por defecto; el selector solo la reemplaza
     // cuando el usuario elige otra fuente del sistema.
     val defaultFamily = robotoFamily()
-    val customFamily = remember(selectedFont) {
-        if (selectedFont.isBlank()) null else systemFontFamily(selectedFont)
+    val customFamily = remember(effFontName) {
+        if (effFontName.isNullOrBlank()) null else systemFontFamily(effFontName)
     }
     val fontFamily = customFamily ?: defaultFamily
 
     // Escala de formas segun la preferencia del usuario. Va en un CompositionLocal aparte porque
     // AppTheme.colorScheme cambia con el tema pero las formas no dependen de el.
-    val appShapes = remember(cornerStyle) { AppShapeScale.forCornerStyle(cornerStyle) }
+    val appShapes = remember(effCornerStyle) { AppShapeScale.forCornerStyle(effCornerStyle) }
 
-    CompositionLocalProvider(LocalAppShapes provides appShapes) {
+    CompositionLocalProvider(LocalAppShapes provides appShapes, LocalThemeConfig provides effectiveConfig) {
     MaterialTheme(
         colorScheme = colorScheme,
         shapes = materialShapes(),
@@ -239,13 +302,13 @@ fun AppTheme(
         // chips, indicators) toman ya sus curvas. Con las animaciones apagadas se
         // sustituye por uno neutro, porque esos componentes leen el scheme por dentro y
         // no aceptan un spec propio.
-        motionScheme = if (animationsEnabled) MotionScheme.expressive() else InstantMotionScheme,
+        motionScheme = if (effAnimationsEnabled) MotionScheme.expressive() else InstantMotionScheme,
     ) {
         CompositionLocalProvider(
-            LocalDimens provides dimensFor(layoutMode, islandStyle),
-            LocalLayoutMode provides layoutMode,
-            LocalIsSolidBackground provides (backgroundStyle == BackgroundStyle.SOLID_COLOR),
-            LocalChromeSurface provides if (darkLevel == DarkLevel.BLACK || backgroundStyle != BackgroundStyle.SOLID_COLOR) {
+            LocalDimens provides dimensFor(effLayoutMode, effIslandStyle),
+            LocalLayoutMode provides effLayoutMode,
+            LocalIsSolidBackground provides (effBackgroundStyle == BackgroundStyle.SOLID_COLOR),
+            LocalChromeSurface provides if (effDarkLevel == DarkLevel.BLACK || effBackgroundStyle != BackgroundStyle.SOLID_COLOR) {
                 Color.Transparent
             } else {
                 colorScheme.surfaceContainer

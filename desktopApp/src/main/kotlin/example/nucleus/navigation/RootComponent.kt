@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.essenty.lifecycle.Lifecycle
 import com.arkivanov.decompose.router.stack.*
 import com.arkivanov.decompose.value.Value
+import example.nucleus.data.repository.ThemeConfigRepository
 import example.nucleus.viewmodels.*
 import kotlinx.serialization.serializer
 import org.koin.core.component.KoinComponent
@@ -34,6 +35,7 @@ class RootComponent(
             is ScreenConfig.Stats -> Child.Stats
             is ScreenConfig.ListenTogether -> Child.ListenTogether
             is ScreenConfig.NowPlaying -> Child.NowPlaying(NowPlayingScreenRoot(componentContext, get()))
+            is ScreenConfig.DesignStudio -> Child.DesignStudio(DesignStudioComponent(componentContext, get()))
             is ScreenConfig.Album -> Child.Album(AlbumComponent(componentContext, config.browseId, get()))
             is ScreenConfig.Playlist -> Child.Playlist(PlaylistComponent(componentContext, config.playlistId, get()))
             is ScreenConfig.Artist -> Child.Artist(ArtistComponent(componentContext, config.artistId, get()))
@@ -114,6 +116,7 @@ class RootComponent(
         data object Stats : Child(null)
         data object ListenTogether : Child(null)
         data class NowPlaying(val component: NowPlayingScreenRoot) : Child(null)
+        data class DesignStudio(val component: DesignStudioComponent) : Child(null)
         data class Album(val component: AlbumComponent) : Child(component)
         data class Playlist(val component: PlaylistComponent) : Child(component)
         data class Artist(val component: ArtistComponent) : Child(component)
@@ -252,4 +255,9 @@ class YouTubeWatchComponent(
 class NowPlayingScreenRoot(
     componentContext: ComponentContext,
     val viewModel: PlayerViewModel,
+) : ComponentContext by componentContext
+
+class DesignStudioComponent(
+    componentContext: ComponentContext,
+    val themeConfigRepository: ThemeConfigRepository,
 ) : ComponentContext by componentContext

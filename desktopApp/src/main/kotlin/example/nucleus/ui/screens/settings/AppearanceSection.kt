@@ -53,7 +53,7 @@ private data class Preset(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppearanceSettingsGroup() {
+fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     val colors = LocalSettingsColors.current
     val viewModel: AppearanceSettingsViewModel = koinInject()
     val themeMode by viewModel.themeMode.collectAsState()
@@ -126,13 +126,26 @@ fun AppearanceSettingsGroup() {
         },
         colors = colors,
     ) {
+        SettingsMenuLink(
+            icon = { Icon(Icons.Rounded.Palette, null) },
+            title = { Text(stringResource(Res.string.design_studio)) },
+            subtitle = { Text(stringResource(Res.string.design_studio_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 7),
+            colors = colors,
+            action = {
+                PButtonIcon(onClick = onOpenDesignStudio) {
+                    Icon(Icons.Rounded.ChevronRight, null)
+                }
+            },
+            onClick = onOpenDesignStudio,
+        )
         DropdownSelector(
             label = stringResource(Res.string.theme),
             icon = Icons.Rounded.DarkMode,
             currentValue = themeMode.displayName(),
             expanded = showThemeDropdown,
             onExpandedChange = { showThemeDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 6),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 7),
             options = ThemeMode.entries.map { it to it.displayName() },
             isSelected = { it == themeMode },
             onSelect = { viewModel.setThemeMode(it); showThemeDropdown = false },
@@ -143,7 +156,7 @@ fun AppearanceSettingsGroup() {
             currentValue = darkLevel.displayName(),
             expanded = showDarkLevelDropdown,
             onExpandedChange = { showDarkLevelDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 6),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 7),
             options = DarkLevel.entries.map { it to it.displayName() },
             isSelected = { it == darkLevel },
             onSelect = { viewModel.setDarkLevel(it); showDarkLevelDropdown = false },
@@ -156,7 +169,7 @@ fun AppearanceSettingsGroup() {
             } else {
                 themePalette.displayName()
             },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 6),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 7),
             options = ThemePalette.entries.map { it to it.displayName() },
             isSelected = { it == themePalette },
             onSelect = { viewModel.setThemePalette(it) },
@@ -167,7 +180,7 @@ fun AppearanceSettingsGroup() {
             label = stringResource(Res.string.palette_style),
             icon = Icons.Rounded.Style,
             currentValue = themePaletteStyle.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 6),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 4, count = 7),
             options = ThemePaletteStyle.entries.map { it to it.displayName() },
             isSelected = { it == themePaletteStyle },
             onSelect = { viewModel.setThemePaletteStyle(it) },
@@ -177,13 +190,13 @@ fun AppearanceSettingsGroup() {
         CustomColorRow(
             currentSeed = customSeed,
             fallbackColor = Color(themePalette.primary),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 4, count = 6),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 5, count = 7),
             onOpen = { showCustomColor = true },
         )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.ColorLens, null) },
             title = { Text(stringResource(Res.string.dynamic_colors)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 5, count = 6),
+            shapes = ListItemDefaults.segmentedShapes(index = 6, count = 7),
             colors = colors,
             state = dynamicColor,
             onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
