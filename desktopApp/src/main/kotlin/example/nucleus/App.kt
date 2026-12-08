@@ -19,6 +19,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import com.metrolist.innertube.models.YTItem
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import example.nucleus.ui.screens.shared.onYTItemClick
+import example.nucleus.viewmodels.SearchViewModel
+import example.nucleus.ui.components.search.TitleBarSearchDialog
+import example.nucleus.data.repository.TitleBarCenterContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -371,6 +382,18 @@ fun NucleusApplicationScope.App(
 
         JewelFreeWindowTheme {
             val playlistsViewModel: LibraryPlaylistsViewModel = koinInject()
+            val searchViewModel: SearchViewModel = koinInject()
+            val titleBarCenter by remember { userPreferences.titleBarCenter }
+                .collectAsState(TitleBarCenterContent.NOW_PLAYING)
+            val songsOnly by remember { userPreferences.hideVideoSongs }.collectAsState(false)
+            var showSearchDialog by remember { mutableStateOf(false) }
+            val openSearchOverlay = { showSearchDialog = true }
+            val submitSearch: (String) -> Unit = { q ->
+                showSearchDialog = false
+                searchViewModel.onQueryChange(q)
+                searchViewModel.search()
+                rootComponent.navigateTo(example.nucleus.navigation.ScreenConfig.Search)
+            }
             CompositionLocalProvider(
                 LocalArtworkColors provides artworkColors,
                 LocalSnackbarHostState provides snackbarHostState,
@@ -432,6 +455,21 @@ fun NucleusApplicationScope.App(
                         title = stringResource(Res.string.app_name),
                         icon = painterResource(Res.drawable.PaltaSound),
                         minimumSize = DpSize(900.dp, 600.dp),
+                        onPreviewKeyEvent = { event ->
+                            if (event.type == KeyEventType.KeyDown) {
+                                when {
+                                    event.isCtrlPressed && event.key == Key.S -> {
+                                        showSearchDialog = true
+                                        true
+                                    }
+                                    event.key == Key.Escape && showSearchDialog -> {
+                                        showSearchDialog = false
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            } else false
+                        },
                     ) {
 
                         WindowAppearance(
@@ -499,6 +537,18 @@ fun NucleusApplicationScope.App(
                             )
                         }
 
+                        if (showSearchDialog) {
+                            TitleBarSearchDialog(
+                                songsOnly = songsOnly,
+                                onDismiss = { showSearchDialog = false },
+                                onSearch = submitSearch,
+                                onOpenItem = { item: YTItem ->
+                                    showSearchDialog = false
+                                    onYTItemClick(item, rootComponent::navigateTo, playerViewModel)
+                                },
+                            )
+                        }
+
                         BackgroundStyle(
                             imageUrl = playerUiState.currentSong?.thumbnailUrl,
                             backgroundStyle = backgroundAppStyle,
@@ -515,6 +565,8 @@ fun NucleusApplicationScope.App(
                                     DesktopTitleBar(
                                         currentSong = currentSong?.title
                                             ?.takeIf { appMode == AppMode.MUSIC },
+                                        centerContent = titleBarCenter,
+                                        onOpenSearch = openSearchOverlay,
                                         isPlaying = isPlaying && appMode == AppMode.MUSIC,
                                         isLoggedIn = isLoggedIn,
                                         accountInfo = accountInfo,

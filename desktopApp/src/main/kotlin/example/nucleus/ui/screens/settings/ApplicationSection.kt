@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material3.*
@@ -13,6 +14,7 @@ import androidx.compose.runtime.*
 import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import example.nucleus.data.repository.AppLocale
+import example.nucleus.data.repository.TitleBarCenterContent
 import example.nucleus.data.repository.YouTubeRegion
 import example.nucleus.discord.DiscordRpc
 import example.nucleus.generated.resources.Res
@@ -35,11 +37,12 @@ fun ApplicationSettingsGroup() {
     val launchAtStartup by viewModel.launchAtStartup.collectAsState()
     val taskbarWidgetEnabled by viewModel.taskbarWidgetEnabled.collectAsState()
     val discordRpcEnabled by viewModel.discordRpcEnabled.collectAsState()
+    val titleBarCenter by viewModel.titleBarCenter.collectAsState()
     val discordStatus by discordRpc.status.collectAsState()
     val discordReplyError by discordRpc.lastReplyError.collectAsState()
     // El widget vive en la taskbar de Windows: en Linux la fila no se muestra.
     val showTaskbarWidget = example.nucleus.platform.Platform.isWindows
-    val itemCount = if (showTaskbarWidget) 6 else 5
+    val itemCount = if (showTaskbarWidget) 8 else 7
 
     var showLanguageDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
@@ -71,10 +74,19 @@ fun ApplicationSettingsGroup() {
             isSelected = { it == youtubeRegion },
             onSelect = { viewModel.setYoutubeRegion(it) }
         )
+        SingleChoiceRow(
+            label = stringResource(Res.string.title_bar_center),
+            icon = Icons.Rounded.Search,
+            currentValue = titleBarCenter.displayName(),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = itemCount),
+            options = TitleBarCenterContent.entries.map { it to it.displayName() },
+            isSelected = { it == titleBarCenter },
+            onSelect = { viewModel.setTitleBarCenter(it) },
+        )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.NotificationsActive, null) },
             title = { Text(stringResource(Res.string.minimize_to_tray)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = itemCount),
             colors = colors,
             state = minimizeToTray,
             onCheckedChange = { viewModel.setMinimizeToTray(it) }
@@ -88,7 +100,7 @@ fun ApplicationSettingsGroup() {
                     else stringResource(Res.string.trim_memory_requires_tray)
                 )
             },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = itemCount),
             colors = colors,
             state = trimMemoryOnTray,
             enabled = minimizeToTray,
@@ -98,7 +110,7 @@ fun ApplicationSettingsGroup() {
             icon = { Icon(Icons.Rounded.RocketLaunch, null) },
             title = { Text(stringResource(Res.string.launch_at_startup)) },
             subtitle = { Text(stringResource(Res.string.launch_at_startup_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = itemCount),
+            shapes = ListItemDefaults.segmentedShapes(index = 5, count = itemCount),
             colors = colors,
             state = launchAtStartup,
             onCheckedChange = { viewModel.setLaunchAtStartup(it) }
@@ -108,7 +120,7 @@ fun ApplicationSettingsGroup() {
                 icon = { Icon(Icons.Rounded.MusicNote, null) },
                 title = { Text(stringResource(Res.string.taskbar_widget)) },
                 subtitle = { Text(stringResource(Res.string.taskbar_widget_subtitle)) },
-                shapes = ListItemDefaults.segmentedShapes(index = 5, count = itemCount),
+                shapes = ListItemDefaults.segmentedShapes(index = 6, count = itemCount),
                 colors = colors,
                 state = taskbarWidgetEnabled,
                 onCheckedChange = { viewModel.setTaskbarWidgetEnabled(it) }

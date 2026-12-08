@@ -145,6 +145,13 @@ const val LYRICS_TEXT_SIZE_MIGRATION_BASE = 40f
  *  - MATERIAL: el control deslizante grueso estándar de Material 3 con un amplio mango.
  *  - MINIMAL: una línea delgada de seguimiento sin pulgar hasta que se arrastra.
  */
+enum class TitleBarCenterContent {
+    /** Canción actual (comportamiento clásico). */
+    NOW_PLAYING,
+    /** Campo de búsqueda con atajo Ctrl+S. */
+    SEARCH,
+}
+
 enum class SeekBarStyle {
     WAVY, LINEAR, MATERIAL, MINIMAL
 }
@@ -270,6 +277,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode_enabled")
         val PENDING_ACTIONS = stringPreferencesKey("pending_sync_actions")
         val SEEK_BAR_STYLE = stringPreferencesKey("seek_bar_style")
+        val TITLE_BAR_CENTER = stringPreferencesKey("title_bar_center")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val APP_BACKGROUND = stringPreferencesKey("app_background_style")
 
@@ -792,6 +800,15 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     val dynamicColorFromArtwork: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.DYNAMIC_COLOR] ?: false }
     val highResCoverArt: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIGH_RES_COVER] ?: true }
     val crossfadeEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.CROSSFADE] ?: false }
+
+    val titleBarCenter: Flow<TitleBarCenterContent> = dataStore.data.map { pref ->
+        val name = pref[PreferencesKeys.TITLE_BAR_CENTER] ?: TitleBarCenterContent.NOW_PLAYING.name
+        try { TitleBarCenterContent.valueOf(name) } catch (_: Exception) { TitleBarCenterContent.NOW_PLAYING }
+    }
+
+    suspend fun setTitleBarCenter(value: TitleBarCenterContent) {
+        dataStore.edit { it[PreferencesKeys.TITLE_BAR_CENTER] = value.name }
+    }
 
     val seekBarStyle: Flow<SeekBarStyle> = dataStore.data.map { pref ->
         try { SeekBarStyle.valueOf(pref[PreferencesKeys.SEEK_BAR_STYLE] ?: SeekBarStyle.WAVY.name) }
