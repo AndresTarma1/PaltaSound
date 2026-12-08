@@ -218,7 +218,8 @@ fun NavigationDesktop(
     }
     // El FAB flota encima del contenido (y sobre el player): reservamos su alto
     // en el inset global para que ningún listado quede debajo de él.
-    val fabBottomInset = if (fabMenuVisible) 72.dp else 0.dp
+    // El menu flotante reserva su franja como un rail: sin inset extra.
+    val fabBottomInset = 0.dp
     val contentBottomInset = baseBottomInset + fabBottomInset
     // El carril del scrollbar: con el flotante baja hasta el borde (queda a la
     // misma base que el player, como se pidió); con el acoplado —pegado a los
@@ -279,7 +280,7 @@ fun NavigationDesktop(
                 // coloca segun la posicion de la config (4 bordes).
                 val railSlot: @Composable () -> Unit = {
                     AnimatedVisibility(
-                        visible = !isOnNowPlaying && !glassNavVisible && !isDesignStudio,
+                        visible = !isOnNowPlaying && !isDesignStudio && (!glassNavVisible || fabMenuVisible),
                         enter = if (animationsEnabled) {
                             fadeIn(expressiveFadeTween()) + if (railHorizontal) {
                                 expandVertically(expressiveLayoutTween())
@@ -295,7 +296,36 @@ fun NavigationDesktop(
                             }
                         } else ExitTransition.None,
                     ) {
-                        if (railHorizontal && navigationRailStyle != NavigationRailStyle.FAB) {
+                        if (fabMenuVisible) {
+                            val fabLayout = LocalThemeConfig.current.layout
+                            if (railHorizontal) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .height(maxOf(fabLayout.navigationRailHeightDp, 76).dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    NavigationFabMenu(
+                                        mainTabs = musicMainTabs,
+                                        bottomTabs = musicBottomTabs,
+                                        activeConfig = activeConfig,
+                                        onTabClick = { rootComponent.switchTab(it) },
+                                    )
+                                }
+                            } else {
+                                Box(
+                                    modifier = Modifier.width(fabLayout.navigationRailWidthDp.dp).fillMaxHeight(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    NavigationFabMenu(
+                                        mainTabs = musicMainTabs,
+                                        bottomTabs = musicBottomTabs,
+                                        activeConfig = activeConfig,
+                                        onTabClick = { rootComponent.switchTab(it) },
+                                    )
+                                }
+                            }
+                        } else if (railHorizontal && navigationRailStyle != NavigationRailStyle.FAB) {
+
                             HorizontalNavigationRail(
                                 activeConfig = activeConfig,
                                 changeQueueVisible = { isQueueVisible = it },
@@ -542,19 +572,6 @@ fun NavigationDesktop(
                                                     ),
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
-                                                // FAB apilado ENCIMA del player, a la izquierda: no
-                                                // toca el layout, solo flota sobre el contenido.
-                                                if (fabMenuVisible) {
-                                                    NavigationFabMenu(
-                                                        mainTabs = musicMainTabs,
-                                                        bottomTabs = musicBottomTabs,
-                                                        activeConfig = activeConfig,
-                                                        onTabClick = { rootComponent.switchTab(it) },
-                                                        modifier = Modifier
-                                                            .align(Alignment.Start)
-                                                            .padding(start = 16.dp, bottom = 10.dp),
-                                                    )
-                                                }
                                                 AnimatedVisibility(
                                                     visible = (dockedMiniPlayer || floatingMiniPlayer) && !isOnNowPlaying && !isDesignStudio,
                                                     enter = if (animationsEnabled) {
