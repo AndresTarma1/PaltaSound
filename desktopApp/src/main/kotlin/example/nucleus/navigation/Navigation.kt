@@ -159,6 +159,8 @@ fun NavigationDesktop(
     var isQueueVisible by remember { mutableStateOf(false) }
 
     val isOnNowPlaying = activeConfig is ScreenConfig.NowPlaying || nowPlayingOverlay
+    // El Estudio de diseño ocupa toda la ventana: sin rail, FAB ni miniPlayer.
+    val isDesignStudio = activeConfig is ScreenConfig.DesignStudio
 
     // Cerrar el overlay también saca la ruta legacy de la pila si quedó ahí.
     fun closeNowPlaying() {
@@ -194,7 +196,7 @@ fun NavigationDesktop(
     // player (nada al lado, para no descuadrar el layout). Sin inset lateral:
     // la rail que lo pedía ya no existe.
     val fabMenuVisible =
-        appMode == AppMode.MUSIC && !isOnNowPlaying &&
+        appMode == AppMode.MUSIC && !isOnNowPlaying && !isDesignStudio &&
                 (effectiveLiquidGlass || navigationRailStyle == NavigationRailStyle.FAB)
     // En Now Playing el mini player está oculto (pantalla completa): no hay inset que reservar.
     val baseBottomInset = if (isOnNowPlaying) {
@@ -315,7 +317,7 @@ fun NavigationDesktop(
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
 
                                 AnimatedVisibility(
-                                    visible = !isOnNowPlaying && !glassNavVisible,
+                                    visible = !isOnNowPlaying && !glassNavVisible && !isDesignStudio,
                                     enter = if (animationsEnabled) fadeIn(expressiveFadeTween()) + expandHorizontally(
                                         expressiveLayoutTween()
                                     ) else EnterTransition.None,
@@ -479,7 +481,7 @@ fun NavigationDesktop(
                                                     )
                                                 }
                                                 AnimatedVisibility(
-                                                    visible = (dockedMiniPlayer || floatingMiniPlayer) && !isOnNowPlaying,
+                                                    visible = (dockedMiniPlayer || floatingMiniPlayer) && !isOnNowPlaying && !isDesignStudio,
                                                     enter = if (animationsEnabled) {
                                                         fadeIn(expressiveTween(HeroCoverMorphMs))
                                                     } else EnterTransition.None,
@@ -582,7 +584,7 @@ fun NavigationDesktop(
                             }
 
                             AnimatedVisibility(
-                                visible = barMiniPlayer && !isOnNowPlaying,
+                                visible = barMiniPlayer && !isOnNowPlaying && !isDesignStudio,
                                 enter = if (animationsEnabled) {
                                     fadeIn(expressiveTween(HeroCoverMorphMs))
                                 } else EnterTransition.None,
