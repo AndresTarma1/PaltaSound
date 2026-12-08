@@ -19,6 +19,7 @@ import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LayoutMode
+import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
@@ -177,6 +178,7 @@ fun AppTheme(
     val cornerStyle by userPreferences.cornerStyle.collectAsState(CornerStyle.SOFT)
     val selectedFont by userPreferences.selectedFont.collectAsState("")
     val animationsEnabled by userPreferences.animationsEnabled.collectAsState(true)
+    val railStyle by userPreferences.navigationRailStyle.collectAsState(NavigationRailStyle.DEFAULT)
 
     // Puente ThemeConfig: con config manda el modelo; sin el, el efectivo se construye
     // desde los flujos legacy para conservar exactamente el comportamiento actual.
@@ -184,7 +186,7 @@ fun AppTheme(
     val hasConfig = config != null
     val effectiveConfig = remember(
         config, themeMode, dynamicEnabled, palette, paletteStyle, customSeed, darkLevel,
-        backgroundStyle, layoutMode, islandStyle, cornerStyle, selectedFont, animationsEnabled,
+        backgroundStyle, layoutMode, islandStyle, cornerStyle, selectedFont, animationsEnabled, railStyle,
     ) {
         config ?: ThemeConfig(
             color = ThemeColorConfig(
@@ -202,6 +204,7 @@ fun AppTheme(
                 layoutMode = layoutMode,
                 islandStyle = islandStyle,
                 cornerStyle = cornerStyle,
+                navigationRailStyle = railStyle,
             ),
             surface = ThemeSurfaceConfig(appBackground = backgroundStyle),
             components = ThemeComponentsConfig(),

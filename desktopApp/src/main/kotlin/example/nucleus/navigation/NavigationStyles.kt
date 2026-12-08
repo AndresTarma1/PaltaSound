@@ -43,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
@@ -76,6 +77,7 @@ import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.LocalLayoutMode
+import example.nucleus.ui.themes.LocalThemeConfig
 
 /**
  * Contenedor flotante con material Liquid Glass para los rails (BETA).
@@ -122,6 +124,7 @@ fun NavigationRailDefault(
 ){
     val square = LocalLayoutMode.current == LayoutMode.SQUARE
     val dimens = LocalDimens.current
+    val railLayout = LocalThemeConfig.current.layout
     if (liquidGlass && hazeState != null && !square) {
         // Variante flotante BETA: una sola tarjeta Glass, sin el Surface
         // interno del rail (dos fondos = dos recuadros).
@@ -138,7 +141,7 @@ fun NavigationRailDefault(
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(88.dp),
+                        .width(railLayout.navigationRailWidthDp.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(26.dp))
@@ -149,7 +152,7 @@ fun NavigationRailDefault(
                             onClick = {
                                 rootComponent.switchTab(tab.config)
                             },
-                            icon = { Icon(tab.icon, null) },
+                            icon = { Icon(tab.icon, null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                             label = {
                                 Text(
                                     when (tab.config) {
@@ -161,7 +164,8 @@ fun NavigationRailDefault(
                                 )
                             },
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                            alwaysShowLabel = false,
+                            alwaysShowLabel = railLayout.navigationRailAlwaysShowLabel,
+                            colors = NavigationRailItemDefaults.colors(indicatorColor = if (railLayout.navigationRailShowIndicator) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
                         )
                     }
 
@@ -174,7 +178,7 @@ fun NavigationRailDefault(
                                 changeQueueVisible(false)
                                 rootComponent.switchTab(tab.config)
                             },
-                            icon = { Icon(tab.icon, null) },
+                            icon = { Icon(tab.icon, null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                             label = {
                                 Text(
                                     when (tab.config) {
@@ -186,7 +190,8 @@ fun NavigationRailDefault(
                                 )
                             },
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                            alwaysShowLabel = false,
+                            alwaysShowLabel = railLayout.navigationRailAlwaysShowLabel,
+                            colors = NavigationRailItemDefaults.colors(indicatorColor = if (railLayout.navigationRailShowIndicator) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
                         )
                     }
                     Spacer(Modifier.height(16.dp))
@@ -197,7 +202,7 @@ fun NavigationRailDefault(
     }
     Box(modifier = Modifier.fillMaxHeight()) {
     NavigationRail(
-        modifier = Modifier.width(90.dp),
+        modifier = Modifier.width(railLayout.navigationRailWidthDp.dp),
         containerColor = LocalChromeSurface.current,
     ) {
 
@@ -210,7 +215,7 @@ fun NavigationRailDefault(
                     onClick = {
                         rootComponent.switchTab(tab.config)
                     },
-                    icon = { Icon(tab.icon, null) },
+                    icon = { Icon(tab.icon, null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                     label = {
                         Text(
                             when (tab.config) {
@@ -223,7 +228,8 @@ fun NavigationRailDefault(
                         )
                     },
                     modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                    alwaysShowLabel = false,
+                    alwaysShowLabel = railLayout.navigationRailAlwaysShowLabel,
+                            colors = NavigationRailItemDefaults.colors(indicatorColor = if (railLayout.navigationRailShowIndicator) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
                 )
             }
 
@@ -237,7 +243,7 @@ fun NavigationRailDefault(
                         changeQueueVisible(false)
                         rootComponent.switchTab(tab.config)
                     },
-                    icon = { Icon(tab.icon, null) },
+                    icon = { Icon(tab.icon, null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                     label = {
                         Text(
                             when (tab.config) {
@@ -249,7 +255,8 @@ fun NavigationRailDefault(
                         )
                     },
                     modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                    alwaysShowLabel = false,
+                    alwaysShowLabel = railLayout.navigationRailAlwaysShowLabel,
+                            colors = NavigationRailItemDefaults.colors(indicatorColor = if (railLayout.navigationRailShowIndicator) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -280,7 +287,10 @@ fun WideNavigationRail(
 ) {
     val square = LocalLayoutMode.current == LayoutMode.SQUARE
     val dimens = LocalDimens.current
-    val state = rememberWideNavigationRailState()
+    val railLayout = LocalThemeConfig.current.layout
+    val state = rememberWideNavigationRailState(
+        initialValue = if (railLayout.navigationRailExpandedByDefault) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed,
+    )
     val scope = rememberCoroutineScope()
     val isExpanded = state.targetValue == WideNavigationRailValue.Expanded
     val headerDescription = if (isExpanded) "Collapse rail" else "Expand rail"
@@ -289,7 +299,7 @@ fun WideNavigationRail(
         // Surface interno del WideNavigationRail de M3.
         val railShape = AppShapes.extraLarge
         val railWidth by animateDpAsState(
-            targetValue = if (isExpanded) 236.dp else 96.dp,
+            targetValue = if (isExpanded) railLayout.navigationRailWideExpandedWidthDp.dp else railLayout.navigationRailWideCollapsedWidthDp.dp,
             animationSpec = tween(durationMillis = 280),
             label = "wideRailWidth",
         )
@@ -337,7 +347,7 @@ fun WideNavigationRail(
                     mainTabs.forEach { tab ->
                         WideNavigationRailItem(
                             railExpanded = isExpanded,
-                            icon = { Icon(tab.icon, null) },
+                            icon = { Icon(tab.icon, null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                             label = {
                                 Text(
                                     when (tab.config) {
@@ -416,7 +426,7 @@ fun WideNavigationRail(
             mainTabs.forEach { tab ->
                 WideNavigationRailItem(
                     railExpanded = isExpanded,
-                    icon = { Icon(tab.icon, null) },
+                    icon = { Icon(tab.icon, null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                     label = {
                         Text(
                             when (tab.config) {
@@ -439,7 +449,7 @@ fun WideNavigationRail(
             bottomTabs.forEach { tab ->
                 WideNavigationRailItem(
                     railExpanded = isExpanded,
-                    icon = { Icon(tab.icon, contentDescription = null) },
+                    icon = { Icon(tab.icon, contentDescription = null, modifier = Modifier.size(railLayout.navigationRailIconSizeDp.dp)) },
                     label = {
                         Text(
                             when (tab.config) {
@@ -482,9 +492,10 @@ fun CompactNavigationRail(
     changeQueueVisible: (Boolean) -> Unit,
     rootComponent: RootComponent,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    val railLayout = LocalThemeConfig.current.layout
+    var expanded by remember { mutableStateOf(railLayout.navigationRailExpandedByDefault) }
     val width by animateDpAsState(
-        targetValue = if (expanded) 216.dp else 76.dp,
+        targetValue = if (expanded) railLayout.navigationRailCompactExpandedWidthDp.dp else railLayout.navigationRailCompactCollapsedWidthDp.dp,
         animationSpec = tween(220),
         label = "compactRailWidth",
     )
@@ -558,7 +569,7 @@ private fun CompactRailItem(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val container = when {
-        selected -> scheme.surfaceContainerHighest
+        selected -> if (LocalThemeConfig.current.layout.navigationRailShowIndicator) scheme.surfaceContainerHighest else Color.Transparent
         hovered -> scheme.surfaceContainerHigh
         else -> Color.Transparent
     }
@@ -576,7 +587,7 @@ private fun CompactRailItem(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(LocalThemeConfig.current.layout.navigationRailIconSizeDp.dp))
         }
         if (expanded) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)

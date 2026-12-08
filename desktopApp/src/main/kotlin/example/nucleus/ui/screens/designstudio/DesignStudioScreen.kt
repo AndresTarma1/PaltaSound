@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.screens.designstudio
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -17,6 +19,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.automirrored.filled.MenuOpen
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +42,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.PointerIcon
 import example.nucleus.data.repository.CornerStyle
+import example.nucleus.data.repository.IslandStyle
+import example.nucleus.data.repository.LibraryViewMode
+import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.ThemeConfigRepository
 import example.nucleus.data.repository.ThemeMode
@@ -37,13 +52,19 @@ import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.data.theme.ThemeConfig
+import example.nucleus.data.theme.ThemeLayoutConfig
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.common.PButtonOutline
 import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppTheme
+import example.nucleus.ui.themes.LocalChromeSurface
+import example.nucleus.ui.themes.LocalIsSolidBackground
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -80,6 +101,7 @@ fun DesignStudioScreen(
     var rightPanelWidth by remember { mutableStateOf(340.dp) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var simSize by remember { mutableStateOf(1280 to 800) }
+    var previewTab by remember { mutableStateOf(PreviewTab.HOME) }
 
     fun edit(next: ThemeConfig) {
         if (next == draft) return
@@ -143,7 +165,11 @@ fun DesignStudioScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                     shadowElevation = 12.dp,
                 ) {
-                    PreviewSurface()
+                    PreviewWindow(
+                        config = draft,
+                        selectedTab = previewTab,
+                        onTabSelected = { previewTab = it },
+                    )
                 }
             }
         }
@@ -264,6 +290,15 @@ fun DesignStudioScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                PreviewTab.entries.forEach { tab ->
+                    PButtonIcon(onClick = { previewTab = tab }) {
+                        Icon(
+                            tab.icon(),
+                            tab.label(),
+                            tint = if (previewTab == tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 PButtonText(onClick = { zoom = (zoom - 0.1f).coerceAtLeast(0.5f) }) { Text("−") }
                 Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelLarge)
                 PButtonText(onClick = { zoom = (zoom + 0.1f).coerceAtMost(1.6f) }) { Text("+") }
@@ -438,8 +473,205 @@ private fun EditorInspector(
                         },
                     )
                 }
+                Text(
+                    stringResource(Res.string.navigation_rail_style),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                NavigationRailStyle.entries.forEach { style ->
+                    ChoiceRow(
+                        label = style.displayName(),
+                        selected = draft.layout.navigationRailStyle == style,
+                        onClick = {
+                            edit(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailStyle = style),
+                                ),
+                            )
+                        },
+                    )
+                }
+                when (draft.layout.navigationRailStyle) {
+                    NavigationRailStyle.DEFAULT -> {
+                        EditorSliderRow(
+                            label = stringResource(Res.string.design_rail_width),
+                            value = draft.layout.navigationRailWidthDp.toFloat(),
+                            valueRange = 64f..140f,
+                            format = { "%.0f dp".format(it) },
+                            onValueChange = { value ->
+                                editDrag(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailWidthDp = value.roundToInt()),
+                                    ),
+                                )
+                            },
+                            onValueChangeFinished = { finishDrag() },
+                        )
+                        EditorSwitchRow(
+                            label = stringResource(Res.string.design_rail_always_label),
+                            checked = draft.layout.navigationRailAlwaysShowLabel,
+                            onCheckedChange = { checked ->
+                                edit(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailAlwaysShowLabel = checked),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                    NavigationRailStyle.WIDE -> {
+                        EditorSliderRow(
+                            label = stringResource(Res.string.design_rail_wide_collapsed),
+                            value = draft.layout.navigationRailWideCollapsedWidthDp.toFloat(),
+                            valueRange = 64f..140f,
+                            format = { "%.0f dp".format(it) },
+                            onValueChange = { value ->
+                                editDrag(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailWideCollapsedWidthDp = value.roundToInt()),
+                                    ),
+                                )
+                            },
+                            onValueChangeFinished = { finishDrag() },
+                        )
+                        EditorSliderRow(
+                            label = stringResource(Res.string.design_rail_wide_expanded),
+                            value = draft.layout.navigationRailWideExpandedWidthDp.toFloat(),
+                            valueRange = 160f..320f,
+                            format = { "%.0f dp".format(it) },
+                            onValueChange = { value ->
+                                editDrag(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailWideExpandedWidthDp = value.roundToInt()),
+                                    ),
+                                )
+                            },
+                            onValueChangeFinished = { finishDrag() },
+                        )
+                        EditorSwitchRow(
+                            label = stringResource(Res.string.design_rail_expanded_default),
+                            checked = draft.layout.navigationRailExpandedByDefault,
+                            onCheckedChange = { checked ->
+                                edit(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                    NavigationRailStyle.COMPACT -> {
+                        EditorSliderRow(
+                            label = stringResource(Res.string.design_rail_compact_collapsed),
+                            value = draft.layout.navigationRailCompactCollapsedWidthDp.toFloat(),
+                            valueRange = 56f..100f,
+                            format = { "%.0f dp".format(it) },
+                            onValueChange = { value ->
+                                editDrag(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailCompactCollapsedWidthDp = value.roundToInt()),
+                                    ),
+                                )
+                            },
+                            onValueChangeFinished = { finishDrag() },
+                        )
+                        EditorSliderRow(
+                            label = stringResource(Res.string.design_rail_compact_expanded),
+                            value = draft.layout.navigationRailCompactExpandedWidthDp.toFloat(),
+                            valueRange = 160f..300f,
+                            format = { "%.0f dp".format(it) },
+                            onValueChange = { value ->
+                                editDrag(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailCompactExpandedWidthDp = value.roundToInt()),
+                                    ),
+                                )
+                            },
+                            onValueChangeFinished = { finishDrag() },
+                        )
+                        EditorSwitchRow(
+                            label = stringResource(Res.string.design_rail_expanded_default),
+                            checked = draft.layout.navigationRailExpandedByDefault,
+                            onCheckedChange = { checked ->
+                                edit(
+                                    draft.copy(
+                                        layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                    NavigationRailStyle.FAB -> {
+                        Text(
+                            stringResource(Res.string.design_rail_fab_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                EditorSliderRow(
+                    label = stringResource(Res.string.design_rail_icon_size),
+                    value = draft.layout.navigationRailIconSizeDp.toFloat(),
+                    valueRange = 16f..32f,
+                    format = { "%.0f dp".format(it) },
+                    onValueChange = { value ->
+                        editDrag(
+                            draft.copy(
+                                layout = draft.layout.copy(navigationRailIconSizeDp = value.roundToInt()),
+                            ),
+                        )
+                    },
+                    onValueChangeFinished = { finishDrag() },
+                )
+                EditorSwitchRow(
+                    label = stringResource(Res.string.design_rail_show_indicator),
+                    checked = draft.layout.navigationRailShowIndicator,
+                    onCheckedChange = { checked ->
+                        edit(
+                            draft.copy(
+                                layout = draft.layout.copy(navigationRailShowIndicator = checked),
+                            ),
+                        )
+                    },
+                )
+                if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
+                    Text(
+                        stringResource(Res.string.design_island_style),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    IslandStyle.entries.forEach { style ->
+                        ChoiceRow(
+                            label = style.displayName(),
+                            selected = draft.layout.islandStyle == style,
+                            onClick = {
+                                edit(
+                                    draft.copy(
+                                        layout = draft.layout.copy(islandStyle = style),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(Res.string.design_library_view),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                LibraryViewMode.entries.forEach { mode ->
+                    ChoiceRow(
+                        label = stringResource(
+                            if (mode == LibraryViewMode.GRID) Res.string.design_view_grid else Res.string.design_view_list,
+                        ),
+                        selected = draft.layout.libraryViewMode == mode,
+                        onClick = {
+                            edit(
+                                draft.copy(
+                                    layout = draft.layout.copy(libraryViewMode = mode),
+                                ),
+                            )
+                        },
+                    )
+                }
             }
-
             EditorCategory.EFFECTS -> {
                 Text(
                     stringResource(Res.string.liquid_glass_beta),
@@ -534,95 +766,648 @@ private fun EditorInspector(
         }
 }
 
-/** Superficie de ejemplo de la vista previa: datos estáticos, sin red ni vídeo. */
-@Composable
-private fun PreviewSurface() {
-    var previewSwitch by remember { mutableStateOf(true) }
-    var previewProgress by remember { mutableFloatStateOf(0.4f) }
+/** Pestanas simuladas de la ventana de preview (sin red ni video). */
+private enum class PreviewTab { HOME, SEARCH, LIBRARY, ACCOUNT, SETTINGS }
 
+@Composable
+private fun PreviewTab.label(): String = when (this) {
+    PreviewTab.HOME -> stringResource(Res.string.nav_home)
+    PreviewTab.SEARCH -> stringResource(Res.string.nav_search)
+    PreviewTab.LIBRARY -> stringResource(Res.string.nav_library)
+    PreviewTab.ACCOUNT -> stringResource(Res.string.nav_account)
+    PreviewTab.SETTINGS -> stringResource(Res.string.nav_settings)
+}
+
+private fun PreviewTab.icon(): ImageVector = when (this) {
+    PreviewTab.HOME -> Icons.Rounded.Home
+    PreviewTab.SEARCH -> Icons.Rounded.Search
+    PreviewTab.LIBRARY -> Icons.Rounded.LibraryMusic
+    PreviewTab.ACCOUNT -> Icons.Rounded.Person
+    PreviewTab.SETTINGS -> Icons.Rounded.Settings
+}
+
+private val previewMainTabs = listOf(PreviewTab.HOME, PreviewTab.SEARCH, PreviewTab.LIBRARY)
+private val previewBottomTabs = listOf(PreviewTab.ACCOUNT, PreviewTab.SETTINGS)
+
+private data class PreviewSong(val title: String, val artist: String)
+
+private val previewSongs = listOf(
+    PreviewSong("Canción de ejemplo", "Artista de ejemplo"),
+    PreviewSong("Tema de muestra", "Banda de muestra"),
+    PreviewSong("Melodía de prueba", "Grupo de prueba"),
+    PreviewSong("Balada de ejemplo", "Solista de ejemplo"),
+    PreviewSong("Ritmo de muestra", "Conjunto de muestra"),
+)
+
+/**
+ * Ventana simulada del preview: rail segun el borrador (estilo, anchos,
+ * icono, etiquetas e indicador) y la pestana seleccionada a la derecha,
+ * para ver el tema aplicado en una pantalla completa, no en una tarjeta.
+ */
+@Composable
+private fun PreviewWindow(
+    config: ThemeConfig,
+    selectedTab: PreviewTab,
+    onTabSelected: (PreviewTab) -> Unit,
+) {
+    val layout = config.layout
+    val islandsPadding = if (layout.layoutMode == LayoutMode.ISLANDS) layout.islandStyle.gapDp.dp else 0.dp
+    Box(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            when (layout.navigationRailStyle) {
+                NavigationRailStyle.DEFAULT -> PreviewRailDefault(layout, selectedTab, onTabSelected)
+                NavigationRailStyle.WIDE -> PreviewRailWide(layout, selectedTab, onTabSelected)
+                NavigationRailStyle.COMPACT -> PreviewRailCompact(layout, selectedTab, onTabSelected)
+                NavigationRailStyle.FAB -> {}
+            }
+            if (layout.layoutMode == LayoutMode.SQUARE && layout.navigationRailStyle != NavigationRailStyle.FAB) {
+                Box(
+                    modifier = Modifier.width(1.dp).fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight()
+                    .padding(end = islandsPadding, bottom = islandsPadding),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("PaltaSound", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.weight(1f))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.Search,
+                                null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                stringResource(Res.string.title_bar_search_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when (selectedTab) {
+                        PreviewTab.HOME -> PreviewHomePage()
+                        PreviewTab.SEARCH -> PreviewSearchPage()
+                        PreviewTab.LIBRARY -> PreviewLibraryPage(layout.libraryViewMode)
+                        PreviewTab.ACCOUNT -> PreviewAccountPage()
+                        PreviewTab.SETTINGS -> PreviewSettingsPage()
+                    }
+                }
+            }
+        }
+        if (layout.navigationRailStyle == NavigationRailStyle.FAB) {
+            PreviewFabMenu(layout, selectedTab, onTabSelected)
+        }
+    }
+}
+
+@Composable
+private fun PreviewRailDefault(
+    layout: ThemeLayoutConfig,
+    selectedTab: PreviewTab,
+    onTabSelected: (PreviewTab) -> Unit,
+) {
+    NavigationRail(
+        modifier = Modifier.width(layout.navigationRailWidthDp.dp),
+        containerColor = LocalChromeSurface.current,
+    ) {
+        Spacer(Modifier.height(26.dp))
+        previewMainTabs.forEach { tab ->
+            NavigationRailItem(
+                selected = selectedTab == tab,
+                onClick = { onTabSelected(tab) },
+                icon = { Icon(tab.icon(), null, modifier = Modifier.size(layout.navigationRailIconSizeDp.dp)) },
+                label = { Text(tab.label()) },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                alwaysShowLabel = layout.navigationRailAlwaysShowLabel,
+                colors = NavigationRailItemDefaults.colors(
+                    indicatorColor = if (layout.navigationRailShowIndicator) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        Color.Transparent
+                    },
+                ),
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        previewBottomTabs.forEach { tab ->
+            NavigationRailItem(
+                selected = selectedTab == tab,
+                onClick = { onTabSelected(tab) },
+                icon = { Icon(tab.icon(), null, modifier = Modifier.size(layout.navigationRailIconSizeDp.dp)) },
+                label = { Text(tab.label()) },
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                alwaysShowLabel = layout.navigationRailAlwaysShowLabel,
+                colors = NavigationRailItemDefaults.colors(
+                    indicatorColor = if (layout.navigationRailShowIndicator) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        Color.Transparent
+                    },
+                ),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun PreviewRailWide(
+    layout: ThemeLayoutConfig,
+    selectedTab: PreviewTab,
+    onTabSelected: (PreviewTab) -> Unit,
+) {
+    var expanded by remember(layout.navigationRailExpandedByDefault) {
+        mutableStateOf(layout.navigationRailExpandedByDefault)
+    }
+    val width by animateDpAsState(
+        targetValue = if (expanded) layout.navigationRailWideExpandedWidthDp.dp else layout.navigationRailWideCollapsedWidthDp.dp,
+        animationSpec = tween(220),
+        label = "previewWideRailWidth",
+    )
     Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier.width(width).fillMaxHeight(),
+        color = LocalChromeSurface.current,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxHeight().padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                stringResource(Res.string.now_playing),
-                style = MaterialTheme.typography.titleLarge,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = if (expanded) 12.dp else 0.dp),
+                horizontalArrangement = if (expanded) Arrangement.Start else Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PButtonIcon(onClick = { expanded = !expanded }) {
+                    Icon(if (expanded) Icons.AutoMirrored.Filled.MenuOpen else Icons.Filled.Menu, null)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            previewMainTabs.forEach { tab ->
+                PreviewWideRailItem(tab, layout, expanded, selectedTab == tab) { onTabSelected(tab) }
+            }
+            Spacer(Modifier.weight(1f))
+            previewBottomTabs.forEach { tab ->
+                PreviewWideRailItem(tab, layout, expanded, selectedTab == tab) { onTabSelected(tab) }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun PreviewWideRailItem(
+    tab: PreviewTab,
+    layout: ThemeLayoutConfig,
+    expanded: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val bg = if (selected && layout.navigationRailShowIndicator) scheme.secondaryContainer else Color.Transparent
+    val content = when {
+        selected && layout.navigationRailShowIndicator -> scheme.onSecondaryContainer
+        selected -> scheme.primary
+        else -> scheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = if (expanded) 12.dp else 0.dp, vertical = 2.dp)
+            .height(52.dp)
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = if (expanded) 14.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (expanded) Arrangement.Start else Arrangement.Center,
+    ) {
+        Icon(tab.icon(), tab.label(), tint = content, modifier = Modifier.size(layout.navigationRailIconSizeDp.dp))
+        if (expanded) {
+            Spacer(Modifier.width(12.dp))
+            Text(tab.label(), color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun PreviewRailCompact(
+    layout: ThemeLayoutConfig,
+    selectedTab: PreviewTab,
+    onTabSelected: (PreviewTab) -> Unit,
+) {
+    var expanded by remember(layout.navigationRailExpandedByDefault) {
+        mutableStateOf(layout.navigationRailExpandedByDefault)
+    }
+    val width by animateDpAsState(
+        targetValue = if (expanded) layout.navigationRailCompactExpandedWidthDp.dp else layout.navigationRailCompactCollapsedWidthDp.dp,
+        animationSpec = tween(220),
+        label = "previewCompactRailWidth",
+    )
+    Box(
+        modifier = Modifier.fillMaxHeight()
+            .background(
+                if (LocalIsSolidBackground.current) MaterialTheme.colorScheme.background else Color.Transparent
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.MusicNote,
-                        null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Canción de ejemplo",
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                    )
-                    Text(
-                        "Artista de ejemplo",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PButton(onClick = {}) {
-                    Text(stringResource(Res.string.btn_save))
-                }
-                PButtonOutline(onClick = {}) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = true,
-                    onClick = {},
-                    label = { Text(stringResource(Res.string.color_palette)) },
-                )
-                FilterChip(
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        Surface(
+            modifier = Modifier.width(width).fillMaxHeight(),
+            shape = RoundedCornerShape(30.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            tonalElevation = 0.dp,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PreviewCompactRailItem(
+                    icon = Icons.AutoMirrored.Filled.MenuOpen,
+                    label = stringResource(if (expanded) Res.string.nav_collapse else Res.string.nav_expand),
                     selected = false,
-                    onClick = {},
-                    label = { Text(stringResource(Res.string.theme)) },
+                    expanded = expanded,
+                    layout = layout,
+                    onClick = { expanded = !expanded },
                 )
+                Spacer(Modifier.height(10.dp))
+                previewMainTabs.forEach { tab ->
+                    PreviewCompactRailItem(tab.icon(), tab.label(), selectedTab == tab, expanded, layout) { onTabSelected(tab) }
+                }
+                Spacer(Modifier.weight(1f))
+                previewBottomTabs.forEach { tab ->
+                    PreviewCompactRailItem(tab.icon(), tab.label(), selectedTab == tab, expanded, layout) { onTabSelected(tab) }
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(Res.string.animations_enabled),
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = previewSwitch,
-                    onCheckedChange = { previewSwitch = it },
-                )
+        }
+    }
+}
+
+@Composable
+private fun PreviewCompactRailItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    expanded: Boolean,
+    layout: ThemeLayoutConfig,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val bg = if (selected && layout.navigationRailShowIndicator) scheme.surfaceContainerHighest else Color.Transparent
+    val content = if (selected) scheme.onSurface else scheme.onSurfaceVariant
+    Row(
+        modifier = Modifier.height(46.dp)
+            .then(if (expanded) Modifier.fillMaxWidth() else Modifier.width(46.dp))
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = if (expanded) 12.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(layout.navigationRailIconSizeDp.dp))
+        }
+        if (expanded) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun PreviewFabMenu(
+    layout: ThemeLayoutConfig,
+    selectedTab: PreviewTab,
+    onTabSelected: (PreviewTab) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            shadowElevation = 8.dp,
+        ) {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                (previewMainTabs + previewBottomTabs).forEach { tab ->
+                    val selected = selectedTab == tab
+                    Box(
+                        modifier = Modifier.size(52.dp).clip(CircleShape)
+                            .background(
+                                if (selected && layout.navigationRailShowIndicator) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
+                            .clickable { onTabSelected(tab) }
+                            .pointerHoverIcon(PointerIcon.Hand),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            tab.icon(),
+                            tab.label(),
+                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(layout.navigationRailIconSizeDp.dp),
+                        )
+                    }
+                }
             }
-            Slider(
-                value = previewProgress,
-                onValueChange = { previewProgress = it },
-                modifier = Modifier.fillMaxWidth(),
+        }
+    }
+}
+
+@Composable
+private fun PreviewChipsRow() {
+    var selected by remember { mutableIntStateOf(0) }
+    val labels = listOf(
+        stringResource(Res.string.design_preview_all),
+        stringResource(Res.string.design_preview_music),
+        stringResource(Res.string.design_preview_podcasts),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEachIndexed { index, label ->
+            FilterChip(
+                selected = selected == index,
+                onClick = { selected = index },
+                label = { Text(label) },
             )
         }
     }
 }
 
+@Composable
+private fun PreviewHomePage() {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(Res.string.nav_home), style = MaterialTheme.typography.headlineSmall)
+        PreviewChipsRow()
+        Text(stringResource(Res.string.recently_played), style = MaterialTheme.typography.titleMedium)
+        previewSongs.take(4).chunked(2).forEach { rowSongs ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rowSongs.forEach { song -> PreviewSongRow(song, Modifier.weight(1f)) }
+            }
+        }
+        Text(stringResource(Res.string.design_preview_section), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            previewSongs.drop(1).take(3).forEach { song -> PreviewCard(song, Modifier.weight(1f)) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PButton(onClick = {}) { Text(stringResource(Res.string.btn_save)) }
+            PButtonOutline(onClick = {}) { Text(stringResource(Res.string.cancel)) }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun PreviewSearchPage() {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(Res.string.nav_search), style = MaterialTheme.typography.headlineSmall)
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.Search,
+                    null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(Res.string.overlay_search_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        PreviewChipsRow()
+        previewSongs.forEach { song ->
+            PreviewSongRow(song, Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.PlayArrow,
+                        null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewLibraryPage(viewMode: LibraryViewMode) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(Res.string.nav_library), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            stringResource(Res.string.library_search_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (viewMode == LibraryViewMode.GRID) {
+            previewSongs.chunked(2).forEach { rowSongs ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rowSongs.forEach { song -> PreviewCard(song, Modifier.weight(1f)) }
+                }
+            }
+        } else {
+            previewSongs.forEach { song -> PreviewSongRow(song, Modifier.fillMaxWidth()) }
+        }
+    }
+}
+
+@Composable
+private fun PreviewSettingsPage() {
+    var animations by remember { mutableStateOf(true) }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(Res.string.nav_settings), style = MaterialTheme.typography.headlineSmall)
+        PreviewSettingRow(Icons.Rounded.Palette, stringResource(Res.string.appearance_theme)) {}
+        PreviewSettingRow(Icons.Rounded.MusicNote, stringResource(Res.string.section_playback)) {}
+        Row(
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(Res.string.animations_enabled), modifier = Modifier.weight(1f))
+            Switch(checked = animations, onCheckedChange = { animations = it })
+        }
+    }
+}
+
+@Composable
+private fun PreviewSettingRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(56.dp).clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, modifier = Modifier.weight(1f), maxLines = 1)
+        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun PreviewAccountPage() {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(Res.string.nav_account), style = MaterialTheme.typography.headlineSmall)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(72.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Person,
+                    null,
+                    modifier = Modifier.size(36.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            Column {
+                Text("Usuario de ejemplo", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(
+                    "usuario@ejemplo.com",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PButton(onClick = {}) { Text(stringResource(Res.string.btn_save)) }
+            PButtonOutline(onClick = {}) { Text(stringResource(Res.string.cancel)) }
+        }
+    }
+}
+
+@Composable
+private fun PreviewSongRow(
+    song: PreviewSong,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(modifier = modifier.height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                song.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                song.artist,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (trailing != null) trailing()
+    }
+}
+
+@Composable
+private fun PreviewCard(song: PreviewSong, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(118.dp).clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.MusicNote,
+                null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(40.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            song.title,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            song.artist,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun EditorSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
