@@ -844,4 +844,12 @@
     <string name="storage_api_subtitle">Respuestas de YouTube Music</string>
     <string name="storage_logs_subtitle">Registros de diagnóstico</string>
     <string name="storage_files_count">archivos</string>
+    <string name="title_bar_center">Centro de la barra de título</string>
+    <string name="title_bar_center_now_playing">Canción actual</string>
+    <string name="title_bar_center_search">Buscar</string>
+    <string name="title_bar_search_placeholder">Buscar canciones, artistas, álbumes…</string>
+    <string name="title_bar_search_hint">Escribe para buscar</string>
+    <string name="title_bar_search_suggestions">Sugerencias</string>
+    <string name="title_bar_search_results">Resultados</string>
+    <string name="title_bar_search_empty">Sin resultados</string>
 </resources>
