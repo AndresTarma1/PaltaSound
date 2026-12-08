@@ -220,7 +220,7 @@ private fun ArtistScreenContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        Box(modifier = Modifier.fillMaxSize().then(if (backdrop.active) Modifier else Modifier.background(surface)))
+        // Sin fondo propio: usa el fondo global del shell, como el resto de pantallas.
 
         LazyColumn(
             state = lazyListState,
