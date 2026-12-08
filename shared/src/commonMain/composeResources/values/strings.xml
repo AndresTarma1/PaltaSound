@@ -863,4 +863,22 @@
     <string name="design_discard">Descartar</string>
     <string name="design_apply">Aplicar</string>
     <string name="design_text_scale">Escala del texto</string>
+    <string name="design_rail_width">Ancho del rail</string>
+    <string name="design_rail_wide_collapsed">Ancho replegado</string>
+    <string name="design_rail_wide_expanded">Ancho expandido</string>
+    <string name="design_rail_compact_collapsed">Ancho replegado</string>
+    <string name="design_rail_compact_expanded">Ancho expandido</string>
+    <string name="design_rail_icon_size">Tamaño del icono</string>
+    <string name="design_rail_always_label">Mostrar siempre la etiqueta</string>
+    <string name="design_rail_show_indicator">Mostrar indicador de selección</string>
+    <string name="design_rail_expanded_default">Expandir por defecto</string>
+    <string name="design_rail_fab_note">Con el menú flotante no hay rail lateral: la navegación va en una píldora sobre el contenido.</string>
+    <string name="design_island_style">Estilo de islas</string>
+    <string name="design_library_view">Vista de la biblioteca</string>
+    <string name="design_view_grid">Cuadrícula</string>
+    <string name="design_view_list">Lista</string>
+    <string name="design_preview_all">Todo</string>
+    <string name="design_preview_music">Música</string>
+    <string name="design_preview_podcasts">Pódcasts</string>
+    <string name="design_preview_section">Para ti</string>
 </resources>

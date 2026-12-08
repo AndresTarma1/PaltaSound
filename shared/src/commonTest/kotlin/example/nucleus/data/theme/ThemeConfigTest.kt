@@ -226,4 +226,26 @@ class ThemeConfigTest {
 
         assertTrue(ThemeConfigJson.decodeExport(raw).isFailure)
     }
+
+    @Test
+    fun sanitizedClampsRailFields() {
+        val sanitized = ThemeConfig(
+            layout = ThemeLayoutConfig(
+                navigationRailWidthDp = 999,
+                navigationRailWideCollapsedWidthDp = 1,
+                navigationRailWideExpandedWidthDp = 9999,
+                navigationRailCompactCollapsedWidthDp = 1,
+                navigationRailCompactExpandedWidthDp = 9999,
+                navigationRailIconSizeDp = 99,
+            ),
+        ).sanitized()
+
+        assertEquals(140, sanitized.layout.navigationRailWidthDp)
+        assertEquals(64, sanitized.layout.navigationRailWideCollapsedWidthDp)
+        assertEquals(320, sanitized.layout.navigationRailWideExpandedWidthDp)
+        assertEquals(56, sanitized.layout.navigationRailCompactCollapsedWidthDp)
+        assertEquals(300, sanitized.layout.navigationRailCompactExpandedWidthDp)
+        assertEquals(32, sanitized.layout.navigationRailIconSizeDp)
+    }
+
 }

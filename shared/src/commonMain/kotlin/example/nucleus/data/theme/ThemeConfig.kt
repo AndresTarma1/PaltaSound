@@ -41,6 +41,18 @@ data class ThemeLayoutConfig(
     val islandStyle: IslandStyle = IslandStyle.COMFORTABLE,
     val cornerStyle: CornerStyle = CornerStyle.SOFT,
     val navigationRailStyle: NavigationRailStyle = NavigationRailStyle.DEFAULT,
+    // Personalizacion del rail (dp enteros: primitivos serializables y sin
+    // NaN). Defaults = medidas actuales de cada variante, para que un
+    // config recien creado no cambie el aspecto de la app.
+    val navigationRailWidthDp: Int = 90,
+    val navigationRailWideCollapsedWidthDp: Int = 96,
+    val navigationRailWideExpandedWidthDp: Int = 236,
+    val navigationRailCompactCollapsedWidthDp: Int = 76,
+    val navigationRailCompactExpandedWidthDp: Int = 216,
+    val navigationRailIconSizeDp: Int = 24,
+    val navigationRailAlwaysShowLabel: Boolean = false,
+    val navigationRailShowIndicator: Boolean = true,
+    val navigationRailExpandedByDefault: Boolean = false,
     val titleBarCenter: TitleBarCenterContent = TitleBarCenterContent.NOW_PLAYING,
     val libraryViewMode: LibraryViewMode = LibraryViewMode.GRID,
 )
@@ -111,6 +123,14 @@ data class ThemeConfig(
         typography = typography.copy(
             uiScale = typography.uiScale.finiteOrDefault(1f).coerceIn(0.7f, 2f),
             textScale = typography.textScale.finiteOrDefault(1f).coerceIn(0.85f, 1.3f),
+        ),
+        layout = layout.copy(
+            navigationRailWidthDp = layout.navigationRailWidthDp.coerceIn(64, 140),
+            navigationRailWideCollapsedWidthDp = layout.navigationRailWideCollapsedWidthDp.coerceIn(64, 140),
+            navigationRailWideExpandedWidthDp = layout.navigationRailWideExpandedWidthDp.coerceIn(160, 320),
+            navigationRailCompactCollapsedWidthDp = layout.navigationRailCompactCollapsedWidthDp.coerceIn(56, 100),
+            navigationRailCompactExpandedWidthDp = layout.navigationRailCompactExpandedWidthDp.coerceIn(160, 300),
+            navigationRailIconSizeDp = layout.navigationRailIconSizeDp.coerceIn(16, 32),
         ),
         motion = motion.copy(
             fadeMs = motion.fadeMs.coerceIn(0, 2000),

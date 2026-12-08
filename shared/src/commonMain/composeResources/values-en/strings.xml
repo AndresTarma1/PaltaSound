@@ -857,4 +857,22 @@
     <string name="design_discard">Discard</string>
     <string name="design_apply">Apply</string>
     <string name="design_text_scale">Text scale</string>
+    <string name="design_rail_width">Rail width</string>
+    <string name="design_rail_wide_collapsed">Collapsed width</string>
+    <string name="design_rail_wide_expanded">Expanded width</string>
+    <string name="design_rail_compact_collapsed">Collapsed width</string>
+    <string name="design_rail_compact_expanded">Expanded width</string>
+    <string name="design_rail_icon_size">Icon size</string>
+    <string name="design_rail_always_label">Always show label</string>
+    <string name="design_rail_show_indicator">Show selection indicator</string>
+    <string name="design_rail_expanded_default">Expand by default</string>
+    <string name="design_rail_fab_note">With the floating menu there is no side rail: navigation sits in a pill over the content.</string>
+    <string name="design_island_style">Islands style</string>
+    <string name="design_library_view">Library view</string>
+    <string name="design_view_grid">Grid</string>
+    <string name="design_view_list">List</string>
+    <string name="design_preview_all">All</string>
+    <string name="design_preview_music">Music</string>
+    <string name="design_preview_podcasts">Podcasts</string>
+    <string name="design_preview_section">Made for you</string>
 </resources>
