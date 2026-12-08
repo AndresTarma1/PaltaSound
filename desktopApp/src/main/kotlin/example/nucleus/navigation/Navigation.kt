@@ -301,7 +301,8 @@ fun NavigationDesktop(
                             if (railHorizontal) {
                                 Box(
                                     modifier = Modifier.fillMaxWidth()
-                                        .height(maxOf(fabLayout.navigationRailHeightDp, 76).dp),
+                                        .height(maxOf(fabLayout.navigationRailHeightDp, 76).dp)
+                                        .background(LocalChromeSurface.current),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     NavigationFabMenu(
@@ -313,7 +314,8 @@ fun NavigationDesktop(
                                 }
                             } else {
                                 Box(
-                                    modifier = Modifier.width(fabLayout.navigationRailWidthDp.dp).fillMaxHeight(),
+                                    modifier = Modifier.width(fabLayout.navigationRailWidthDp.dp).fillMaxHeight()
+                                        .background(LocalChromeSurface.current),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     NavigationFabMenu(

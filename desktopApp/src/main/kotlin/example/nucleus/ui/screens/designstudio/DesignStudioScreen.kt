@@ -1111,7 +1111,8 @@ private fun PreviewWindow(
                     if (railHorizontal) {
                         Box(
                             modifier = Modifier.fillMaxWidth()
-                                .height(maxOf(layout.navigationRailHeightDp, 76).dp),
+                                .height(maxOf(layout.navigationRailHeightDp, 76).dp)
+                                .background(LocalChromeSurface.current),
                             contentAlignment = Alignment.Center,
                         ) {
                             PreviewFabPill(layout, selectedTab, { tab ->
@@ -1121,7 +1122,8 @@ private fun PreviewWindow(
                         }
                     } else {
                         Box(
-                            modifier = Modifier.width(layout.navigationRailWidthDp.dp).fillMaxHeight(),
+                            modifier = Modifier.width(layout.navigationRailWidthDp.dp).fillMaxHeight()
+                                .background(LocalChromeSurface.current),
                             contentAlignment = Alignment.Center,
                         ) {
                             PreviewFabPill(layout, selectedTab, { tab ->
