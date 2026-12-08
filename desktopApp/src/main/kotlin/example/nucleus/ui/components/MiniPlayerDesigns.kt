@@ -3,7 +3,6 @@
 package example.nucleus.ui.components
 
 import example.nucleus.ui.components.common.PButtonIcon
-import example.nucleus.ui.components.PlayerSeekBar
 import example.nucleus.ui.components.player.PlayerVolumeControl
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.rounded.Shuffle
@@ -12,8 +11,6 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.heightIn
 import example.nucleus.ui.components.common.PButtonIconFilled
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -26,7 +23,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -76,11 +71,9 @@ import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.player.LikeToggle
-import example.nucleus.ui.components.player.PlayerTransportRow
 import example.nucleus.ui.components.player.heroCoverElement
 import example.nucleus.ui.themes.songTitle
 import example.nucleus.utils.LocalAnimationsEnabled
-import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.PlayerViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -526,101 +519,6 @@ internal fun MiniPlayerVinylContent(
     }
 }
 
-/**
- * Envoltorios con estado real para usar dentro del MiniPlayer.
- */
-@Composable
-internal fun MiniPlayerCompactLive(
-    song: MediaMetadata,
-    state: PlayerUiState,
-    isError: Boolean,
-    onNowPlaying: () -> Unit,
-    onToggleQueue: () -> Unit,
-    playerViewModel: PlayerViewModel,
-    modifier: Modifier = Modifier,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-) {
-    val progress by playerViewModel.progressState.collectAsState()
-    val fraction = if (progress.durationMs > 0) {
-        (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
-    MiniPlayerCompactContent(
-        song = song,
-        isPlaying = state.playbackState == PlaybackState.PLAYING,
-        isLoading = state.playbackState == PlaybackState.LOADING ||
-            state.playbackState == PlaybackState.BUFFERING,
-        isError = isError,
-        errorText = state.error ?: stringResource(Res.string.mp_error),
-        progress = fraction,
-        liked = song.liked,
-        onTogglePlay = { playerViewModel.togglePlayPause() },
-        onPrevious = { playerViewModel.previous() },
-        onNext = { playerViewModel.next() },
-        onToggleLike = { playerViewModel.toggleLike() },
-        onToggleQueue = onToggleQueue,
-        onExpand = onNowPlaying,
-        modifier = modifier,
-        interactive = true,
-        onSeek = { frac ->
-            val duration = progress.durationMs
-            if (duration > 0) playerViewModel.seekTo((frac * duration).toLong())
-        },
-        seekBarStyle = seekBarStyle,
-        sharedTransitionScope = sharedTransitionScope,
-        animatedVisibilityScope = animatedVisibilityScope,
-    )
-}
-
-@Composable
-internal fun MiniPlayerVinylLive(
-    song: MediaMetadata,
-    state: PlayerUiState,
-    isError: Boolean,
-    onNowPlaying: () -> Unit,
-    onToggleQueue: () -> Unit,
-    playerViewModel: PlayerViewModel,
-    modifier: Modifier = Modifier,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-) {
-    val progress by playerViewModel.progressState.collectAsState()
-    val fraction = if (progress.durationMs > 0) {
-        (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
-    MiniPlayerVinylContent(
-        song = song,
-        isPlaying = state.playbackState == PlaybackState.PLAYING,
-        isLoading = state.playbackState == PlaybackState.LOADING ||
-            state.playbackState == PlaybackState.BUFFERING,
-        isError = isError,
-        errorText = state.error ?: stringResource(Res.string.mp_error),
-        progress = fraction,
-        liked = song.liked,
-        onTogglePlay = { playerViewModel.togglePlayPause() },
-        onPrevious = { playerViewModel.previous() },
-        onNext = { playerViewModel.next() },
-        onToggleLike = { playerViewModel.toggleLike() },
-        onToggleQueue = onToggleQueue,
-        onExpand = onNowPlaying,
-        modifier = modifier,
-        interactive = true,
-        onSeek = { frac ->
-            val duration = progress.durationMs
-            if (duration > 0) playerViewModel.seekTo((frac * duration).toLong())
-        },
-        seekBarStyle = seekBarStyle,
-        sharedTransitionScope = sharedTransitionScope,
-        animatedVisibilityScope = animatedVisibilityScope,
-    )
-}
-
 /** Canción de ejemplo para las vistas previas de Ajustes. */
 internal val MiniPlayerPreviewSong = MediaMetadata(
     id = "preview",
@@ -704,52 +602,63 @@ internal fun MiniPlayerFloatingCompactContent(
     val scheme = MaterialTheme.colorScheme
     val expandModifier = if (interactive) Modifier.clickable(onClick = onExpand, role = Role.Button).pointerHoverIcon(PointerIcon.Hand) else Modifier
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val compact = maxWidth < 700.dp
+        val compact = maxWidth < 680.dp
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MusicPlayerImage(
-                url = song.thumbnailUrl,
-                contentDescription = song.title,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).then(expandModifier).heroCoverElement(
-                    songId = song.id,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                ),
-                shape = RoundedCornerShape(10.dp),
-                contentScale = ContentScale.Crop,
-                placeholderType = PlaceholderType.SONG,
-                iconSize = 20.dp,
-            )
-            Column(modifier = Modifier.widthIn(min = 140.dp, max = 250.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(song.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    PButtonIcon(
-                        onClick = onToggleLike,
-                        imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        contentTint = if (liked) scheme.primary else scheme.onSurfaceVariant,
-                        size = 26.dp,
-                        iconSize = 15.dp,
+            // Zona izquierda (mismo peso que la derecha para que el centro quede centrado).
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MusicPlayerImage(
+                    url = song.thumbnailUrl,
+                    contentDescription = song.title,
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).then(expandModifier).heroCoverElement(
+                        songId = song.id,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedVisibilityScope = animatedVisibilityScope,
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    contentScale = ContentScale.Crop,
+                    placeholderType = PlaceholderType.SONG,
+                    iconSize = 18.dp,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        PButtonIcon(
+                            onClick = onToggleLike,
+                            imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = null,
+                            contentTint = if (liked) scheme.primary else scheme.onSurfaceVariant,
+                            size = 24.dp,
+                            iconSize = 14.dp,
+                        )
+                    }
+                    Text(
+                        if (isError) errorText ?: "" else song.artists.joinToString { it.name },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isError) scheme.error else scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    if (isError) errorText ?: "" else song.artists.joinToString { it.name },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isError) scheme.error else scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            Column(modifier = Modifier.weight(1f).padding(horizontal = if (compact) 2.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+
+            // Centro real: ancho fijo para que transporte y seek no se desplacen.
+            Column(
+                modifier = Modifier.width(if (compact) 300.dp else 380.dp).padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PButtonIcon(onClick = onToggleShuffle, imageVector = Icons.Rounded.Shuffle, contentDescription = null, contentTint = if (isShuffled) scheme.primary else scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
-                    PButtonIcon(onClick = onPrevious, imageVector = Icons.Rounded.SkipPrevious, contentDescription = null, contentTint = scheme.onSurface, size = 34.dp, iconSize = 22.dp)
-                    PButtonIcon(onClick = onTogglePlay, imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, contentTint = scheme.onSurface, size = 38.dp, iconSize = 24.dp)
-                    PButtonIcon(onClick = onNext, imageVector = Icons.Rounded.SkipNext, contentDescription = null, contentTint = scheme.onSurface, size = 34.dp, iconSize = 22.dp)
-                    PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = null, contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
+                    PButtonIcon(onClick = onToggleShuffle, imageVector = Icons.Rounded.Shuffle, contentDescription = null, contentTint = if (isShuffled) scheme.primary else scheme.onSurfaceVariant, size = 28.dp, iconSize = 16.dp)
+                    PButtonIcon(onClick = onPrevious, imageVector = Icons.Rounded.SkipPrevious, contentDescription = null, contentTint = scheme.onSurface, size = 30.dp, iconSize = 20.dp)
+                    PButtonIcon(onClick = onTogglePlay, imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, contentTint = scheme.onSurface, size = 34.dp, iconSize = 22.dp)
+                    PButtonIcon(onClick = onNext, imageVector = Icons.Rounded.SkipNext, contentDescription = null, contentTint = scheme.onSurface, size = 30.dp, iconSize = 20.dp)
+                    PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = null, contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 28.dp, iconSize = 16.dp)
                 }
                 if (onSeek != null) {
                     PlayerSeekBar(
@@ -763,11 +672,17 @@ internal fun MiniPlayerFloatingCompactContent(
                     )
                 }
             }
-            if (!compact) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PButtonIcon(onClick = onToggleQueue, imageVector = Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.mp_queue), contentTint = scheme.onSurfaceVariant, size = 36.dp, iconSize = 20.dp)
-                    PlayerVolumeControl(modifier = Modifier.size(36.dp))
-                    PButtonIcon(onClick = onExpand, imageVector = Icons.Rounded.ExpandLess, contentDescription = stringResource(Res.string.mp_expand), contentTint = scheme.onSurfaceVariant, size = 36.dp, iconSize = 20.dp)
+
+            // Zona derecha, mismo peso que la izquierda.
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
+            ) {
+                if (!compact) {
+                    PButtonIcon(onClick = onToggleQueue, imageVector = Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.mp_queue), contentTint = scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
+                    PlayerVolumeControl(modifier = Modifier.size(32.dp))
+                    PButtonIcon(onClick = onExpand, imageVector = Icons.Rounded.ExpandLess, contentDescription = stringResource(Res.string.mp_expand), contentTint = scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
                 }
             }
         }

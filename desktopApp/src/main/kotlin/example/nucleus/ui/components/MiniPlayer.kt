@@ -213,7 +213,7 @@ fun MiniPlayer(
             modifier = (if (compactFloating) Modifier.widthIn(min = 720.dp, max = 1000.dp).fillMaxWidth(0.75f) else Modifier.fillMaxWidth())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = dimens.miniPlayerFloatingMargin)
-                .height(dimens.miniPlayerHeight)
+                .height(if (compactFloating) 66.dp else dimens.miniPlayerHeight)
                 // Los huecos entre controles no deben dejar pasar clics ni
                 // scroll a la lista de detrás. OJO: no usar blockPointerEventsBehind
                 // aquí: consume en Main y el waitForUpOrCancellation de los botones
