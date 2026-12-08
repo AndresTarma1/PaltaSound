@@ -644,6 +644,7 @@ internal fun MiniPlayerFloatingCompactLive(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val progress by playerViewModel.progressState.collectAsState()
+    val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
     val fraction = if (progress.durationMs > 0) {
         (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f)
     } else 0f
@@ -653,6 +654,7 @@ internal fun MiniPlayerFloatingCompactLive(
         isError = isError,
         errorText = state.error ?: stringResource(Res.string.mp_error),
         progress = fraction,
+        seekBarStyle = seekBarStyle,
         liked = song.liked,
         isShuffled = state.isShuffled,
         repeatMode = state.repeatMode,
@@ -678,6 +680,7 @@ internal fun MiniPlayerFloatingCompactContent(
     isError: Boolean,
     errorText: String?,
     progress: Float,
+    seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     liked: Boolean,
     isShuffled: Boolean,
     repeatMode: example.nucleus.viewmodels.RepeatMode,
@@ -750,7 +753,7 @@ internal fun MiniPlayerFloatingCompactContent(
                 }
                 if (onSeek != null) {
                     PlayerSeekBar(
-                        style = SeekBarStyle.MINIMAL,
+                        style = seekBarStyle,
                         value = localProgress,
                         onValueChange = { dragging = true; localProgress = it },
                         onValueChangeFinished = { dragging = false; onSeek(localProgress) },
