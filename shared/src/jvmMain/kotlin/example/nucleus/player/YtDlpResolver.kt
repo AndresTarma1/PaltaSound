@@ -91,37 +91,17 @@ object YtDlpResolver {
         val watchUrl = "https://music.youtube.com/watch?v=$videoId"
         try {
             log.info("yt-dlp fallback: resolving $videoId (quality=$quality) via $exe")
-            val args = buildList {
-                add(exe); add("--no-warnings"); add("--no-playlist")
-                add("-f"); add(formatSelector(quality))
-                // Pasar la cookie de sesión para que los videos con restricción de edad / que
-                // requieren inicio de sesión puedan resolverse. Debe ser un archivo cookies.txt
-                // de formato Netscape: un header-cookie solo tiene alcance en el host de descarga,
-                // no en las llamadas a la API de youtube.com que yt-dlp realiza durante la extracción.
-                cookiesFile()?.let { add("--cookies"); add(it.absolutePath) }
-                add("-g"); add(watchUrl)
-            }
-            val proc = ProcessBuilder(args).start()
-
-            // stderr se consume en su propio hilo: leer stdout hasta EOF y LUEGO
-            // stderr puede bloquear si el proceso llena el buffer del pipe de
-            // error mientras tanto (deadlock clásico de ProcessBuilder).
-            val stderrRef = java.util.concurrent.atomic.AtomicReference("")
-            val errThread = Thread {
-                runCatching { stderrRef.set(proc.errorStream.bufferedReader().readText()) }
-            }.apply { isDaemon = true; start() }
-
-            val stdout = proc.inputStream.bufferedReader().readText()
-            if (!proc.waitFor(45, TimeUnit.SECONDS)) {
-                proc.destroyForcibly()
-                log.warning("yt-dlp timed out for $videoId")
-                return@withContext null
-            }
-            errThread.join(1_000)
-            val url = stdout.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("http") }
+            // Primero SIN cookies: una sesión web iniciada sin PO token hace que
+            // YouTube responda "The page needs to be reloaded" a yt-dlp. Las cookies
+            // quedan como segundo intento para videos con restricción de edad/login.
+            var url = runResolve(exe, watchUrl, videoId, quality, useCookies = false)
             if (url == null) {
-                log.warning("yt-dlp returned no URL for $videoId: ${stderrRef.get().take(300)}")
-            } else {
+                val cookies = cookiesFile()
+                if (cookies != null) {
+                    url = runResolve(exe, watchUrl, videoId, quality, useCookies = true)
+                }
+            }
+            if (url != null) {
                 StreamCache.put(cacheKey, url, YTDLP_URL_TTL_MS)
                 log.info("yt-dlp fallback resolved $videoId (urlLen=${url.length}, cached ${YTDLP_URL_TTL_MS / 60_000}min)")
             }
@@ -132,6 +112,42 @@ object YtDlpResolver {
         }
     }
 
+    /** Ejecuta yt-dlp para audio; [useCookies] controla el segundo intento con sesión. */
+    private fun runResolve(
+        exe: String,
+        watchUrl: String,
+        videoId: String,
+        quality: AudioQuality,
+        useCookies: Boolean,
+    ): String? {
+        val args = buildList {
+            add(exe); add("--no-warnings"); add("--no-playlist")
+            add("-f"); add(formatSelector(quality))
+            if (useCookies) {
+                cookiesFile()?.let { add("--cookies"); add(it.absolutePath) }
+            }
+            add("-g"); add(watchUrl)
+        }
+        val proc = ProcessBuilder(args).start()
+        // stderr en su propio hilo: leer stdout hasta EOF y LUEGO stderr puede
+        // bloquear si el proceso llena el buffer del pipe de error.
+        val stderrRef = java.util.concurrent.atomic.AtomicReference("")
+        val errThread = Thread {
+            runCatching { stderrRef.set(proc.errorStream.bufferedReader().readText()) }
+        }.apply { isDaemon = true; start() }
+        val stdout = proc.inputStream.bufferedReader().readText()
+        if (!proc.waitFor(45, TimeUnit.SECONDS)) {
+            proc.destroyForcibly()
+            log.warning("yt-dlp timed out for $videoId (cookies=$useCookies)")
+            return null
+        }
+        errThread.join(1_000)
+        val url = stdout.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("http") }
+        if (url == null) {
+            log.warning("yt-dlp returned no URL for $videoId (cookies=$useCookies): ${stderrRef.get().take(300)}")
+        }
+        return url
+    }
     data class ResolvedVideoStreams(
         val videoUrl: String,
         val audioUrl: String?,
