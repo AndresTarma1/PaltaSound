@@ -51,6 +51,8 @@ val LocalChromeSurface = staticCompositionLocalOf { Color.Transparent }
 class AppBackdropState {
     var imageUrl by mutableStateOf<String?>(null)
     var scrollFraction by mutableFloatStateOf(0f)
+    /** Desplazamiento vertical real en px: la capa sube con el contenido. */
+    var scrollOffsetPx by mutableFloatStateOf(0f)
     var active by mutableStateOf(false)
 }
 
