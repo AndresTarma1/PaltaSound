@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
+import example.nucleus.data.theme.NavigationRailPosition
 import example.nucleus.ui.themes.LocalThemeConfig
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,19 +60,38 @@ internal fun NavigationFabMenu(
         indication = null,
         onClick = {},
     )
+    val horizontal = railLayout.navigationRailPosition == NavigationRailPosition.TOP ||
+        railLayout.navigationRailPosition == NavigationRailPosition.BOTTOM
     val items: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            (mainTabs + bottomTabs).forEach { tab ->
-                FabPillItem(
-                    tab = tab,
-                    selected = tab.config == activeConfig,
-                    showIndicator = railLayout.navigationRailShowIndicator,
-                    iconSizeDp = railLayout.navigationRailIconSizeDp,
-                    onClick = { onTabClick(tab.config) },
-                )
+        if (horizontal) {
+            Row(
+                modifier = Modifier.padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                (mainTabs + bottomTabs).forEach { tab ->
+                    FabPillItem(
+                        tab = tab,
+                        selected = tab.config == activeConfig,
+                        showIndicator = railLayout.navigationRailShowIndicator,
+                        iconSizeDp = railLayout.navigationRailIconSizeDp,
+                        onClick = { onTabClick(tab.config) },
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                (mainTabs + bottomTabs).forEach { tab ->
+                    FabPillItem(
+                        tab = tab,
+                        selected = tab.config == activeConfig,
+                        showIndicator = railLayout.navigationRailShowIndicator,
+                        iconSizeDp = railLayout.navigationRailIconSizeDp,
+                        onClick = { onTabClick(tab.config) },
+                    )
+                }
             }
         }
     }

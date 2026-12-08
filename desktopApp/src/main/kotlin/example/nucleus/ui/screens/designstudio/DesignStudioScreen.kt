@@ -1111,7 +1111,30 @@ private fun PreviewWindow(
                 .pointerHoverIcon(PointerIcon.Hand),
         ) {
             when (layout.navigationRailStyle) {
-                NavigationRailStyle.FAB -> {}
+                NavigationRailStyle.FAB -> {
+                    if (railHorizontal) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth()
+                                .height(maxOf(layout.navigationRailHeightDp, 76).dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PreviewFabPill(layout, selectedTab, { tab ->
+                                onTabSelected(tab)
+                                onElementSelected(EditorElement.RAIL)
+                            }, horizontal = true)
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier.width(layout.navigationRailWidthDp.dp).fillMaxHeight(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PreviewFabPill(layout, selectedTab, { tab ->
+                                onTabSelected(tab)
+                                onElementSelected(EditorElement.RAIL)
+                            }, horizontal = false)
+                        }
+                    }
+                }
                 else -> if (railHorizontal) {
                     PreviewRailHorizontal(layout, selectedTab) { tab ->
                         onTabSelected(tab)
@@ -1269,14 +1292,6 @@ private fun PreviewWindow(
                 }
             }
         }
-        val fabOverlay: @Composable () -> Unit = {
-            if (layout.navigationRailStyle == NavigationRailStyle.FAB) {
-                PreviewFabMenu(layout, selectedTab) { tab ->
-                    onTabSelected(tab)
-                    onElementSelected(EditorElement.RAIL)
-                }
-            }
-        }
         if (miniStyle == MiniPlayerStyle.BAR) {
             // Barra fija: ocupa su propia franja del layout (como en la app
             // real, fuera de la fila del rail), nunca encima del rail.
@@ -1323,12 +1338,10 @@ private fun PreviewWindow(
                         )
                     }
                 }
-                fabOverlay()
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
                 shellContent(Modifier.fillMaxSize())
-                fabOverlay()
             }
         }
     }
@@ -1604,52 +1617,33 @@ private fun PreviewHorizontalRailItem(
 }
 
 @Composable
-private fun PreviewFabMenu(
+private fun PreviewFabPill(
     layout: ThemeLayoutConfig,
     selectedTab: PreviewTab,
     onTabSelected: (PreviewTab) -> Unit,
+    horizontal: Boolean,
 ) {
-    val horizontalPos = layout.navigationRailPosition == NavigationRailPosition.TOP ||
-        layout.navigationRailPosition == NavigationRailPosition.BOTTOM
-    val alignment = when (layout.navigationRailPosition) {
-        NavigationRailPosition.LEFT -> Alignment.CenterStart
-        NavigationRailPosition.RIGHT -> Alignment.CenterEnd
-        NavigationRailPosition.TOP -> Alignment.TopStart
-        NavigationRailPosition.BOTTOM -> Alignment.BottomStart
-    }
-    val padTop = if (layout.navigationRailPosition == NavigationRailPosition.TOP) {
-        layout.navigationRailHeightDp.dp + 12.dp
-    } else {
-        16.dp
-    }
-    Box(
-        modifier = Modifier.fillMaxSize()
-            .padding(start = 16.dp, end = 16.dp, top = padTop, bottom = 16.dp),
-        contentAlignment = alignment,
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        shadowElevation = 8.dp,
     ) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            shadowElevation = 8.dp,
-        ) {
-            if (horizontalPos) {
-                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    (previewMainTabs + previewBottomTabs).forEach { tab ->
-                        PreviewFabItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
-                    }
+        if (horizontal) {
+            Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                (previewMainTabs + previewBottomTabs).forEach { tab ->
+                    PreviewFabItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
                 }
-            } else {
-                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    (previewMainTabs + previewBottomTabs).forEach { tab ->
-                        PreviewFabItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
-                    }
+            }
+        } else {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                (previewMainTabs + previewBottomTabs).forEach { tab ->
+                    PreviewFabItem(tab, layout, selectedTab == tab) { onTabSelected(tab) }
                 }
             }
         }
     }
 }
-
 @Composable
 private fun PreviewFabItem(
     tab: PreviewTab,
