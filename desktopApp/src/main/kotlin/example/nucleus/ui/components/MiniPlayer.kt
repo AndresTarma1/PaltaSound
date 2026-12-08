@@ -69,7 +69,6 @@ import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
-import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
 import example.nucleus.viewmodels.PlayerUiState
@@ -127,8 +126,6 @@ fun MiniPlayer(
     isDocked: Boolean = false,
     backgroundStyle: MiniPlayerBackgroundStyle = MiniPlayerBackgroundStyle.TRANSLUCENT,
     hazeState: HazeState? = LocalGlassHaze.current,
-    /** Diseño visual interno (independiente de la posición: barra, flotante o docked). */
-    design: MiniPlayerDesign = MiniPlayerDesign.EXPRESSIVE,
     /** BETA: sustituye blur y botones por Liquid Glass (Haze Glass). */
     liquidGlass: Boolean = false,
     modifier: Modifier = Modifier,
@@ -169,28 +166,7 @@ fun MiniPlayer(
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = sharedVisibilityScope,
             )
-        } else when (design) {
-            MiniPlayerDesign.COMPACT -> MiniPlayerCompactLive(
-                song = song,
-                state = state,
-                isError = isError,
-                onNowPlaying = onNowPlaying,
-                onToggleQueue = onToggleQueue,
-                playerViewModel = playerViewModel,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = sharedVisibilityScope,
-            )
-            MiniPlayerDesign.VINYL -> MiniPlayerVinylLive(
-                song = song,
-                state = state,
-                isError = isError,
-                onNowPlaying = onNowPlaying,
-                onToggleQueue = onToggleQueue,
-                playerViewModel = playerViewModel,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = sharedVisibilityScope,
-            )
-            MiniPlayerDesign.EXPRESSIVE -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        } else { BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             if (maxWidth < MiniPlayerWideMinWidth) {
                 MiniPlayerCompactRow(
                     song = song,
@@ -226,7 +202,7 @@ fun MiniPlayer(
                 )
             }
         }
-    }
+        }
     }
 
     if (floating) {
