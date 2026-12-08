@@ -380,6 +380,7 @@ fun ArtistBanner(
             }
         }
 
+        if (!backdrop.active) {
         // Capa de gradiente vertical
         Box(
             modifier = Modifier
@@ -394,6 +395,7 @@ fun ArtistBanner(
                 .align(Alignment.TopStart)
                 .background(horizontalGradient)
         )
+        }
 
         Column(
             modifier = Modifier
