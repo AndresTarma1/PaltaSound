@@ -1,71 +1,42 @@
 package example.nucleus.navigation
-import example.nucleus.ui.components.common.PButtonFab
-import example.nucleus.ui.components.common.PButtonPill
-import example.nucleus.ui.components.common.PButtonGlass
 
-import example.nucleus.ui.components.common.PButtonIcon
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.generated.resources.Res
-import example.nucleus.generated.resources.nav_account
-import example.nucleus.generated.resources.nav_home
-import example.nucleus.generated.resources.nav_library
-import example.nucleus.generated.resources.nav_listen_together
-import example.nucleus.generated.resources.nav_search
-import example.nucleus.generated.resources.nav_settings
-import example.nucleus.generated.resources.navigation_rail
+import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
-import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
-import example.nucleus.utils.LocalAnimationsEnabled
-
+import example.nucleus.ui.themes.LocalThemeConfig
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Alternativa a la rail: un FAB flotante que despliega píldoras separadas
- * (speed-dial), no una lista dropdown.
- *
- * Cada destino es su propia lente de cristal (o píldora clásica sin glass),
- * con gaps amplios para que se lean como piezas sueltas. El popup cubre esta
- * misma caja, así que el input es la caja del contenido vía Sources (válido
- * también en ventanas separadas según la guía de Haze).
+ * Menu flotante alternativo al rail: una sola pildora siempre visible con
+ * los destinos como circulos (el diseno del preview del Estudio de diseno),
+ * en vez del speed-dial desplegable anterior. Con Liquid Glass la pildora
+ * es una lente; sin el, superficie solida translucida con borde y sombra.
+ * El tamano de icono y el indicador de seleccion siguen la config del tema.
  */
 @Composable
 internal fun NavigationFabMenu(
@@ -78,94 +49,78 @@ internal fun NavigationFabMenu(
     val glassEnabled = LocalLiquidGlass.current
     val contentHaze = LocalContentHaze.current
     val useGlass = glassEnabled && contentHaze != null
-    val animationsEnabled = LocalAnimationsEnabled.current
-    var expanded by remember { mutableStateOf(false) }
-
-    Column(
-        // clickable vacío en vez de blockPointerEventsBehind: frena a los
-        // hermanos de detrás vía hit-test sin consumir (el bloqueador cancelaba
-        // los taps: Main consume → Final lo ve consumido → CANCEL).
-        modifier = modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = {},
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        AnimatedVisibility(
-            visible = expanded,
-            enter = if (animationsEnabled) {
-                fadeIn() + slideInVertically(initialOffsetY = { it / 2 })
-            } else {
-                fadeIn()
-            },
-            exit = if (animationsEnabled) {
-                fadeOut() + slideOutVertically(targetOffsetY = { it / 2 })
-            } else {
-                fadeOut()
-            },
+    val railLayout = LocalThemeConfig.current.layout
+    val pillShape = RoundedCornerShape(50)
+    // Bloquea los taps en los huecos de la pildora sin consumir (mismo motivo
+    // que en el MiniPlayer: un bloqueador cancelaria los taps, ver alli).
+    val blockedModifier = modifier.clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onClick = {},
+    )
+    val items: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalAlignment = Alignment.Start,
-            ) {
-                (mainTabs + bottomTabs).forEach { tab ->
-                    FabMenuItem(
-                        tab = tab,
-                        selected = tab.config == activeConfig,
-                        useGlass = useGlass,
-                        hazeState = contentHaze,
-                        onClick = {
-                            expanded = false
-                            onTabClick(tab.config)
-                        },
-                    )
-                }
-            }
-        }
-
-        Box {
-            PButtonFab(
-                hazeState = contentHaze,
-                selected = expanded,
-                onClick = { expanded = !expanded },
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            ) {
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.Close else Icons.Filled.Menu,
-                    contentDescription = stringResource(Res.string.navigation_rail),
+            (mainTabs + bottomTabs).forEach { tab ->
+                FabPillItem(
+                    tab = tab,
+                    selected = tab.config == activeConfig,
+                    showIndicator = railLayout.navigationRailShowIndicator,
+                    iconSizeDp = railLayout.navigationRailIconSizeDp,
+                    onClick = { onTabClick(tab.config) },
                 )
             }
         }
     }
+    if (useGlass) {
+        GlassRailContainer(
+            hazeState = contentHaze,
+            shape = pillShape,
+            elevation = 8.dp,
+            modifier = blockedModifier,
+        ) {
+            items()
+        }
+    } else {
+        Surface(
+            modifier = blockedModifier,
+            shape = pillShape,
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            shadowElevation = 8.dp,
+        ) {
+            items()
+        }
+    }
 }
 
-/**
- * Una píldora suelta del speed-dial: lente Clear con icono + etiqueta (o
- * píldora clásica sin glass). Sin contenedor a propósito: cada pieza dibuja su
- * propio cristal para que no se fusionen.
- */@Composable
-private fun FabMenuItem(
+@Composable
+private fun FabPillItem(
     tab: TabInfo,
     selected: Boolean,
-    useGlass: Boolean,
-    hazeState: HazeState?,
+    showIndicator: Boolean,
+    iconSizeDp: Int,
     onClick: () -> Unit,
 ) {
-    PButtonPill(
-        onClick = onClick,
-        text = navLabel(tab.config),
-        leadingIcon = tab.icon,
-        selected = selected,
-        hazeState = hazeState,
-        glass = if (useGlass) PButtonGlass.On else PButtonGlass.Off,
-        fallbackContainer = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
-        fallbackContent = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-        iconSize = 22.dp,
-    )
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(52.dp).clip(CircleShape)
+            .background(
+                if (selected && showIndicator) scheme.secondaryContainer else Color.Transparent,
+            )
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = tab.icon,
+            contentDescription = navLabel(tab.config),
+            tint = if (selected) scheme.primary else scheme.onSurfaceVariant,
+            modifier = Modifier.size(iconSizeDp.dp),
+        )
+    }
 }
 
 @Composable

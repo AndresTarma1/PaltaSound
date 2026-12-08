@@ -1083,6 +1083,15 @@ private fun PreviewWindow(
     val railHorizontal = railPos == NavigationRailPosition.TOP || railPos == NavigationRailPosition.BOTTOM
     val islandsPadding = if (layout.layoutMode == LayoutMode.ISLANDS) layout.islandStyle.gapDp.dp else 0.dp
     val squareDivider = layout.layoutMode == LayoutMode.SQUARE && layout.navigationRailStyle != NavigationRailStyle.FAB
+    val miniPos = config.components.miniPlayerPosition
+    val miniStyle = config.components.miniPlayerStyle
+    val miniOnSelect: () -> Unit = {
+        onElementSelected(if (selectedElement == EditorElement.MINIPLAYER) null else EditorElement.MINIPLAYER)
+    }
+    val miniOnPosChange: (MiniPlayerPosition) -> Unit = { pos ->
+        onElementSelected(EditorElement.MINIPLAYER)
+        onMiniPlayerPositionChange(pos)
+    }
 
     val railAt: @Composable (Modifier) -> Unit = { mod ->
         Box(
@@ -1187,107 +1196,141 @@ private fun PreviewWindow(
                     PreviewTab.ACCOUNT -> PreviewAccountPage()
                     PreviewTab.SETTINGS -> PreviewSettingsPage()
                 }
+                if (miniStyle != MiniPlayerStyle.BAR) {
+                    val docked = miniStyle == MiniPlayerStyle.DOCKED
+                    PreviewMiniPlayer(
+                        config = config,
+                        selected = selectedElement == EditorElement.MINIPLAYER,
+                        modifier = Modifier
+                            .align(
+                                when (miniPos) {
+                                    MiniPlayerPosition.TOP -> Alignment.TopCenter
+                                    MiniPlayerPosition.BOTTOM -> Alignment.BottomCenter
+                                    MiniPlayerPosition.LEFT -> Alignment.CenterStart
+                                    MiniPlayerPosition.RIGHT -> Alignment.CenterEnd
+                                },
+                            )
+                            .padding(
+                                start = if (docked) 0.dp else 12.dp,
+                                end = if (docked) 0.dp else 12.dp,
+                                top = if (docked && miniPos == MiniPlayerPosition.TOP) 0.dp else 12.dp,
+                                bottom = if (docked && miniPos == MiniPlayerPosition.BOTTOM) 0.dp else 12.dp,
+                            ),
+                        onSelect = miniOnSelect,
+                        onPositionChange = miniOnPosChange,
+                    )
+                }
             }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when (railPos) {
-            NavigationRailPosition.LEFT -> Row(modifier = Modifier.fillMaxSize()) {
-                railAt(Modifier)
-                if (squareDivider) {
-                    Box(
-                        modifier = Modifier.width(1.dp).fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
+        val shellContent: @Composable (Modifier) -> Unit = { mod ->
+            when (railPos) {
+                NavigationRailPosition.LEFT -> Row(modifier = mod) {
+                    railAt(Modifier)
+                    if (squareDivider) {
+                        Box(
+                            modifier = Modifier.width(1.dp).fillMaxHeight()
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
+                    contentAt(Modifier.weight(1f))
                 }
-                contentAt(Modifier.weight(1f))
-            }
-            NavigationRailPosition.RIGHT -> Row(modifier = Modifier.fillMaxSize()) {
-                contentAt(Modifier.weight(1f))
-                if (squareDivider) {
-                    Box(
-                        modifier = Modifier.width(1.dp).fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
+                NavigationRailPosition.RIGHT -> Row(modifier = mod) {
+                    contentAt(Modifier.weight(1f))
+                    if (squareDivider) {
+                        Box(
+                            modifier = Modifier.width(1.dp).fillMaxHeight()
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
+                    railAt(Modifier)
                 }
-                railAt(Modifier)
-            }
-            NavigationRailPosition.TOP -> Column(modifier = Modifier.fillMaxSize()) {
-                railAt(Modifier)
-                if (squareDivider) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
+                NavigationRailPosition.TOP -> Column(modifier = mod) {
+                    railAt(Modifier)
+                    if (squareDivider) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(1.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
+                    contentAt(Modifier.weight(1f))
                 }
-                contentAt(Modifier.weight(1f))
-            }
-            NavigationRailPosition.BOTTOM -> Column(modifier = Modifier.fillMaxSize()) {
-                contentAt(Modifier.weight(1f))
-                if (squareDivider) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(1.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant),
-                    )
+                NavigationRailPosition.BOTTOM -> Column(modifier = mod) {
+                    contentAt(Modifier.weight(1f))
+                    if (squareDivider) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(1.dp)
+                                .background(MaterialTheme.colorScheme.outlineVariant),
+                        )
+                    }
+                    railAt(Modifier)
                 }
-                railAt(Modifier)
             }
         }
-        if (layout.navigationRailStyle == NavigationRailStyle.FAB) {
-            PreviewFabMenu(layout, selectedTab) { tab ->
-                onTabSelected(tab)
-                onElementSelected(EditorElement.RAIL)
+        val fabOverlay: @Composable () -> Unit = {
+            if (layout.navigationRailStyle == NavigationRailStyle.FAB) {
+                PreviewFabMenu(layout, selectedTab) { tab ->
+                    onTabSelected(tab)
+                    onElementSelected(EditorElement.RAIL)
+                }
             }
         }
-        val miniPos = config.components.miniPlayerPosition
-        val railH = layout.navigationRailHeightDp.dp
-        val railW = effectiveRailWidth(layout).dp
-        val alignedWithRail = layout.navigationRailStyle != NavigationRailStyle.FAB
-        val miniFlush = config.components.miniPlayerStyle == MiniPlayerStyle.BAR ||
-            config.components.miniPlayerStyle == MiniPlayerStyle.DOCKED
-        PreviewMiniPlayer(
-            config = config,
-            selected = selectedElement == EditorElement.MINIPLAYER,
-            modifier = Modifier
-                .align(
-                    when (miniPos) {
-                        MiniPlayerPosition.TOP -> Alignment.TopCenter
-                        MiniPlayerPosition.BOTTOM -> Alignment.BottomCenter
-                        MiniPlayerPosition.LEFT -> Alignment.CenterStart
-                        MiniPlayerPosition.RIGHT -> Alignment.CenterEnd
-                    },
-                )
-                .padding(
-                    start = when {
-                        miniPos == MiniPlayerPosition.LEFT && railPos == NavigationRailPosition.LEFT && alignedWithRail -> railW + 12.dp
-                        miniFlush && (miniPos == MiniPlayerPosition.TOP || miniPos == MiniPlayerPosition.BOTTOM || miniPos == MiniPlayerPosition.LEFT) -> 0.dp
-                        else -> 12.dp
-                    },
-                    end = when {
-                        miniPos == MiniPlayerPosition.RIGHT && railPos == NavigationRailPosition.RIGHT && alignedWithRail -> railW + 12.dp
-                        miniFlush && (miniPos == MiniPlayerPosition.TOP || miniPos == MiniPlayerPosition.BOTTOM || miniPos == MiniPlayerPosition.RIGHT) -> 0.dp
-                        else -> 12.dp
-                    },
-                    top = if (miniPos == MiniPlayerPosition.TOP) {
-                        if (railPos == NavigationRailPosition.TOP && alignedWithRail) railH + 12.dp else 60.dp
-                    } else {
-                        12.dp
-                    },
-                    bottom = when {
-                        miniPos == MiniPlayerPosition.BOTTOM && railPos == NavigationRailPosition.BOTTOM && alignedWithRail -> railH + 12.dp
-                        miniPos == MiniPlayerPosition.BOTTOM && miniFlush -> 0.dp
-                        else -> 12.dp
-                    },
-                ),
-            onSelect = {
-                onElementSelected(if (selectedElement == EditorElement.MINIPLAYER) null else EditorElement.MINIPLAYER)
-            },
-            onPositionChange = { pos ->
-                onElementSelected(EditorElement.MINIPLAYER)
-                onMiniPlayerPositionChange(pos)
-            },
-        )
+        if (miniStyle == MiniPlayerStyle.BAR) {
+            // Barra fija: ocupa su propia franja del layout (como en la app
+            // real, fuera de la fila del rail), nunca encima del rail.
+            Box(modifier = Modifier.fillMaxSize()) {
+                when (miniPos) {
+                    MiniPlayerPosition.BOTTOM -> Column(modifier = Modifier.fillMaxSize()) {
+                        shellContent(Modifier.weight(1f))
+                        PreviewMiniPlayer(
+                            config = config,
+                            selected = selectedElement == EditorElement.MINIPLAYER,
+                            modifier = Modifier.fillMaxWidth(),
+                            onSelect = miniOnSelect,
+                            onPositionChange = miniOnPosChange,
+                        )
+                    }
+                    MiniPlayerPosition.TOP -> Column(modifier = Modifier.fillMaxSize()) {
+                        PreviewMiniPlayer(
+                            config = config,
+                            selected = selectedElement == EditorElement.MINIPLAYER,
+                            modifier = Modifier.fillMaxWidth(),
+                            onSelect = miniOnSelect,
+                            onPositionChange = miniOnPosChange,
+                        )
+                        shellContent(Modifier.weight(1f))
+                    }
+                    MiniPlayerPosition.LEFT -> Row(modifier = Modifier.fillMaxSize()) {
+                        PreviewMiniPlayer(
+                            config = config,
+                            selected = selectedElement == EditorElement.MINIPLAYER,
+                            modifier = Modifier.fillMaxHeight(),
+                            onSelect = miniOnSelect,
+                            onPositionChange = miniOnPosChange,
+                        )
+                        shellContent(Modifier.weight(1f))
+                    }
+                    MiniPlayerPosition.RIGHT -> Row(modifier = Modifier.fillMaxSize()) {
+                        shellContent(Modifier.weight(1f))
+                        PreviewMiniPlayer(
+                            config = config,
+                            selected = selectedElement == EditorElement.MINIPLAYER,
+                            modifier = Modifier.fillMaxHeight(),
+                            onSelect = miniOnSelect,
+                            onPositionChange = miniOnPosChange,
+                        )
+                    }
+                }
+                fabOverlay()
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize()) {
+                shellContent(Modifier.fillMaxSize())
+                fabOverlay()
+            }
+        }
     }
 }
 @Composable
@@ -1709,7 +1752,8 @@ private fun PreviewMiniPlayer(
 @Composable
 private fun PreviewMiniPlayerHorizontal(config: ThemeConfig, compact: Boolean) {
     val style = config.components.miniPlayerStyle
-    val fullWidth = style == MiniPlayerStyle.BAR || style == MiniPlayerStyle.DOCKED
+    val fullWidth = style == MiniPlayerStyle.BAR || style == MiniPlayerStyle.DOCKED ||
+        style == MiniPlayerStyle.FLOATING
     Column(
         modifier = if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(max = 520.dp).fillMaxWidth(),
     ) {
@@ -1794,7 +1838,13 @@ private fun PreviewMiniPlayerVertical(config: ThemeConfig, compact: Boolean) {
     val style = config.components.miniPlayerStyle
     val fullHeight = style == MiniPlayerStyle.BAR || style == MiniPlayerStyle.DOCKED
     Column(
-        modifier = Modifier.width(if (compact) 240.dp else 320.dp)
+        modifier = Modifier.width(
+            when {
+                compact -> 240.dp
+                style == MiniPlayerStyle.FLOATING -> 360.dp
+                else -> 320.dp
+            },
+        )
             .then(if (fullHeight) Modifier.fillMaxHeight() else Modifier)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
