@@ -5,6 +5,8 @@ import example.nucleus.data.account.AccountManager
 import example.nucleus.data.repository.PlaylistRepository
 import example.nucleus.data.repository.PodcastRepository
 import example.nucleus.data.repository.SongRepository
+import example.nucleus.data.repository.UserPreferencesRepository
+import com.metrolist.innertube.models.filterVideoSongs
 import example.nucleus.db.DatabaseDao
 import example.nucleus.models.toMediaMetadata
 import example.nucleus.platform.ImageFilePicker
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -50,7 +53,10 @@ class PlaylistManagerViewModel(
     private val podcastRepository: PodcastRepository,
     private val playerCoordinator: PlayerCoordinator,
     private val databaseDao: DatabaseDao,
+    private val userPreferences: UserPreferencesRepository,
 ) : ApplicationViewModel() {
+    private val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val log = Logger.getLogger("PlaylistViewModel")
 
@@ -61,9 +67,13 @@ class PlaylistManagerViewModel(
 
     private val _currentPlaylistId = MutableStateFlow<String?>(null)
 
-    /** Canciones acumuladas de todas las páginas cargadas */
+    /** Canciones acumuladas de todas las páginas cargadas (sin filtrar: la BD guarda todo). */
     private val _songs = MutableStateFlow<List<SongItem>>(emptyList())
-    val songs: StateFlow<List<SongItem>> = _songs.asStateFlow()
+
+    /** Vista filtrada: con Solo canciones oculta las video-songs en UI y reproducción. */
+    val songs: StateFlow<List<SongItem>> = combine(_songs, songsOnly) { list, only ->
+        list.filterVideoSongs(only)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _continuation = MutableStateFlow<String?>(null)
 
@@ -90,6 +100,28 @@ class PlaylistManagerViewModel(
     private inline fun updateSuccess(transform: PlaylistState.Success.() -> PlaylistState.Success) {
         _uiState.update { state ->
             if (state is PlaylistState.Success) state.transform() else state
+        }
+    }
+
+    /**
+     * Texto de conteo honesto: refleja las canciones visibles cargadas, no el encabezado
+     * de YouTube (que miente con "100 canciones" en listas grandes). Se recalcula tras
+     * cada carga y al cambiar Solo canciones.
+     */
+    private fun updateCountText() {
+        val count = songs.value.size
+        updateSuccess {
+            copy(
+                playlistPage = playlistPage.copy(
+                    playlist = playlistPage.playlist.copy(songCountText = "$count canciones")
+                )
+            )
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            songs.collect { updateCountText() }
         }
     }
 
@@ -266,6 +298,17 @@ class PlaylistManagerViewModel(
                 .onSuccess { page ->
                         if (page.songs.isNotEmpty()) {
                             _songs.value += page.songs
+                            // La caché refleja lo cargado: al reabrir no se empieza de cero
+                            // aunque la sincronización automática esté desactivada.
+                            if (_currentPlaylistId.value?.let { repository.isPlaylistSavedOnce(it) } == true) {
+                                val merged = _songs.value
+                                repository.savePlaylistWithSongs(
+                                    playlist = (_uiState.value as? PlaylistState.Success)?.playlistPage?.playlist
+                                        ?.copy(songCountText = "${merged.size} canciones")
+                                        ?: return@onSuccess,
+                                    songs = merged
+                                )
+                            }
                         }
                         _continuation.value = page.continuation?.takeIf { it.isNotBlank() }
                         success = true
@@ -321,7 +364,7 @@ class PlaylistManagerViewModel(
             val queue = YouTubePlaylistQueue(
                 playlistId = state.playlistPage.playlist.id,
                 playlistTitle = state.playlistPage.playlist.title,
-                initialSongs = _songs.value,
+                initialSongs = songs.value,
                 initialContinuation = _continuation.value,
             )
             playerCoordinator.playPlaylistWithQueue(queue, shuffle)
@@ -334,7 +377,7 @@ class PlaylistManagerViewModel(
             val queue = YouTubePlaylistQueue(
                 playlistId = state.playlistPage.playlist.id,
                 playlistTitle = state.playlistPage.playlist.title,
-                initialSongs = _songs.value,
+                initialSongs = songs.value,
                 initialContinuation = _continuation.value,
                 startIndex = index,
             )
@@ -402,7 +445,9 @@ class PlaylistManagerViewModel(
                     }
 
                     repository.savePlaylistWithSongs(
-                        playlist = state.playlistPage.playlist,
+                        playlist = state.playlistPage.playlist.copy(
+                            songCountText = "${allSongs.size} canciones"
+                        ),
                         songs = allSongs
                     )
                     _lastSyncedAt.value = repository.getSavedAt(playlistId)
@@ -430,15 +475,29 @@ class PlaylistManagerViewModel(
                         if (_currentPlaylistId.value != playlistId) return@onSuccess
                         _songs.value = page.songs
                         _continuation.value = page.songsContinuation?.takeIf { it.isNotBlank() }
+                        // Si la playlist está guardada, traer TODAS las páginas antes de reemplazar:
+                        // antes la caché completa se sustituía por la primera página de red y la
+                        // lista volvía a modo lazy aunque ya estuviera en BD.
+                        val allSongs = if (_continuation.value != null &&
+                            repository.isPlaylistSavedOnce(playlistId)
+                        ) {
+                            fetchAllRemainingPages()
+                        } else {
+                            page.songs
+                        }
+                        if (_currentPlaylistId.value != playlistId) return@onSuccess
                         // Guardar bajo el id con el que se abrió (no el browseId remoto), para
-                        // no partir la caché cuando difieren.
+                        // no partir la caché cuando difieren. Conteo real, no el encabezado de YT.
                         repository.savePlaylistWithSongs(
-                            playlist = page.playlist.copy(id = playlistId),
-                            songs = page.songs
+                            playlist = page.playlist.copy(
+                                id = playlistId,
+                                songCountText = "${allSongs.size} canciones"
+                            ),
+                            songs = allSongs
                         )
                         _lastSyncedAt.value = repository.getSavedAt(playlistId)
                         updateSuccess { copy(isFromCache = false) }
-                        log.info("Playlist refrescada desde YouTube: $playlistId (${page.songs.size} canciones)")
+                        log.info("Playlist refrescada desde YouTube: $playlistId (${allSongs.size} canciones)")
                     }
                     .onFailure {
                         log.warning("Refresh de $playlistId falló, se mantiene caché: ${it.message}")

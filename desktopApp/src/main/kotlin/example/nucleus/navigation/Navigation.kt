@@ -340,6 +340,14 @@ fun NavigationDesktop(
                                                 )
                                             }
 
+                                            NavigationRailStyle.COMPACT -> {
+                                                CompactNavigationRail(
+                                                    activeConfig = activeConfig,
+                                                    changeQueueVisible = { isQueueVisible = it },
+                                                    rootComponent = rootComponent,
+                                                )
+                                            }
+
                                             NavigationRailStyle.WIDE -> {
                                                 WideNavigationRail(
                                                     activeConfig = activeConfig,

@@ -102,7 +102,7 @@ class AlbumRepository(private val database: MusicPlayerDatabase) {
                     isAgeRestricted = 0L,
                     isDownloaded = 0L,
                     isUploaded = 0L,
-                    isVideo = 0L
+                    isVideo = if (song.isVideoSong) 1L else 0L
                 )
 
                 database.songAlbumMapQueries.insertSongAlbumMap(song.id, album.browseId, index.toLong())

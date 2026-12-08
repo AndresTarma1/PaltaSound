@@ -2,6 +2,8 @@ package example.nucleus.viewmodels
 
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.AlbumRepository
+import example.nucleus.data.repository.UserPreferencesRepository
+import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.pages.AlbumPage
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,7 +35,10 @@ sealed class AlbumState {
 class AlbumManagerViewModel(
     private val repository: AlbumRepository,
     private val playerCoordinator: PlayerCoordinator,
+    private val userPreferences: UserPreferencesRepository,
 ) : ApplicationViewModel() {
+    private val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val log = Logger.getLogger("AlbumViewModel")
 
@@ -43,8 +49,13 @@ class AlbumManagerViewModel(
 
     private val _currentBrowseId = MutableStateFlow<String?>(null)
 
+    /** Canciones acumuladas sin filtrar (la BD guarda todo). */
     private val _songs = MutableStateFlow<List<SongItem>>(emptyList())
-    val songs: StateFlow<List<SongItem>> = _songs.asStateFlow()
+
+    /** Vista filtrada: con Solo canciones oculta las video-songs en UI y reproducción. */
+    val songs: StateFlow<List<SongItem>> = combine(_songs, songsOnly) { list, only ->
+        list.filterVideoSongs(only)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _continuation = MutableStateFlow<String?>(null)
 
@@ -190,11 +201,13 @@ class AlbumManagerViewModel(
                     updateSuccess { copy(isLoadingForPlay = false) }
                 }
             } else {
-                _songs.value
+                songs.value
             }
 
             if (allSongs.isEmpty()) return@launch
-            val finalList = if (shuffle) allSongs.shuffled() else allSongs
+            val visibleSongs = allSongs.filterVideoSongs(songsOnly.value)
+            if (visibleSongs.isEmpty()) return@launch
+            val finalList = if (shuffle) visibleSongs.shuffled() else visibleSongs
             playerCoordinator.playAlbum(
                 songs = finalList,
                 startIndex = 0,

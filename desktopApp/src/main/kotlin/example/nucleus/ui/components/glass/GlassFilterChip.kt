@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,13 +96,24 @@ fun GlassFilterChip(
             .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            leadingIcon?.invoke()
-            label()
+        // El contenido debe contrastar con el fondo real del chip: en Monocromo
+        // claro primaryContainer es oscuro y el texto por defecto (onSurface)
+        // quedaba negro sobre negro.
+        val contentColor = when {
+            useGlass && selected -> colorScheme.onSurface
+            useGlass -> colorScheme.onSurfaceVariant
+            selected -> colorScheme.onPrimaryContainer
+            else -> colorScheme.onSurfaceVariant
+        }
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                leadingIcon?.invoke()
+                label()
+            }
         }
     }
 }

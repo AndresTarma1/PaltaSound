@@ -206,10 +206,11 @@ fun AppTheme(
     val seeds = animatedPrimary to animatedSecondary
 
     val dynamicThemeState = rememberDynamicMaterialThemeState(
+        // seedColor (no primary/secondary): esos son overrides que pisaban el color
+        // generado por el PaletteStyle y hacían que cambiar de estilo no se notara.
+        seedColor = seeds.first,
         isDark = isDarkTheme,
         style = paletteStyle.toMaterial(),
-        primary = seeds.first,
-        secondary = seeds.second,
     )
 
     val baseScheme = dynamicThemeState.colorScheme

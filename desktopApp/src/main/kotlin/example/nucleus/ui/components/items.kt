@@ -66,7 +66,9 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.context.SongContextMenuPopup
+import example.nucleus.ui.components.context.ArtistContextMenuPopup
 import example.nucleus.ui.components.context.CollectionContextMenuPopup
+import example.nucleus.ui.components.context.isBrowsableArtistId
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
@@ -346,6 +348,8 @@ fun MediaGridItem(
     isRemovable: Boolean = true,
     source: ItemContentSource = ItemContentSource.LOCAL,
     onExport: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val isCircle = isCircleLikeShape(shape)
@@ -353,7 +357,9 @@ fun MediaGridItem(
     val textAlign = if (isCircle) TextAlign.Center else TextAlign.Start
     var isImageHovered by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
-    val showImageActions = placeholderType == PlaceholderType.ALBUM || placeholderType == PlaceholderType.PLAYLIST
+    val showImageActions = placeholderType == PlaceholderType.ALBUM ||
+        placeholderType == PlaceholderType.PLAYLIST ||
+        placeholderType == PlaceholderType.ARTIST
 
     // Mismo tratamiento que YouTubeGridItem: scrim y acciones con fade, y escala de
     // hover/press en la portada.
@@ -490,9 +496,12 @@ fun MediaGridItem(
                 onDismiss = { showMenu = false },
                 title = title,
                 isPlaylist = placeholderType == PlaceholderType.PLAYLIST,
+                isArtist = placeholderType == PlaceholderType.ARTIST,
                 onOpen = onClick,
                 onPlay = onPlay,
                 onShuffle = onShuffle,
+                onRadio = onRadio,
+                onShare = onShare,
                 onRemoveFromLibrary = if (isRemovable) onRemove else null,
                 onExport = onExport,
             )
@@ -528,6 +537,8 @@ fun MediaGridItem(
     isRemovable: Boolean = true,
     source: ItemContentSource = ItemContentSource.LOCAL,
     onExport: (() -> Unit)? = null,
+    onRadio: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     MediaGridItem(
@@ -542,6 +553,8 @@ fun MediaGridItem(
         onRemove = onRemove,
         isRemovable = isRemovable,
         onExport = onExport,
+        onRadio = onRadio,
+        onShare = onShare,
         source = source,
         modifier = modifier,
     )
@@ -571,6 +584,8 @@ fun YoutubeListItem(
     onShuffle: (YTItem) -> Unit,
     onNavigate: ((ScreenConfig) -> Unit)? = null,
     onRemoveCollection: ((YTItem) -> Unit)? = null,
+    onRadio: ((YTItem) -> Unit)? = null,
+    onShare: ((YTItem) -> Unit)? = null,
     modifier: Modifier = Modifier,
     /**
      * Linea divisoria bajo la fila. Solo tiene sentido en listas de una columna; en el
@@ -605,7 +620,7 @@ fun YoutubeListItem(
             .desktopInteractiveSurface(shape = rowShape, showHandCursor = true, scaleOnHover = false)
             .clickable { onClick(item) }
             .contextMenuArea(
-                enabled = item is SongItem || isEpisodeItem || isCollectionItem,
+                enabled = item is SongItem || isEpisodeItem || isCollectionItem || item is ArtistItem,
                 onHoverChange = { isHovered = it },
                 onMenuAction = {
                     showMenu = true
@@ -704,7 +719,7 @@ fun YoutubeListItem(
                 )
             },
             trailingContent = {
-                if (item is SongItem || isEpisodeItem || isCollectionItem) {
+                if (item is SongItem || isEpisodeItem || isCollectionItem || item is ArtistItem) {
                     PButtonItemAction(
                         onClick = { showMenu = true },
                         imageVector = Icons.Default.MoreVert,
@@ -737,6 +752,19 @@ fun YoutubeListItem(
                 onDismiss = { showMenu = false },
                 song = item.asSongItem()
             )
+        } else if (item is ArtistItem) {
+            ArtistContextMenuPopup(
+                expanded = showMenu,
+                onDismiss = { showMenu = false },
+                title = item.title,
+                isSaved = false,
+                onOpen = { onClick(item) },
+                onPlay = { onPlay(item) },
+                onShuffle = { onShuffle(item) },
+                onRadio = onRadio?.let { radio -> { radio(item) } },
+                onShare = onShare?.let { share -> { share(item) } },
+                onRemoveFromLibrary = onRemoveCollection?.let { rm -> { rm(item) } },
+            )
         } else if (item is AlbumItem || item is PlaylistItem || item is PodcastItem) {
             val playlistsViewModel = LocalPlaylistsViewModel.current
             val scope = LocalSnackbarScope.current
@@ -753,6 +781,10 @@ fun YoutubeListItem(
                 onShuffle = {
                     onShuffle(item)
                 },
+                onShare = onShare?.let { share -> { share(item) } },
+                onGoToArtist = (item as? AlbumItem)?.artists?.firstOrNull()?.id
+                    ?.takeIf { it.isBrowsableArtistId() }
+                    ?.let { artistId -> onNavigate?.let { nav -> { nav(ScreenConfig.Artist(artistId)) } } },
                 onRemoveFromLibrary = onRemoveCollection?.let { rm -> { rm(item) } },
                 onExport = if (item is PlaylistItem) ({
                     exportPlaylistWithFeedback(scope, snackbar) { onResult ->

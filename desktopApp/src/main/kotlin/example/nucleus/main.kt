@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.Preferences
 import coil3.compose.setSingletonImageLoaderFactory
 import com.arkivanov.decompose.DecomposeSettings
 import com.arkivanov.decompose.DefaultComponentContext
+import com.metrolist.innertube.YouTube
 import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import dev.nucleusframework.aot.runtime.AotRuntime
@@ -160,10 +161,24 @@ fun main(args: Array<String>) {
             userPreferencesRepository.appBackgroundStyle.first() == BackgroundStyle.SOLID_COLOR
     }
 
+    // Límites de caché (Ajustes > Almacenamiento): Coil e InnerTube construyen sus cachés
+    // una sola vez al arrancar, así que se leen aquí de forma bloqueante igual que la ventana.
+    val imageDiskCacheMb = runBlocking { userPreferencesRepository.imageDiskCacheMb.first() }
+    val imageMemoryCacheMb = runBlocking { userPreferencesRepository.imageMemoryCacheMb.first() }
+    runBlocking {
+        YouTube.setApiCacheMaxBytes(userPreferencesRepository.apiDiskCacheMb.first() * 1024L * 1024L)
+    }
+
     // ─────────── Fase 2: composicion. Solo remember y UI. ───────────
     nucleusApplication {
 
-        setSingletonImageLoaderFactory { context -> CoilSetup.createImageLoader(context) }
+        setSingletonImageLoaderFactory { context ->
+            CoilSetup.createImageLoader(
+                context,
+                diskCacheMb = imageDiskCacheMb.toLong(),
+                memoryCacheMb = imageMemoryCacheMb.toLong(),
+            )
+        }
 
         val windowState = rememberWindowState(
             width = saved.first.coerceAtLeast(900).dp,

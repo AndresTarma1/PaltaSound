@@ -28,6 +28,7 @@ import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.models.filterVideoSongs
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -209,8 +210,9 @@ class LibraryViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val mergedSongs = combine(savedSongs, ytmState) { local, ytm ->
+    private val mergedSongs = combine(savedSongs, ytmState, userPreferences.hideVideoSongs) { local, ytm, only ->
         (local + (ytm as? YtmLibraryState.Success)?.likedSongs.orEmpty()).distinctBy { it.id }
+            .filterVideoSongs(only)
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val mergedPodcasts = combine(savedPodcasts, ytmState) { local, ytm ->
