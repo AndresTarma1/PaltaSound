@@ -13,6 +13,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
@@ -178,6 +180,7 @@ fun AppTheme(
     val cornerStyle by userPreferences.cornerStyle.collectAsState(CornerStyle.SOFT)
     val selectedFont by userPreferences.selectedFont.collectAsState("")
     val animationsEnabled by userPreferences.animationsEnabled.collectAsState(true)
+    val legacyUiScale by userPreferences.uiScale.collectAsState(1f)
     val railStyle by userPreferences.navigationRailStyle.collectAsState(NavigationRailStyle.DEFAULT)
 
     // Puente ThemeConfig: con config manda el modelo; sin el, el efectivo se construye
@@ -186,7 +189,7 @@ fun AppTheme(
     val hasConfig = config != null
     val effectiveConfig = remember(
         config, themeMode, dynamicEnabled, palette, paletteStyle, customSeed, darkLevel,
-        backgroundStyle, layoutMode, islandStyle, cornerStyle, selectedFont, animationsEnabled, railStyle,
+        backgroundStyle, layoutMode, islandStyle, cornerStyle, selectedFont, animationsEnabled, railStyle, legacyUiScale,
     ) {
         config ?: ThemeConfig(
             color = ThemeColorConfig(
@@ -199,6 +202,7 @@ fun AppTheme(
             ),
             typography = ThemeTypographyConfig(
                 fontFamilyName = if (selectedFont.isBlank()) null else selectedFont,
+                uiScale = legacyUiScale,
             ),
             layout = ThemeLayoutConfig(
                 layoutMode = layoutMode,
@@ -224,6 +228,8 @@ fun AppTheme(
     val effBackgroundStyle = effectiveConfig.surface.appBackground
     val effFontName = effectiveConfig.typography.fontFamilyName
     val effAnimationsEnabled = effectiveConfig.motion.animationsEnabled
+    val effUiScale = effectiveConfig.typography.uiScale.coerceIn(0.7f, 2f)
+    val effTextScale = effectiveConfig.typography.textScale.coerceIn(0.85f, 1.3f)
 
     val isDarkTheme = when (effMode) {
         ThemeMode.DARK -> true
@@ -296,7 +302,20 @@ fun AppTheme(
     // AppTheme.colorScheme cambia con el tema pero las formas no dependen de el.
     val appShapes = remember(effCornerStyle) { AppShapeScale.forCornerStyle(effCornerStyle) }
 
-    CompositionLocalProvider(LocalAppShapes provides appShapes, LocalThemeConfig provides effectiveConfig) {
+    // Escalas del modelo: con config (preview) mandan uiScale/textScale del
+    // borrador. La densidad compensa el multiplicador legacy de App.kt
+    // (que envuelve a NavigationDesktop) para medir la escala exacta del
+    // borrador; en legacy no se toca nada porque App.kt ya aplica uiScale.
+    val baseDensity = LocalDensity.current
+    val appDensity = if (hasConfig) {
+        Density(
+            density = baseDensity.density * (effUiScale / legacyUiScale.coerceIn(0.5f, 2.5f)),
+            fontScale = baseDensity.fontScale * effTextScale,
+        )
+    } else {
+        baseDensity
+    }
+    CompositionLocalProvider(LocalAppShapes provides appShapes, LocalThemeConfig provides effectiveConfig, LocalDensity provides appDensity) {
     MaterialTheme(
         colorScheme = colorScheme,
         shapes = materialShapes(),
