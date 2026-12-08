@@ -42,6 +42,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.sin
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.Canvas
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -122,7 +131,7 @@ fun DesignStudioScreen(
 
     var rightPanelWidth by remember { mutableStateOf(340.dp) }
     var zoom by remember { mutableFloatStateOf(1f) }
-    var simSize by remember { mutableStateOf(1280 to 800) }
+
     var previewTab by remember { mutableStateOf(PreviewTab.HOME) }
 
     fun edit(next: ThemeConfig) {
@@ -169,92 +178,95 @@ fun DesignStudioScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Lienzo a pantalla completa: detrás de los paneles flotantes.
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().padding(top = 84.dp, bottom = 78.dp, start = 12.dp, end = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val baseScale = minOf(maxWidth.value / simSize.first, maxHeight.value / simSize.second)
-            val scale = baseScale * zoom
-            // La escala de interfaz del borrador no cambia el tamano en
-            // pantalla del marco: divide el espacio en dp, como una
-            // ventana real (el contenido se ve mas grande, no desborda).
-            val frameUiScale = draft.typography.uiScale.coerceIn(0.7f, 2f)
-            val previewWidth = (simSize.first * scale / frameUiScale).dp
-            val previewHeight = (simSize.second * scale / frameUiScale).dp
-            AppTheme(
-                artworkColors = null,
-                userPreferences = koinInject<UserPreferencesRepository>(),
-                config = draft,
-            ) {
-                Surface(
-                    modifier = Modifier.width(previewWidth).height(previewHeight),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.background,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                    shadowElevation = 12.dp,
-                ) {
-                    PreviewWindow(
-                        config = draft,
-                        selectedTab = previewTab,
-                        onTabSelected = { previewTab = it },
-                        selectedElement = selectedElement,
-                        onElementSelected = { selectedElement = it },
-                        onRailPositionChange = { pos ->
-                            edit(draft.copy(layout = draft.layout.copy(navigationRailPosition = pos)))
-                        },
-                        onMiniPlayerPositionChange = { pos ->
-                            edit(draft.copy(components = draft.components.copy(miniPlayerPosition = pos)))
-                        },
-                    )
-                }
-            }
-        }
-
-        // Inspector contextual: solo aparece al seleccionar una pieza
-        // del preview (rail, miniplayer o pagina).
+        // Lienzo + inspector en fila: el preview ocupa todo el ancho
+        // disponible y el inspector reserva su espacio (sin solapes).
         val element = selectedElement
-        if (element != null) {
-        Surface(
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, top = 84.dp, bottom = 78.dp).width(rightPanelWidth).fillMaxHeight(),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-            shadowElevation = 10.dp,
+        Row(
+            modifier = Modifier.fillMaxSize().padding(top = 84.dp, bottom = 78.dp, start = 12.dp, end = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            BoxWithConstraints(
+                modifier = Modifier.weight(1f).fillMaxHeight().clipToBounds(),
+                contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        element.label(),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                    )
-                    PButtonIcon(onClick = { selectedElement = null }) {
-                        Icon(Icons.Rounded.Close, null)
+                // Marco a pantalla completa del area disponible; el zoom
+                // escala el contenido alrededor del centro.
+                AppTheme(
+                    artworkColors = null,
+                    userPreferences = koinInject<UserPreferencesRepository>(),
+                    config = draft,
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = zoom
+                            scaleY = zoom
+                        },
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.background,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                        shadowElevation = 12.dp,
+                    ) {
+                        PreviewWindow(
+                            config = draft,
+                            selectedTab = previewTab,
+                            onTabSelected = { previewTab = it },
+                            selectedElement = selectedElement,
+                            onElementSelected = { selectedElement = it },
+                            onRailPositionChange = { pos ->
+                                edit(draft.copy(layout = draft.layout.copy(navigationRailPosition = pos)))
+                            },
+                            onMiniPlayerPositionChange = { pos ->
+                                edit(draft.copy(components = draft.components.copy(miniPlayerPosition = pos)))
+                            },
+                        )
                     }
                 }
-                EditorInspectorPanel(element = element, draft = draft, edit = ::edit, editDrag = ::editDrag, finishDrag = ::finishDrag)
+            }
+            if (element != null) {
+                // Asa de redimensionado entre el preview y el inspector.
+                Box(
+                    modifier = Modifier.width(14.dp).fillMaxHeight().pointerInput(Unit) {
+                        detectHorizontalDragGestures { change, dragAmount ->
+                            change.consume()
+                            rightPanelWidth = (rightPanelWidth - dragAmount.toDp()).coerceIn(280.dp, 460.dp)
+                        }
+                    }.pointerHoverIcon(PointerIcon.Hand),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier.width(3.dp).height(48.dp).clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    )
+                }
+                // Inspector contextual: solo aparece al seleccionar una pieza
+                // del preview (rail, miniplayer o pagina).
+                Surface(
+                    modifier = Modifier.width(rightPanelWidth).fillMaxHeight(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    shadowElevation = 10.dp,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                element.label(),
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                            )
+                            PButtonIcon(onClick = { selectedElement = null }) {
+                                Icon(Icons.Rounded.Close, null)
+                            }
+                        }
+                        EditorInspectorPanel(element = element, draft = draft, edit = ::edit, editDrag = ::editDrag, finishDrag = ::finishDrag)
+                    }
+                }
             }
         }
-        }
-
-        // Asa de redimensionado del panel derecho.
-        if (element != null) {
-        Box(
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp + rightPanelWidth - 7.dp, top = 84.dp, bottom = 78.dp).width(14.dp).fillMaxHeight().pointerInput(Unit) {
-                detectHorizontalDragGestures { change, dragAmount ->
-                    change.consume()
-                    rightPanelWidth = (rightPanelWidth - dragAmount.toDp()).coerceIn(280.dp, 460.dp)
-                }
-            }.pointerHoverIcon(PointerIcon.Hand),
-        )
-
-        }
-
         // Toolbar flotante superior.
         Surface(
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
@@ -430,11 +442,6 @@ fun DesignStudioScreen(
                 PButtonText(onClick = { zoom = (zoom - 0.1f).coerceAtLeast(0.5f) }) { Text("−") }
                 Text("${(zoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelLarge)
                 PButtonText(onClick = { zoom = (zoom + 0.1f).coerceAtMost(1.6f) }) { Text("+") }
-                listOf(900 to 600, 1280 to 800, 1536 to 864).forEach { size ->
-                    PButtonText(onClick = { simSize = size }) {
-                        Text("${size.first}×${size.second}", fontWeight = if (simSize == size) FontWeight.SemiBold else FontWeight.Normal)
-                    }
-                }
             }
         }
     }
@@ -1237,6 +1244,8 @@ private fun PreviewWindow(
         val railH = layout.navigationRailHeightDp.dp
         val railW = effectiveRailWidth(layout).dp
         val alignedWithRail = layout.navigationRailStyle != NavigationRailStyle.FAB
+        val miniFlush = config.components.miniPlayerStyle == MiniPlayerStyle.BAR ||
+            config.components.miniPlayerStyle == MiniPlayerStyle.DOCKED
         PreviewMiniPlayer(
             config = config,
             selected = selectedElement == EditorElement.MINIPLAYER,
@@ -1250,17 +1259,25 @@ private fun PreviewWindow(
                     },
                 )
                 .padding(
-                    start = if (miniPos == MiniPlayerPosition.LEFT && railPos == NavigationRailPosition.LEFT && alignedWithRail) railW + 12.dp else 12.dp,
-                    end = if (miniPos == MiniPlayerPosition.RIGHT && railPos == NavigationRailPosition.RIGHT && alignedWithRail) railW + 12.dp else 12.dp,
+                    start = when {
+                        miniPos == MiniPlayerPosition.LEFT && railPos == NavigationRailPosition.LEFT && alignedWithRail -> railW + 12.dp
+                        miniFlush && (miniPos == MiniPlayerPosition.TOP || miniPos == MiniPlayerPosition.BOTTOM || miniPos == MiniPlayerPosition.LEFT) -> 0.dp
+                        else -> 12.dp
+                    },
+                    end = when {
+                        miniPos == MiniPlayerPosition.RIGHT && railPos == NavigationRailPosition.RIGHT && alignedWithRail -> railW + 12.dp
+                        miniFlush && (miniPos == MiniPlayerPosition.TOP || miniPos == MiniPlayerPosition.BOTTOM || miniPos == MiniPlayerPosition.RIGHT) -> 0.dp
+                        else -> 12.dp
+                    },
                     top = if (miniPos == MiniPlayerPosition.TOP) {
                         if (railPos == NavigationRailPosition.TOP && alignedWithRail) railH + 12.dp else 60.dp
                     } else {
                         12.dp
                     },
-                    bottom = if (miniPos == MiniPlayerPosition.BOTTOM && railPos == NavigationRailPosition.BOTTOM && alignedWithRail) {
-                        railH + 12.dp
-                    } else {
-                        12.dp
+                    bottom = when {
+                        miniPos == MiniPlayerPosition.BOTTOM && railPos == NavigationRailPosition.BOTTOM && alignedWithRail -> railH + 12.dp
+                        miniPos == MiniPlayerPosition.BOTTOM && miniFlush -> 0.dp
+                        else -> 12.dp
                     },
                 ),
             onSelect = {
@@ -1619,7 +1636,11 @@ private fun PreviewFabItem(
     }
 }
 
-/** Miniplayer simulado del preview: arrastrable a los 4 bordes. */
+/**
+ * Miniplayer simulado del preview: refleja estilo (barra, flotante,
+ * compacto o acoplado), fondo (solido, translucido o cover), seekbar y
+ * posicion del borrador. Arrastrable a los 4 bordes.
+ */
 @Composable
 private fun PreviewMiniPlayer(
     config: ThemeConfig,
@@ -1628,15 +1649,43 @@ private fun PreviewMiniPlayer(
     modifier: Modifier = Modifier,
     onPositionChange: (MiniPlayerPosition) -> Unit,
 ) {
-    val pos = config.components.miniPlayerPosition
+    val components = config.components
+    val pos = components.miniPlayerPosition
+    val style = components.miniPlayerStyle
     val horizontal = pos == MiniPlayerPosition.TOP || pos == MiniPlayerPosition.BOTTOM
+    val compact = style == MiniPlayerStyle.FLOATING_COMPACT
+    val floating = style == MiniPlayerStyle.FLOATING || compact
+    val scheme = MaterialTheme.colorScheme
+    val shape = when (style) {
+        MiniPlayerStyle.FLOATING -> RoundedCornerShape(24.dp)
+        MiniPlayerStyle.FLOATING_COMPACT -> RoundedCornerShape(50)
+        MiniPlayerStyle.BAR, MiniPlayerStyle.DOCKED -> RectangleShape
+    }
+    val bgBrush = when (components.miniPlayerBackground) {
+        MiniPlayerBackgroundStyle.SOLID -> Brush.verticalGradient(
+            listOf(scheme.surfaceContainer, scheme.surfaceContainer),
+        )
+        MiniPlayerBackgroundStyle.TRANSLUCENT -> Brush.verticalGradient(
+            listOf(
+                scheme.surfaceContainer.copy(alpha = 0.94f),
+                scheme.surfaceContainerHigh.copy(alpha = 0.88f),
+            ),
+        )
+        MiniPlayerBackgroundStyle.COVER -> Brush.horizontalGradient(
+            listOf(
+                scheme.primaryContainer.copy(alpha = 0.92f),
+                scheme.secondaryContainer.copy(alpha = 0.88f),
+                scheme.tertiaryContainer.copy(alpha = 0.88f),
+            ),
+        )
+    }
     Surface(
         modifier = modifier
             .clickable { onSelect() }
             .edgeDraggable(pos) { onPositionChange(it.toMiniPlayerPosition()) }
             .pointerHoverIcon(PointerIcon.Hand),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
+        shape = shape,
+        color = Color.Transparent,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
             color = if (selected) {
@@ -1645,81 +1694,48 @@ private fun PreviewMiniPlayer(
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             },
         ),
-        shadowElevation = 10.dp,
+        shadowElevation = if (floating) 10.dp else 0.dp,
     ) {
-        if (horizontal) {
-            Row(
-                modifier = Modifier.width(520.dp).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Box(modifier = Modifier.background(bgBrush)) {
+            if (horizontal) {
+                PreviewMiniPlayerHorizontal(config, compact)
+            } else {
+                PreviewMiniPlayerVertical(config, compact)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewMiniPlayerHorizontal(config: ThemeConfig, compact: Boolean) {
+    val style = config.components.miniPlayerStyle
+    val fullWidth = style == MiniPlayerStyle.BAR || style == MiniPlayerStyle.DOCKED
+    Column(
+        modifier = if (fullWidth) Modifier.fillMaxWidth() else Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .padding(
+                    horizontal = if (compact) 10.dp else 12.dp,
+                    vertical = if (compact) 7.dp else 12.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(if (compact) 40.dp else 52.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier.size(52.dp).clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Canción de ejemplo",
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "Artista de ejemplo",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    PreviewProgressBar()
-                }
                 Icon(
-                    Icons.Rounded.SkipPrevious,
+                    Icons.Rounded.MusicNote,
                     null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.PlayArrow,
-                        null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Icon(
-                    Icons.Rounded.SkipNext,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                 )
             }
-        } else {
-            Column(
-                modifier = Modifier.width(280.dp).padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier = Modifier.size(84.dp).clip(MaterialTheme.shapes.large)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.MusicNote,
-                        null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(40.dp),
-                    )
-                }
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "Canción de ejemplo",
                     style = MaterialTheme.typography.titleSmall,
@@ -1733,54 +1749,189 @@ private fun PreviewMiniPlayer(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                PreviewProgressBar()
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.SkipPrevious,
-                        null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Box(
-                        modifier = Modifier.size(44.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.PlayArrow,
-                            null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Icon(
-                        Icons.Rounded.SkipNext,
-                        null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
+                if (!compact) {
+                    Spacer(Modifier.height(4.dp))
+                    PreviewSeekBar(config.components.seekBarStyle)
                 }
+            }
+            if (!compact) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Box(
+                modifier = Modifier.size(if (compact) 36.dp else 40.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+                )
+            }
+            Icon(
+                Icons.Rounded.SkipNext,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(if (compact) 20.dp else 22.dp),
+            )
+        }
+        if (compact) {
+            Box(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
+                PreviewSeekBar(config.components.seekBarStyle)
             }
         }
     }
 }
 
 @Composable
-private fun PreviewProgressBar() {
-    Box(
-        modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+private fun PreviewMiniPlayerVertical(config: ThemeConfig, compact: Boolean) {
+    val style = config.components.miniPlayerStyle
+    val fullHeight = style == MiniPlayerStyle.BAR || style == MiniPlayerStyle.DOCKED
+    Column(
+        modifier = Modifier.width(if (compact) 240.dp else 320.dp)
+            .then(if (fullHeight) Modifier.fillMaxHeight() else Modifier)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth(0.4f).height(3.dp).clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.size(if (compact) 56.dp else 84.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.MusicNote,
+                null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(if (compact) 28.dp else 40.dp),
+            )
+        }
+        Text(
+            "Canción de ejemplo",
+            style = MaterialTheme.typography.titleSmall.copy(textAlign = TextAlign.Center),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+        Text(
+            "Artista de ejemplo",
+            style = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.Center),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        PreviewSeekBar(config.components.seekBarStyle)
+        if (fullHeight) {
+            Spacer(Modifier.weight(1f))
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            if (!compact) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Box(
+                modifier = Modifier.size(if (compact) 40.dp else 44.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Icon(
+                Icons.Rounded.SkipNext,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(if (compact) 22.dp else 24.dp),
+            )
+        }
+        if (fullHeight) {
+            Spacer(Modifier.height(8.dp))
+        }
     }
 }
 
+@Composable
+private fun PreviewSeekBar(style: SeekBarStyle) {
+    val scheme = MaterialTheme.colorScheme
+    val progress = 0.4f
+    when (style) {
+        SeekBarStyle.WAVY -> Canvas(modifier = Modifier.fillMaxWidth().height(14.dp)) {
+            val centerY = size.height / 2f
+            val stroke = 2.dp.toPx()
+            val progressX = size.width * progress
+            drawLine(
+                color = scheme.surfaceContainerHighest,
+                start = Offset(progressX, centerY),
+                end = Offset(size.width, centerY),
+                strokeWidth = stroke,
+            )
+            val path = Path()
+            val steps = 28
+            val amplitude = 4.dp.toPx()
+            for (i in 0..steps) {
+                val x = progressX * i / steps
+                val y = centerY + sin(i.toFloat() / steps * 6.28318f) * amplitude
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path = path, color = scheme.primary, style = Stroke(width = stroke))
+        }
+        SeekBarStyle.LINEAR -> Box(
+            modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50))
+                .background(scheme.surfaceContainerHighest),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(progress).fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(scheme.primary),
+            )
+        }
+        SeekBarStyle.MATERIAL -> BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(20.dp)) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(4.dp).align(Alignment.CenterStart)
+                    .clip(RoundedCornerShape(50))
+                    .background(scheme.surfaceContainerHighest),
+            )
+            Box(
+                modifier = Modifier.fillMaxWidth(progress).height(4.dp).align(Alignment.CenterStart)
+                    .clip(RoundedCornerShape(50))
+                    .background(scheme.primary),
+            )
+            Box(
+                modifier = Modifier.size(14.dp).clip(CircleShape)
+                    .background(scheme.primary)
+                    .align(Alignment.CenterStart)
+                    .offset(x = maxWidth * progress - 7.dp),
+            )
+        }
+        SeekBarStyle.MINIMAL -> Box(
+            modifier = Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(50))
+                .background(scheme.surfaceContainerHighest),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(progress).fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(scheme.primary),
+            )
+        }
+    }
+}
 private enum class DragTarget { LEFT, RIGHT, TOP, BOTTOM }
 
 private fun DragTarget.toRailPosition(): NavigationRailPosition = when (this) {
