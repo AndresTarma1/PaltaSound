@@ -104,6 +104,7 @@ import example.nucleus.ui.components.artwork.ArtworkColors
 import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.ui.components.background.BackgroundStyle
+import example.nucleus.ui.components.background.AppHeroBackdropLayer
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LiquidGlassTuning
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -557,6 +558,7 @@ fun NucleusApplicationScope.App(
                                 .hazeSource(railHazeState)
                                 .hazeSource(contentHazeState),
                         ) {
+                            AppHeroBackdropLayer()
                             val titleBar: @Composable () -> Unit = {
                                 TitleBar(
                                     modifier = if (isSquareLayout) Modifier else Modifier.macOSLargeCornerRadius(),

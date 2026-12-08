@@ -29,7 +29,9 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -54,6 +56,7 @@ import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalAppBackdrop
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.expressiveFadeDuration
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -182,10 +185,35 @@ private fun ArtistScreenContent(
 ) {
     val lazyListState = rememberLazyListState()
     val surface = MaterialTheme.colorScheme.background
+    val backdrop = LocalAppBackdrop.current
+    val bannerHeightPx = with(LocalDensity.current) { 520.dp.toPx() }
+    LaunchedEffect(artistPage.artist.thumbnail) {
+        backdrop.imageUrl = upscaleThumbnailUrl(artistPage.artist.thumbnail, 1200)
+        backdrop.scrollFraction = 0f
+        backdrop.active = true
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            backdrop.active = false
+            backdrop.imageUrl = null
+            backdrop.scrollFraction = 0f
+        }
+    }
+    LaunchedEffect(lazyListState, bannerHeightPx) {
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            backdrop.scrollFraction = if (index == 0) {
+                (offset / bannerHeightPx).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
 
-        Box(modifier = Modifier.fillMaxSize().background(surface))
+        Box(modifier = Modifier.fillMaxSize().then(if (backdrop.active) Modifier else Modifier.background(surface)))
 
         LazyColumn(
             state = lazyListState,
@@ -287,6 +315,7 @@ fun ArtistBanner(
     // los botones, patrón sibling). Refractan la portada de verdad.
     val bannerHaze = rememberHazeState()
     val bannerGlass = LocalLiquidGlass.current
+    val backdrop = LocalAppBackdrop.current
     val lensContainer = Color(0xFF1B1B1B)
 
     // Memorizamos los gradientes para ahorrar CPU
@@ -328,6 +357,7 @@ fun ArtistBanner(
                 .fillMaxSize()
                 .hazeSource(bannerHaze),
         ) {
+            if (!backdrop.active) {
             MusicPlayerImage(
                 url = urlImage,
                 contentDescription = artistPage.artist.title,
@@ -340,6 +370,7 @@ fun ArtistBanner(
                 // al estirarse al banner (igual que hace Metrolist con AsyncImage + resize(1200, 1200)).
                 coilSizeOverride = 1200,
             )
+            }
         }
 
         // Capa de gradiente vertical

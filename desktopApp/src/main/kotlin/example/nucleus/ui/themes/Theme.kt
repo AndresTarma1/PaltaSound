@@ -39,6 +39,26 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicMaterialThemeState
 
 val LocalChromeSurface = staticCompositionLocalOf { Color.Transparent }
+
+/**
+ * Fondo global a pantalla completa (hoy: banner del artista). La pantalla que
+ * lo alimenta pone [imageUrl]/[active] y va actualizando [scrollFraction]
+ * (0 = arriba del todo, 1 = hero ya fuera). El chrome (titleBar/rail) se vuelve
+ * transparente sobre la imagen y recupera su superficie al llegar a 1.
+ * Manana una imagen de portada de la app puede reutilizar este mismo estado.
+ * Holder unico: la app es de una sola ventana.
+ */
+class AppBackdropState {
+    var imageUrl by mutableStateOf<String?>(null)
+    var scrollFraction by mutableFloatStateOf(0f)
+    var active by mutableStateOf(false)
+}
+
+object AppBackdropHolder {
+    val state = AppBackdropState()
+}
+
+val LocalAppBackdrop = compositionLocalOf { AppBackdropHolder.state }
 val LocalIsSolidBackground = staticCompositionLocalOf { true }
 
 /** Config efectiva del tema: la de [AppTheme] (modelo o construida desde las preferencias legacy). */
@@ -326,14 +346,17 @@ fun AppTheme(
         // no aceptan un spec propio.
         motionScheme = if (effAnimationsEnabled) MotionScheme.expressive() else InstantMotionScheme,
     ) {
+        val backdrop = LocalAppBackdrop.current
         CompositionLocalProvider(
             LocalDimens provides dimensFor(effLayoutMode, effIslandStyle),
             LocalLayoutMode provides effLayoutMode,
-            LocalIsSolidBackground provides (effBackgroundStyle == BackgroundStyle.SOLID_COLOR),
-            LocalChromeSurface provides if (effDarkLevel == DarkLevel.BLACK || effBackgroundStyle != BackgroundStyle.SOLID_COLOR) {
-                Color.Transparent
-            } else {
-                colorScheme.surfaceContainer
+            LocalIsSolidBackground provides (effBackgroundStyle == BackgroundStyle.SOLID_COLOR && !backdrop.active),
+            LocalChromeSurface provides when {
+                effDarkLevel == DarkLevel.BLACK || effBackgroundStyle != BackgroundStyle.SOLID_COLOR -> Color.Transparent
+                backdrop.active -> colorScheme.surfaceContainer.copy(
+                    alpha = backdrop.scrollFraction.coerceIn(0f, 1f),
+                )
+                else -> colorScheme.surfaceContainer
             },
             content = content,
         )
