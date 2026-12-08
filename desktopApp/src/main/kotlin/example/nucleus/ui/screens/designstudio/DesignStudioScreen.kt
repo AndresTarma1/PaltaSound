@@ -250,7 +250,7 @@ fun DesignStudioScreen(
                 ) {
                     Column(
                         modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -463,6 +463,37 @@ private fun EditorInspectorPanel(
     }
 }
 
+/**
+ * Seccion del inspector: un titulo claro de lo que hace y sus controles
+ * agrupados en una sola tarjeta, separados del resto de secciones.
+ */
+@Composable
+private fun InspectorSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                content()
+            }
+        }
+    }
+}
 @Composable
 private fun RailInspector(
     draft: ThemeConfig,
@@ -470,77 +501,161 @@ private fun RailInspector(
     editDrag: (ThemeConfig) -> Unit,
     finishDrag: () -> Unit,
 ) {
+    val verticalRail = draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
+        draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
     Text(
         stringResource(Res.string.design_edge_drag_hint),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text(
-        stringResource(Res.string.navigation_rail_style),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = NavigationRailStyle.entries.size,
-        selectedIndex = NavigationRailStyle.entries.indexOf(draft.layout.navigationRailStyle),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    layout = draft.layout.copy(navigationRailStyle = NavigationRailStyle.entries[index]),
-                ),
-            )
-        },
-        label = { NavigationRailStyle.entries[it].displayName() },
-    ) { RailStyleDiagram(NavigationRailStyle.entries[it]) }
-    Text(
-        stringResource(Res.string.design_rail_position),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = NavigationRailPosition.entries.size,
-        selectedIndex = NavigationRailPosition.entries.indexOf(draft.layout.navigationRailPosition),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    layout = draft.layout.copy(navigationRailPosition = NavigationRailPosition.entries[index]),
-                ),
-            )
-        },
-        label = { NavigationRailPosition.entries[it].label() },
-    ) { RailPositionDiagram(NavigationRailPosition.entries[it]) }
-    val verticalRail = draft.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
-        draft.layout.navigationRailPosition == NavigationRailPosition.RIGHT
-    if (!verticalRail) {
-        EditorSliderRow(
-            label = stringResource(Res.string.design_rail_height),
-            value = draft.layout.navigationRailHeightDp.toFloat(),
-            valueRange = 48f..96f,
-            format = { "%.0f dp".format(it) },
-            onValueChange = { value ->
-                editDrag(
+    InspectorSection(title = stringResource(Res.string.navigation_rail_style)) {
+        VisualChoiceGrid(
+            count = NavigationRailStyle.entries.size,
+            selectedIndex = NavigationRailStyle.entries.indexOf(draft.layout.navigationRailStyle),
+            onSelect = { index ->
+                edit(
                     draft.copy(
-                        layout = draft.layout.copy(navigationRailHeightDp = value.roundToInt()),
+                        layout = draft.layout.copy(navigationRailStyle = NavigationRailStyle.entries[index]),
                     ),
                 )
             },
-            onValueChangeFinished = { finishDrag() },
-        )
+            label = { NavigationRailStyle.entries[it].displayName() },
+        ) { RailStyleDiagram(NavigationRailStyle.entries[it]) }
+        if (draft.layout.navigationRailStyle == NavigationRailStyle.FAB) {
+            Text(
+                stringResource(Res.string.design_rail_fab_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
-    when (draft.layout.navigationRailStyle) {
-        NavigationRailStyle.DEFAULT -> if (verticalRail) {
+    InspectorSection(title = stringResource(Res.string.design_rail_position)) {
+        VisualChoiceGrid(
+            count = NavigationRailPosition.entries.size,
+            selectedIndex = NavigationRailPosition.entries.indexOf(draft.layout.navigationRailPosition),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(navigationRailPosition = NavigationRailPosition.entries[index]),
+                    ),
+                )
+            },
+            label = { NavigationRailPosition.entries[it].label() },
+        ) { RailPositionDiagram(NavigationRailPosition.entries[it]) }
+        if (!verticalRail) {
             EditorSliderRow(
-                label = stringResource(Res.string.design_rail_width),
-                value = draft.layout.navigationRailWidthDp.toFloat(),
-                valueRange = 64f..140f,
+                label = stringResource(Res.string.design_rail_height),
+                value = draft.layout.navigationRailHeightDp.toFloat(),
+                valueRange = 48f..96f,
                 format = { "%.0f dp".format(it) },
                 onValueChange = { value ->
                     editDrag(
                         draft.copy(
-                            layout = draft.layout.copy(navigationRailWidthDp = value.roundToInt()),
+                            layout = draft.layout.copy(navigationRailHeightDp = value.roundToInt()),
                         ),
                     )
                 },
                 onValueChangeFinished = { finishDrag() },
             )
+        }
+    }
+    if (verticalRail && draft.layout.navigationRailStyle != NavigationRailStyle.FAB) {
+        InspectorSection(title = stringResource(Res.string.design_section_size)) {
+            when (draft.layout.navigationRailStyle) {
+                NavigationRailStyle.DEFAULT -> EditorSliderRow(
+                    label = stringResource(Res.string.design_rail_width),
+                    value = draft.layout.navigationRailWidthDp.toFloat(),
+                    valueRange = 64f..140f,
+                    format = { "%.0f dp".format(it) },
+                    onValueChange = { value ->
+                        editDrag(
+                            draft.copy(
+                                layout = draft.layout.copy(navigationRailWidthDp = value.roundToInt()),
+                            ),
+                        )
+                    },
+                    onValueChangeFinished = { finishDrag() },
+                )
+                NavigationRailStyle.WIDE -> {
+                    EditorSliderRow(
+                        label = stringResource(Res.string.design_rail_wide_collapsed),
+                        value = draft.layout.navigationRailWideCollapsedWidthDp.toFloat(),
+                        valueRange = 64f..140f,
+                        format = { "%.0f dp".format(it) },
+                        onValueChange = { value ->
+                            editDrag(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailWideCollapsedWidthDp = value.roundToInt()),
+                                ),
+                            )
+                        },
+                        onValueChangeFinished = { finishDrag() },
+                    )
+                    EditorSliderRow(
+                        label = stringResource(Res.string.design_rail_wide_expanded),
+                        value = draft.layout.navigationRailWideExpandedWidthDp.toFloat(),
+                        valueRange = 160f..320f,
+                        format = { "%.0f dp".format(it) },
+                        onValueChange = { value ->
+                            editDrag(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailWideExpandedWidthDp = value.roundToInt()),
+                                ),
+                            )
+                        },
+                        onValueChangeFinished = { finishDrag() },
+                    )
+                }
+                NavigationRailStyle.COMPACT -> {
+                    EditorSliderRow(
+                        label = stringResource(Res.string.design_rail_compact_collapsed),
+                        value = draft.layout.navigationRailCompactCollapsedWidthDp.toFloat(),
+                        valueRange = 56f..100f,
+                        format = { "%.0f dp".format(it) },
+                        onValueChange = { value ->
+                            editDrag(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailCompactCollapsedWidthDp = value.roundToInt()),
+                                ),
+                            )
+                        },
+                        onValueChangeFinished = { finishDrag() },
+                    )
+                    EditorSliderRow(
+                        label = stringResource(Res.string.design_rail_compact_expanded),
+                        value = draft.layout.navigationRailCompactExpandedWidthDp.toFloat(),
+                        valueRange = 160f..300f,
+                        format = { "%.0f dp".format(it) },
+                        onValueChange = { value ->
+                            editDrag(
+                                draft.copy(
+                                    layout = draft.layout.copy(navigationRailCompactExpandedWidthDp = value.roundToInt()),
+                                ),
+                            )
+                        },
+                        onValueChangeFinished = { finishDrag() },
+                    )
+                }
+                NavigationRailStyle.FAB -> {}
+            }
+        }
+    }
+    InspectorSection(title = stringResource(Res.string.design_section_icons)) {
+        EditorSliderRow(
+            label = stringResource(Res.string.design_rail_icon_size),
+            value = draft.layout.navigationRailIconSizeDp.toFloat(),
+            valueRange = 16f..32f,
+            format = { "%.0f dp".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        layout = draft.layout.copy(navigationRailIconSizeDp = value.roundToInt()),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
+        )
+        if (verticalRail && draft.layout.navigationRailStyle == NavigationRailStyle.DEFAULT) {
             EditorSwitchRow(
                 label = stringResource(Res.string.design_rail_always_label),
                 checked = draft.layout.navigationRailAlwaysShowLabel,
@@ -553,35 +668,9 @@ private fun RailInspector(
                 },
             )
         }
-        NavigationRailStyle.WIDE -> if (verticalRail) {
-            EditorSliderRow(
-                label = stringResource(Res.string.design_rail_wide_collapsed),
-                value = draft.layout.navigationRailWideCollapsedWidthDp.toFloat(),
-                valueRange = 64f..140f,
-                format = { "%.0f dp".format(it) },
-                onValueChange = { value ->
-                    editDrag(
-                        draft.copy(
-                            layout = draft.layout.copy(navigationRailWideCollapsedWidthDp = value.roundToInt()),
-                        ),
-                    )
-                },
-                onValueChangeFinished = { finishDrag() },
-            )
-            EditorSliderRow(
-                label = stringResource(Res.string.design_rail_wide_expanded),
-                value = draft.layout.navigationRailWideExpandedWidthDp.toFloat(),
-                valueRange = 160f..320f,
-                format = { "%.0f dp".format(it) },
-                onValueChange = { value ->
-                    editDrag(
-                        draft.copy(
-                            layout = draft.layout.copy(navigationRailWideExpandedWidthDp = value.roundToInt()),
-                        ),
-                    )
-                },
-                onValueChangeFinished = { finishDrag() },
-            )
+        if (verticalRail && (draft.layout.navigationRailStyle == NavigationRailStyle.WIDE ||
+                draft.layout.navigationRailStyle == NavigationRailStyle.COMPACT)
+        ) {
             EditorSwitchRow(
                 label = stringResource(Res.string.design_rail_expanded_default),
                 checked = draft.layout.navigationRailExpandedByDefault,
@@ -594,82 +683,19 @@ private fun RailInspector(
                 },
             )
         }
-        NavigationRailStyle.COMPACT -> if (verticalRail) {
-            EditorSliderRow(
-                label = stringResource(Res.string.design_rail_compact_collapsed),
-                value = draft.layout.navigationRailCompactCollapsedWidthDp.toFloat(),
-                valueRange = 56f..100f,
-                format = { "%.0f dp".format(it) },
-                onValueChange = { value ->
-                    editDrag(
-                        draft.copy(
-                            layout = draft.layout.copy(navigationRailCompactCollapsedWidthDp = value.roundToInt()),
-                        ),
-                    )
-                },
-                onValueChangeFinished = { finishDrag() },
-            )
-            EditorSliderRow(
-                label = stringResource(Res.string.design_rail_compact_expanded),
-                value = draft.layout.navigationRailCompactExpandedWidthDp.toFloat(),
-                valueRange = 160f..300f,
-                format = { "%.0f dp".format(it) },
-                onValueChange = { value ->
-                    editDrag(
-                        draft.copy(
-                            layout = draft.layout.copy(navigationRailCompactExpandedWidthDp = value.roundToInt()),
-                        ),
-                    )
-                },
-                onValueChangeFinished = { finishDrag() },
-            )
-            EditorSwitchRow(
-                label = stringResource(Res.string.design_rail_expanded_default),
-                checked = draft.layout.navigationRailExpandedByDefault,
-                onCheckedChange = { checked ->
-                    edit(
-                        draft.copy(
-                            layout = draft.layout.copy(navigationRailExpandedByDefault = checked),
-                        ),
-                    )
-                },
-            )
-        }
-        NavigationRailStyle.FAB -> {
-            Text(
-                stringResource(Res.string.design_rail_fab_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        EditorSwitchRow(
+            label = stringResource(Res.string.design_rail_show_indicator),
+            checked = draft.layout.navigationRailShowIndicator,
+            onCheckedChange = { checked ->
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(navigationRailShowIndicator = checked),
+                    ),
+                )
+            },
+        )
     }
-    EditorSliderRow(
-        label = stringResource(Res.string.design_rail_icon_size),
-        value = draft.layout.navigationRailIconSizeDp.toFloat(),
-        valueRange = 16f..32f,
-        format = { "%.0f dp".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    layout = draft.layout.copy(navigationRailIconSizeDp = value.roundToInt()),
-                ),
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
-    EditorSwitchRow(
-        label = stringResource(Res.string.design_rail_show_indicator),
-        checked = draft.layout.navigationRailShowIndicator,
-        onCheckedChange = { checked ->
-            edit(
-                draft.copy(
-                    layout = draft.layout.copy(navigationRailShowIndicator = checked),
-                ),
-            )
-        },
-    )
 }
-
 @Composable
 private fun MiniPlayerInspector(
     draft: ThemeConfig,
@@ -677,104 +703,95 @@ private fun MiniPlayerInspector(
     editDrag: (ThemeConfig) -> Unit,
     finishDrag: () -> Unit,
 ) {
-    Text(
-        stringResource(Res.string.design_miniplayer_position),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = MiniPlayerPosition.entries.size,
-        selectedIndex = MiniPlayerPosition.entries.indexOf(draft.components.miniPlayerPosition),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    components = draft.components.copy(miniPlayerPosition = MiniPlayerPosition.entries[index]),
-                ),
-            )
-        },
-        label = { MiniPlayerPosition.entries[it].label() },
-    ) { MiniPlayerPositionDiagram(MiniPlayerPosition.entries[it]) }
-    Text(
-        stringResource(Res.string.design_miniplayer_style),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = MiniPlayerStyle.entries.size,
-        selectedIndex = MiniPlayerStyle.entries.indexOf(draft.components.miniPlayerStyle),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    components = draft.components.copy(miniPlayerStyle = MiniPlayerStyle.entries[index]),
-                ),
-            )
-        },
-        label = { MiniPlayerStyle.entries[it].displayName() },
-    ) { MiniPlayerStyleDiagram(MiniPlayerStyle.entries[it]) }
-    Text(
-        stringResource(Res.string.design_miniplayer_design),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = MiniPlayerDesign.entries.size,
-        columns = 1,
-        selectedIndex = MiniPlayerDesign.entries.indexOf(draft.components.miniPlayerDesign),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    components = draft.components.copy(miniPlayerDesign = MiniPlayerDesign.entries[index]),
-                ),
-            )
-        },
-        label = { MiniPlayerDesign.entries[it].displayName() },
-    ) { MiniPlayerDesignDiagram() }
-    Text(
-        stringResource(Res.string.design_miniplayer_bg),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = MiniPlayerBackgroundStyle.entries.size,
-        selectedIndex = MiniPlayerBackgroundStyle.entries.indexOf(draft.components.miniPlayerBackground),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    components = draft.components.copy(miniPlayerBackground = MiniPlayerBackgroundStyle.entries[index]),
-                ),
-            )
-        },
-        label = { MiniPlayerBackgroundStyle.entries[it].displayName() },
-    ) { MiniPlayerBackgroundDiagram(MiniPlayerBackgroundStyle.entries[it]) }
-    Text(
-        stringResource(Res.string.design_seekbar_style),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = SeekBarStyle.entries.size,
-        selectedIndex = SeekBarStyle.entries.indexOf(draft.components.seekBarStyle),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    components = draft.components.copy(seekBarStyle = SeekBarStyle.entries[index]),
-                ),
-            )
-        },
-        label = { SeekBarStyle.entries[it].displayName() },
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-            PreviewSeekBar(SeekBarStyle.entries[it])
+    InspectorSection(title = stringResource(Res.string.design_miniplayer_position)) {
+        VisualChoiceGrid(
+            count = MiniPlayerPosition.entries.size,
+            selectedIndex = MiniPlayerPosition.entries.indexOf(draft.components.miniPlayerPosition),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerPosition = MiniPlayerPosition.entries[index]),
+                    ),
+                )
+            },
+            label = { MiniPlayerPosition.entries[it].label() },
+        ) { MiniPlayerPositionDiagram(MiniPlayerPosition.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.design_miniplayer_style)) {
+        VisualChoiceGrid(
+            count = MiniPlayerStyle.entries.size,
+            selectedIndex = MiniPlayerStyle.entries.indexOf(draft.components.miniPlayerStyle),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerStyle = MiniPlayerStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { MiniPlayerStyle.entries[it].displayName() },
+        ) { MiniPlayerStyleDiagram(MiniPlayerStyle.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.design_miniplayer_design)) {
+        VisualChoiceGrid(
+            count = MiniPlayerDesign.entries.size,
+            columns = 1,
+            selectedIndex = MiniPlayerDesign.entries.indexOf(draft.components.miniPlayerDesign),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerDesign = MiniPlayerDesign.entries[index]),
+                    ),
+                )
+            },
+            label = { MiniPlayerDesign.entries[it].displayName() },
+        ) { MiniPlayerDesignDiagram() }
+    }
+    InspectorSection(title = stringResource(Res.string.design_miniplayer_bg)) {
+        VisualChoiceGrid(
+            count = MiniPlayerBackgroundStyle.entries.size,
+            selectedIndex = MiniPlayerBackgroundStyle.entries.indexOf(draft.components.miniPlayerBackground),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(miniPlayerBackground = MiniPlayerBackgroundStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { MiniPlayerBackgroundStyle.entries[it].displayName() },
+        ) { MiniPlayerBackgroundDiagram(MiniPlayerBackgroundStyle.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.design_seekbar_style)) {
+        VisualChoiceGrid(
+            count = SeekBarStyle.entries.size,
+            selectedIndex = SeekBarStyle.entries.indexOf(draft.components.seekBarStyle),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(seekBarStyle = SeekBarStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { SeekBarStyle.entries[it].displayName() },
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                PreviewSeekBar(SeekBarStyle.entries[it])
+            }
         }
     }
-    EditorSwitchRow(
-        label = stringResource(Res.string.design_nowplaying_autohide),
-        checked = draft.components.nowPlayingAutoHide,
-        onCheckedChange = { checked ->
-            edit(
-                draft.copy(
-                    components = draft.components.copy(nowPlayingAutoHide = checked),
-                ),
-            )
-        },
-    )
+    InspectorSection(title = stringResource(Res.string.design_section_nowplaying)) {
+        EditorSwitchRow(
+            label = stringResource(Res.string.design_nowplaying_autohide),
+            checked = draft.components.nowPlayingAutoHide,
+            onCheckedChange = { checked ->
+                edit(
+                    draft.copy(
+                        components = draft.components.copy(nowPlayingAutoHide = checked),
+                    ),
+                )
+            },
+        )
+    }
 }
-
 @Composable
 private fun PageInspector(
     draft: ThemeConfig,
@@ -782,235 +799,215 @@ private fun PageInspector(
     editDrag: (ThemeConfig) -> Unit,
     finishDrag: () -> Unit,
 ) {
-    Text(
-        stringResource(Res.string.settings_layout),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = LayoutMode.entries.size,
-        selectedIndex = LayoutMode.entries.indexOf(draft.layout.layoutMode),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    layout = draft.layout.copy(layoutMode = LayoutMode.entries[index]),
-                ),
-            )
-        },
-        label = { LayoutMode.entries[it].displayName() },
-    ) { LayoutModeDiagram(LayoutMode.entries[it]) }
-    if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
-        Text(
-            stringResource(Res.string.design_island_style),
-            style = MaterialTheme.typography.titleMedium,
-        )
+    InspectorSection(title = stringResource(Res.string.design_section_layout)) {
         VisualChoiceGrid(
-            count = IslandStyle.entries.size,
-            selectedIndex = IslandStyle.entries.indexOf(draft.layout.islandStyle),
+            count = LayoutMode.entries.size,
+            selectedIndex = LayoutMode.entries.indexOf(draft.layout.layoutMode),
             onSelect = { index ->
                 edit(
                     draft.copy(
-                        layout = draft.layout.copy(islandStyle = IslandStyle.entries[index]),
+                        layout = draft.layout.copy(layoutMode = LayoutMode.entries[index]),
                     ),
                 )
             },
-            label = { IslandStyle.entries[it].displayName() },
-        ) { IslandDiagram(IslandStyle.entries[it]) }
+            label = { LayoutMode.entries[it].displayName() },
+        ) { LayoutModeDiagram(LayoutMode.entries[it]) }
     }
-    Text(
-        stringResource(Res.string.settings_corner_style),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = CornerStyle.entries.size,
-        selectedIndex = CornerStyle.entries.indexOf(draft.layout.cornerStyle),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    layout = draft.layout.copy(cornerStyle = CornerStyle.entries[index]),
-                ),
-            )
-        },
-        label = { CornerStyle.entries[it].displayName() },
-    ) { CornerDiagram(CornerStyle.entries[it]) }
-    Text(
-        stringResource(Res.string.design_library_view),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    VisualChoiceGrid(
-        count = LibraryViewMode.entries.size,
-        selectedIndex = LibraryViewMode.entries.indexOf(draft.layout.libraryViewMode),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    layout = draft.layout.copy(libraryViewMode = LibraryViewMode.entries[index]),
-                ),
-            )
-        },
-        label = {
-            stringResource(
-                if (LibraryViewMode.entries[it] == LibraryViewMode.GRID) {
-                    Res.string.design_view_grid
-                } else {
-                    Res.string.design_view_list
+    if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
+        InspectorSection(title = stringResource(Res.string.design_island_style)) {
+            VisualChoiceGrid(
+                count = IslandStyle.entries.size,
+                selectedIndex = IslandStyle.entries.indexOf(draft.layout.islandStyle),
+                onSelect = { index ->
+                    edit(
+                        draft.copy(
+                            layout = draft.layout.copy(islandStyle = IslandStyle.entries[index]),
+                        ),
+                    )
                 },
-            )
-        },
-    ) { LibraryViewDiagram(LibraryViewMode.entries[it]) }
-    Text(
-        stringResource(Res.string.design_surface),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Text(
-        stringResource(Res.string.design_app_background),
-        style = MaterialTheme.typography.titleSmall,
-    )
-    VisualChoiceGrid(
-        count = BackgroundStyle.entries.size,
-        selectedIndex = BackgroundStyle.entries.indexOf(draft.surface.appBackground),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    surface = draft.surface.copy(appBackground = BackgroundStyle.entries[index]),
-                ),
-            )
-        },
-        label = { BackgroundStyle.entries[it].displayName() },
-    ) { BackgroundDiagram(BackgroundStyle.entries[it]) }
-    Text(
-        stringResource(Res.string.now_playing_background),
-        style = MaterialTheme.typography.titleSmall,
-    )
-    VisualChoiceGrid(
-        count = BackgroundStyle.entries.size,
-        selectedIndex = BackgroundStyle.entries.indexOf(draft.surface.nowPlayingBackground),
-        onSelect = { index ->
-            edit(
-                draft.copy(
-                    surface = draft.surface.copy(nowPlayingBackground = BackgroundStyle.entries[index]),
-                ),
-            )
-        },
-        label = { BackgroundStyle.entries[it].displayName() },
-    ) { BackgroundDiagram(BackgroundStyle.entries[it]) }
-    Text(
-        stringResource(Res.string.appearance_typography),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    EditorSliderRow(
-        label = stringResource(Res.string.ui_scale),
-        value = draft.typography.uiScale,
-        valueRange = 0.7f..2f,
-        format = { "%.2f".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    typography = draft.typography.copy(uiScale = value),
-                ),
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
-    EditorSliderRow(
-        label = stringResource(Res.string.design_text_scale),
-        value = draft.typography.textScale,
-        valueRange = 0.85f..1.3f,
-        format = { "%.2f".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    typography = draft.typography.copy(textScale = value),
-                ),
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
-    Text(
-        stringResource(Res.string.liquid_glass_beta),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(Res.string.liquid_glass_beta),
-            modifier = Modifier.weight(1f),
-        )
-        Switch(
-            checked = draft.effects.liquidGlassEnabled,
-            onCheckedChange = { enabled ->
+                label = { IslandStyle.entries[it].displayName() },
+            ) { IslandDiagram(IslandStyle.entries[it]) }
+        }
+    }
+    InspectorSection(title = stringResource(Res.string.settings_corner_style)) {
+        VisualChoiceGrid(
+            count = CornerStyle.entries.size,
+            selectedIndex = CornerStyle.entries.indexOf(draft.layout.cornerStyle),
+            onSelect = { index ->
                 edit(
                     draft.copy(
+                        layout = draft.layout.copy(cornerStyle = CornerStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { CornerStyle.entries[it].displayName() },
+        ) { CornerDiagram(CornerStyle.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.design_library_view)) {
+        VisualChoiceGrid(
+            count = LibraryViewMode.entries.size,
+            selectedIndex = LibraryViewMode.entries.indexOf(draft.layout.libraryViewMode),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        layout = draft.layout.copy(libraryViewMode = LibraryViewMode.entries[index]),
+                    ),
+                )
+            },
+            label = {
+                stringResource(
+                    if (LibraryViewMode.entries[it] == LibraryViewMode.GRID) {
+                        Res.string.design_view_grid
+                    } else {
+                        Res.string.design_view_list
+                    },
+                )
+            },
+        ) { LibraryViewDiagram(LibraryViewMode.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.design_app_background)) {
+        VisualChoiceGrid(
+            count = BackgroundStyle.entries.size,
+            selectedIndex = BackgroundStyle.entries.indexOf(draft.surface.appBackground),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        surface = draft.surface.copy(appBackground = BackgroundStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { BackgroundStyle.entries[it].displayName() },
+        ) { BackgroundDiagram(BackgroundStyle.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.now_playing_background)) {
+        VisualChoiceGrid(
+            count = BackgroundStyle.entries.size,
+            selectedIndex = BackgroundStyle.entries.indexOf(draft.surface.nowPlayingBackground),
+            onSelect = { index ->
+                edit(
+                    draft.copy(
+                        surface = draft.surface.copy(nowPlayingBackground = BackgroundStyle.entries[index]),
+                    ),
+                )
+            },
+            label = { BackgroundStyle.entries[it].displayName() },
+        ) { BackgroundDiagram(BackgroundStyle.entries[it]) }
+    }
+    InspectorSection(title = stringResource(Res.string.appearance_typography)) {
+        EditorSliderRow(
+            label = stringResource(Res.string.ui_scale),
+            value = draft.typography.uiScale,
+            valueRange = 0.7f..2f,
+            format = { "%.2f".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        typography = draft.typography.copy(uiScale = value),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
+        )
+        EditorSliderRow(
+            label = stringResource(Res.string.design_text_scale),
+            value = draft.typography.textScale,
+            valueRange = 0.85f..1.3f,
+            format = { "%.2f".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        typography = draft.typography.copy(textScale = value),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
+        )
+    }
+    InspectorSection(title = stringResource(Res.string.design_section_effects)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(Res.string.liquid_glass_beta),
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = draft.effects.liquidGlassEnabled,
+                onCheckedChange = { enabled ->
+                    edit(
+                        draft.copy(
+                            effects = draft.effects.copy(
+                                liquidGlassEnabled = enabled,
+                            ),
+                        ),
+                    )
+                },
+            )
+        }
+        EditorSliderRow(
+            label = stringResource(Res.string.liquid_glass_blur),
+            value = draft.effects.liquidGlassBlurDp,
+            valueRange = 0f..32f,
+            format = { "%.1f dp".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
                         effects = draft.effects.copy(
-                            liquidGlassEnabled = enabled,
+                            liquidGlassBlurDp = value,
                         ),
                     ),
                 )
             },
+            onValueChangeFinished = { finishDrag() },
+        )
+        EditorSliderRow(
+            label = stringResource(Res.string.liquid_glass_opacity),
+            value = draft.effects.liquidGlassBaseAlpha,
+            valueRange = 0.3f..0.98f,
+            format = { "%.2f".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        effects = draft.effects.copy(
+                            liquidGlassBaseAlpha = value,
+                        ),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
+        )
+        EditorSliderRow(
+            label = stringResource(Res.string.liquid_glass_specular),
+            value = draft.effects.liquidGlassSpecular,
+            valueRange = 0f..1f,
+            format = { "%.2f".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        effects = draft.effects.copy(
+                            liquidGlassSpecular = value,
+                        ),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
+        )
+        EditorSliderRow(
+            label = stringResource(Res.string.liquid_glass_refraction),
+            value = draft.effects.liquidGlassRefraction,
+            valueRange = 0f..1f,
+            format = { "%.2f".format(it) },
+            onValueChange = { value ->
+                editDrag(
+                    draft.copy(
+                        effects = draft.effects.copy(liquidGlassRefraction = value),
+                    ),
+                )
+            },
+            onValueChangeFinished = { finishDrag() },
         )
     }
-    EditorSliderRow(
-        label = stringResource(Res.string.liquid_glass_blur),
-        value = draft.effects.liquidGlassBlurDp,
-        valueRange = 0f..32f,
-        format = { "%.1f dp".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    effects = draft.effects.copy(
-                        liquidGlassBlurDp = value,
-                    ),
-                ),
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
-    EditorSliderRow(
-        label = stringResource(Res.string.liquid_glass_opacity),
-        value = draft.effects.liquidGlassBaseAlpha,
-        valueRange = 0.3f..0.98f,
-        format = { "%.2f".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    effects = draft.effects.copy(
-                        liquidGlassBaseAlpha = value,
-                    ),
-                )
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
-    EditorSliderRow(
-        label = stringResource(Res.string.liquid_glass_specular),
-        value = draft.effects.liquidGlassSpecular,
-        valueRange = 0f..1f,
-        format = { "%.2f".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    effects = draft.effects.copy(
-                        liquidGlassSpecular = value,
-                    ),
-                )
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
-    EditorSliderRow(
-        label = stringResource(Res.string.liquid_glass_refraction),
-        value = draft.effects.liquidGlassRefraction,
-        valueRange = 0f..1f,
-        format = { "%.2f".format(it) },
-        onValueChange = { value ->
-            editDrag(
-                draft.copy(
-                    effects = draft.effects.copy(liquidGlassRefraction = value),
-                ),
-            )
-        },
-        onValueChangeFinished = { finishDrag() },
-    )
 }
 /** Pestanas simuladas de la ventana de preview (sin red ni video). */
 private enum class PreviewTab { HOME, SEARCH, LIBRARY, ACCOUNT, SETTINGS }
