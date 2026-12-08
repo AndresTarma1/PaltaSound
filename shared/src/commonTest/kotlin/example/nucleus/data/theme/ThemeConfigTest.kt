@@ -237,6 +237,7 @@ class ThemeConfigTest {
                 navigationRailCompactCollapsedWidthDp = 1,
                 navigationRailCompactExpandedWidthDp = 9999,
                 navigationRailIconSizeDp = 99,
+                navigationRailHeightDp = 999,
             ),
         ).sanitized()
 
@@ -246,6 +247,7 @@ class ThemeConfigTest {
         assertEquals(56, sanitized.layout.navigationRailCompactCollapsedWidthDp)
         assertEquals(300, sanitized.layout.navigationRailCompactExpandedWidthDp)
         assertEquals(32, sanitized.layout.navigationRailIconSizeDp)
+        assertEquals(96, sanitized.layout.navigationRailHeightDp)
     }
 
 }

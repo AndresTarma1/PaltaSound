@@ -8,6 +8,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
@@ -58,6 +59,8 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerStyle
+import example.nucleus.data.theme.MiniPlayerPosition
+import example.nucleus.data.theme.NavigationRailPosition
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.ui.components.MiniPlayer
@@ -84,6 +87,7 @@ import example.nucleus.ui.themes.expressiveTween
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalLayoutMode
+import example.nucleus.ui.themes.LocalThemeConfig
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import example.nucleus.utils.LocalPlayerViewModel
@@ -141,6 +145,12 @@ fun NavigationDesktop(
     val navigationRailStyle by userPreferences.navigationRailStyle.collectAsState(
         NavigationRailStyle.DEFAULT
     )
+    // Posiciones de shell desde la config del tema: rail y miniplayer se
+    // anclan al borde elegido (en legacy valen LEFT / BOTTOM).
+    val railPosition = LocalThemeConfig.current.layout.navigationRailPosition
+    val miniPlayerPosition = LocalThemeConfig.current.components.miniPlayerPosition
+    val railHorizontal = railPosition == NavigationRailPosition.TOP ||
+        railPosition == NavigationRailPosition.BOTTOM
     val miniPlayerStyle by userPreferences.miniPlayerStyle.collectAsState(MiniPlayerStyle.BAR)
     val miniPlayerBackgroundStyle by userPreferences.miniPlayerBackgroundStyle.collectAsState(
         MiniPlayerBackgroundStyle.TRANSLUCENT
@@ -265,6 +275,86 @@ fun NavigationDesktop(
                             hazeState = miniPlayerHazeState,
                         )
                     }
+                // Rail y barra del miniplayer como slots: el shell los
+                // coloca segun la posicion de la config (4 bordes).
+                val railSlot: @Composable () -> Unit = {
+                    AnimatedVisibility(
+                        visible = !isOnNowPlaying && !glassNavVisible && !isDesignStudio,
+                        enter = if (animationsEnabled) {
+                            fadeIn(expressiveFadeTween()) + if (railHorizontal) {
+                                expandVertically(expressiveLayoutTween())
+                            } else {
+                                expandHorizontally(expressiveLayoutTween())
+                            }
+                        } else EnterTransition.None,
+                        exit = if (animationsEnabled) {
+                            fadeOut(expressiveFadeTween()) + if (railHorizontal) {
+                                shrinkVertically(expressiveLayoutTween())
+                            } else {
+                                shrinkHorizontally(expressiveLayoutTween())
+                            }
+                        } else ExitTransition.None,
+                    ) {
+                        if (railHorizontal && navigationRailStyle != NavigationRailStyle.FAB) {
+                            HorizontalNavigationRail(
+                                activeConfig = activeConfig,
+                                changeQueueVisible = { isQueueVisible = it },
+                                rootComponent = rootComponent,
+                                mainTabs = musicMainTabs,
+                                bottomTabs = musicBottomTabs,
+                            )
+                        } else {
+                            when (navigationRailStyle) {
+                                NavigationRailStyle.DEFAULT -> {
+                                    NavigationRailDefault(
+                                        activeConfig = activeConfig,
+                                        changeQueueVisible = { isQueueVisible = it },
+                                        rootComponent = rootComponent,
+                                        mainTabs = musicMainTabs,
+                                        bottomTabs = musicBottomTabs,
+                                    )
+                                }
+                                NavigationRailStyle.COMPACT -> {
+                                    CompactNavigationRail(
+                                        activeConfig = activeConfig,
+                                        changeQueueVisible = { isQueueVisible = it },
+                                        rootComponent = rootComponent,
+                                    )
+                                }
+                                NavigationRailStyle.WIDE -> {
+                                    WideNavigationRail(
+                                        activeConfig = activeConfig,
+                                        changeQueueVisible = { isQueueVisible = it },
+                                        rootComponent = rootComponent,
+                                        mainTabs = musicMainTabs,
+                                        bottomTabs = musicBottomTabs,
+                                    )
+                                }
+                                NavigationRailStyle.FAB -> {}
+                            }
+                        }
+                    }
+                }
+                val barSlot: @Composable () -> Unit = {
+                    AnimatedVisibility(
+                        visible = barMiniPlayer && !isOnNowPlaying && !isDesignStudio,
+                        enter = if (animationsEnabled) {
+                            fadeIn(expressiveTween(HeroCoverMorphMs))
+                        } else EnterTransition.None,
+                        exit = if (animationsEnabled) {
+                            fadeOut(expressiveTween(HeroCoverMorphMs))
+                        } else ExitTransition.None,
+                    ) {
+                        miniPlayerSlot(
+                            if (miniPlayerPosition == MiniPlayerPosition.LEFT || miniPlayerPosition == MiniPlayerPosition.RIGHT) {
+                                Modifier.width(360.dp)
+                            } else {
+                                Modifier.fillMaxWidth()
+                            },
+                            this,
+                        )
+                    }
+                }
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
@@ -314,55 +404,11 @@ fun NavigationDesktop(
                         val queueDocked = maxWidth - queueWidth >= 320.dp
 
                         Column(modifier = Modifier.fillMaxSize()) {
+                            if (railPosition == NavigationRailPosition.TOP) railSlot()
+                            if (miniPlayerPosition == MiniPlayerPosition.TOP) barSlot()
                             Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
 
-                                AnimatedVisibility(
-                                    visible = !isOnNowPlaying && !glassNavVisible && !isDesignStudio,
-                                    enter = if (animationsEnabled) fadeIn(expressiveFadeTween()) + expandHorizontally(
-                                        expressiveLayoutTween()
-                                    ) else EnterTransition.None,
-                                    exit = if (animationsEnabled) fadeOut(expressiveFadeTween()) + shrinkHorizontally(
-                                        expressiveLayoutTween()
-                                    ) else ExitTransition.None,
-                                ) {
-
-                                        when (navigationRailStyle) {
-                                            NavigationRailStyle.DEFAULT -> {
-                                                NavigationRailDefault(
-                                                    activeConfig = activeConfig,
-                                                    changeQueueVisible = {
-                                                        isQueueVisible = it
-                                                    },
-                                                    rootComponent = rootComponent,
-                                                    mainTabs = musicMainTabs,
-                                                    bottomTabs = musicBottomTabs,
-                                                )
-                                            }
-
-                                            NavigationRailStyle.COMPACT -> {
-                                                CompactNavigationRail(
-                                                    activeConfig = activeConfig,
-                                                    changeQueueVisible = { isQueueVisible = it },
-                                                    rootComponent = rootComponent,
-                                                )
-                                            }
-
-                                            NavigationRailStyle.WIDE -> {
-                                                WideNavigationRail(
-                                                    activeConfig = activeConfig,
-                                                    changeQueueVisible = {
-                                                        isQueueVisible = it
-                                                    },
-                                                    rootComponent = rootComponent,
-                                                    mainTabs = musicMainTabs,
-                                                    bottomTabs = musicBottomTabs,
-                                                )
-                                            }
-
-                                            NavigationRailStyle.FAB -> {}
-                                        }
-                                }
-
+                                if (railPosition == NavigationRailPosition.LEFT) railSlot()
 
                                 val islands = LocalLayoutMode.current == LayoutMode.ISLANDS
                                 val square = LocalLayoutMode.current == LayoutMode.SQUARE
@@ -371,11 +417,26 @@ fun NavigationDesktop(
                                     if (dimens.surfaceCorner > 0.dp && navigationRailStyle != NavigationRailStyle.COMPACT) {
                                         val roundedFullContent =
                                             if (isQueueVisible) dimens.surfaceCorner else 0.dp
+                                        val corner = dimens.surfaceCorner
                                         RoundedCornerShape(
-                                            topStart = dimens.surfaceCorner,
-                                            bottomStart = dimens.surfaceCorner,
-                                            topEnd = roundedFullContent,
-                                            bottomEnd = roundedFullContent
+                                            topStart = when (railPosition) {
+                                                NavigationRailPosition.LEFT, NavigationRailPosition.BOTTOM -> corner
+                                                else -> 0.dp
+                                            },
+                                            bottomStart = when (railPosition) {
+                                                NavigationRailPosition.LEFT, NavigationRailPosition.TOP -> corner
+                                                else -> 0.dp
+                                            },
+                                            topEnd = when (railPosition) {
+                                                NavigationRailPosition.RIGHT -> corner
+                                                NavigationRailPosition.BOTTOM -> roundedFullContent
+                                                NavigationRailPosition.TOP -> 0.dp
+                                                else -> roundedFullContent
+                                            },
+                                            bottomEnd = when (railPosition) {
+                                                NavigationRailPosition.RIGHT -> corner
+                                                else -> roundedFullContent
+                                            },
                                         )
                                     } else {
                                         RectangleShape
@@ -387,7 +448,8 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .padding(
-                                            end = dimens.windowPadding,
+                                            start = if (railPosition == NavigationRailPosition.RIGHT) dimens.windowPadding else 0.dp,
+                                            end = if (railPosition == NavigationRailPosition.RIGHT) 0.dp else dimens.windowPadding,
                                             bottom = bottomPadding,
                                         ),
                                 ) {
@@ -463,8 +525,21 @@ fun NavigationDesktop(
 
                                             Column(
                                                 modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .align(Alignment.BottomCenter),
+                                                    .then(
+                                                        if (miniPlayerPosition == MiniPlayerPosition.LEFT || miniPlayerPosition == MiniPlayerPosition.RIGHT) {
+                                                            Modifier.width(376.dp)
+                                                        } else {
+                                                            Modifier.fillMaxWidth()
+                                                        },
+                                                    )
+                                                    .align(
+                                                        when (miniPlayerPosition) {
+                                                            MiniPlayerPosition.TOP -> Alignment.TopCenter
+                                                            MiniPlayerPosition.LEFT -> Alignment.CenterStart
+                                                            MiniPlayerPosition.RIGHT -> Alignment.CenterEnd
+                                                            MiniPlayerPosition.BOTTOM -> Alignment.BottomCenter
+                                                        },
+                                                    ),
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
                                                 // FAB apilado ENCIMA del player, a la izquierda: no
@@ -489,7 +564,14 @@ fun NavigationDesktop(
                                                         fadeOut(expressiveTween(HeroCoverMorphMs))
                                                     } else ExitTransition.None,
                                                 ) {
-                                                    miniPlayerSlot(Modifier.fillMaxWidth(), this)
+                                                    miniPlayerSlot(
+                                                        if (miniPlayerPosition == MiniPlayerPosition.LEFT || miniPlayerPosition == MiniPlayerPosition.RIGHT) {
+                                                            Modifier.width(360.dp)
+                                                        } else {
+                                                            Modifier.fillMaxWidth()
+                                                        },
+                                                        this,
+                                                    )
                                                 }
                                             }
                                         }
@@ -581,20 +663,22 @@ fun NavigationDesktop(
                                         }
                                     }
                                 }
+                                if (railPosition == NavigationRailPosition.RIGHT) railSlot()
                             }
 
-                            AnimatedVisibility(
-                                visible = barMiniPlayer && !isOnNowPlaying && !isDesignStudio,
-                                enter = if (animationsEnabled) {
-                                    fadeIn(expressiveTween(HeroCoverMorphMs))
-                                } else EnterTransition.None,
-                                exit = if (animationsEnabled) {
-                                    fadeOut(expressiveTween(HeroCoverMorphMs))
-                                } else ExitTransition.None,
+                            if (railPosition == NavigationRailPosition.BOTTOM) railSlot()
+                            if (miniPlayerPosition == MiniPlayerPosition.BOTTOM) barSlot()
+
+                        }
+
+                        if (miniPlayerPosition == MiniPlayerPosition.LEFT || miniPlayerPosition == MiniPlayerPosition.RIGHT) {
+                            Box(
+                                modifier = Modifier.align(
+                                    if (miniPlayerPosition == MiniPlayerPosition.LEFT) Alignment.CenterStart else Alignment.CenterEnd,
+                                ),
                             ) {
-                                miniPlayerSlot(Modifier.fillMaxWidth(), this)
+                                barSlot()
                             }
-
                         }
 
                         SnackBar(

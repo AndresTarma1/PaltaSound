@@ -35,6 +35,16 @@ data class ThemeTypographyConfig(
     val textScale: Float = 1f,
 )
 
+/** Borde de la ventana donde se ancla el rail de navegacion. */
+enum class NavigationRailPosition {
+    LEFT, RIGHT, TOP, BOTTOM
+}
+
+/** Borde de la ventana donde se ancla el mini reproductor. */
+enum class MiniPlayerPosition {
+    BOTTOM, TOP, LEFT, RIGHT
+}
+
 @Serializable
 data class ThemeLayoutConfig(
     val layoutMode: LayoutMode = LayoutMode.ATTACHED,
@@ -53,6 +63,9 @@ data class ThemeLayoutConfig(
     val navigationRailAlwaysShowLabel: Boolean = false,
     val navigationRailShowIndicator: Boolean = true,
     val navigationRailExpandedByDefault: Boolean = false,
+    val navigationRailPosition: NavigationRailPosition = NavigationRailPosition.LEFT,
+    // Alto del rail cuando va en horizontal (arriba/abajo).
+    val navigationRailHeightDp: Int = 64,
     val titleBarCenter: TitleBarCenterContent = TitleBarCenterContent.NOW_PLAYING,
     val libraryViewMode: LibraryViewMode = LibraryViewMode.GRID,
 )
@@ -65,6 +78,7 @@ data class ThemeSurfaceConfig(
 
 @Serializable
 data class ThemeComponentsConfig(
+    val miniPlayerPosition: MiniPlayerPosition = MiniPlayerPosition.BOTTOM,
     val miniPlayerStyle: MiniPlayerStyle = MiniPlayerStyle.BAR,
     val miniPlayerDesign: MiniPlayerDesign = MiniPlayerDesign.EXPRESSIVE,
     val miniPlayerBackground: MiniPlayerBackgroundStyle = MiniPlayerBackgroundStyle.TRANSLUCENT,
@@ -131,6 +145,7 @@ data class ThemeConfig(
             navigationRailCompactCollapsedWidthDp = layout.navigationRailCompactCollapsedWidthDp.coerceIn(56, 100),
             navigationRailCompactExpandedWidthDp = layout.navigationRailCompactExpandedWidthDp.coerceIn(160, 300),
             navigationRailIconSizeDp = layout.navigationRailIconSizeDp.coerceIn(16, 32),
+            navigationRailHeightDp = layout.navigationRailHeightDp.coerceIn(48, 96),
         ),
         motion = motion.copy(
             fadeMs = motion.fadeMs.coerceIn(0, 2000),

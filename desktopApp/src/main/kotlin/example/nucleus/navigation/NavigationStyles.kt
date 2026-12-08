@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,6 +73,8 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import example.nucleus.data.repository.LayoutMode
+import example.nucleus.data.theme.NavigationRailPosition
+import example.nucleus.data.theme.ThemeLayoutConfig
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalIsSolidBackground
@@ -481,6 +484,96 @@ fun WideNavigationRail(
     }
 }
 
+/**
+ * Rail horizontal: la misma navegacion cuando el rail va arriba o abajo.
+ * Alto, icono, etiquetas e indicador salen de la config del tema.
+ */
+@Composable
+fun HorizontalNavigationRail(
+    activeConfig: ScreenConfig,
+    changeQueueVisible: (Boolean) -> Unit,
+    rootComponent: RootComponent,
+    mainTabs: List<TabInfo>,
+    bottomTabs: List<TabInfo>,
+) {
+    val layout = LocalThemeConfig.current.layout
+    val square = LocalLayoutMode.current == LayoutMode.SQUARE
+    val borderAtTop = layout.navigationRailPosition == NavigationRailPosition.BOTTOM
+    @Composable
+    fun SquareBorder() {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(LocalDimens.current.chromeBorderWidth)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+    }
+    if (square && borderAtTop) SquareBorder()
+    Surface(
+        modifier = Modifier.fillMaxWidth().height(layout.navigationRailHeightDp.dp),
+        color = LocalChromeSurface.current,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            mainTabs.forEach { tab ->
+                HorizontalRailItem(tab, layout, activeConfig == tab.config) {
+                    rootComponent.switchTab(tab.config)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            bottomTabs.forEach { tab ->
+                HorizontalRailItem(tab, layout, activeConfig == tab.config) {
+                    changeQueueVisible(false)
+                    rootComponent.switchTab(tab.config)
+                }
+            }
+        }
+    }
+    if (square && !borderAtTop) SquareBorder()
+}
+
+@Composable
+private fun HorizontalRailItem(
+    tab: TabInfo,
+    layout: ThemeLayoutConfig,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val bg = if (selected && layout.navigationRailShowIndicator) scheme.secondaryContainer else Color.Transparent
+    val content = when {
+        selected && layout.navigationRailShowIndicator -> scheme.onSecondaryContainer
+        selected -> scheme.primary
+        else -> scheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(bg)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(tab.icon, null, tint = content, modifier = Modifier.size(layout.navigationRailIconSizeDp.dp))
+        if (layout.navigationRailAlwaysShowLabel || selected) {
+            Text(
+                when (tab.config) {
+                    ScreenConfig.Home -> stringResource(Res.string.nav_home)
+                    ScreenConfig.Search -> stringResource(Res.string.nav_search)
+                    ScreenConfig.Library -> stringResource(Res.string.nav_library)
+                    ScreenConfig.Account -> stringResource(Res.string.nav_account)
+                    ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
+                    ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
+                    ScreenConfig.YouTubeHome -> stringResource(Res.string.nav_home)
+                    else -> ""
+                },
+                color = content,
+                maxLines = 1,
+            )
+        }
+    }
+}
 /**
  * Rail compacto: colapso, navegación principal y acciones inferiores. Sin logo,
  * Me gusta ni crear: solo lo esencial. Fondo transparente para que se vea el
