@@ -378,6 +378,12 @@ fun MediaGridItem(
         animationSpec = expressiveFadeTween(),
         label = "mediaPlay",
     )
+    // El menu de tres puntos solo aparece con el raton encima, como el play.
+    val menuAlpha by animateFloatAsState(
+        targetValue = if (actionsVisible) 1f else 0f,
+        animationSpec = expressiveFadeTween(),
+        label = "mediaMenu",
+    )
 
     val sourceIcon = if (source == ItemContentSource.LOCAL) Icons.Default.LibraryMusic else null
 
@@ -430,9 +436,9 @@ fun MediaGridItem(
                             .matchParentSize()
                             .background(
                                 Color.Black.copy(alpha = overlayAlpha),
-                                MaterialTheme.shapes.medium
+                                shape
                             )
-                            .clip(MaterialTheme.shapes.medium)
+                            .clip(shape)
                     )
 
                     sourceIcon?.let {
@@ -465,7 +471,8 @@ fun MediaGridItem(
                             contentDescription = stringResource(Res.string.options),
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(6.dp),
+                                .padding(6.dp)
+                                .alpha(menuAlpha),
                             size = 32.dp,
                             iconSize = 18.dp,
                             contentTint = Color.White,
