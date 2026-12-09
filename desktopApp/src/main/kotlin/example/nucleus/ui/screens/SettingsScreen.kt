@@ -40,6 +40,7 @@ import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.screens.settings.*
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.generated.resources.*
@@ -238,7 +239,7 @@ private fun SettingsSectionList(
                 .padding(
                     start = AppScreenContentHorizontal,
                     end = AppScreenContentHorizontal,
-                    top = 20.dp,
+                    top = 20.dp + LocalMiniPlayerTopInset.current,
                     bottom = 24.dp,
                 ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -258,7 +259,7 @@ private fun SettingsSectionList(
                 state = scrollState,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 20.dp, end = 10.dp)
+                    .padding(top = 20.dp + LocalMiniPlayerTopInset.current, end = 10.dp)
                     .height(trackHeight),
             )
         }
