@@ -265,6 +265,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val LT_SERVER_URL = stringPreferencesKey("listen_together_server_url")
         // Pares userId\tusername separados por saltos de linea.
         val LT_BLOCKED = stringPreferencesKey("listen_together_blocked_users")
+        val LT_AUTO_ACCEPT_SUGGESTIONS = booleanPreferencesKey("listen_together_auto_accept_suggestions")
         val LAST_ACCOUNT_ID = stringPreferencesKey("last_account_id")
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode_enabled")
         val PENDING_ACTIONS = stringPreferencesKey("pending_sync_actions")
@@ -538,6 +539,14 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setListenTogetherBlockedUsers(users: List<Pair<String, String>>) {
         val encoded = users.joinToString("\n") { "${it.first}\t${it.second}" }
         dataStore.edit { it[PreferencesKeys.LT_BLOCKED] = encoded }
+    }
+
+    /** El host aprueba las sugerencias de los invitados al instante. */
+    val listenTogetherAutoAcceptSuggestions: Flow<Boolean> =
+        dataStore.data.map { it[PreferencesKeys.LT_AUTO_ACCEPT_SUGGESTIONS] ?: false }
+
+    suspend fun setListenTogetherAutoAcceptSuggestions(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LT_AUTO_ACCEPT_SUGGESTIONS] = enabled }
     }
 
     val volume: Flow<Int> = dataStore.data.map { it[PreferencesKeys.VOLUMEN] ?: 100 }

@@ -49,6 +49,7 @@ class ListenTogetherManager(
     @Volatile private var pendingBarrierTrackId: String? = null
     @Volatile private var heldPlayPosition: Long? = null
     @Volatile private var lastPingPositionMs: Long = 0L
+    @Volatile private var autoAcceptSuggestions: Boolean = false
 
     @Volatile
     private var isApplyingRemote = false
@@ -70,6 +71,7 @@ class ListenTogetherManager(
     fun initialize() {
         userPreferences?.let { prefs ->
             scope.launch { prefs.listenTogetherBlockedUsers.collect { blockedUsers = it } }
+            scope.launch { prefs.listenTogetherAutoAcceptSuggestions.collect { autoAcceptSuggestions = it } }
         }
         client.pingSnapshotProvider = { buildPingSnapshot() }
         scope.launch {
@@ -137,6 +139,9 @@ class ListenTogetherManager(
         val pvm = player
         // Los invitados no pueden controlar la reproducción compartida; su pausa/reanudar se convierte en silenciar/activar sonido.
         pvm?.listenTogetherGuestMode = isInRoom && !isHost
+        // Invitado: anadir a la cola / reproducir siguiente se convierte en sugerencia.
+        pvm?.guestQueueSuggestionHandler =
+            if (isInRoom && !isHost) ({ meta -> suggestTrack(meta) }) else null
         if (pvm != null && isInRoom && isHost) startHostObservation(pvm) else stopHostObservation()
     }
 
@@ -267,6 +272,11 @@ class ListenTogetherManager(
                     client.rejectJoin(event.userId, "blocked")
                 }
             }
+            is ListenTogetherEvent.SuggestionReceived ->
+                if (isHost && autoAcceptSuggestions) {
+                    Napier.i("$TAG Auto-approving suggestion ${event.suggestion.suggestionId}")
+                    approveSuggestion(event.suggestion.suggestionId)
+                }
             is ListenTogetherEvent.BufferWait -> if (isHost) holdPlayFor(event.trackId)
             is ListenTogetherEvent.BufferComplete -> if (isHost) flushHeldPlay(event.trackId)
             is ListenTogetherEvent.SuggestionApproved -> onSuggestionApproved(event.track)
@@ -303,17 +313,23 @@ class ListenTogetherManager(
     private fun loadTrack(currentTrack: TrackInfo, queue: List<TrackInfo>, position: Long, autoplay: Boolean, revision: ULong = 0uL) {
         val pvm = player ?: return
         Napier.i("$TAG Guest load ${currentTrack.title} @ $position (queue=${queue.size})")
+        val localState = pvm.uiState.value
+        val localPastAll = localState.queue.take(localState.currentIndex.coerceIn(0, localState.queue.size))
         if (queue.isNotEmpty()) {
             val items = queue.map { it.toMediaMetadata() }
             val index = items.indexOfFirst { it.id == currentTrack.id }
             if (index >= 0) {
-                withRemote { pvm.playCustom(items, index) }
+                // Conservar el historial local que la cola recibida no repita delante.
+                val receivedBefore = items.take(index).map { it.id }.toSet()
+                val past = localPastAll.filter { it.id != currentTrack.id && it.id !in receivedBefore }
+                withRemote { pvm.playCustom(past + items, past.size + index) }
             } else {
                 // La pista actual no está en la cola recibida (p. ej. host Metrolist manda
                 // solo las próximas). Usar Custom con la pista al frente para no disparar Single fetch.
                 Napier.w("$TAG Guest: current track not in received queue, playing custom single+queue")
-                val single = listOf(currentTrack.toMediaMetadata()) + items
-                withRemote { pvm.playCustom(single, 0) }
+                val past = localPastAll.filter { it.id != currentTrack.id && items.none { t -> t.id == it.id } }
+                val single = past + listOf(currentTrack.toMediaMetadata()) + items
+                withRemote { pvm.playCustom(single, past.size) }
             }
         } else {
             withRemote { pvm.playCustom(listOf(currentTrack.toMediaMetadata()), 0) }
@@ -340,34 +356,28 @@ class ListenTogetherManager(
         val pvm = player ?: return
         if (queue.isEmpty()) return
         val state = pvm.uiState.value
-        val current = state.currentSong
-        val currentId = current?.id
+        val current = state.currentSong ?: return
         val hostIds = queue.map { it.id }
-        val currentIds = state.queue.map { it.id }
-        if (currentIds == hostIds) return
-        if (currentIds.isEmpty()) return // aún no se cargó — CHANGE_TRACK lo llenará
+        if (state.queue.map { it.id } == hostIds) return
 
         val hostItems = queue.map { it.toMediaMetadata() }
-        // Host manda UPCOMING (sin current) -> anteponer current para no perderla y no adelantar 1
-        val fullItems: List<example.nucleus.models.MediaMetadata>
+        val currentPosInHost = hostIds.indexOf(current.id)
+        val fullItems: List<MediaMetadata>
         val newIndex: Int
-        if (current != null && currentId != null && currentId !in hostIds) {
-            fullItems = listOf(current) + hostItems
-            newIndex = 0
-        } else {
+        if (currentPosInHost >= 0) {
+            // El host manda la cola completa (incluye historial): manda ella.
             fullItems = hostItems
-            newIndex = hostIds.indexOf(currentId).let { if (it >= 0) it else state.currentIndex.coerceIn(0, hostIds.lastIndex) }
+            newIndex = currentPosInHost
+        } else {
+            // El host manda solo las siguientes (Metrolist): conservar el historial
+            // local y la pista actual delante de las siguientes del host.
+            val localPast = state.queue
+                .take(state.currentIndex.coerceIn(0, state.queue.size))
+                .filter { past -> past.id != current.id && past.id !in hostIds }
+            fullItems = localPast + current + hostItems
+            newIndex = localPast.size
         }
-
-        // Append puro (hostIds empieza con currentIds)
-        if (hostIds.size > currentIds.size && hostIds.subList(0, currentIds.size) == currentIds && fullItems.size == hostIds.size) {
-            val newTracks = queue.filter { it.id !in currentIds.toSet() }
-            Napier.i("$TAG Guest queue sync: appending ${newTracks.size} track(s)")
-            newTracks.forEach { t -> withRemote { pvm.addToQueue(t.toMediaMetadata()) } }
-            return
-        }
-
-        Napier.i("$TAG Guest queue sync: replacing queue ${currentIds.size} -> ${fullItems.size} (keep index $newIndex)")
+        Napier.i("$TAG Guest queue sync: ${state.queue.size} -> ${fullItems.size} (index $newIndex)")
         withRemote { pvm.syncQueueFromHost(fullItems, newIndex) }
     }
 

@@ -73,6 +73,47 @@ data class PingSnapshot(
     val stateHash: UInt,
 )
 
+/**
+ * DNS con respaldo DoH: si el DNS del sistema no resuelve el servidor LT
+ * (UnknownHostException transitorio), se pregunta a Google/Cloudflare.
+ */
+private object FallbackDns : okhttp3.Dns {
+    private val http = java.net.http.HttpClient.newHttpClient()
+
+    override fun lookup(hostname: String): List<java.net.InetAddress> {
+        try {
+            return okhttp3.Dns.SYSTEM.lookup(hostname)
+        } catch (e: Exception) {
+            val ips = queryDoh(hostname)
+            if (ips.isNotEmpty()) return ips.map { java.net.InetAddress.getByName(it) }
+            throw e
+        }
+    }
+
+    private fun queryDoh(hostname: String): List<String> {
+        val endpoints = listOf(
+            "https://dns.google/resolve?name=$hostname&type=A",
+            "https://cloudflare-dns.com/dns-query?name=$hostname&type=A",
+        )
+        for (url in endpoints) {
+            try {
+                val req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))
+                    .header("Accept", "application/dns-json")
+                    .GET()
+                    .build()
+                val resp = http.send(req, java.net.http.HttpResponse.BodyHandlers.ofString())
+                val matches = Regex("\"data\"\\s*:\\s*\"([0-9.]+)\"")
+                    .findAll(resp.body())
+                    .map { it.groupValues[1] }
+                    .toList()
+                if (matches.isNotEmpty()) return matches
+            } catch (_: Exception) {
+            }
+        }
+        return emptyList()
+    }
+}
+
 private sealed class PendingAction {
     data class CreateRoom(val username: String) : PendingAction()
     data class JoinRoom(val roomCode: String, val username: String) : PendingAction()
@@ -97,6 +138,9 @@ class ListenTogetherClient(
 
     private val httpClient = HttpClient(OkHttp) {
         install(WebSockets) { pingIntervalMillis = 20_000 }
+        engine {
+            preconfigured = okhttp3.OkHttpClient.Builder().dns(FallbackDns).build()
+        }
     }
 
     private var connectionJob: Job? = null
@@ -252,7 +296,7 @@ class ListenTogetherClient(
             return
         }
         // Reconexión automática si aún tenemos una sesión que recuperar.
-        if (sessionToken != null && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+        if ((sessionToken != null || pendingAction != null) && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
             reconnectAttempts++
             _connectionState.value = ConnectionState.RECONNECTING
             scope.launch {

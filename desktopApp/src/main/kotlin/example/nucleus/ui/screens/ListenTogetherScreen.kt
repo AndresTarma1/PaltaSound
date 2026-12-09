@@ -191,6 +191,10 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
 
                 ConnectionBadge(connectionState)
 
+                if (roomState != null && role == RoomRole.GUEST) {
+                    GuestSuggestSection(manager = manager)
+                }
+
                 val room = roomState
                 if (!ltEnabled) {
                     Text(
@@ -241,9 +245,6 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
                         onRejectSuggestion = { manager.rejectSuggestion(it) },
                         onBlockMember = { userId, name -> manager.blockUser(userId, name) },
                     )
-                }
-                if (roomState != null && role == RoomRole.GUEST) {
-                    GuestSuggestSection(manager = manager)
                 }
     }
 }

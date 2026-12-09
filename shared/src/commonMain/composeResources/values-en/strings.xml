@@ -934,4 +934,6 @@
     <string name="lt_suggestion_rejected_msg">Your suggestion was rejected</string>
     <string name="section_listen_together">Listen Together</string>
     <string name="section_listen_together_subtitle">Synced rooms, server and blocked users</string>
+    <string name="lt_auto_accept">Auto-accept suggestions</string>
+    <string name="lt_auto_accept_subtitle">The host instantly approves guest suggestions</string>
 </resources>

@@ -114,6 +114,7 @@ fun ListenTogetherSettingsGroup() {
     val prefs = LocalUserPreferences.current
     val scope = rememberCoroutineScope()
     val enabled by prefs.listenTogetherEnabled.collectAsState(true)
+    val autoAccept by prefs.listenTogetherAutoAcceptSuggestions.collectAsState(false)
     val serverUrl by prefs.listenTogetherServerUrl.collectAsState("")
     val blocked by prefs.listenTogetherBlockedUsers.collectAsState(emptyList())
     var customUrl by remember(serverUrl) { mutableStateOf(serverUrl) }
@@ -131,10 +132,19 @@ fun ListenTogetherSettingsGroup() {
             icon = { Icon(Icons.Rounded.Groups, null) },
             title = { Text(stringResource(Res.string.lt_enabled)) },
             subtitle = { Text(stringResource(Res.string.lt_enabled_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = enabled,
             onCheckedChange = { scope.launch { prefs.setListenTogetherEnabled(it) } }
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Check, null) },
+            title = { Text(stringResource(Res.string.lt_auto_accept)) },
+            subtitle = { Text(stringResource(Res.string.lt_auto_accept_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            colors = colors,
+            state = autoAccept,
+            onCheckedChange = { scope.launch { prefs.setListenTogetherAutoAcceptSuggestions(it) } }
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
