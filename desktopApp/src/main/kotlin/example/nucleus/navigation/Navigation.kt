@@ -1,6 +1,7 @@
 package example.nucleus.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -203,7 +204,7 @@ fun NavigationDesktop(
     }
 
     val currentSong = playerState.currentSong
-    val queueWidth = 420.dp
+    var queueWidth by remember { mutableStateOf(420.dp) }
     val compactFloatingMiniPlayer = miniPlayerStyle == MiniPlayerStyle.FLOATING_COMPACT
     val floatingMiniPlayer =
         (miniPlayerStyle == MiniPlayerStyle.FLOATING || compactFloatingMiniPlayer) && currentSong != null && musicChrome
@@ -643,15 +644,28 @@ fun NavigationDesktop(
                                         ) {
                                             if (queueDocked) {
                                                 Row(modifier = Modifier.fillMaxHeight()) {
-                                                    if (square) {
+                                                    // Hueco entre el contenido y la cola: asa de
+                                                    // redimensionado con su linea central.
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(20.dp)
+                                                            .fillMaxHeight()
+                                                            .pointerInput(queueWidth) {
+                                                                detectHorizontalDragGestures { change, dragAmount ->
+                                                                    change.consume()
+                                                                    queueWidth = (queueWidth - dragAmount.toDp()).coerceIn(300.dp, 560.dp)
+                                                                }
+                                                            }
+                                                            .pointerHoverIcon(PointerIcon.Hand),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
                                                         Box(
                                                             modifier = Modifier
-                                                                .width(dimens.chromeBorderWidth)
-                                                                .fillMaxHeight()
-                                                                .background(MaterialTheme.colorScheme.outlineVariant)
+                                                                .width(3.dp)
+                                                                .height(56.dp)
+                                                                .clip(RoundedCornerShape(50))
+                                                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)),
                                                         )
-                                                    } else {
-                                                        Spacer(Modifier.width(dimens.surfaceGap))
                                                     }
 
                                                     PlaybackQueuePanel(
@@ -712,7 +726,7 @@ fun NavigationDesktop(
                                                                 )
                                                                 else Modifier
                                                             ),
-                                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                        containerColor = Color.Transparent,
                                                     )
                                                 }
                                             }
