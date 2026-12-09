@@ -1,5 +1,19 @@
 package example.nucleus
 import example.nucleus.ui.components.common.PButtonIcon
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.launch
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import example.nucleus.utils.LocalSnackbarScope
+import example.nucleus.utils.LocalSnackbarHostState
+import example.nucleus.utils.LocalUserPreferences
+import example.nucleus.listentogether.ListenTogetherManager
+import org.koin.compose.koinInject
 
 import example.nucleus.ui.components.common.PButtonIcon
 
@@ -117,6 +131,16 @@ fun TitleBarScope.DesktopTitleBar(
     onToggleSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
 ) {
+    val ltManager: ListenTogetherManager = koinInject()
+    val ltRoom by ltManager.roomState.collectAsState()
+    val ltPrefs = LocalUserPreferences.current
+    val ltSavedName by ltPrefs.listenTogetherUsername.collectAsState("")
+    val ltScope = rememberCoroutineScope()
+    val ltSnackbar = LocalSnackbarHostState.current
+    val ltSnackbarScope = LocalSnackbarScope.current
+    @Suppress("DEPRECATION")
+    val ltClipboard = LocalClipboardManager.current
+    val ltDefaultHost = stringResource(Res.string.lt_default_host)
     Row(
         modifier = Modifier.align(Alignment.Start).padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -150,15 +174,99 @@ fun TitleBarScope.DesktopTitleBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (appMode == AppMode.MUSIC) {
-            PButtonIcon(
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                onClick = onOpenListenTogether,
-            ) {
-                Icon(
-                    Icons.Filled.Groups,
-                    contentDescription = stringResource(Res.string.nav_listen_together),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            var showLtMenu by remember { mutableStateOf(false) }
+            Box {
+                PButtonIcon(
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                    onClick = { showLtMenu = true },
+                ) {
+                    Icon(
+                        Icons.Filled.Groups,
+                        contentDescription = stringResource(Res.string.nav_listen_together),
+                        tint = if (ltRoom != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                GlassDropdownMenu(
+                    expanded = showLtMenu,
+                    onDismissRequest = { showLtMenu = false },
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                ) {
+                    val room = ltRoom
+                    if (room == null) {
+                        DropdownMenuItem(
+                            text = { Text(ltSavedName.ifBlank { stringResource(Res.string.lt_username_label) }) },
+                            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                            onClick = {
+                                showLtMenu = false
+                                onOpenListenTogether()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.lt_menu_start_session)) },
+                            leadingIcon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                            onClick = {
+                                val name = ltSavedName.ifBlank { ltDefaultHost }
+                                ltScope.launch { ltPrefs.setListenTogetherUsername(name.trim()) }
+                                ltManager.createRoom(name)
+                                showLtMenu = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.lt_join_title)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null) },
+                            onClick = {
+                                showLtMenu = false
+                                onOpenListenTogether()
+                            },
+                        )
+                    } else {
+                        val codeCopiedMsg = stringResource(Res.string.lt_code_copied, room.roomCode)
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.lt_members_title, room.users.size)) },
+                            leadingIcon = { Icon(Icons.Filled.Groups, contentDescription = null) },
+                            onClick = {
+                                showLtMenu = false
+                                onOpenListenTogether()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.lt_menu_show_code)) },
+                            trailingIcon = {
+                                Text(
+                                    room.roomCode,
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                            onClick = {
+                                ltClipboard.setText(AnnotatedString(room.roomCode))
+                                ltSnackbarScope.launch { ltSnackbar.showSnackbar(codeCopiedMsg) }
+                                showLtMenu = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(Res.string.lt_menu_close_session),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            },
+                            onClick = {
+                                ltManager.leaveRoom()
+                                showLtMenu = false
+                            },
+                        )
+                    }
+                }
             }
         }
         var showMenu by remember { mutableStateOf(false) }

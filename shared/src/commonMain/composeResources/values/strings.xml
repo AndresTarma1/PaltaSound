@@ -917,4 +917,7 @@
     <string name="settings_sec_reports">Reportar problemas</string>
     <string name="top_result_label">Resultado destacado</string>
     <string name="lt_close">Cerrar</string>
+    <string name="lt_menu_start_session">Iniciar sesión</string>
+    <string name="lt_menu_show_code">Mostrar código de la sesión</string>
+    <string name="lt_menu_close_session">Cerrar sesión</string>
 </resources>

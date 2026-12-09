@@ -911,4 +911,7 @@
     <string name="settings_sec_reports">Report issues</string>
     <string name="top_result_label">Top result</string>
     <string name="lt_close">Close</string>
+    <string name="lt_menu_start_session">Start session</string>
+    <string name="lt_menu_show_code">Show session code</string>
+    <string name="lt_menu_close_session">Close session</string>
 </resources>
