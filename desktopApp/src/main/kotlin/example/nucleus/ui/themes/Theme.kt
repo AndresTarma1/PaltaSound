@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -320,13 +321,16 @@ fun AppTheme(
     // AppTheme.colorScheme cambia con el tema pero las formas no dependen de el.
     val appShapes = remember(effCornerStyle) { AppShapeScale.forCornerStyle(effCornerStyle) }
 
-    // Escalas del modelo: con config mandan uiScale/textScale sobre toda la
-    // app (App.kt ya no aplica ningun multiplicador legacy de densidad).
-    // Sin config (previews sin repo) no se toca la densidad.
+    // Escalas del modelo: con config mandan uiScale/textScale del borrador.
+    // La densidad compensa el multiplicador de App.kt (dentro de
+    // NucleusDecoratedWindowTheme, cuyo tema fuerza la densidad de ventana):
+    // fuera de ese ambito manda este valor y dentro se multiplica por la
+    // escala sincronizada, quedando la escala efectiva del modelo.
+    // Sin config no se toca nada porque App.kt ya aplica uiScale.
     val baseDensity = LocalDensity.current
     val appDensity = if (hasConfig) {
         Density(
-            density = baseDensity.density * effUiScale,
+            density = baseDensity.density * (effUiScale / legacyUiScale.coerceIn(0.5f, 2.5f)),
             fontScale = baseDensity.fontScale * effTextScale,
         )
     } else {
