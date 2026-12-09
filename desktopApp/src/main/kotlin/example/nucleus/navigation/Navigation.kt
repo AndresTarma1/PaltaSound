@@ -1,7 +1,6 @@
 package example.nucleus.navigation
 
 import androidx.compose.animation.AnimatedVisibility
-import java.awt.Cursor
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
@@ -44,11 +43,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.ExperimentalDecomposeApi
 import dev.chrisbanes.haze.hazeSource
+import dev.nucleusframework.window.tao.TaoPointerIcons
 
 // Ahora (ojo: paquete "experimental", no se pueden mezclar con los anteriores)
 import com.arkivanov.decompose.extensions.compose.experimental.stack.ChildStack
@@ -660,7 +659,7 @@ fun NavigationDesktop(
                                                                 }
                                                             }
                                                             .pointerHoverIcon(
-                                                                PointerIcon(Cursor.getPredefinedCursor(Cursor.W_RESIZE_CURSOR))
+                                                                TaoPointerIcons.ResizeEastWest
                                                             ),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
