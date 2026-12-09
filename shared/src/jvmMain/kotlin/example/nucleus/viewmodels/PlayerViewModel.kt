@@ -1482,7 +1482,9 @@ class PlayerViewModel(
                             source = QueueSource.Single(originalSongId),
                             items = items,
                             order = order,
-                            currentIndex = 0
+                            currentIndex = 0,
+                            continuation = result.continuation,
+                            endpoint = endpoint
                         )
                     )
                 }
