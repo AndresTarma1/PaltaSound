@@ -11,7 +11,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -44,6 +47,9 @@ class ThemeConfigRepository(
     private val _config = MutableStateFlow(ThemeConfig.Defaults)
     val config: StateFlow<ThemeConfig> = _config.asStateFlow()
 
+    @Volatile
+    private var syncingToLegacy = false
+
     private val _loadError = MutableStateFlow<String?>(null)
     val loadError: StateFlow<String?> = _loadError.asStateFlow()
 
@@ -53,7 +59,7 @@ class ThemeConfigRepository(
     val profiles: StateFlow<List<ThemeProfile>> = _profiles.asStateFlow()
 
     init {
-        scope.launch { load() }
+        scope.launch { load(); startSync() }
     }
 
     suspend fun update(transform: (ThemeConfig) -> ThemeConfig) {
@@ -156,6 +162,160 @@ class ThemeConfigRepository(
         }
     }
 
+    /**
+     * Puente bidireccional config <-> preferencias legacy.
+     *
+     * La config es la fuente de verdad para AppTheme/LocalThemeConfig; los
+     * flujos legacy siguen alimentando a las pantallas que aun los leen
+     * directamente (Ajustes, Navigation, miniplayer...). Al cambiar uno se
+     * refleja en el otro con supresion de ecos (bandera + comparacion previa)
+     * para no entrar en bucle ni pisar campos que solo viven en la config
+     * (textScale, tamanos/posicion del rail, posicion del miniplayer, fades).
+     */
+    private fun startSync() {
+        val legacy = this.legacy ?: return
+        scope.launch {
+            _config.collect { cfg -> writeLegacy(cfg) }
+        }
+        scope.launch {
+            legacyConfigFlow(legacy).collect { snapshot ->
+                if (syncingToLegacy) return@collect
+                try {
+                val current = _config.value
+                val merged = snapshot.copy(
+                    typography = snapshot.typography.copy(textScale = current.typography.textScale),
+                    layout = snapshot.layout.copy(
+                        navigationRailWidthDp = current.layout.navigationRailWidthDp,
+                        navigationRailWideCollapsedWidthDp = current.layout.navigationRailWideCollapsedWidthDp,
+                        navigationRailWideExpandedWidthDp = current.layout.navigationRailWideExpandedWidthDp,
+                        navigationRailCompactCollapsedWidthDp = current.layout.navigationRailCompactCollapsedWidthDp,
+                        navigationRailCompactExpandedWidthDp = current.layout.navigationRailCompactExpandedWidthDp,
+                        navigationRailIconSizeDp = current.layout.navigationRailIconSizeDp,
+                        navigationRailAlwaysShowLabel = current.layout.navigationRailAlwaysShowLabel,
+                        navigationRailShowIndicator = current.layout.navigationRailShowIndicator,
+                        navigationRailExpandedByDefault = current.layout.navigationRailExpandedByDefault,
+                        navigationRailPosition = current.layout.navigationRailPosition,
+                        navigationRailHeightDp = current.layout.navigationRailHeightDp,
+                    ),
+                    components = snapshot.components.copy(
+                        miniPlayerPosition = current.components.miniPlayerPosition,
+                    ),
+                    motion = snapshot.motion.copy(
+                        fadeMs = current.motion.fadeMs,
+                        colorMs = current.motion.colorMs,
+                        layoutMs = current.motion.layoutMs,
+                    ),
+                ).sanitized()
+                if (merged.copy(revision = current.revision, updatedAtEpochMs = current.updatedAtEpochMs) != current) {
+                    update { merged }
+                }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                }
+            }
+        }
+    }
+
+    private suspend fun writeLegacy(cfg: ThemeConfig) {
+        val legacy = this.legacy ?: return
+        syncingToLegacy = true
+        try {
+            if (legacy.themeMode.first() != cfg.color.mode) legacy.setThemeMode(cfg.color.mode)
+            if (legacy.themePalette.first() != cfg.color.palette) legacy.setThemePalette(cfg.color.palette)
+            if (legacy.themePaletteStyle.first() != cfg.color.paletteStyle) legacy.setThemePaletteStyle(cfg.color.paletteStyle)
+            val seedInt = cfg.color.customSeedArgb?.toInt() ?: 0
+            if (legacy.themeCustomSeed.first() != seedInt) legacy.setThemeCustomSeed(seedInt)
+            if (legacy.dynamicColorFromArtwork.first() != cfg.color.dynamicFromArtwork) legacy.setDynamicColorFromArtwork(cfg.color.dynamicFromArtwork)
+            if (legacy.darkLevel.first() != cfg.color.darkLevel) legacy.setDarkLevel(cfg.color.darkLevel)
+            val font = cfg.typography.fontFamilyName ?: ""
+            if (legacy.selectedFont.first() != font) legacy.setSelectedFont(font)
+            if (legacy.uiScale.first() != cfg.typography.uiScale) legacy.setUiScale(cfg.typography.uiScale)
+            if (legacy.layoutMode.first() != cfg.layout.layoutMode) legacy.setLayoutMode(cfg.layout.layoutMode)
+            if (legacy.islandStyle.first() != cfg.layout.islandStyle) legacy.setIslandStyle(cfg.layout.islandStyle)
+            if (legacy.cornerStyle.first() != cfg.layout.cornerStyle) legacy.setCornerStyle(cfg.layout.cornerStyle)
+            if (legacy.navigationRailStyle.first() != cfg.layout.navigationRailStyle) legacy.setNavigationRailStyle(cfg.layout.navigationRailStyle)
+            if (legacy.titleBarCenter.first() != cfg.layout.titleBarCenter) legacy.setTitleBarCenter(cfg.layout.titleBarCenter)
+            if (legacy.libraryViewMode.first() != cfg.layout.libraryViewMode) legacy.setLibraryViewMode(cfg.layout.libraryViewMode)
+            if (legacy.appBackgroundStyle.first() != cfg.surface.appBackground) legacy.setAppBackgroundStyle(cfg.surface.appBackground)
+            if (legacy.nowPlayingBackground.first() != cfg.surface.nowPlayingBackground) legacy.setNowPlayingBackground(cfg.surface.nowPlayingBackground)
+            if (legacy.miniPlayerStyle.first() != cfg.components.miniPlayerStyle) legacy.setMiniPlayerStyle(cfg.components.miniPlayerStyle)
+            if (legacy.miniPlayerDesign.first() != cfg.components.miniPlayerDesign) legacy.setMiniPlayerDesign(cfg.components.miniPlayerDesign)
+            if (legacy.miniPlayerBackgroundStyle.first() != cfg.components.miniPlayerBackground) legacy.setMiniPlayerBackgroundStyle(cfg.components.miniPlayerBackground)
+            if (legacy.seekBarStyle.first() != cfg.components.seekBarStyle) legacy.setSeekBarStyle(cfg.components.seekBarStyle)
+            if (legacy.nowPlayingDesign.first() != cfg.components.nowPlayingDesign) legacy.setNowPlayingDesign(cfg.components.nowPlayingDesign)
+            if (legacy.nowPlayingAutoHide.first() != cfg.components.nowPlayingAutoHide) legacy.setNowPlayingAutoHide(cfg.components.nowPlayingAutoHide)
+            if (legacy.animationsEnabled.first() != cfg.motion.animationsEnabled) legacy.setAnimationsEnabled(cfg.motion.animationsEnabled)
+            if (legacy.liquidGlassEnabled.first() != cfg.effects.liquidGlassEnabled) legacy.setLiquidGlassEnabled(cfg.effects.liquidGlassEnabled)
+            if (legacy.liquidGlassBlur.first() != cfg.effects.liquidGlassBlurDp) legacy.setLiquidGlassBlur(cfg.effects.liquidGlassBlurDp)
+            if (legacy.liquidGlassBaseAlpha.first() != cfg.effects.liquidGlassBaseAlpha) legacy.setLiquidGlassBaseAlpha(cfg.effects.liquidGlassBaseAlpha)
+            if (legacy.liquidGlassSpecular.first() != cfg.effects.liquidGlassSpecular) legacy.setLiquidGlassSpecular(cfg.effects.liquidGlassSpecular)
+            if (legacy.liquidGlassRefraction.first() != cfg.effects.liquidGlassRefraction) legacy.setLiquidGlassRefraction(cfg.effects.liquidGlassRefraction)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // Escritura legacy fallida (p. ej. contencion entre instancias):
+            // se reintenta en la siguiente emision de la config.
+        } finally {
+            syncingToLegacy = false
+        }
+    }
+
+    private fun legacyConfigFlow(legacy: UserPreferencesRepository): Flow<ThemeConfig> {
+        val flows: List<Flow<Any?>> = listOf(
+            legacy.themeMode, legacy.themePalette, legacy.themePaletteStyle, legacy.themeCustomSeed,
+            legacy.dynamicColorFromArtwork, legacy.darkLevel, legacy.selectedFont, legacy.uiScale,
+            legacy.layoutMode, legacy.islandStyle, legacy.cornerStyle, legacy.navigationRailStyle,
+            legacy.titleBarCenter, legacy.libraryViewMode, legacy.appBackgroundStyle, legacy.nowPlayingBackground,
+            legacy.miniPlayerStyle, legacy.miniPlayerDesign, legacy.miniPlayerBackgroundStyle, legacy.seekBarStyle,
+            legacy.nowPlayingDesign, legacy.nowPlayingAutoHide, legacy.animationsEnabled, legacy.liquidGlassEnabled,
+            legacy.liquidGlassBlur, legacy.liquidGlassBaseAlpha, legacy.liquidGlassSpecular, legacy.liquidGlassRefraction,
+        )
+        return combine(flows) { arr ->
+            ThemeConfig(
+                color = ThemeConfig.Defaults.color.copy(
+                    mode = arr[0] as ThemeMode,
+                    palette = arr[1] as ThemePalette,
+                    paletteStyle = arr[2] as ThemePaletteStyle,
+                    customSeedArgb = (arr[3] as Int).let { if (it == 0) null else it.toLong() and 0xFFFFFFFFL },
+                    dynamicFromArtwork = arr[4] as Boolean,
+                    darkLevel = arr[5] as DarkLevel,
+                ),
+                typography = ThemeConfig.Defaults.typography.copy(
+                    fontFamilyName = (arr[6] as String).takeIf { it.isNotBlank() },
+                    uiScale = arr[7] as Float,
+                ),
+                layout = ThemeConfig.Defaults.layout.copy(
+                    layoutMode = arr[8] as LayoutMode,
+                    islandStyle = arr[9] as IslandStyle,
+                    cornerStyle = arr[10] as CornerStyle,
+                    navigationRailStyle = arr[11] as NavigationRailStyle,
+                    titleBarCenter = arr[12] as TitleBarCenterContent,
+                    libraryViewMode = arr[13] as LibraryViewMode,
+                ),
+                surface = ThemeConfig.Defaults.surface.copy(
+                    appBackground = arr[14] as BackgroundStyle,
+                    nowPlayingBackground = arr[15] as BackgroundStyle,
+                ),
+                components = ThemeConfig.Defaults.components.copy(
+                    miniPlayerStyle = arr[16] as MiniPlayerStyle,
+                    miniPlayerDesign = arr[17] as MiniPlayerDesign,
+                    miniPlayerBackground = arr[18] as MiniPlayerBackgroundStyle,
+                    seekBarStyle = arr[19] as SeekBarStyle,
+                    nowPlayingDesign = arr[20] as NowPlayingDesign,
+                    nowPlayingAutoHide = arr[21] as Boolean,
+                ),
+                motion = ThemeConfig.Defaults.motion.copy(
+                    animationsEnabled = arr[22] as Boolean,
+                ),
+                effects = ThemeConfig.Defaults.effects.copy(
+                    liquidGlassEnabled = arr[23] as Boolean,
+                    liquidGlassBlurDp = arr[24] as Float,
+                    liquidGlassBaseAlpha = arr[25] as Float,
+                    liquidGlassSpecular = arr[26] as Float,
+                    liquidGlassRefraction = arr[27] as Float,
+                ),
+            )
+        }.distinctUntilChanged()
+    }
     private suspend fun persistUserProfiles(updated: List<ThemeProfile>) {
         dataStore.edit { prefs ->
             prefs[Keys.PROFILES] = ThemeConfigJson.encodeProfiles(updated)

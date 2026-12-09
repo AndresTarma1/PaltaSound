@@ -512,7 +512,8 @@ fun NavigationDesktop(
 
                                 Column(
                                     modifier = Modifier
-                                        .fillMaxSize()
+                                        .weight(1f)
+                                        .fillMaxHeight()
                                         .padding(
                                             start = if (railPosition == NavigationRailPosition.RIGHT) dimens.windowPadding else 0.dp,
                                             end = if (railPosition == NavigationRailPosition.RIGHT) 0.dp else dimens.windowPadding,

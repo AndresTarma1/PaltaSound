@@ -324,14 +324,13 @@ fun AppTheme(
     // AppTheme.colorScheme cambia con el tema pero las formas no dependen de el.
     val appShapes = remember(effCornerStyle) { AppShapeScale.forCornerStyle(effCornerStyle) }
 
-    // Escalas del modelo: con config (preview) mandan uiScale/textScale del
-    // borrador. La densidad compensa el multiplicador legacy de App.kt
-    // (que envuelve a NavigationDesktop) para medir la escala exacta del
-    // borrador; en legacy no se toca nada porque App.kt ya aplica uiScale.
+    // Escalas del modelo: con config mandan uiScale/textScale sobre toda la
+    // app (App.kt ya no aplica ningun multiplicador legacy de densidad).
+    // Sin config (previews sin repo) no se toca la densidad.
     val baseDensity = LocalDensity.current
     val appDensity = if (hasConfig) {
         Density(
-            density = baseDensity.density * (effUiScale / legacyUiScale.coerceIn(0.5f, 2.5f)),
+            density = baseDensity.density * effUiScale,
             fontScale = baseDensity.fontScale * effTextScale,
         )
     } else {
