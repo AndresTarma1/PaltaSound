@@ -4,6 +4,25 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -36,12 +55,29 @@ fun PlayerSeekBar(
     enabled: Boolean = true,
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+    durationMs: Long = 0L,
 ) {
     // Constrain M3's touch target at the source; no rectangular clipping layer
     // around the slider inside a refracting Glass surface.
+    // Burbuja de tiempo al arrastrar (como en YouTube): sigue al thumb y
+    // muestra la posicion de destino mientras dura el gesto.
+    var scrubFraction by remember { mutableStateOf<Float?>(null) }
+    var lastScrubFraction by remember { mutableStateOf(0f) }
+    var trackWidthPx by remember { mutableStateOf(0) }
+    val handleValueChange: (Float) -> Unit = { fraction ->
+        scrubFraction = fraction
+        lastScrubFraction = fraction
+        onValueChange(fraction)
+    }
+    val handleValueChangeFinished: () -> Unit = {
+        scrubFraction = null
+        onValueChangeFinished()
+    }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
     Box(
-        modifier = modifier.height(24.dp),
+        modifier = modifier.height(24.dp).onSizeChanged { size ->
+            trackWidthPx = size.width
+        },
         contentAlignment = Alignment.Center,
     ) {
         when (style) {
@@ -59,8 +95,8 @@ fun PlayerSeekBar(
                 )
                 Slider(
                     state = sliderState,
-                    onValueChange = onValueChange,
-                    onValueChangeFinished = onValueChangeFinished,
+                    onValueChange = handleValueChange,
+                    onValueChangeFinished = handleValueChangeFinished,
                     enabled = enabled,
                     colors = sliderColors,
                     interactionSource = interactionSource,
@@ -88,8 +124,8 @@ fun PlayerSeekBar(
 
             SeekBarStyle.LINEAR -> SlimSlider(
                 value = value,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
+                onValueChange = handleValueChange,
+                onValueChangeFinished = handleValueChangeFinished,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 activeColor = activeColor,
@@ -104,8 +140,8 @@ fun PlayerSeekBar(
                 materialState.value = value
                 Slider(
                     state = materialState,
-                    onValueChange = onValueChange,
-                    onValueChangeFinished = onValueChangeFinished,
+                    onValueChange = handleValueChange,
+                    onValueChangeFinished = handleValueChangeFinished,
                     enabled = enabled,
                     colors = SliderDefaults.colors(
                         thumbColor = activeColor,
@@ -117,8 +153,8 @@ fun PlayerSeekBar(
 
             SeekBarStyle.MINIMAL -> SlimSlider(
                 value = value,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
+                onValueChange = handleValueChange,
+                onValueChangeFinished = handleValueChangeFinished,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 activeColor = activeColor,
@@ -127,6 +163,43 @@ fun PlayerSeekBar(
                 thumbSize = 0.dp,
                 draggedThumbSize = 10.dp,
             )
+        }
+        // Burbuja sobre el thumb mientras se arrastra.
+        val bubbleFraction = lastScrubFraction.coerceIn(0f, 1f)
+        val bubbleWidth = 54.dp
+        AnimatedVisibility(
+            visible = scrubFraction != null && durationMs > 0L,
+            enter = fadeIn() + scaleIn(initialScale = 0.7f),
+            exit = fadeOut() + scaleOut(targetScale = 0.7f),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset {
+                    // Todo en px de layout: sin conversiones por densidad.
+                    val widthPx = trackWidthPx.toFloat()
+                    val insetPx = 10.dp.toPx()
+                    val bubbleWidthPx = bubbleWidth.toPx()
+                    val centerPx = insetPx + (widthPx - insetPx * 2) * bubbleFraction
+                    val xPx = (centerPx - bubbleWidthPx / 2)
+                        .coerceIn(0f, (widthPx - bubbleWidthPx).coerceAtLeast(0f))
+                    IntOffset(xPx.roundToInt(), (-24).dp.roundToPx())
+                },
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.inverseSurface,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.35f)),
+                shadowElevation = 4.dp,
+                modifier = Modifier.width(bubbleWidth),
+            ) {
+                Text(
+                    text = formatClock((bubbleFraction * durationMs).toLong()),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
         }
     }
 }
