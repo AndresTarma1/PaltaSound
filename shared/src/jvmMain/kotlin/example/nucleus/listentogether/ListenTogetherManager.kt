@@ -50,6 +50,7 @@ class ListenTogetherManager(
     @Volatile private var heldPlayPosition: Long? = null
     @Volatile private var lastPingPositionMs: Long = 0L
     @Volatile private var autoAcceptSuggestions: Boolean = false
+    @Volatile private var autoAcceptParticipants: Boolean = false
     @Volatile private var publishedTrackId: String? = null
 
     @Volatile
@@ -73,6 +74,7 @@ class ListenTogetherManager(
         userPreferences?.let { prefs ->
             scope.launch { prefs.listenTogetherBlockedUsers.collect { blockedUsers = it } }
             scope.launch { prefs.listenTogetherAutoAcceptSuggestions.collect { autoAcceptSuggestions = it } }
+            scope.launch { prefs.listenTogetherAutoAcceptParticipants.collect { autoAcceptParticipants = it } }
         }
         client.pingSnapshotProvider = { buildPingSnapshot() }
         scope.launch {
@@ -103,7 +105,15 @@ class ListenTogetherManager(
     fun setServerUrl(url: String) {
         client.customServerUrl = url.takeIf { it.isNotBlank() }
     }
-    fun suggestTrack(track: MediaMetadata) = client.suggestTrack(track.toTrackInfo())
+    fun suggestTrack(track: MediaMetadata) {
+        val info = track.toTrackInfo()
+        client.suggestTrack(
+            info.copy(
+                title = info.title.ifBlank { track.id },
+                artist = info.artist.ifBlank { "Unknown" },
+            ),
+        )
+    }
 
     fun approveSuggestion(suggestionId: String) {
         val track = client.pendingSuggestions.value
@@ -269,9 +279,15 @@ class ListenTogetherManager(
             is ListenTogetherEvent.PlaybackSync -> if (!isHost) handlePlaybackSync(event.action)
             is ListenTogetherEvent.Kicked -> stopHostObservation()
             is ListenTogetherEvent.JoinRequestReceived -> {
-                if (isBlocked(event.userId, event.username)) {
-                    Napier.i("$TAG Auto-rejecting blocked user ${event.username}")
-                    client.rejectJoin(event.userId, "blocked")
+                when {
+                    isBlocked(event.userId, event.username) -> {
+                        Napier.i("$TAG Auto-rejecting blocked user ${event.username}")
+                        client.rejectJoin(event.userId, "blocked")
+                    }
+                    isHost && autoAcceptParticipants -> {
+                        Napier.i("$TAG Auto-accepting participant ${event.username}")
+                        client.approveJoin(event.userId)
+                    }
                 }
             }
             is ListenTogetherEvent.SuggestionReceived ->

@@ -115,6 +115,7 @@ fun ListenTogetherSettingsGroup() {
     val scope = rememberCoroutineScope()
     val enabled by prefs.listenTogetherEnabled.collectAsState(true)
     val autoAccept by prefs.listenTogetherAutoAcceptSuggestions.collectAsState(false)
+    val autoAcceptParticipants by prefs.listenTogetherAutoAcceptParticipants.collectAsState(false)
     val serverUrl by prefs.listenTogetherServerUrl.collectAsState("")
     val blocked by prefs.listenTogetherBlockedUsers.collectAsState(emptyList())
     var customUrl by remember(serverUrl) { mutableStateOf(serverUrl) }
@@ -132,7 +133,7 @@ fun ListenTogetherSettingsGroup() {
             icon = { Icon(Icons.Rounded.Groups, null) },
             title = { Text(stringResource(Res.string.lt_enabled)) },
             subtitle = { Text(stringResource(Res.string.lt_enabled_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             colors = colors,
             state = enabled,
             onCheckedChange = { scope.launch { prefs.setListenTogetherEnabled(it) } }
@@ -141,10 +142,19 @@ fun ListenTogetherSettingsGroup() {
             icon = { Icon(Icons.Rounded.Check, null) },
             title = { Text(stringResource(Res.string.lt_auto_accept)) },
             subtitle = { Text(stringResource(Res.string.lt_auto_accept_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             colors = colors,
             state = autoAccept,
             onCheckedChange = { scope.launch { prefs.setListenTogetherAutoAcceptSuggestions(it) } }
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Person, null) },
+            title = { Text(stringResource(Res.string.lt_auto_accept_participants)) },
+            subtitle = { Text(stringResource(Res.string.lt_auto_accept_participants_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            colors = colors,
+            state = autoAcceptParticipants,
+            onCheckedChange = { scope.launch { prefs.setListenTogetherAutoAcceptParticipants(it) } }
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),

@@ -942,4 +942,6 @@
     <string name="section_listen_together_subtitle">Salas sincronizadas, servidor y usuarios bloqueados</string>
     <string name="lt_auto_accept">Auto-aceptar sugerencias</string>
     <string name="lt_auto_accept_subtitle">El anfitrión aprueba al instante las sugerencias de los invitados</string>
+    <string name="lt_auto_accept_participants">Auto-aceptar participantes</string>
+    <string name="lt_auto_accept_participants_subtitle">El anfitrión admite al instante a quien pida unirse con el código</string>
 </resources>
