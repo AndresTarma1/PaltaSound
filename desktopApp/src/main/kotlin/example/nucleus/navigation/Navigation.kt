@@ -1,6 +1,7 @@
 package example.nucleus.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import java.awt.Cursor
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
@@ -648,15 +649,19 @@ fun NavigationDesktop(
                                                     // redimensionado con su linea central.
                                                     Box(
                                                         modifier = Modifier
-                                                            .width(20.dp)
+                                                            .width(24.dp)
                                                             .fillMaxHeight()
-                                                            .pointerInput(queueWidth) {
+                                                            .pointerInput(Unit) {
+                                                                var width = queueWidth
                                                                 detectHorizontalDragGestures { change, dragAmount ->
                                                                     change.consume()
-                                                                    queueWidth = (queueWidth - dragAmount.toDp()).coerceIn(300.dp, 560.dp)
+                                                                    width = (width - dragAmount.toDp()).coerceIn(300.dp, 560.dp)
+                                                                    queueWidth = width
                                                                 }
                                                             }
-                                                            .pointerHoverIcon(PointerIcon.Hand),
+                                                            .pointerHoverIcon(
+                                                                PointerIcon(Cursor.getPredefinedCursor(Cursor.W_RESIZE_CURSOR))
+                                                            ),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
                                                         Box(
