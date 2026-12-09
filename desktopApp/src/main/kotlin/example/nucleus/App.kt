@@ -43,8 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.node.DelegatableNode
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
@@ -79,6 +77,7 @@ import example.nucleus.data.repository.CrashReport
 import example.nucleus.data.repository.CrashReportRepository
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.ThemeMode
+import example.nucleus.data.repository.ThemeConfigRepository
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.data.repository.YouTubeRegion
 import example.nucleus.generated.resources.PaltaSound
@@ -251,6 +250,7 @@ fun NucleusApplicationScope.App(
 //    }
 
     val syncUtils: SyncUtils = koinInject()
+    val themeConfigRepository: ThemeConfigRepository = koinInject()
     val ytmSyncEnabled by remember(userPreferences) { userPreferences.ytmSyncEnabled }.collectAsState(
         false
     )
@@ -350,7 +350,7 @@ fun NucleusApplicationScope.App(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
 
-    val uiScaleFactor by userPreferences.uiScale.collectAsState(1f)
+    val themeConfig by themeConfigRepository.config.collectAsState()
     val backgroundAppStyle by userPreferences.appBackgroundStyle.collectAsState(BackgroundStyle.SOLID_COLOR)
     val liquidGlassEnabled by userPreferences.liquidGlassEnabled.collectAsState(
         initial = startedWithLiquidGlass
@@ -380,7 +380,7 @@ fun NucleusApplicationScope.App(
     val appContentHazeState = rememberHazeState()
     val contentHazeState = rememberHazeState()
 
-    AppTheme(artworkColors = artworkColors, userPreferences = userPreferences) {
+    AppTheme(artworkColors = artworkColors, userPreferences = userPreferences, config = themeConfig) {
 
         JewelFreeWindowTheme {
             val playlistsViewModel: LibraryPlaylistsViewModel = koinInject()
@@ -633,11 +633,6 @@ fun NucleusApplicationScope.App(
                                         }
                                     }
                                     CompositionLocalProvider(
-                                        LocalDensity provides Density(
-                                            density = (LocalDensity.current.density * uiScaleFactor)
-                                                .takeIf { it.isFinite() && it > 0.01f } ?: 1f,
-                                            fontScale = LocalDensity.current.fontScale,
-                                        ),
                                         LocalTitleBarOverlayInset provides if (isOnNowPlaying) {
                                             titleBarHeight
                                         } else {
