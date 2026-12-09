@@ -271,7 +271,9 @@ class PlayerService(
             val remaining = targetMs - pos
             if (remaining <= 1200L) return@launch
             val userSpeed = mpvPlayer.getSpeed()
-            val rampSpeed = (remaining / 1000f).coerceIn(2f, 8f)
+            val rampSpeed = (remaining / 1000f).coerceIn(2f, 6f)
+            // Pitch correction: el tramo rapido se oye como avance rapido, no chipmunk.
+            mpvPlayer.setPropertyStringRaw("audio-pitch-correction", "yes")
             mpvPlayer.setSpeedRaw(rampSpeed)
             try {
                 while (userWantsPlay) {
@@ -281,6 +283,7 @@ class PlayerService(
                 }
             } finally {
                 mpvPlayer.setSpeed(userSpeed)
+                mpvPlayer.setPropertyStringRaw("audio-pitch-correction", "no")
             }
         }
     }
