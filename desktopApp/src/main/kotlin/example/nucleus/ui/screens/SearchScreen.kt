@@ -103,6 +103,7 @@ import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.ChipRowSkeleton
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import androidx.compose.foundation.layout.WindowInsets
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.components.SongSkeleton
 import example.nucleus.ui.components.context.CollectionContextMenuPopup
@@ -357,6 +358,8 @@ fun SearchSection(
                 }
             )
         },
+        // Sin insets del sistema: safeDrawing infla el expandido en desktop.
+        windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         expanded = active,
         onExpandedChange = onActiveChange,
     ) {
