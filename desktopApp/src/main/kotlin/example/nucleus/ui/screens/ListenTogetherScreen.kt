@@ -4,6 +4,8 @@ package example.nucleus.ui.screens
 
 import example.nucleus.ui.components.common.PButtonItemAction
 import example.nucleus.ui.components.common.PButtonPill
+import example.nucleus.ui.components.common.PButtonIcon
+import androidx.compose.ui.window.Dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,8 +81,6 @@ import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import example.nucleus.ui.components.layout.AppVerticalScrollPane
-import example.nucleus.ui.components.layout.appScrollContentPadding
 
 /** Elemento de miembro estable para uso de clave en LazyColumn. */
 private data class MemberItem(
@@ -91,10 +91,12 @@ private data class MemberItem(
 )
 
 /**
- * Pantalla de Escuchar Juntos — crear o unirse a una sala de escucha sincronizada.
+ * Dialogo modal de Escuchar Juntos — crear o unirse a una sala sincronizada.
+ * Reemplaza a la antigua pantalla completa: se abre desde el TitleBar y,
+ * al crear/unirse, muestra la sala (codigo, solicitudes y miembros).
  */
 @Composable
-fun ListenTogetherScreen() {
+fun ListenTogetherDialog(onDismiss: () -> Unit) {
     val manager: ListenTogetherManager = koinInject()
     val snackbar = LocalSnackbarHostState.current
     val scope = LocalSnackbarScope.current
@@ -131,21 +133,16 @@ fun ListenTogetherScreen() {
         }
     }
 
-    AppVerticalScrollPane(
-        state = rememberScrollState(),
-        contentPadding = appScrollContentPadding(
-            start = 24.dp,
-            end = 24.dp,
-            top = 24.dp,
-            bottom = 24.dp,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = AppShapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
@@ -178,6 +175,9 @@ fun ListenTogetherScreen() {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    PButtonIcon(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.lt_close))
                     }
                 }
 

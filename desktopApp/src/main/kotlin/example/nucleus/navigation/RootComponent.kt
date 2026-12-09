@@ -33,7 +33,6 @@ class RootComponent(
             is ScreenConfig.Account -> Child.Account(AccountComponent(componentContext, get()))
             is ScreenConfig.Settings -> Child.Settings
             is ScreenConfig.Stats -> Child.Stats
-            is ScreenConfig.ListenTogether -> Child.ListenTogether
             is ScreenConfig.NowPlaying -> Child.NowPlaying(NowPlayingScreenRoot(componentContext, get()))
             is ScreenConfig.DesignStudio -> Child.DesignStudio(DesignStudioComponent(componentContext, get()))
             is ScreenConfig.Album -> Child.Album(AlbumComponent(componentContext, config.browseId, get()))
@@ -114,7 +113,6 @@ class RootComponent(
         data class Account(val component: AccountComponent) : Child(component)
         data object Settings : Child(null)
         data object Stats : Child(null)
-        data object ListenTogether : Child(null)
         data class NowPlaying(val component: NowPlayingScreenRoot) : Child(null)
         data class DesignStudio(val component: DesignStudioComponent) : Child(null)
         data class Album(val component: AlbumComponent) : Child(component)
