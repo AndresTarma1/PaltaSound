@@ -172,15 +172,14 @@ fun PlayerSeekBar(
             enter = fadeIn() + scaleIn(initialScale = 0.7f),
             exit = fadeOut() + scaleOut(targetScale = 0.7f),
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(Alignment.TopStart)
                 .offset {
                     // Todo en px de layout: sin conversiones por densidad.
                     val widthPx = trackWidthPx.toFloat()
                     val insetPx = 10.dp.toPx()
                     val bubbleWidthPx = bubbleWidth.toPx()
                     val centerPx = insetPx + (widthPx - insetPx * 2) * bubbleFraction
-                    val xPx = (centerPx - bubbleWidthPx / 2)
-                        .coerceIn(0f, (widthPx - bubbleWidthPx).coerceAtLeast(0f))
+                    val xPx = centerPx - bubbleWidthPx / 2
                     IntOffset(xPx.roundToInt(), (-24).dp.roundToPx())
                 },
         ) {

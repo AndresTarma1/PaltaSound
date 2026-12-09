@@ -105,7 +105,7 @@ class MpvAudioPlayer {
                 }
 
                 MpvLib.mpv_set_property_string(it, "initial-audio-sync", "no")
-                MpvLib.mpv_set_property_string(it, "hr-seek", "no")
+                MpvLib.mpv_set_property_string(it, "hr-seek", "yes")
 
                 MpvLib.mpv_initialize(it)
 
@@ -288,10 +288,16 @@ class MpvAudioPlayer {
     fun seekToMs(millis: Long) {
         handle?.let {
             val seconds = (millis.coerceAtLeast(0L) / 1000.0)
+            MpvLib.mpv_set_property_string(it, "hr-seek", "yes")
             MpvLib.mpv_command(it, arrayOf("seek", "$seconds", "absolute+exact", null))
-            MpvLib.mpv_set_property_string(it, "pause", "no")
+            // Un seek no debe arrancar la reproduccion si estaba en pausa:
+            // solo se fuerza seguir sonando cuando ya estaba en marcha.
+            if (getMpvPropertyString("pause") != "yes") {
+                MpvLib.mpv_set_property_string(it, "pause", "no")
+            }
         }
     }
+
 
     /**
      * Lee flags de caché/idle de mpv. Llamar desde el ticker del [PlayerService].
@@ -345,6 +351,16 @@ class MpvAudioPlayer {
         lastSpeed = clamped
         handle?.let {
             MpvLib.mpv_set_property_string(it, "speed", clamped.toString())
+        }
+    }
+
+    fun getSpeed(): Float =
+        getMpvPropertyString("speed")?.toFloatOrNull() ?: lastSpeed ?: 1f
+
+    /** Fija la velocidad sin clampear ni tocar la preferencia (rampa de correccion de seek). */
+    fun setSpeedRaw(value: Float) {
+        handle?.let {
+            MpvLib.mpv_set_property_string(it, "speed", value.toString())
         }
     }
 
@@ -403,6 +419,7 @@ class MpvAudioPlayer {
         val posStr = getMpvPropertyString("time-pos") ?: "0"
         return ((posStr.toDoubleOrNull() ?: 0.0) * 1000).toLong()
     }
+
 
     fun dispose() {
         openUriJob?.cancel()
