@@ -65,7 +65,6 @@ class PlayerService(
 
     private var lastPolledPos = -1L
     private var frozenTicks = 0
-    private var seekCorrectionJob: kotlinx.coroutines.Job? = null
     private var lastRecoveryAtMs = 0L
 
     private companion object {
@@ -151,7 +150,6 @@ class PlayerService(
      */
     fun play(url: String) {
         init()
-        seekCorrectionJob?.cancel()
         if (isMpvDisabled || !MpvLib.isAvailable) {
             _playbackState.value = PlaybackState.ERROR
             _position.value = 0L
@@ -241,53 +239,6 @@ class PlayerService(
     }
 
     /**
-     * MPV aterriza el seek al inicio del segmento DASH/SABR (10 s) pese a
-     * hr-seek: si quedo por detras del destino, se reproduce ese tramo a
-     * velocidad alta hasta alcanzarlo y se restaura la velocidad del usuario.
-     * En pausa se difiere hasta que se pulse play.
-     */
-    private fun scheduleSeekCorrection(targetMs: Long) {
-        seekCorrectionJob?.cancel()
-        seekCorrectionJob = scope.launch {
-            if (!userWantsPlay) {
-                while (!userWantsPlay) kotlinx.coroutines.delay(250)
-            }
-            var waitedMs = 0
-            while (waitedMs < 3000 && !mpvPlayer.isPlaying.value) {
-                kotlinx.coroutines.delay(150); waitedMs += 150
-            }
-            if (!userWantsPlay) return@launch
-            val initialPos = mpvPlayer.getCurrentPosition()
-            var pos = initialPos
-            waitedMs = 0
-            while (waitedMs < 2500) {
-                kotlinx.coroutines.delay(150); waitedMs += 150
-                val now = mpvPlayer.getCurrentPosition()
-                pos = now
-                if (now != initialPos) break
-            }
-            kotlinx.coroutines.delay(150)
-            pos = mpvPlayer.getCurrentPosition()
-            val remaining = targetMs - pos
-            if (remaining <= 1200L) return@launch
-            val userSpeed = mpvPlayer.getSpeed()
-            val rampSpeed = (remaining / 1000f).coerceIn(2f, 6f)
-            // Pitch correction: el tramo rapido se oye como avance rapido, no chipmunk.
-            mpvPlayer.setPropertyStringRaw("audio-pitch-correction", "yes")
-            mpvPlayer.setSpeedRaw(rampSpeed)
-            try {
-                while (userWantsPlay) {
-                    kotlinx.coroutines.delay(80)
-                    pos = mpvPlayer.getCurrentPosition()
-                    if (pos >= targetMs - 250L) break
-                }
-            } finally {
-                mpvPlayer.setSpeed(userSpeed)
-                mpvPlayer.setPropertyStringRaw("audio-pitch-correction", "no")
-            }
-        }
-    }
-    /**
      * Seek de usuario en ms exactos (no porcentaje): mpv mapea
      * `absolute-percent` con SU estimación de duración — desviada en streams —,
      * así que el porcentaje caía en otro punto y `hr-seek=no` lo retrasaba al
@@ -308,7 +259,7 @@ class PlayerService(
         lastPolledPos = seekTarget
         mpvPlayer.seekToMs(seekTarget)
         _position.value = seekTarget
-        scheduleSeekCorrection(seekTarget)
+
     }
 
     fun setVolume(value: Int) {
