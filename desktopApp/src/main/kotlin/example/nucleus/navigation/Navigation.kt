@@ -132,6 +132,17 @@ fun NavigationDesktop(
 
     // Configuramos el back que lo haga la app en vez de configurarla en cada screen
     val activeConfig = childStack.active.configuration
+    // El backdrop del artista solo vive mientras su ficha esta activa:
+    // se limpia al cambiar de pantalla para que no parpadee sobre la siguiente.
+    val backdrop = LocalAppBackdrop.current
+    LaunchedEffect(activeConfig) {
+        if (activeConfig !is ScreenConfig.Artist) {
+            backdrop.active = false
+            backdrop.imageUrl = null
+            backdrop.scrollFraction = 0f
+            backdrop.scrollOffsetPx = 0f
+        }
+    }
 
     val playerViewModel = LocalPlayerViewModel.current
     val snackbarHostState = LocalSnackbarHostState.current

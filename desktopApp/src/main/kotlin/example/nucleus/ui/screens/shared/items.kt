@@ -1,6 +1,9 @@
 package example.nucleus.ui.screens.shared
 
 import androidx.compose.foundation.background
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import com.metrolist.innertube.YouTube
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -129,9 +132,31 @@ fun playArtistItem(
     }
     if (endpoint != null && playerViewModel != null && !item.isProfile) {
         playerViewModel.playEndpoint(endpoint)
-    } else {
-        onFallback()
+        return
     }
+    if (playerViewModel != null && !item.isProfile) {
+        // Sin endpoints (tipico en Biblioteca): se carga la pagina del artista
+        // y se reproduce desde ahi en vez de navegar a su ficha.
+        playerViewModel.viewModelScope.launch {
+            val page = YouTube.artist(item.id).getOrNull()
+            val fetched = page?.artist
+            val fetchedEndpoint = if (shuffle) {
+                fetched?.shuffleEndpoint ?: fetched?.radioEndpoint ?: fetched?.playEndpoint
+            } else {
+                fetched?.playEndpoint ?: fetched?.shuffleEndpoint ?: fetched?.radioEndpoint
+            }
+            val firstSong = page?.sections?.firstNotNullOfOrNull { section ->
+                section.items.filterIsInstance<SongItem>().firstOrNull()
+            }
+            when {
+                fetchedEndpoint != null -> playerViewModel.playEndpoint(fetchedEndpoint)
+                firstSong != null -> playerViewModel.playSingle(firstSong)
+                else -> onFallback()
+            }
+        }
+        return
+    }
+    onFallback()
 }
 
 /** Radio de un artista por endpoint; si no hay, fallback (normalmente navegar). */
@@ -143,9 +168,21 @@ fun radioArtistItem(
     val endpoint = item.radioEndpoint ?: item.playEndpoint ?: item.shuffleEndpoint
     if (endpoint != null && playerViewModel != null && !item.isProfile) {
         playerViewModel.playEndpoint(endpoint)
-    } else {
-        onFallback()
+        return
     }
+    if (playerViewModel != null && !item.isProfile) {
+        playerViewModel.viewModelScope.launch {
+            val fetched = YouTube.artist(item.id).getOrNull()?.artist
+            val fetchedEndpoint = fetched?.radioEndpoint ?: fetched?.playEndpoint ?: fetched?.shuffleEndpoint
+            if (fetchedEndpoint != null) {
+                playerViewModel.playEndpoint(fetchedEndpoint)
+            } else {
+                onFallback()
+            }
+        }
+        return
+    }
+    onFallback()
 }
 
 
