@@ -116,7 +116,7 @@ val appModule = module {
 
     // Escuchar Juntos (sincronización WebSocket con el servidor relay meowery)
     single<ListenTogetherClient> { ListenTogetherClient() }
-    single<ListenTogetherManager> { ListenTogetherManager(get()) }
+    single<ListenTogetherManager> { ListenTogetherManager(get(), get()) }
     single<AppLifecycleManager> { AppLifecycleManager(get(), get(), get(), get(), get(), get()) }
 
     // Overlay de juego — el atajo global de teclado activa/desactiva una ventana de música siempre visible.
