@@ -57,9 +57,10 @@ fun appScrollContentPadding(
     bottom: Dp = 0.dp,
     end: Dp = 0.dp,
     includeMiniPlayerInset: Boolean = true,
+    includeMiniPlayerTopInset: Boolean = true,
 ): PaddingValues = PaddingValues(
     start = start,
-    top = top + LocalMiniPlayerTopInset.current,
+    top = top + if (includeMiniPlayerTopInset) LocalMiniPlayerTopInset.current else 0.dp,
     end = end,
     bottom = bottom + if (includeMiniPlayerInset) LocalMiniPlayerInset.current else 0.dp,
 )
