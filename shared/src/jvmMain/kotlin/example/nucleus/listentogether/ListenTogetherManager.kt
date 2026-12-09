@@ -95,6 +95,11 @@ class ListenTogetherManager(
     fun kickUser(userId: String) = client.kickUser(userId)
     fun transferHost(userId: String) = client.transferHost(userId)
     fun requestSync() = client.requestSync()
+
+    /** Servidor personalizado de Ajustes; vacio vuelve al preestablecido. */
+    fun setServerUrl(url: String) {
+        client.customServerUrl = url.takeIf { it.isNotBlank() }
+    }
     fun suggestTrack(track: MediaMetadata) = client.suggestTrack(track.toTrackInfo())
 
     fun approveSuggestion(suggestionId: String) {
