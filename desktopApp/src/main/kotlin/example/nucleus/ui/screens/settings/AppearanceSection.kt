@@ -52,12 +52,6 @@ import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
 
-private data class Preset(
-    val label: String,
-    val layout: LayoutMode,
-    val scale: Float,
-    val animations: Boolean,
-)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -86,50 +80,6 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     val scale by viewModel.uiScale.collectAsState()
     val animations by viewModel.animationsEnabled.collectAsState()
 
-    val presets = listOf(
-        Preset(stringResource(Res.string.preset_compact), LayoutMode.SQUARE, 0.90f, false),
-        Preset(stringResource(Res.string.preset_comfortable), LayoutMode.ATTACHED, 1.00f, true),
-        Preset(stringResource(Res.string.preset_accessible), LayoutMode.ATTACHED, 1.20f, true),
-    )
-
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.settings_sec_quick_appearance),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-    Row(
-        modifier = Modifier.padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(
-            if (glass) 8.dp else ButtonGroupDefaults.ConnectedSpaceBetween
-        ),
-    ) {
-        presets.forEachIndexed { index, p ->
-            val selected = layout == p.layout && scale == p.scale && animations == p.animations
-            val apply = {
-                viewModel.setLayoutMode(p.layout)
-                viewModel.setUiScale(p.scale)
-                viewModel.setAnimationsEnabled(p.animations)
-            }
-
-            PButtonToggle(
-                checked = selected,
-                onCheckedChange = { apply() },
-                colors = ToggleButtonDefaults.colors(),
-                modifier = Modifier.semantics { role = Role.RadioButton },
-            ) {
-                if (selected) {
-                    Icon(Icons.Filled.Check, null, Modifier.size(ToggleButtonDefaults.IconSize))
-                    Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
-                }
-                Text(p.label, maxLines = 1)
-            }
-        }
-    }
-    }
 
     var showThemeDropdown by remember { mutableStateOf(false) }
     var showDarkLevelDropdown by remember { mutableStateOf(false) }

@@ -811,9 +811,6 @@
     <string name="appearance_design">Diseño</string>
     <string name="appearance_typography">Tipografía y escala</string>
     <string name="appearance_motion">Movimiento</string>
-    <string name="preset_compact">Compacto</string>
-    <string name="preset_comfortable">Cómodo</string>
-    <string name="preset_accessible">Accesible</string>
     <string name="storage_title">Almacenamiento</string>
     <string name="storage_images">Caché de imágenes</string>
     <string name="storage_songs">Canciones descargadas</string>
@@ -898,7 +895,6 @@
     <string name="design_section_layout">Disposición</string>
     <string name="design_section_effects">Efectos visuales</string>
     <string name="design_section_nowplaying">Now Playing</string>
-    <string name="settings_sec_quick_appearance">Aspecto rápido</string>
     <string name="settings_sec_color">Color</string>
     <string name="settings_sec_layout_corners">Disposición y esquinas</string>
     <string name="settings_sec_glass_fine">Ajuste fino del cristal</string>

@@ -256,25 +256,19 @@ fun AppTheme(
         else -> isSystemInDarkTheme()
     }
 
-    val targetSeeds = remember(artworkColors, effDynamic, effPalette, effCustomSeedArgb, hasConfig) {
+    val targetSeeds = remember(artworkColors, effDynamic, effPalette, effCustomSeedArgb) {
         val custom = effCustomSeedArgb?.let { Color(it) }
         val fromArtwork = if (effDynamic && artworkColors != null && artworkColors != ArtworkColors.Default) {
             artworkColors
         } else {
             null
         }
-        // Legacy (sin config): la caratula manda sobre el seed custom, como hasta ahora.
-        // Con config: el seed custom del modelo (customSeedArgb) manda sobre la caratula.
-        val basePrimary = if (hasConfig) {
-            custom ?: fromArtwork?.vibrant ?: Color(effPalette.primary)
-        } else {
-            fromArtwork?.vibrant ?: custom ?: Color(effPalette.primary)
-        }
-        val baseSecondary = if (hasConfig) {
-            custom ?: fromArtwork?.muted ?: Color(effPalette.secondary)
-        } else {
-            fromArtwork?.muted ?: custom ?: Color(effPalette.secondary)
-        }
+        // Con colores dinamicos activos manda la caratula sobre el seed custom
+        // (precedencia legacy, tambien con config); el custom solo aplica sin
+        // dinamica o sin caratula disponible. En el preview no hay caratula,
+        // asi que el custom se sigue viendo ahi.
+        val basePrimary = fromArtwork?.vibrant ?: custom ?: Color(effPalette.primary)
+        val baseSecondary = fromArtwork?.muted ?: custom ?: Color(effPalette.secondary)
         basePrimary to baseSecondary
     }
 

@@ -805,9 +805,6 @@
     <string name="appearance_design">Design</string>
     <string name="appearance_typography">Typography and scale</string>
     <string name="appearance_motion">Motion</string>
-    <string name="preset_compact">Compact</string>
-    <string name="preset_comfortable">Comfortable</string>
-    <string name="preset_accessible">Accessible</string>
     <string name="storage_title">Storage</string>
     <string name="storage_images">Image cache</string>
     <string name="storage_songs">Downloaded songs</string>
@@ -892,7 +889,6 @@
     <string name="design_section_layout">Layout</string>
     <string name="design_section_effects">Visual effects</string>
     <string name="design_section_nowplaying">Now Playing</string>
-    <string name="settings_sec_quick_appearance">Quick appearance</string>
     <string name="settings_sec_color">Color</string>
     <string name="settings_sec_layout_corners">Layout &amp; corners</string>
     <string name="settings_sec_glass_fine">Fine-tune the glass</string>
