@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import example.nucleus.ui.themes.LocalMiniPlayerInset
-import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import kotlin.math.abs
 
@@ -45,11 +44,10 @@ val AppScrollbarTrackHeight = 10.dp
 val AppScreenContentHorizontal = 20.dp
 
 /**
- * Padding estándar de contenido scrolleable. Los insets locales reservan la
- * altura del mini player en su borde (arriba o abajo según su posición) para
- * que ningún elemento quede tapado por el overlay. El inferior se puede
- * excluir con [includeMiniPlayerInset] (grids: lo suple el espaciador final);
- * el superior no: con el player arriba la primera fila siempre lo necesita.
+ * Padding estándar de contenido scrolleable. El inset inferior local reserva
+ * la altura del mini player cuando va abajo para que el último elemento
+ * siempre quede visible y scrolleable. Con el player arriba el inset superior
+ * lo aplica el shell como padding del contenido (cubre también cabeceras).
  */
 @Composable
 fun appScrollContentPadding(
@@ -60,7 +58,7 @@ fun appScrollContentPadding(
     includeMiniPlayerInset: Boolean = true,
 ): PaddingValues = PaddingValues(
     start = start,
-    top = top + LocalMiniPlayerTopInset.current,
+    top = top,
     end = end,
     bottom = bottom + if (includeMiniPlayerInset) LocalMiniPlayerInset.current else 0.dp,
 )

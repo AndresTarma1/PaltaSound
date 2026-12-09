@@ -584,6 +584,9 @@ fun NavigationDesktop(
                                                     },
                                                     contentColor = MaterialTheme.colorScheme.onBackground,
                                                 ) {
+                                                    // El inset superior va DENTRO de la superficie: el fondo sigue detras
+                                                    // del pill flotante, pero cabeceras y listas arrancan debajo de el.
+                                                    Box(Modifier.fillMaxSize().padding(top = baseTopInset)) {
                                                     ChildStack(
                                                         stack = rootComponent.childStack,
                                                         animation = if (animationsEnabled) stackAnimation(
@@ -602,6 +605,7 @@ fun NavigationDesktop(
                                                             animatedVisibilityScope = this,
                                                         )
 
+                                                    }
                                                     }
                                                 }
                                             }
