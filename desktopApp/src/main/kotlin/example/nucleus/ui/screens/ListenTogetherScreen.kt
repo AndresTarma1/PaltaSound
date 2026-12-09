@@ -3,6 +3,9 @@
 package example.nucleus.ui.screens
 
 import example.nucleus.ui.components.common.PButtonItemAction
+import androidx.compose.material.icons.filled.Block
+import example.nucleus.listentogether.SuggestionReceivedPayload
+import example.nucleus.viewmodels.PlayerViewModel
 import androidx.compose.foundation.background
 import example.nucleus.ui.components.common.PButtonPill
 import example.nucleus.ui.components.common.PButtonIcon
@@ -107,9 +110,12 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
     val role by manager.role.collectAsState()
     val myUserId by manager.userId.collectAsState()
     val pendingRequests by manager.pendingJoinRequests.collectAsState()
+    val pendingSuggestions by manager.pendingSuggestions.collectAsState()
 
     val prefs = LocalUserPreferences.current
     val savedName by prefs.listenTogetherUsername.collectAsState("")
+    val ltEnabled by prefs.listenTogetherEnabled.collectAsState(true)
+    val ltServerUrl by prefs.listenTogetherServerUrl.collectAsState("")
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var username by remember { mutableStateOf("") }
@@ -121,6 +127,9 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
     val fmtKicked = stringResource(Res.string.lt_kicked)
     val fmtError = stringResource(Res.string.lt_error_generic)
     val fmtConnectionError = stringResource(Res.string.lt_connection_error)
+    val fmtSuggestionSent = stringResource(Res.string.lt_suggestion_sent)
+    val fmtSuggestionApproved = stringResource(Res.string.lt_suggestion_approved_msg)
+    val fmtSuggestionRejected = stringResource(Res.string.lt_suggestion_rejected_msg)
 
     LaunchedEffect(Unit) {
         manager.events.collect { event ->
@@ -129,6 +138,9 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
                 is ListenTogetherEvent.Kicked -> snackbar.showSnackbar(fmtKicked.format(event.reason))
                 is ListenTogetherEvent.Error -> snackbar.showSnackbar(fmtError.format(event.message))
                 is ListenTogetherEvent.ConnectionError -> snackbar.showSnackbar(fmtConnectionError.format(event.error))
+                is ListenTogetherEvent.SuggestionSubmitted -> snackbar.showSnackbar(fmtSuggestionSent)
+                is ListenTogetherEvent.SuggestionApproved -> snackbar.showSnackbar(fmtSuggestionApproved)
+                is ListenTogetherEvent.SuggestionRejected -> snackbar.showSnackbar(fmtSuggestionRejected)
                 else -> Unit
             }
         }
@@ -180,7 +192,13 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
                 ConnectionBadge(connectionState)
 
                 val room = roomState
-                if (room == null) {
+                if (!ltEnabled) {
+                    Text(
+                        stringResource(Res.string.lt_panel_disabled),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (room == null) {
                     LobbyContent(
                         username = username,
                         onUsernameChange = { username = it },
@@ -188,11 +206,13 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
                         onJoinCodeChange = { joinCode = it.uppercase() },
                         busy = connectionState == ConnectionState.CONNECTING,
                         onCreate = {
+                            manager.setServerUrl(ltServerUrl)
                             val name = username.ifBlank { defaultHost }
                             scope.launch { prefs.setListenTogetherUsername(name.trim()) }
                             manager.createRoom(name)
                         },
                         onJoin = {
+                            manager.setServerUrl(ltServerUrl)
                             val name = username.ifBlank { defaultGuest }
                             scope.launch { prefs.setListenTogetherUsername(name.trim()) }
                             manager.joinRoom(joinCode.trim(), name)
@@ -216,7 +236,14 @@ fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
                             scope.launch { snackbar.showSnackbar(codeCopiedMsg) }
                         },
                         onLeave = { manager.leaveRoom() },
+                        pendingSuggestions = pendingSuggestions,
+                        onApproveSuggestion = { manager.approveSuggestion(it) },
+                        onRejectSuggestion = { manager.rejectSuggestion(it) },
+                        onBlockMember = { userId, name -> manager.blockUser(userId, name) },
                     )
+                }
+                if (roomState != null && role == RoomRole.GUEST) {
+                    GuestSuggestSection(manager = manager)
                 }
     }
 }
@@ -355,6 +382,10 @@ private fun RoomContent(
     onKick: (String) -> Unit,
     onCopyCode: () -> Unit,
     onLeave: () -> Unit,
+    pendingSuggestions: List<SuggestionReceivedPayload> = emptyList(),
+    onApproveSuggestion: (String) -> Unit = {},
+    onRejectSuggestion: (String) -> Unit = {},
+    onBlockMember: (String, String) -> Unit = { _, _ -> },
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)),
@@ -439,6 +470,60 @@ private fun RoomContent(
         }
     }
 
+    if (pendingSuggestions.isNotEmpty()) {
+        Text(
+            stringResource(Res.string.lt_suggestions_pending),
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+        pendingSuggestions.forEach { suggestion ->
+            val track = suggestion.trackInfo
+            Surface(
+                shape = AppShapes.large,
+                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                tonalElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            track?.title ?: suggestion.suggestionId,
+                            style = MaterialTheme.typography.bodyLargeEmphasized,
+                            maxLines = 1,
+                        )
+                        Text(
+                            listOfNotNull(suggestion.fromUsername.takeIf { it.isNotBlank() }, track?.artist?.takeIf { it.isNotBlank() }).joinToString(" \u2022 "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    PButtonItemAction(
+                        onClick = { onApproveSuggestion(suggestion.suggestionId) },
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = stringResource(Res.string.lt_approve_suggestion),
+                        contentTint = MaterialTheme.colorScheme.primary,
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                        fallbackContainer = MaterialTheme.colorScheme.primaryContainer,
+                        fallbackContent = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    PButtonItemAction(
+                        onClick = { onRejectSuggestion(suggestion.suggestionId) },
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(Res.string.lt_reject_suggestion),
+                        contentTint = MaterialTheme.colorScheme.error,
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                    )
+                }
+            }
+        }
+    }
+
     Text(
         stringResource(Res.string.lt_members_title, members.size),
         style = MaterialTheme.typography.titleMediumEmphasized,
@@ -511,6 +596,25 @@ private fun RoomContent(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
+                                            stringResource(Res.string.lt_block_user),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        showMenu = false
+                                        onBlockMember(member.userId, member.username)
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Filled.Block,
+                                            null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
                                             stringResource(Res.string.lt_kick),
                                             color = MaterialTheme.colorScheme.error,
                                         )
@@ -547,3 +651,56 @@ private fun RoomContent(
     )
 }
 
+
+
+/** Invitado: sugiere la siguiente pista de su cola local al anfitrión (paridad Metrolist). */
+@Composable
+private fun GuestSuggestSection(manager: ListenTogetherManager) {
+    val playerViewModel: PlayerViewModel = koinInject()
+    val playerState by playerViewModel.uiState.collectAsState()
+    var sentIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val upcoming = playerState.queue.drop(playerState.currentIndex + 1).take(5)
+    if (upcoming.isEmpty()) return
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = AppShapes.xLarge,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(Res.string.lt_suggest_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            upcoming.forEach { song ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, style = MaterialTheme.typography.bodyMediumEmphasized, maxLines = 1)
+                        Text(
+                            song.artists.joinToString(", ") { it.name },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    PButtonPill(
+                        onClick = {
+                            manager.suggestTrack(song)
+                            sentIds = sentIds + song.id
+                        },
+                        text = stringResource(
+                            if (song.id in sentIds) Res.string.lt_suggested else Res.string.lt_suggest_btn,
+                        ),
+                        enabled = song.id !in sentIds,
+                        fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,
+                        fallbackContent = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+        }
+    }
+}

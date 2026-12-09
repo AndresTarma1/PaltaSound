@@ -436,6 +436,7 @@ private fun SettingsCategoryDetail(
                     SettingsCategory.LIBRARY -> {
                         item {
                             SyncSettingsGroup(onShowYtmSyncWarning = { onDialog(SettingsDialog.YTM_SYNC_WARNING) })
+                            ListenTogetherSettingsGroup()
                         }
                         // La cuenta dejó de ser pestaña propia: se gestiona desde aquí.
                         item {

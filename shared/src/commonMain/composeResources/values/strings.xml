@@ -917,4 +917,25 @@
     <string name="settings_sec_reports">Reportar problemas</string>
     <string name="top_result_label">Resultado destacado</string>
     <string name="lt_close">Cerrar</string>
+    <string name="lt_settings_title">Escuchar juntos</string>
+    <string name="lt_enabled">Activar Escuchar juntos</string>
+    <string name="lt_enabled_subtitle">Permite crear y unirse a salas de escucha sincronizada</string>
+    <string name="lt_server_label">Servidor de retransmisión</string>
+    <string name="lt_server_custom_placeholder">URL del servidor personalizado</string>
+    <string name="lt_server_use_preset">Usar preestablecido</string>
+    <string name="lt_server_save">Guardar servidor</string>
+    <string name="lt_blocked_title">Usuarios bloqueados</string>
+    <string name="lt_blocked_empty">Sin usuarios bloqueados</string>
+    <string name="lt_unblock">Desbloquear</string>
+    <string name="lt_panel_disabled">Escuchar juntos está desactivado. Actívalo en Ajustes > Sincronización.</string>
+    <string name="lt_suggest_title">Sugerir canción</string>
+    <string name="lt_suggest_btn">Sugerir</string>
+    <string name="lt_suggested">Sugerida</string>
+    <string name="lt_suggestions_pending">Sugerencias pendientes</string>
+    <string name="lt_approve_suggestion">Aprobar sugerencia</string>
+    <string name="lt_reject_suggestion">Rechazar sugerencia</string>
+    <string name="lt_block_user">Bloquear usuario</string>
+    <string name="lt_suggestion_sent">Sugerencia enviada al anfitrión</string>
+    <string name="lt_suggestion_approved_msg">Tu sugerencia fue aprobada</string>
+    <string name="lt_suggestion_rejected_msg">Tu sugerencia fue rechazada</string>
 </resources>
