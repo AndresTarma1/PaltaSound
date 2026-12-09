@@ -1,6 +1,8 @@
 package example.nucleus
 
 import example.nucleus.ui.components.common.PButtonText
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 
 import androidx.compose.foundation.IndicationNodeFactory
@@ -351,6 +353,8 @@ fun NucleusApplicationScope.App(
     }
 
     val themeConfig by themeConfigRepository.config.collectAsState()
+    val configUiScale = themeConfig.typography.uiScale.coerceIn(0.7f, 2f)
+    val configTextScale = themeConfig.typography.textScale.coerceIn(0.85f, 1.3f)
     val backgroundAppStyle by userPreferences.appBackgroundStyle.collectAsState(BackgroundStyle.SOLID_COLOR)
     val liquidGlassEnabled by userPreferences.liquidGlassEnabled.collectAsState(
         initial = startedWithLiquidGlass
@@ -633,6 +637,11 @@ fun NucleusApplicationScope.App(
                                         }
                                     }
                                     CompositionLocalProvider(
+                                        LocalDensity provides Density(
+                                            density = (LocalDensity.current.density * configUiScale)
+                                                .takeIf { it.isFinite() && it > 0.01f } ?: LocalDensity.current.density,
+                                            fontScale = LocalDensity.current.fontScale * configTextScale,
+                                        ),
                                         LocalTitleBarOverlayInset provides if (isOnNowPlaying) {
                                             titleBarHeight
                                         } else {
