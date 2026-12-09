@@ -504,7 +504,6 @@
     <string name="navigation_rail_default">Default</string>
     <string name="navigation_rail_wide">Wide</string>
     <string name="navigation_rail_fab">Floating menu</string>
-    <string name="layout_islands">Dynamic islands</string>
     <string name="layout_attached">Attached / compact</string>
     <string name="layout_square">Square / borders</string>
     <string name="mini_player_style">Mini player style</string>
@@ -523,10 +522,6 @@
     <string name="mini_player_design_compact_desc">Single row: artwork, title and essential controls</string>
     <string name="mini_player_design_vinyl">Vinyl</string>
     <string name="mini_player_design_vinyl_desc">Spinning disc with centered transport</string>
-    <string name="settings_island_style">Island style</string>
-    <string name="island_style_compact">Compact</string>
-    <string name="island_style_comfortable">Comfortable</string>
-    <string name="island_style_spacious">Spacious</string>
 
     <string name="settings_corner_style">Component corners</string>
     <string name="corner_style_rounded">Very round</string>
@@ -867,7 +862,6 @@
     <string name="design_rail_show_indicator">Show selection indicator</string>
     <string name="design_rail_expanded_default">Expand by default</string>
     <string name="design_rail_fab_note">With the floating menu there is no side rail: navigation sits in a pill over the content.</string>
-    <string name="design_island_style">Islands style</string>
     <string name="design_library_view">Library view</string>
     <string name="design_view_grid">Grid</string>
     <string name="design_view_list">List</string>

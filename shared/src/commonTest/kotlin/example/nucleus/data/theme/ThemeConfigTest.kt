@@ -3,7 +3,6 @@ package example.nucleus.data.theme
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
@@ -45,7 +44,6 @@ class ThemeConfigTest {
         assertEquals(1f, defaults.typography.textScale)
 
         assertEquals(LayoutMode.ATTACHED, defaults.layout.layoutMode)
-        assertEquals(IslandStyle.COMFORTABLE, defaults.layout.islandStyle)
         assertEquals(CornerStyle.SOFT, defaults.layout.cornerStyle)
         assertEquals(NavigationRailStyle.DEFAULT, defaults.layout.navigationRailStyle)
         assertEquals(TitleBarCenterContent.NOW_PLAYING, defaults.layout.titleBarCenter)
@@ -248,6 +246,36 @@ class ThemeConfigTest {
         assertEquals(300, sanitized.layout.navigationRailCompactExpandedWidthDp)
         assertEquals(32, sanitized.layout.navigationRailIconSizeDp)
         assertEquals(96, sanitized.layout.navigationRailHeightDp)
+    }
+
+    @Test
+    fun horizontalRailCoercesStyleToDefaultOrFab() {
+        fun styleAt(pos: NavigationRailPosition, style: NavigationRailStyle) =
+            ThemeConfig(layout = ThemeLayoutConfig(navigationRailPosition = pos, navigationRailStyle = style))
+                .sanitized().layout.navigationRailStyle
+
+        assertEquals(NavigationRailStyle.DEFAULT, styleAt(NavigationRailPosition.TOP, NavigationRailStyle.COMPACT))
+        assertEquals(NavigationRailStyle.DEFAULT, styleAt(NavigationRailPosition.BOTTOM, NavigationRailStyle.WIDE))
+        assertEquals(NavigationRailStyle.FAB, styleAt(NavigationRailPosition.BOTTOM, NavigationRailStyle.FAB))
+        assertEquals(NavigationRailStyle.DEFAULT, styleAt(NavigationRailPosition.TOP, NavigationRailStyle.DEFAULT))
+        assertEquals(NavigationRailStyle.COMPACT, styleAt(NavigationRailPosition.LEFT, NavigationRailStyle.COMPACT))
+        assertEquals(NavigationRailStyle.WIDE, styleAt(NavigationRailPosition.RIGHT, NavigationRailStyle.WIDE))
+    }
+
+    @Test
+    fun miniPlayerPositionCoerced() {
+        fun pos(rail: NavigationRailPosition, mini: MiniPlayerPosition) =
+            ThemeConfig(
+                layout = ThemeLayoutConfig(navigationRailPosition = rail),
+                components = ThemeComponentsConfig(miniPlayerPosition = mini),
+            ).sanitized().components.miniPlayerPosition
+
+        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.LEFT, MiniPlayerPosition.LEFT))
+        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.RIGHT, MiniPlayerPosition.RIGHT))
+        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.TOP, MiniPlayerPosition.TOP))
+        assertEquals(MiniPlayerPosition.TOP, pos(NavigationRailPosition.LEFT, MiniPlayerPosition.TOP))
+        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.BOTTOM, MiniPlayerPosition.BOTTOM))
+        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.TOP, MiniPlayerPosition.BOTTOM))
     }
 
 }

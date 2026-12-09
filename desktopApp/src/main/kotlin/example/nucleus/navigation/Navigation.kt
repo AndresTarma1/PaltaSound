@@ -483,7 +483,6 @@ fun NavigationDesktop(
 
                                 if (railPosition == NavigationRailPosition.LEFT) railSlot()
 
-                                val islands = LocalLayoutMode.current == LayoutMode.ISLANDS
                                 val square = LocalLayoutMode.current == LayoutMode.SQUARE
 
                                 val contentShape: Shape =
@@ -555,14 +554,6 @@ fun NavigationDesktop(
                                                         contentShape
                                                     )
                                                     .clip(contentShape)
-                                                    .then(
-                                                        if (islands) Modifier.border(
-                                                            0.5.dp,
-                                                            MaterialTheme.colorScheme.outlineVariant,
-                                                            contentShape
-                                                        )
-                                                        else Modifier
-                                                    )
                                                     // Fuente del cristal del MiniPlayer: el contenido
                                                     // (hermano-anterior de sus overlays). Ver el comentario
                                                     // de miniPlayerHazeState arriba.
@@ -691,15 +682,7 @@ fun NavigationDesktop(
                                                         modifier = Modifier
                                                             .fillMaxHeight()
                                                             .width(queueWidth)
-                                                            .clip(contentShape)
-                                                            .then(
-                                                                if (islands) Modifier.border(
-                                                                    0.5.dp,
-                                                                    MaterialTheme.colorScheme.outlineVariant,
-                                                                    contentShape
-                                                                )
-                                                                else Modifier
-                                                            ),
+                                                            .clip(contentShape),
                                                         containerColor = Color.Transparent,
                                                     )
                                                 }
@@ -734,15 +717,7 @@ fun NavigationDesktop(
                                                                     queueWidth
                                                                 )
                                                             )
-                                                            .clip(contentShape)
-                                                            .then(
-                                                                if (islands) Modifier.border(
-                                                                    0.5.dp,
-                                                                    MaterialTheme.colorScheme.outlineVariant,
-                                                                    contentShape
-                                                                )
-                                                                else Modifier
-                                                            ),
+                                                            .clip(contentShape),
                                                         containerColor = Color.Transparent,
                                                     )
                                                 }
