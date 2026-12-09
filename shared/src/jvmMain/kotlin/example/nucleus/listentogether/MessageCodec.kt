@@ -28,7 +28,7 @@ class MessageCodec(
     }
 
     /** Envuelve [payload] (o null) en un [Envelope] de [type] y retorna el frame codificado. */
-    inline fun <reified T> encode(type: String, payload: T?): ByteArray {
+    inline fun <reified T> encode(type: String, payload: T?, requestId: ULong = 0uL): ByteArray {
         var payloadBytes = if (payload != null) protobuf.encodeToByteArray(payload) else ByteArray(0)
         var compressed = false
 
@@ -40,7 +40,7 @@ class MessageCodec(
             }
         }
 
-        return protobuf.encodeToByteArray(Envelope(type = type, payload = payloadBytes, compressed = compressed))
+        return protobuf.encodeToByteArray(Envelope(type = type, payload = payloadBytes, compressed = compressed, requestId = requestId))
     }
 
     /** Decodifica el envelope externo, retornando (tipo, bytes-del-payload-descomprimido). */
@@ -70,6 +70,13 @@ class MessageCodec(
             MessageTypes.RECONNECTED -> protobuf.decodeFromByteArray<ReconnectedPayload>(payloadBytes)
             MessageTypes.USER_RECONNECTED -> protobuf.decodeFromByteArray<UserReconnectedPayload>(payloadBytes)
             MessageTypes.USER_DISCONNECTED -> protobuf.decodeFromByteArray<UserDisconnectedPayload>(payloadBytes)
+            MessageTypes.PONG -> protobuf.decodeFromByteArray<PongPayload>(payloadBytes)
+            MessageTypes.SERVER_CAPABILITIES -> protobuf.decodeFromByteArray<ServerCapabilitiesPayload>(payloadBytes)
+            MessageTypes.SERVER_RESTARTING -> protobuf.decodeFromByteArray<ServerRestartingPayload>(payloadBytes)
+            MessageTypes.SUGGESTION_RECEIVED -> protobuf.decodeFromByteArray<SuggestionReceivedPayload>(payloadBytes)
+            MessageTypes.SUGGESTION_APPROVED -> protobuf.decodeFromByteArray<SuggestionApprovedPayload>(payloadBytes)
+            MessageTypes.SUGGESTION_REJECTED -> protobuf.decodeFromByteArray<SuggestionRejectedPayload>(payloadBytes)
+            MessageTypes.SUGGESTION_SUBMITTED -> protobuf.decodeFromByteArray<SuggestionSubmittedPayload>(payloadBytes)
             else -> null
         }
     }
