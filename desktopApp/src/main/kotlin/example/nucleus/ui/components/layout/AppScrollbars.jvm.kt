@@ -45,9 +45,11 @@ val AppScrollbarTrackHeight = 10.dp
 val AppScreenContentHorizontal = 20.dp
 
 /**
- * Padding estándar de contenido scrolleable. El inset local reserva la altura
- * del mini player flotante/acoplado (más la del FAB cuando está visible) para
- * que el último elemento siempre quede visible y scrolleable.
+ * Padding estándar de contenido scrolleable. Los insets locales reservan la
+ * altura del mini player en su borde (arriba o abajo según su posición) para
+ * que ningún elemento quede tapado por el overlay. El inferior se puede
+ * excluir con [includeMiniPlayerInset] (grids: lo suple el espaciador final);
+ * el superior no: con el player arriba la primera fila siempre lo necesita.
  */
 @Composable
 fun appScrollContentPadding(
@@ -58,7 +60,7 @@ fun appScrollContentPadding(
     includeMiniPlayerInset: Boolean = true,
 ): PaddingValues = PaddingValues(
     start = start,
-    top = top + if (includeMiniPlayerInset) LocalMiniPlayerTopInset.current else 0.dp,
+    top = top + LocalMiniPlayerTopInset.current,
     end = end,
     bottom = bottom + if (includeMiniPlayerInset) LocalMiniPlayerInset.current else 0.dp,
 )

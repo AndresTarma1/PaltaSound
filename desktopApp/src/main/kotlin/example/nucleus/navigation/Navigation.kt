@@ -228,7 +228,7 @@ fun NavigationDesktop(
     val baseBottomInset = if (isOnNowPlaying || !miniPlayerAtBottom) {
         0.dp
     } else when {
-        floatingMiniPlayer -> dimens.miniPlayerHeight + dimens.miniPlayerFloatingMargin * 2
+        floatingMiniPlayer -> (if (compactFloatingMiniPlayer) dimens.miniPlayerCompactHeight else dimens.miniPlayerHeight) + dimens.miniPlayerFloatingMargin * 2
         dockedMiniPlayer -> dimens.miniPlayerHeight
         else -> 0.dp
     }
@@ -237,7 +237,7 @@ fun NavigationDesktop(
     val baseTopInset = if (isOnNowPlaying || !miniPlayerAtTop) {
         0.dp
     } else when {
-        floatingMiniPlayer -> dimens.miniPlayerHeight + dimens.miniPlayerFloatingMargin * 2
+        floatingMiniPlayer -> (if (compactFloatingMiniPlayer) dimens.miniPlayerCompactHeight else dimens.miniPlayerHeight) + dimens.miniPlayerFloatingMargin * 2
         dockedMiniPlayer -> dimens.miniPlayerHeight
         else -> 0.dp
     }
