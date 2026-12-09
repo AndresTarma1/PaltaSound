@@ -136,8 +136,8 @@
     <string name="now_playing_background">Estilo del fondo del reproductor</string>
     <string name="show_images">Mostrar imágenes</string>
     <string name="show_images_subtitle">Mostrar imágenes de portada</string>
-    <string name="crossfade">Crossfade</string>
-    <string name="crossfade_subtitle">Aplicar un crossfade entre pistas de 5s</string>
+    <string name="crossfade">Sin pausa entre canciones</string>
+    <string name="crossfade_subtitle">Gapless: la siguiente pista entra sin hueco de silencio al terminar la anterior</string>
     <string name="seek_bar_style">Estilo de la barra de progreso</string>
     <string name="seek_bar_style_subtitle">Elige cómo se ve la barra del reproductor</string>
     <string name="seek_bar_style_title">Estilo de la barra</string>
@@ -916,4 +916,5 @@
     <string name="settings_sec_updates">Actualizaciones</string>
     <string name="settings_sec_reports">Reportar problemas</string>
     <string name="top_result_label">Resultado destacado</string>
+    <string name="lt_close">Cerrar</string>
 </resources>

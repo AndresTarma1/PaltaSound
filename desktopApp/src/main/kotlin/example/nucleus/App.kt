@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.Key
 import example.nucleus.ui.screens.shared.onYTItemClick
 import example.nucleus.viewmodels.SearchViewModel
 import example.nucleus.ui.components.search.TitleBarSearchDialog
+import example.nucleus.ui.screens.ListenTogetherDialog
 import example.nucleus.data.repository.TitleBarCenterContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -393,6 +394,7 @@ fun NucleusApplicationScope.App(
                 .collectAsState(TitleBarCenterContent.NOW_PLAYING)
             val songsOnly by remember { userPreferences.hideVideoSongs }.collectAsState(false)
             var showSearchDialog by remember { mutableStateOf(false) }
+            var showListenTogether by remember { mutableStateOf(false) }
             val openSearchOverlay = { showSearchDialog = true }
             val submitSearch: (String) -> Unit = { q ->
                 showSearchDialog = false
@@ -555,6 +557,10 @@ fun NucleusApplicationScope.App(
                             )
                         }
 
+                                                if (showListenTogether) {
+                            ListenTogetherDialog(onDismiss = { showListenTogether = false })
+                        }
+
                         BackgroundStyle(
                             imageUrl = playerUiState.currentSong?.thumbnailUrl,
                             backgroundStyle = backgroundAppStyle,
@@ -574,6 +580,7 @@ fun NucleusApplicationScope.App(
                                             ?.takeIf { appMode == AppMode.MUSIC },
                                         centerContent = titleBarCenter,
                                         onOpenSearch = openSearchOverlay,
+                                        onOpenListenTogether = { showListenTogether = true },
                                         isPlaying = isPlaying && appMode == AppMode.MUSIC,
                                         isLoggedIn = isLoggedIn,
                                         accountInfo = accountInfo,

@@ -908,6 +908,8 @@ class PlayerViewModel(
 
     fun toggleShuffle() {
         _uiState.update(PlayerQueueCoordinator::toggleShuffle)
+        // El orden cambio: la siguiente pista puede ser otra.
+        prefetchNext()
     }
 
     fun toggleRepeat() {
@@ -945,6 +947,7 @@ class PlayerViewModel(
         // tanto si el barajeo está activado como no (termina al final del orden barajeo actual).
         // No se necesita re-barajear.
         _uiState.update { state -> PlayerQueueCoordinator.append(state, song) }
+        prefetchNext()
     }
 
     fun playNext(song: SongItem) = playNext(song.toMediaMetadata())
@@ -956,6 +959,8 @@ class PlayerViewModel(
         // y re-barajeaba toda la cola — enviando la pista "reproducir siguiente" a una posición
         // aleatoria/última. Usar insertNext solo.
         _uiState.update { state -> PlayerQueueCoordinator.insertNext(state, song) }
+        // La siguiente pista cambio: recalienta su resolucion en segundo plano.
+        prefetchNext()
     }
 
     fun playNextResolved(song: SongItem) {

@@ -133,8 +133,8 @@
     <string name="now_playing_background">Player background style</string>
     <string name="show_images">Show images</string>
     <string name="show_images_subtitle">Display cover images</string>
-    <string name="crossfade">Crossfade</string>
-    <string name="crossfade_subtitle">Apply a 5-second crossfade between tracks</string>
+    <string name="crossfade">Gapless between tracks</string>
+    <string name="crossfade_subtitle">The next track starts seamlessly with no silent gap when the previous one ends</string>
     <string name="seek_bar_style">Progress bar style</string>
     <string name="seek_bar_style_subtitle">Choose how the player bar looks</string>
     <string name="seek_bar_style_title">Bar style</string>
@@ -910,4 +910,5 @@
     <string name="settings_sec_updates">Updates</string>
     <string name="settings_sec_reports">Report issues</string>
     <string name="top_result_label">Top result</string>
+    <string name="lt_close">Close</string>
 </resources>

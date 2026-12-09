@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Search
@@ -101,6 +102,7 @@ fun TitleBarScope.DesktopTitleBar(
     isPlaying: Boolean,
     centerContent: example.nucleus.data.repository.TitleBarCenterContent = example.nucleus.data.repository.TitleBarCenterContent.NOW_PLAYING,
     onOpenSearch: () -> Unit = {},
+    onOpenListenTogether: () -> Unit = {},
     isLoggedIn: Boolean,
     accountInfo: AccountInfo?,
     appMode: AppMode,
@@ -142,7 +144,23 @@ fun TitleBarScope.DesktopTitleBar(
 
     // Cuenta + menú. Sin sesión el menú sigue disponible (volver a Música si
     // hiciera falta); el bloque de sincronización se oculta.
-    Box(modifier = Modifier.align(Alignment.End).padding(end = 4.dp)) {
+    Row(
+        modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (appMode == AppMode.MUSIC) {
+            PButtonIcon(
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                onClick = onOpenListenTogether,
+            ) {
+                Icon(
+                    Icons.Filled.Groups,
+                    contentDescription = stringResource(Res.string.nav_listen_together),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         var showMenu by remember { mutableStateOf(false) }
         PButtonIcon(
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),

@@ -149,7 +149,6 @@ internal fun navLabel(config: ScreenConfig): String = when (config) {
     ScreenConfig.Home -> stringResource(Res.string.nav_home)
     ScreenConfig.Search -> stringResource(Res.string.nav_search)
     ScreenConfig.Library -> stringResource(Res.string.nav_library)
-    ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
     ScreenConfig.Account -> stringResource(Res.string.nav_account)
     ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
     else -> ""

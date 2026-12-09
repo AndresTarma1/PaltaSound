@@ -187,7 +187,6 @@ fun NavigationRailDefault(
                                     when (tab.config) {
                                         ScreenConfig.Account -> stringResource(Res.string.nav_account)
                                         ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
-                                        ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
                                         else -> ""
                                     }
                                 )
@@ -252,7 +251,6 @@ fun NavigationRailDefault(
                             when (tab.config) {
                                 ScreenConfig.Account -> stringResource(Res.string.nav_account)
                                 ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
-                                ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
                                 else -> ""
                             }
                         )
@@ -380,7 +378,6 @@ fun WideNavigationRail(
                                     when (tab.config) {
                                         ScreenConfig.Account -> stringResource(Res.string.nav_account)
                                         ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
-                                        ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
                                         else -> ""
                                     }
                                 )
@@ -458,7 +455,6 @@ fun WideNavigationRail(
                             when (tab.config) {
                                 ScreenConfig.Account -> stringResource(Res.string.nav_account)
                                 ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
-                                ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
                                 else -> ""
                             }
                         )
@@ -564,7 +560,6 @@ private fun HorizontalRailItem(
                     ScreenConfig.Library -> stringResource(Res.string.nav_library)
                     ScreenConfig.Account -> stringResource(Res.string.nav_account)
                     ScreenConfig.Settings -> stringResource(Res.string.nav_settings)
-                    ScreenConfig.ListenTogether -> stringResource(Res.string.nav_listen_together)
                     ScreenConfig.YouTubeHome -> stringResource(Res.string.nav_home)
                     else -> ""
                 },
