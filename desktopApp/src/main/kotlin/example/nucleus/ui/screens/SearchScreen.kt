@@ -367,6 +367,7 @@ fun SearchSection(
                 end = 16.dp,
                 top = 16.dp,
                 bottom = 16.dp,
+                includeMiniPlayerTopInset = false,
             ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -686,6 +687,7 @@ fun ResultsList(
                         contentPadding = appScrollContentPadding(
                             top = topInset,
                             bottom = 12.dp,
+                            includeMiniPlayerTopInset = false,
                         ),
                     ) {
                         if (isLoading) {
@@ -962,6 +964,7 @@ private fun SearchChartsContent(
             end = AppScreenContentHorizontal,
             top = 16.dp + topInset,
             bottom = 16.dp,
+            includeMiniPlayerTopInset = false,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
