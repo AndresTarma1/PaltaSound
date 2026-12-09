@@ -1,6 +1,7 @@
 package example.nucleus.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import example.nucleus.ui.screens.ListenTogetherPanel
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
@@ -123,6 +124,8 @@ fun NavigationDesktop(
     appMode: AppMode,
     nowPlayingOverlay: Boolean = false,
     onNowPlayingOverlayChange: (Boolean) -> Unit = {},
+    listenTogetherPanelOpen: Boolean = false,
+    onListenTogetherPanelOpenChange: (Boolean) -> Unit = {},
 ) {
     val childStack by rootComponent.childStack.subscribeAsState()
 
@@ -200,7 +203,7 @@ fun NavigationDesktop(
     val miniPlayerHazeState = example.nucleus.ui.components.glass.LocalContentHaze.current
 
     LaunchedEffect(appMode) {
-        if (!musicChrome) isQueueVisible = false
+        if (!musicChrome) { isQueueVisible = false; onListenTogetherPanelOpenChange(false) }
     }
 
     val currentSong = playerState.currentSong
@@ -282,11 +285,18 @@ fun NavigationDesktop(
                                     closeNowPlaying()
                                 } else if (currentSong != null) {
                                     isQueueVisible = false
+                                    onListenTogetherPanelOpenChange(false)
                                     onNowPlayingOverlayChange(true)
                                 }
                             },
                             onToggleQueue = {
-                                isQueueVisible = !isQueueVisible
+                                // Con Listen Together abierto, la cola lo reemplaza en el panel.
+                                if (listenTogetherPanelOpen) {
+                                    onListenTogetherPanelOpenChange(false)
+                                    isQueueVisible = true
+                                } else {
+                                    isQueueVisible = !isQueueVisible
+                                }
                             },
                             isQueueVisible = isQueueVisible && !isOnNowPlaying,
                             modifier = m,
@@ -637,7 +647,7 @@ fun NavigationDesktop(
                                         }
 
                                         AnimatedVisibility(
-                                            visible = isQueueVisible && !isOnNowPlaying,
+                                            visible = (isQueueVisible || listenTogetherPanelOpen) && !isOnNowPlaying,
                                             enter = if (animationsEnabled) fadeIn(
                                                 expressiveFadeTween()
                                             ) + expandHorizontally(expressiveLayoutTween()) else EnterTransition.None,
@@ -675,15 +685,25 @@ fun NavigationDesktop(
                                                         )
                                                     }
 
-                                                    PlaybackQueuePanel(
-                                                        state = playerState,
-                                                        onDismiss = { isQueueVisible = false },
-                                                        modifier = Modifier
-                                                            .fillMaxHeight()
-                                                            .width(queueWidth)
-                                                            .clip(contentShape),
-                                                        containerColor = Color.Transparent,
-                                                    )
+                                                    if (listenTogetherPanelOpen) {
+                                                        ListenTogetherPanel(
+                                                            onClose = { onListenTogetherPanelOpenChange(false) },
+                                                            modifier = Modifier
+                                                                .fillMaxHeight()
+                                                                .width(queueWidth)
+                                                                .clip(contentShape),
+                                                        )
+                                                    } else {
+                                                        PlaybackQueuePanel(
+                                                            state = playerState,
+                                                            onDismiss = { isQueueVisible = false },
+                                                            modifier = Modifier
+                                                                .fillMaxHeight()
+                                                                .width(queueWidth)
+                                                                .clip(contentShape),
+                                                            containerColor = Color.Transparent,
+                                                        )
+                                                    }
                                                 }
                                             } else {
                                                 // Sin sitio para la cola acoplada: se superpone al
@@ -705,20 +725,31 @@ fun NavigationDesktop(
                                                                 },
                                                             ),
                                                     )
-                                                    PlaybackQueuePanel(
-                                                        state = playerState,
-                                                        onDismiss = { isQueueVisible = false },
-                                                        modifier = Modifier
-                                                            .align(Alignment.CenterEnd)
-                                                            .fillMaxHeight()
-                                                            .width(
-                                                                windowWidth.coerceAtMost(
-                                                                    queueWidth
+                                                    if (listenTogetherPanelOpen) {
+                                                        ListenTogetherPanel(
+                                                            onClose = { onListenTogetherPanelOpenChange(false) },
+                                                            modifier = Modifier
+                                                                .align(Alignment.CenterEnd)
+                                                                .fillMaxHeight()
+                                                                .width(windowWidth.coerceAtMost(queueWidth))
+                                                                .clip(contentShape),
+                                                        )
+                                                    } else {
+                                                        PlaybackQueuePanel(
+                                                            state = playerState,
+                                                            onDismiss = { isQueueVisible = false },
+                                                            modifier = Modifier
+                                                                .align(Alignment.CenterEnd)
+                                                                .fillMaxHeight()
+                                                                .width(
+                                                                    windowWidth.coerceAtMost(
+                                                                        queueWidth
+                                                                    )
                                                                 )
-                                                            )
-                                                            .clip(contentShape),
-                                                        containerColor = Color.Transparent,
-                                                    )
+                                                                .clip(contentShape),
+                                                            containerColor = Color.Transparent,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
