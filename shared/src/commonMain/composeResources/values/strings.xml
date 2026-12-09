@@ -925,4 +925,5 @@
     <string name="settings_sec_logs">Registros</string>
     <string name="settings_sec_updates">Actualizaciones</string>
     <string name="settings_sec_reports">Reportar problemas</string>
+    <string name="top_result_label">Resultado destacado</string>
 </resources>
