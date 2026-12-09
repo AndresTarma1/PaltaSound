@@ -103,6 +103,7 @@ import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.ChipRowSkeleton
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.components.SongSkeleton
 import example.nucleus.ui.components.context.CollectionContextMenuPopup
 import example.nucleus.ui.components.context.SongContextMenuPopup
@@ -269,6 +270,8 @@ fun SearchScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                // Player flotante arriba: la barra arranca debajo de el.
+                .padding(top = LocalMiniPlayerTopInset.current)
                 .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
         ) {
             SearchSection(

@@ -1241,14 +1241,12 @@ private fun PreviewWindow(
                         onElementSelected(EditorElement.PAGE)
                     },
             ) {
-                Box(Modifier.fillMaxSize().padding(top = previewTopPad, bottom = previewBottomPad)) {
                 when (selectedTab) {
-                    PreviewTab.HOME -> PreviewHomePage()
-                    PreviewTab.SEARCH -> PreviewSearchPage()
-                    PreviewTab.LIBRARY -> PreviewLibraryPage(layout.libraryViewMode)
-                    PreviewTab.ACCOUNT -> PreviewAccountPage()
-                    PreviewTab.SETTINGS -> PreviewSettingsPage()
-                }
+                    PreviewTab.HOME -> PreviewHomePage(previewTopPad, previewBottomPad)
+                    PreviewTab.SEARCH -> PreviewSearchPage(previewTopPad, previewBottomPad)
+                    PreviewTab.LIBRARY -> PreviewLibraryPage(layout.libraryViewMode, previewTopPad, previewBottomPad)
+                    PreviewTab.ACCOUNT -> PreviewAccountPage(previewTopPad, previewBottomPad)
+                    PreviewTab.SETTINGS -> PreviewSettingsPage(previewTopPad, previewBottomPad)
                 }
                 if (miniStyle != MiniPlayerStyle.BAR) {
                     val docked = miniStyle == MiniPlayerStyle.DOCKED
@@ -2094,10 +2092,10 @@ private fun PreviewChipsRow() {
 }
 
 @Composable
-private fun PreviewHomePage() {
+private fun PreviewHomePage(topPad: Dp = 0.dp, bottomPad: Dp = 0.dp) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp + topPad, bottom = 8.dp + bottomPad),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(Res.string.nav_home), style = MaterialTheme.typography.headlineSmall)
@@ -2121,10 +2119,10 @@ private fun PreviewHomePage() {
 }
 
 @Composable
-private fun PreviewSearchPage() {
+private fun PreviewSearchPage(topPad: Dp = 0.dp, bottomPad: Dp = 0.dp) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp + topPad, bottom = 8.dp + bottomPad),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(Res.string.nav_search), style = MaterialTheme.typography.headlineSmall)
@@ -2172,10 +2170,10 @@ private fun PreviewSearchPage() {
 }
 
 @Composable
-private fun PreviewLibraryPage(viewMode: LibraryViewMode) {
+private fun PreviewLibraryPage(viewMode: LibraryViewMode, topPad: Dp = 0.dp, bottomPad: Dp = 0.dp) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp + topPad, bottom = 8.dp + bottomPad),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(Res.string.nav_library), style = MaterialTheme.typography.headlineSmall)
@@ -2197,11 +2195,11 @@ private fun PreviewLibraryPage(viewMode: LibraryViewMode) {
 }
 
 @Composable
-private fun PreviewSettingsPage() {
+private fun PreviewSettingsPage(topPad: Dp = 0.dp, bottomPad: Dp = 0.dp) {
     var animations by remember { mutableStateOf(true) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp + topPad, bottom = 8.dp + bottomPad),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(Res.string.nav_settings), style = MaterialTheme.typography.headlineSmall)
@@ -2234,10 +2232,10 @@ private fun PreviewSettingRow(icon: ImageVector, label: String, onClick: () -> U
 }
 
 @Composable
-private fun PreviewAccountPage() {
+private fun PreviewAccountPage(topPad: Dp = 0.dp, bottomPad: Dp = 0.dp) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp + topPad, bottom = 8.dp + bottomPad),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(Res.string.nav_account), style = MaterialTheme.typography.headlineSmall)
