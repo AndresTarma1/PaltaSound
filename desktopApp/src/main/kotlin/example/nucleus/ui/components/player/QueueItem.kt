@@ -82,8 +82,8 @@ import org.jetbrains.jewel.foundation.modifier.onHover
  *  - **Tipografía en movimiento**: la fila activa crece en tamaño y peso (eje
  *    variable de la fuente) conducida por un solo spring que también anima el
  *    color, para que el énfasis se lea como un gesto continuo.
- *  - **Actual sin caja**: sin fondo ni borde en reposo; el indicador es el ecualizador animado sobre la carátula.
- *    El énfasis de texto se mantiene.
+ *  - **Actual expresiva**: fondo `primaryContainer` redondeado (24dp), sin borde;
+ *    el resto de filas solo se tintan en hover/arrastre.
  *  - **Física sin rebote**: todos los specs salen de [rememberUiSpring] /
  *    [rememberUiTween] para que "reduce motion" los apague de una vez.
  */
@@ -115,6 +115,7 @@ fun QueueItem(
     val corner by animateDpAsState(
         targetValue = when {
             isDragging -> (itemCorner * 2.2f).coerceAtMost(28.dp)
+            isCurrent -> 24.dp
             isHovered -> itemCorner * 1.5f
             else -> itemCorner
         },
@@ -149,14 +150,15 @@ fun QueueItem(
     // y luego a color". Manteniendo el tono estable y animando solo el alpha,
     // el hover aparece directamente con su color final.
     val containerHue by animateColorAsState(
-        targetValue = colorScheme.surfaceContainerHighest.copy(alpha = 1f),
+        targetValue = when { isCurrent -> colorScheme.primaryContainer; else -> colorScheme.surfaceContainerHighest }.copy(alpha = 1f),
         animationSpec = rememberUiTween(durationMillis = expressiveColorDuration),
         label = "queueItemHue",
     )
     val containerAlpha by animateFloatAsState(
         targetValue = when {
             isDragging -> 0.95f
-            isHovered && !isCurrent -> 0.5f
+            isCurrent -> 0.55f
+            isHovered -> 0.5f
             else -> 0f
         },
         animationSpec = rememberUiTween(durationMillis = expressiveColorDuration),
