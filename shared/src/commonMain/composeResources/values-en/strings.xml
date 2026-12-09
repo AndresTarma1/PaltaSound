@@ -921,7 +921,7 @@
     <string name="lt_blocked_title">Blocked users</string>
     <string name="lt_blocked_empty">No blocked users</string>
     <string name="lt_unblock">Unblock</string>
-    <string name="lt_panel_disabled">Listen Together is disabled. Enable it in Settings > Sync.</string>
+    <string name="lt_panel_disabled">Listen Together is disabled. Enable it in Settings > Listen Together.</string>
     <string name="lt_suggest_title">Suggest a song</string>
     <string name="lt_suggest_btn">Suggest</string>
     <string name="lt_suggested">Suggested</string>
@@ -932,4 +932,6 @@
     <string name="lt_suggestion_sent">Suggestion sent to the host</string>
     <string name="lt_suggestion_approved_msg">Your suggestion was approved</string>
     <string name="lt_suggestion_rejected_msg">Your suggestion was rejected</string>
+    <string name="section_listen_together">Listen Together</string>
+    <string name="section_listen_together_subtitle">Synced rooms, server and blocked users</string>
 </resources>

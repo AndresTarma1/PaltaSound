@@ -927,7 +927,7 @@
     <string name="lt_blocked_title">Usuarios bloqueados</string>
     <string name="lt_blocked_empty">Sin usuarios bloqueados</string>
     <string name="lt_unblock">Desbloquear</string>
-    <string name="lt_panel_disabled">Escuchar juntos está desactivado. Actívalo en Ajustes > Sincronización.</string>
+    <string name="lt_panel_disabled">Escuchar juntos está desactivado. Actívalo en Ajustes > Escuchar juntos.</string>
     <string name="lt_suggest_title">Sugerir canción</string>
     <string name="lt_suggest_btn">Sugerir</string>
     <string name="lt_suggested">Sugerida</string>
@@ -938,4 +938,6 @@
     <string name="lt_suggestion_sent">Sugerencia enviada al anfitrión</string>
     <string name="lt_suggestion_approved_msg">Tu sugerencia fue aprobada</string>
     <string name="lt_suggestion_rejected_msg">Tu sugerencia fue rechazada</string>
+    <string name="section_listen_together">Escuchar juntos</string>
+    <string name="section_listen_together_subtitle">Salas sincronizadas, servidor y usuarios bloqueados</string>
 </resources>
