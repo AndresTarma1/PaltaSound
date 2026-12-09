@@ -3,9 +3,9 @@
 package example.nucleus.ui.screens
 
 import example.nucleus.ui.components.common.PButtonItemAction
+import androidx.compose.foundation.background
 import example.nucleus.ui.components.common.PButtonPill
 import example.nucleus.ui.components.common.PButtonIcon
-import androidx.compose.ui.window.Dialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,12 +91,13 @@ private data class MemberItem(
 )
 
 /**
- * Dialogo modal de Escuchar Juntos — crear o unirse a una sala sincronizada.
- * Reemplaza a la antigua pantalla completa: se abre desde el TitleBar y,
- * al crear/unirse, muestra la sala (codigo, solicitudes y miembros).
+ * Escuchar Juntos en el espacio del panel lateral de la cola: sin sesion
+ * muestra nombre + crear/unirse; en sesion, codigo, solicitudes y miembros.
+ * El panel lo monta NavigationDesktop cuando se pulsa el boton del TitleBar;
+ * la X lo cierra y el boton de cola del MiniPlayer vuelve a la cola.
  */
 @Composable
-fun ListenTogetherDialog(onDismiss: () -> Unit) {
+fun ListenTogetherPanel(onClose: () -> Unit, modifier: Modifier = Modifier) {
     val manager: ListenTogetherManager = koinInject()
     val snackbar = LocalSnackbarHostState.current
     val scope = LocalSnackbarScope.current
@@ -133,18 +134,13 @@ fun ListenTogetherDialog(onDismiss: () -> Unit) {
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = AppShapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -176,7 +172,7 @@ fun ListenTogetherDialog(onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    PButtonIcon(onClick = onDismiss) {
+                    PButtonIcon(onClick = onClose) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.lt_close))
                     }
                 }
@@ -222,8 +218,6 @@ fun ListenTogetherDialog(onDismiss: () -> Unit) {
                         onLeave = { manager.leaveRoom() },
                     )
                 }
-            }
-        }
     }
 }
 
