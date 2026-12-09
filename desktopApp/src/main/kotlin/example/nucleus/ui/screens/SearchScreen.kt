@@ -10,6 +10,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -786,71 +788,85 @@ private fun TopResultCard(
     // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
     val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
 
-    Row(
+    Surface(
+        onClick = { onItemClick(item) },
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onItemClick(item) }
-            .padding(horizontal = AppScreenContentHorizontal, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = AppScreenContentHorizontal, vertical = 10.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        tonalElevation = 2.dp,
     ) {
-        MusicPlayerImage(
-            url = item.thumbnail.resizeThumbnailUrl(240),
-            contentDescription = item.title,
-            modifier = Modifier.size(112.dp),
-            shape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(12.dp),
-            placeholderType = when (item) {
-                is ArtistItem -> PlaceholderType.ARTIST
-                is AlbumItem -> PlaceholderType.ALBUM
-                is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
-                else -> PlaceholderType.SONG
-            },
-            contentScale = ContentScale.Crop,
-        )
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MusicPlayerImage(
+                url = item.thumbnail.resizeThumbnailUrl(240),
+                contentDescription = item.title,
+                modifier = Modifier.size(112.dp),
+                shape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(12.dp),
+                placeholderType = when (item) {
+                    is ArtistItem -> PlaceholderType.ARTIST
+                    is AlbumItem -> PlaceholderType.ALBUM
+                    is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
+                    else -> PlaceholderType.SONG
+                },
+                contentScale = ContentScale.Crop,
             )
-            Text(
-                text = topResultSubtitle(item),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PButton(onClick = { playYTItem(item, nav, playerViewModel, onItemClick) }) {
-                    Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.play))
-                }
-                if (saveSong != null) {
-                    PButtonOutline(onClick = { showSaveDialog = true }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.top_result_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = topResultSubtitle(item),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PButton(onClick = { playYTItem(item, nav, playerViewModel, onItemClick) }) {
+                        Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.btn_save))
+                        Text(stringResource(Res.string.play))
                     }
-                }
-                if (hasMenu) {
-                    PButtonIcon(onClick = { showMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(Res.string.more_options),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if (saveSong != null) {
+                        PButtonOutline(onClick = { showSaveDialog = true }) {
+                            Icon(imageVector = Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.btn_save))
+                        }
+                    }
+                    if (hasMenu) {
+                        PButtonIcon(onClick = { showMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(Res.string.more_options),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
         }
     }
-
     if (showSaveDialog && saveSong != null) {
         AddToPlaylistDialog(
             song = saveSong,

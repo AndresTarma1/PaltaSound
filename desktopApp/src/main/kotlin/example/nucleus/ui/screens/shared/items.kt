@@ -120,7 +120,13 @@ fun playArtistItem(
     shuffle: Boolean = false,
     onFallback: () -> Unit,
 ) {
-    val endpoint = (if (shuffle) item.shuffleEndpoint else item.playEndpoint) ?: item.playEndpoint
+    // En busqueda el artista trae shuffle/radio pero no playEndpoint: sin
+    // esta cadena el boton Reproducir navegaba a la ficha en vez de sonar.
+    val endpoint = if (shuffle) {
+        item.shuffleEndpoint ?: item.radioEndpoint ?: item.playEndpoint
+    } else {
+        item.playEndpoint ?: item.shuffleEndpoint ?: item.radioEndpoint
+    }
     if (endpoint != null && playerViewModel != null && !item.isProfile) {
         playerViewModel.playEndpoint(endpoint)
     } else {
@@ -134,7 +140,7 @@ fun radioArtistItem(
     playerViewModel: PlayerViewModel?,
     onFallback: () -> Unit,
 ) {
-    val endpoint = item.radioEndpoint ?: item.playEndpoint
+    val endpoint = item.radioEndpoint ?: item.playEndpoint ?: item.shuffleEndpoint
     if (endpoint != null && playerViewModel != null && !item.isProfile) {
         playerViewModel.playEndpoint(endpoint)
     } else {
