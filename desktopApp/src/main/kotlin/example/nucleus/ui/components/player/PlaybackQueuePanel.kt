@@ -51,6 +51,7 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.skeletons.AnimatedEqualizer
 import example.nucleus.ui.components.song.AddToPlaylistDialog
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.expressiveColorDuration
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.*
@@ -96,13 +97,15 @@ fun PlaybackQueuePanel(
     // Hero "sonando ahora" + tinte ambiental de la carátula (dirección expresiva A+B).
     val currentSong = state.queue.getOrNull(state.currentIndex)
     val isPlaying = state.playbackState == PlaybackState.PLAYING
-    val palette = rememberArtworkColors(currentSong?.thumbnailUrl)
-    val animatedTint by animateColorAsState(
-        targetValue = palette.vibrant,
-        animationSpec = tween(durationMillis = expressiveColorDuration),
-        label = "queueTint",
-    )
 
+    // Fondo propio del panel: el mismo de las pantallas (el token
+    // background en solido; transparente para dejar ver la capa global
+    // en degradado/blur, igual que el resto de pantallas).
+    val panelColor = when {
+        containerColor != Color.Transparent -> containerColor
+        LocalIsSolidBackground.current -> MaterialTheme.colorScheme.background
+        else -> Color.Transparent
+    }
     Surface(
         modifier = modifier.then(
             // Fuente para los menús flotantes (p. ej. el dropdown del title
@@ -111,25 +114,13 @@ fun PlaybackQueuePanel(
             // El cristal propio del panel usa el fondo ambiental, sin conflicto.
             LocalContentHaze.current?.let { Modifier.hazeSource(it) } ?: Modifier,
         ),
-        color = containerColor,
+        color = panelColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Tinte ambiental: degradado sutil del color vibrante de la carátula actual.
             // Funciona sobre contenedor transparente (acoplado) y sólido (overlay).
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                animatedTint.copy(alpha = 0.14f),
-                                Color.Transparent,
-                            )
-                        )
-                    )
-            )
             Column(modifier = Modifier.fillMaxSize()) {
                 QueueHeader(
                     state = state,
@@ -149,7 +140,6 @@ fun PlaybackQueuePanel(
                     queueLocked = queueLocked,
                     currentSong = currentSong,
                     isPlaying = isPlaying,
-                    animatedTint = animatedTint,
                 )
 
                 QueueList(
@@ -229,19 +219,14 @@ private fun QueueHeader(
     queueLocked: Boolean,
     currentSong: MediaMetadata?,
     isPlaying: Boolean,
-    animatedTint: Color,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-
-    val totalDurationSeconds = remember(state.queue) { state.queue.sumOf { it.duration.toLong() } }
-    val formattedDuration = remember(totalDurationSeconds) { formatQueueDuration(totalDurationSeconds) }
-    val heroShape = AppShapes.largeIncreased
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -285,89 +270,12 @@ private fun QueueHeader(
                 )
             }
         }
-
-        // Tarjeta "sonando ahora": tinte de la caratula actual sobre una
-        // superficie elevada con borde, para que el tema en curso se lea
-        // como la pieza protagonista del panel.
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.extraLarge,
-            color = animatedTint.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, animatedTint.copy(alpha = 0.35f)),
-        ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(heroShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MusicPlayerImage(
-                        url = currentSong?.thumbnailUrl,
-                        contentDescription = currentSong?.title,
-                        modifier = Modifier.fillMaxSize(),
-                        shape = heroShape,
-                        placeholderType = PlaceholderType.SONG,
-                        iconSize = 28.dp,
-                        contentScale = ContentScale.Crop,
-                    )
-                    if (currentSong != null) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(Color.Black.copy(alpha = 0.35f), shape = heroShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AnimatedEqualizer(
-                                isPlaying = isPlaying,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    }
-                }
-                AnimatedContent(
-                    targetState = currentSong?.id,
-                    transitionSpec = {
-                        fadeIn(expressiveFadeTween()) togetherWith fadeOut(expressiveFadeTween())
-                    },
-                    label = "queueHero",
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = stringResource(Res.string.now_playing),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = currentSong?.title ?: stringResource(Res.string.queue_empty),
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        QueueSectionHeader(
-            title = stringResource(Res.string.queue_up_next),
-            count = state.queue.size,
-            durationText = formattedDuration,
+        Text(
+            text = stringResource(Res.string.queue_up_next),
+            style = MaterialTheme.typography.titleSmallEmphasized.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
