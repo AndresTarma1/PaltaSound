@@ -150,7 +150,6 @@ internal fun QueueList(
                             queueLocked = queueLocked,
                             isDragging = isDragging,
                             dragModifier = dragModifier,
-                            positionNumber = index + 1,
                             onClick = { onPlayAt(index) },
                             onRemove = { onRemoveAt(index) },
                         )
