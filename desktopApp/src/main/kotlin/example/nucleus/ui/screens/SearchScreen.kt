@@ -235,6 +235,7 @@ fun SearchScreen(
     val contentHaze = rememberHazeState()
     val density = LocalDensity.current
     var topBarHeight by remember { mutableStateOf(0.dp) }
+    val miniPlayerTopInset = LocalMiniPlayerTopInset.current
     val showFilters = state.uiState !is SearchState.Idle
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -272,8 +273,11 @@ fun SearchScreen(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 // Player flotante arriba: la barra arranca debajo de el.
-                .padding(top = LocalMiniPlayerTopInset.current)
-                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
+                .padding(top = miniPlayerTopInset)
+                // La medicion va tras el padding: se suma el inset del player
+                // flotante arriba o el titulo de la primera seccion queda
+                // detras de la barra de busqueda.
+                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } + miniPlayerTopInset },
         ) {
             SearchSection(
                 query = state.query,
