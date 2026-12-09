@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.BackgroundStyle
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.ThemeMode
@@ -198,7 +197,6 @@ fun AppTheme(
     val darkLevel by userPreferences.darkLevel.collectAsState(DarkLevel.DIM)
     val backgroundStyle by userPreferences.appBackgroundStyle.collectAsState(BackgroundStyle.SOLID_COLOR)
     val layoutMode by userPreferences.layoutMode.collectAsState(LayoutMode.ATTACHED)
-    val islandStyle by userPreferences.islandStyle.collectAsState(IslandStyle.COMFORTABLE)
     val cornerStyle by userPreferences.cornerStyle.collectAsState(CornerStyle.SOFT)
     val selectedFont by userPreferences.selectedFont.collectAsState("")
     val animationsEnabled by userPreferences.animationsEnabled.collectAsState(true)
@@ -211,7 +209,7 @@ fun AppTheme(
     val hasConfig = config != null
     val effectiveConfig = remember(
         config, themeMode, dynamicEnabled, palette, paletteStyle, customSeed, darkLevel,
-        backgroundStyle, layoutMode, islandStyle, cornerStyle, selectedFont, animationsEnabled, railStyle, legacyUiScale,
+        backgroundStyle, layoutMode, cornerStyle, selectedFont, animationsEnabled, railStyle, legacyUiScale,
     ) {
         config ?: ThemeConfig(
             color = ThemeColorConfig(
@@ -228,7 +226,6 @@ fun AppTheme(
             ),
             layout = ThemeLayoutConfig(
                 layoutMode = layoutMode,
-                islandStyle = islandStyle,
                 cornerStyle = cornerStyle,
                 navigationRailStyle = railStyle,
             ),
@@ -245,7 +242,6 @@ fun AppTheme(
     val effCustomSeedArgb = effectiveConfig.color.customSeedArgb?.takeIf { it != 0L }
     val effDarkLevel = effectiveConfig.color.darkLevel
     val effLayoutMode = effectiveConfig.layout.layoutMode
-    val effIslandStyle = effectiveConfig.layout.islandStyle
     val effCornerStyle = effectiveConfig.layout.cornerStyle
     val effBackgroundStyle = effectiveConfig.surface.appBackground
     val effFontName = effectiveConfig.typography.fontFamilyName
@@ -349,7 +345,7 @@ fun AppTheme(
     ) {
         val backdrop = LocalAppBackdrop.current
         CompositionLocalProvider(
-            LocalDimens provides dimensFor(effLayoutMode, effIslandStyle),
+            LocalDimens provides dimensFor(effLayoutMode),
             LocalLayoutMode provides effLayoutMode,
             LocalIsSolidBackground provides (effBackgroundStyle == BackgroundStyle.SOLID_COLOR && !backdrop.active),
             LocalChromeSurface provides when {

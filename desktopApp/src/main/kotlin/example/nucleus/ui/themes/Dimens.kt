@@ -3,7 +3,6 @@ package example.nucleus.ui.themes
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LayoutMode
 
 /**
@@ -47,17 +46,7 @@ data class Dimens(
 
 fun dimensFor(
     layoutMode: LayoutMode,
-    islandStyle: IslandStyle = IslandStyle.COMFORTABLE,
 ): Dimens = when (layoutMode) {
-    LayoutMode.ISLANDS -> Dimens(
-        surfaceCorner = islandStyle.cornerDp.dp,
-        surfaceGap = islandStyle.gapDp.dp,
-        windowPadding = islandStyle.gapDp.dp,
-        surfacePadding = 14.dp,
-        itemCorner = 10.dp,
-        surfaceElevation = 10.dp,
-        chromeBorderWidth = 0.5.dp,
-    )
     LayoutMode.ATTACHED -> Dimens(
         // Pegado/compacto NO es un modo sin esquinas: es sin margenes ni sombras. El armazón se
         // apoya en el borde de la ventana pero conserva el redondeo, asi que surfaceCorner

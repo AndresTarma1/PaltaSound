@@ -46,7 +46,7 @@ enum class DarkLevel {
 
 /** Estilo de diseño general. ISLANDS = tarjetas redondeadas y espaciadas (actual). ATTACHED = de borde a borde, compacto. SQUARE = armazón cuadrado con bordes separadores entre regiones. */
 enum class LayoutMode {
-    ISLANDS, ATTACHED, SQUARE
+    ATTACHED, SQUARE
 }
 
 /** Estilo visual del mini reproductor. BAR = barra pegada al borde inferior de la ventana. FLOATING = tarjeta flotante sobre el contenido. DOCKED = integrado al final de las pantallas. */
@@ -67,17 +67,6 @@ enum class MiniPlayerBackgroundStyle {
 /** Estilos del navigationRail **/
 enum class NavigationRailStyle{
     DEFAULT, WIDE, COMPACT, FAB
-}
-
-/**
- * Qué tan pronunciadas están las "islas" — redondez de esquinas + el espaciado alrededor de cada superficie —
- * solo tiene sentido cuando [LayoutMode.ISLANDS] está activo. Los valores (dp) son consumidos por `dimensFor`
- * en el módulo de UI (se mantienen como Int aquí para que esto permanezca en commonMain, libre de tipos de Compose).
- */
-enum class IslandStyle(val cornerDp: Int, val gapDp: Int) {
-    COMPACT(12, 8),
-    COMFORTABLE(18, 12),
-    SPACIOUS(26, 18),
 }
 
 /**
@@ -262,7 +251,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val YOUTUBE_REGION = stringPreferencesKey("youtube_region")
         val DARK_LEVEL = stringPreferencesKey("dark_level")
         val LAYOUT_MODE = stringPreferencesKey("layout_mode")
-        val ISLAND_STYLE = stringPreferencesKey("island_style")
         val CORNER_STYLE = stringPreferencesKey("corner_style")
         val YTM_SYNC = booleanPreferencesKey("ytm_sync_enabled")
         val LAST_FULL_SYNC_AT = longPreferencesKey("last_full_sync_at")
@@ -632,34 +620,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setLayoutMode(mode: LayoutMode) {
-        // Islands are temporarily disabled; keep this guard even if another caller
-        // tries to select it programmatically.
-        if (mode == LayoutMode.ISLANDS) return
         dataStore.edit { it[PreferencesKeys.LAYOUT_MODE] = mode.name }
     }
 
-    /**
-     * One-shot migration for the release where Islands is temporarily disabled.
-     * Existing users are moved to Attached without resetting any other preference.
-     */
-    suspend fun migrateDisabledIslandsLayout() {
-        dataStore.edit { preferences ->
-            val version = preferences[PreferencesKeys.PREFERENCES_MIGRATION_VERSION] ?: 0
-            if (version < 1) {
-                preferences[PreferencesKeys.LAYOUT_MODE] = LayoutMode.ATTACHED.name
-                preferences[PreferencesKeys.PREFERENCES_MIGRATION_VERSION] = 1
-            }
-        }
-    }
 
-    val islandStyle: Flow<IslandStyle> = dataStore.data.map { pref ->
-        try { IslandStyle.valueOf(pref[PreferencesKeys.ISLAND_STYLE] ?: IslandStyle.COMFORTABLE.name) }
-        catch (_: Exception) { IslandStyle.COMFORTABLE }
-    }
-
-    suspend fun setIslandStyle(style: IslandStyle) {
-        dataStore.edit { it[PreferencesKeys.ISLAND_STYLE] = style.name }
-    }
 
     val cornerStyle: Flow<CornerStyle> = dataStore.data.map { pref ->
         try { CornerStyle.valueOf(pref[PreferencesKeys.CORNER_STYLE] ?: CornerStyle.SOFT.name) }

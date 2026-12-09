@@ -513,7 +513,6 @@
     <string name="navigation_rail_default">Por defecto</string>
     <string name="navigation_rail_wide">Expandible</string>
     <string name="navigation_rail_fab">Menú flotante</string>
-    <string name="layout_islands">Islas dinámicas</string>
     <string name="layout_attached">Pegado / compacto</string>
     <string name="layout_square">Cuadrado / bordes</string>
     <string name="mini_player_style">Estilo del mini reproductor</string>
@@ -532,10 +531,6 @@
     <string name="mini_player_design_compact_desc">Una fila: portada, título y controles esenciales</string>
     <string name="mini_player_design_vinyl">Vinilo</string>
     <string name="mini_player_design_vinyl_desc">Disco giratorio con transporte centrado</string>
-    <string name="settings_island_style">Estilo de las islas</string>
-    <string name="island_style_compact">Compacto</string>
-    <string name="island_style_comfortable">Cómodo</string>
-    <string name="island_style_spacious">Amplio</string>
 
     <string name="settings_corner_style">Esquinas de los componentes</string>
     <string name="corner_style_rounded">Muy redondeadas</string>
@@ -873,7 +868,6 @@
     <string name="design_rail_show_indicator">Mostrar indicador de selección</string>
     <string name="design_rail_expanded_default">Expandir por defecto</string>
     <string name="design_rail_fab_note">Con el menú flotante no hay rail lateral: la navegación va en una píldora sobre el contenido.</string>
-    <string name="design_island_style">Estilo de islas</string>
     <string name="design_library_view">Vista de la biblioteca</string>
     <string name="design_view_grid">Cuadrícula</string>
     <string name="design_view_list">Lista</string>
