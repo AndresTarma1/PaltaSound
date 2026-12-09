@@ -86,6 +86,7 @@ import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppTheme
 import example.nucleus.ui.themes.LocalChromeSurface
+import example.nucleus.ui.themes.LocalAppBackdrop
 import example.nucleus.ui.themes.LocalIsSolidBackground
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -1112,7 +1113,15 @@ private fun PreviewWindow(
                         Box(
                             modifier = Modifier.fillMaxWidth()
                                 .height(maxOf(layout.navigationRailHeightDp, 76).dp)
-                                .background(LocalChromeSurface.current),
+                                .background(
+                                    if (LocalAppBackdrop.current.active) {
+                                        MaterialTheme.colorScheme.background.copy(
+                                            alpha = LocalAppBackdrop.current.scrollFraction.coerceIn(0f, 1f),
+                                        )
+                                    } else {
+                                        LocalChromeSurface.current
+                                    },
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             PreviewFabPill(layout, selectedTab, { tab ->
@@ -1123,7 +1132,15 @@ private fun PreviewWindow(
                     } else {
                         Box(
                             modifier = Modifier.width(layout.navigationRailWidthDp.dp).fillMaxHeight()
-                                .background(LocalChromeSurface.current),
+                                .background(
+                                    if (LocalAppBackdrop.current.active) {
+                                        MaterialTheme.colorScheme.background.copy(
+                                            alpha = LocalAppBackdrop.current.scrollFraction.coerceIn(0f, 1f),
+                                        )
+                                    } else {
+                                        LocalChromeSurface.current
+                                    },
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             PreviewFabPill(layout, selectedTab, { tab ->

@@ -303,7 +303,15 @@ fun NavigationDesktop(
                                 Box(
                                     modifier = Modifier.fillMaxWidth()
                                         .height(maxOf(fabLayout.navigationRailHeightDp, 76).dp)
-                                        .background(LocalChromeSurface.current),
+                                        .background(
+                                            if (LocalAppBackdrop.current.active) {
+                                                MaterialTheme.colorScheme.background.copy(
+                                                    alpha = LocalAppBackdrop.current.scrollFraction.coerceIn(0f, 1f),
+                                                )
+                                            } else {
+                                                LocalChromeSurface.current
+                                            },
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     NavigationFabMenu(
@@ -316,7 +324,15 @@ fun NavigationDesktop(
                             } else {
                                 Box(
                                     modifier = Modifier.width(fabLayout.navigationRailWidthDp.dp).fillMaxHeight()
-                                        .background(LocalChromeSurface.current),
+                                        .background(
+                                            if (LocalAppBackdrop.current.active) {
+                                                MaterialTheme.colorScheme.background.copy(
+                                                    alpha = LocalAppBackdrop.current.scrollFraction.coerceIn(0f, 1f),
+                                                )
+                                            } else {
+                                                LocalChromeSurface.current
+                                            },
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     NavigationFabMenu(
@@ -506,7 +522,11 @@ fun NavigationDesktop(
                                                 modifier = Modifier
                                                     .fillMaxSize()
                                                     .background(
-                                                        LocalChromeSurface.current,
+                                                        if (LocalAppBackdrop.current.active) {
+                                                            Color.Transparent
+                                                        } else {
+                                                            LocalChromeSurface.current
+                                                        },
                                                         contentShape
                                                     )
                                                     .clip(contentShape)
