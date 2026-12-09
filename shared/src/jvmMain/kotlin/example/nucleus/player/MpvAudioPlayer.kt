@@ -103,9 +103,9 @@ class MpvAudioPlayer {
                 if (Platform.isWindows) {
                     MpvLib.mpv_set_property_string(it, "ao", "wasapi")
                 }
-
-                MpvLib.mpv_set_property_string(it, "initial-audio-sync", "no")
-                MpvLib.mpv_set_property_string(it, "hr-seek", "yes")
+                // OJO: no fijar aqui "initial-audio-sync=no": desactiva el recorte
+                // sample-accurate tras seek en MPV (aterriza al inicio del segmento,
+                // segundos antes del destino). El default ya es correcto.
 
                 MpvLib.mpv_initialize(it)
 
@@ -281,10 +281,9 @@ class MpvAudioPlayer {
 
     /**
      * Seek absoluto en milisegundos via la propiedad `time-pos` (como SimpMusic).
-     * Ojo: sobre streams DASH/SABR servidos por el proxy local, mpv aterriza
-     * al inicio del segmento (10 s) pese a hr-seek en cualquier formulacion;
-     * [example.nucleus.player.PlayerService.scheduleSeekCorrection] alcanza el
-     * destino reproduciendo ese tramo a velocidad alta con pitch correction.
+     * Con hr-seek (default) el descarte de paquetes aterriza exacto; no
+     * desactivar initial-audio-sync en el init o vuelve el aterrizaje al
+     * inicio del segmento (ver init).
      */
     fun seekToMs(millis: Long) {
         handle?.let {
@@ -355,21 +354,6 @@ class MpvAudioPlayer {
         }
     }
 
-    fun getSpeed(): Float =
-        getMpvPropertyString("speed")?.toFloatOrNull() ?: lastSpeed ?: 1f
-
-    /** Fija la velocidad sin clampear ni tocar la preferencia (rampa de correccion de seek). */
-    fun setSpeedRaw(value: Float) {
-        handle?.let {
-            MpvLib.mpv_set_property_string(it, "speed", value.toString())
-        }
-    }
-
-    fun setPropertyStringRaw(name: String, value: String) {
-        handle?.let {
-            MpvLib.mpv_set_property_string(it, name, value)
-        }
-    }
 
     fun setGaplessAudio(enabled: Boolean) {
         lastGapless = enabled
