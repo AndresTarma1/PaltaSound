@@ -39,6 +39,14 @@ import example.nucleus.data.repository.*
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.context.SongMenuAction
+import example.nucleus.ui.components.MiniPlayerPositionDiagram
+import example.nucleus.ui.components.RailPositionDiagram
+import example.nucleus.ui.components.RailStyleDiagram
+import example.nucleus.ui.components.VisualChoiceGrid
+import example.nucleus.ui.components.label
+import example.nucleus.data.theme.MiniPlayerPosition
+import example.nucleus.data.theme.NavigationRailPosition
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
@@ -56,6 +64,9 @@ private data class Preset(
 fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     val colors = LocalSettingsColors.current
     val viewModel: AppearanceSettingsViewModel = koinInject()
+    val themeConfigRepository: ThemeConfigRepository = koinInject()
+    val themeConfig by themeConfigRepository.config.collectAsState()
+    val shellScope = rememberCoroutineScope()
     val themeMode by viewModel.themeMode.collectAsState()
     val darkLevel by viewModel.darkLevel.collectAsState()
     val layoutMode by viewModel.layoutMode.collectAsState()
@@ -64,7 +75,6 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     val themePaletteStyle by viewModel.themePaletteStyle.collectAsState()
     val customSeed by viewModel.customSeedColor.collectAsState()
     val dynamicColor by viewModel.dynamicColorFromArtwork.collectAsState()
-    val navigationRailStyle by viewModel.navigationRailStyle.collectAsState()
     val appBackgroundStyle by viewModel.appBackgroundStyle.collectAsState()
     val liquidGlassEnabled by viewModel.liquidGlassEnabled.collectAsState()
     val canToggleLiquidGlassLive = LocalLiquidGlassCanToggleLive.current
@@ -126,7 +136,6 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     var showLayoutDropdown by remember { mutableStateOf(false) }
     var showCornerStyleDropdown by remember { mutableStateOf(false) }
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
-    var showNavigationRailStyle by remember { mutableStateOf(false) }
     SettingsMenuLink(
         icon = { Icon(Icons.Rounded.Palette, null) },
         title = { Text(stringResource(Res.string.design_studio)) },
@@ -289,22 +298,82 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
         },
         colors = colors,
     ) {
-        DropdownSelector(
-            label = stringResource(Res.string.navigation_rail_style),
-            icon = Icons.Rounded.Menu,
-            currentValue = if (liquidGlassEnabled) {
-                stringResource(Res.string.navigation_rail_fab)
-            } else {
-                navigationRailStyle.displayName()
-            },
-            expanded = showNavigationRailStyle,
-            onExpandedChange = { showNavigationRailStyle = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            options = NavigationRailStyle.entries.map { it to it.displayName() },
-            isSelected = { it == navigationRailStyle },
-            onSelect = { viewModel.setNavigationRailStyle(it); showNavigationRailStyle = false },
-            enabled = !liquidGlassEnabled,
+        // Estilo y posicion del rail + posicion del miniplayer: tarjetas visuales
+        // como en Design Studio. Rail horizontal (TOP/BOTTOM) solo admite
+        // Por defecto/FAB; el miniplayer solo va TOP/BOTTOM y nunca comparte
+        // el borde TOP con el rail (abajo si conviven). La config saneada
+        // fuerza estas reglas aunque llegue por otro camino.
+        val railStyleOptions = if (themeConfig.layout.navigationRailPosition == NavigationRailPosition.LEFT ||
+            themeConfig.layout.navigationRailPosition == NavigationRailPosition.RIGHT
+        ) {
+            NavigationRailStyle.entries
+        } else {
+            listOf(NavigationRailStyle.DEFAULT, NavigationRailStyle.FAB)
+        }
+        Text(
+            stringResource(Res.string.navigation_rail_style),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
         )
+        VisualChoiceGrid(
+            count = railStyleOptions.size,
+            selectedIndex = railStyleOptions.indexOf(themeConfig.layout.navigationRailStyle),
+            onSelect = { index ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailStyle = railStyleOptions[index]))
+                    }
+                }
+            },
+            label = { railStyleOptions[it].displayName() },
+        ) { RailStyleDiagram(railStyleOptions[it]) }
+        if (themeConfig.layout.navigationRailStyle == NavigationRailStyle.FAB) {
+            Text(
+                stringResource(Res.string.design_rail_fab_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        Text(
+            stringResource(Res.string.design_rail_position),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 16.dp, bottom = 10.dp),
+        )
+        VisualChoiceGrid(
+            count = NavigationRailPosition.entries.size,
+            selectedIndex = NavigationRailPosition.entries.indexOf(themeConfig.layout.navigationRailPosition),
+            onSelect = { index ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailPosition = NavigationRailPosition.entries[index]))
+                    }
+                }
+            },
+            label = { NavigationRailPosition.entries[it].label() },
+        ) { RailPositionDiagram(NavigationRailPosition.entries[it]) }
+        Text(
+            stringResource(Res.string.design_miniplayer_position),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+        )
+        val miniPositionOptions = if (themeConfig.layout.navigationRailPosition == NavigationRailPosition.TOP) {
+            listOf(MiniPlayerPosition.BOTTOM)
+        } else {
+            listOf(MiniPlayerPosition.TOP, MiniPlayerPosition.BOTTOM)
+        }
+        VisualChoiceGrid(
+            count = miniPositionOptions.size,
+            selectedIndex = miniPositionOptions.indexOf(themeConfig.components.miniPlayerPosition),
+            onSelect = { index ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(components = cfg.components.copy(miniPlayerPosition = miniPositionOptions[index]))
+                    }
+                }
+            },
+            label = { miniPositionOptions[it].label() },
+        ) { MiniPlayerPositionDiagram(miniPositionOptions[it]) }
     }
     SettingsGroup(
         title = {
