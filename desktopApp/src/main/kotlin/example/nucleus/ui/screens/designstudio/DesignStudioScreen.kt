@@ -1089,6 +1089,20 @@ private fun PreviewWindow(
         onElementSelected(EditorElement.MINIPLAYER)
         onMiniPlayerPositionChange(pos)
     }
+    // Reserva espejo del shell real: con miniplayer flotante/integrado en
+    // TOP/BOTTOM, la pagina mock arranca fuera de la pill (como el compacto).
+    val previewTopPad = when {
+        miniStyle == MiniPlayerStyle.BAR || miniPos != MiniPlayerPosition.TOP -> 0.dp
+        miniStyle == MiniPlayerStyle.DOCKED -> 78.dp
+        miniStyle == MiniPlayerStyle.FLOATING_COMPACT -> 12.dp + 76.dp + 8.dp
+        else -> 12.dp + 78.dp + 8.dp
+    }
+    val previewBottomPad = when {
+        miniStyle == MiniPlayerStyle.BAR || miniPos != MiniPlayerPosition.BOTTOM -> 0.dp
+        miniStyle == MiniPlayerStyle.DOCKED -> 78.dp
+        miniStyle == MiniPlayerStyle.FLOATING_COMPACT -> 12.dp + 76.dp + 8.dp
+        else -> 12.dp + 78.dp + 8.dp
+    }
 
     val railAt: @Composable (Modifier) -> Unit = { mod ->
         Box(
@@ -1227,12 +1241,14 @@ private fun PreviewWindow(
                         onElementSelected(EditorElement.PAGE)
                     },
             ) {
+                Box(Modifier.fillMaxSize().padding(top = previewTopPad, bottom = previewBottomPad)) {
                 when (selectedTab) {
                     PreviewTab.HOME -> PreviewHomePage()
                     PreviewTab.SEARCH -> PreviewSearchPage()
                     PreviewTab.LIBRARY -> PreviewLibraryPage(layout.libraryViewMode)
                     PreviewTab.ACCOUNT -> PreviewAccountPage()
                     PreviewTab.SETTINGS -> PreviewSettingsPage()
+                }
                 }
                 if (miniStyle != MiniPlayerStyle.BAR) {
                     val docked = miniStyle == MiniPlayerStyle.DOCKED
