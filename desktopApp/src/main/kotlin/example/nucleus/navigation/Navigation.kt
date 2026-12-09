@@ -91,6 +91,7 @@ import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalThemeConfig
 import example.nucleus.ui.themes.LocalAppBackdrop
 import example.nucleus.ui.themes.LocalMiniPlayerInset
+import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalSnackbarHostState
@@ -222,7 +223,18 @@ fun NavigationDesktop(
         appMode == AppMode.MUSIC && !isOnNowPlaying && !isDesignStudio &&
                 (effectiveLiquidGlass || navigationRailStyle == NavigationRailStyle.FAB)
     // En Now Playing el mini player está oculto (pantalla completa): no hay inset que reservar.
-    val baseBottomInset = if (isOnNowPlaying) {
+    val miniPlayerAtBottom = miniPlayerPosition == MiniPlayerPosition.BOTTOM
+    val miniPlayerAtTop = miniPlayerPosition == MiniPlayerPosition.TOP
+    val baseBottomInset = if (isOnNowPlaying || !miniPlayerAtBottom) {
+        0.dp
+    } else when {
+        floatingMiniPlayer -> dimens.miniPlayerHeight + dimens.miniPlayerFloatingMargin * 2
+        dockedMiniPlayer -> dimens.miniPlayerHeight
+        else -> 0.dp
+    }
+    // Con el player arriba el inset se reserva en el borde superior (lo
+    // aplica el shell como padding del contenido); abajo vale 0.
+    val baseTopInset = if (isOnNowPlaying || !miniPlayerAtTop) {
         0.dp
     } else when {
         floatingMiniPlayer -> dimens.miniPlayerHeight + dimens.miniPlayerFloatingMargin * 2
@@ -239,7 +251,7 @@ fun NavigationDesktop(
     // bordes, ancho completo— termina encima para no dibujarse detrás.
     val scrollbarBottomInset = if (isOnNowPlaying) {
         0.dp
-    } else if (dockedMiniPlayer) {
+    } else if (dockedMiniPlayer && miniPlayerAtBottom) {
         dimens.miniPlayerHeight
     } else {
         0.dp
@@ -258,7 +270,7 @@ fun NavigationDesktop(
     CompositionLocalProvider(
         LocalLiquidGlass provides effectiveLiquidGlass,
     ) {
-        CompositionLocalProvider(LocalMiniPlayerInset provides contentBottomInset) {
+        CompositionLocalProvider(LocalMiniPlayerInset provides contentBottomInset, LocalMiniPlayerTopInset provides baseTopInset) {
             CompositionLocalProvider(LocalScrollbarBottomInset provides scrollbarBottomInset) {
             SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                 val sharedTransitionScope = this

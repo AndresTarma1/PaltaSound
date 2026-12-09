@@ -92,6 +92,14 @@ val LocalLayoutMode = staticCompositionLocalOf { LayoutMode.ATTACHED }
 val LocalMiniPlayerInset = staticCompositionLocalOf { 0.dp }
 
 /**
+ * Idem [LocalMiniPlayerInset] cuando el mini reproductor se ancla ARRIBA:
+ * espacio superior que el player flotante/acoplado ocupa sobre las
+ * pantallas (el shell lo aplica como padding superior del contenido).
+ * Cuando el player va abajo vale 0.dp.
+ */
+val LocalMiniPlayerTopInset = staticCompositionLocalOf { 0.dp }
+
+/**
  * Altura que el carril del scrollbar debe dejar libre abajo para no dibujarse
  * detrás del mini player acoplado (pegado a los bordes, ancho completo).
  * Con el player flotante el carril llega hasta el borde inferior, como pide el
