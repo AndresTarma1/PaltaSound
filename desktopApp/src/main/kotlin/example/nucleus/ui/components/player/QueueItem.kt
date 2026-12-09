@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,8 +82,8 @@ import org.jetbrains.jewel.foundation.modifier.onHover
  *  - **Tipografía en movimiento**: la fila activa crece en tamaño y peso (eje
  *    variable de la fuente) conducida por un solo spring que también anima el
  *    color, para que el énfasis se lea como un gesto continuo.
- *  - **Énfasis por color**: el tema actual se apoya en un tinte de
- *    `primaryContainer`, no solo en texto `primary`.
+ *  - **Actual sin caja**: sin fondo ni borde en reposo; el indicador es el ecualizador animado sobre la carátula.
+ *    El énfasis de texto se mantiene.
  *  - **Física sin rebote**: todos los specs salen de [rememberUiSpring] /
  *    [rememberUiTween] para que "reduce motion" los apague de una vez.
  */
@@ -150,18 +149,14 @@ fun QueueItem(
     // y luego a color". Manteniendo el tono estable y animando solo el alpha,
     // el hover aparece directamente con su color final.
     val containerHue by animateColorAsState(
-        targetValue = when {
-            isCurrent -> colorScheme.primaryContainer
-            else -> colorScheme.surfaceContainerHighest
-        }.copy(alpha = 1f),
+        targetValue = colorScheme.surfaceContainerHighest.copy(alpha = 1f),
         animationSpec = rememberUiTween(durationMillis = expressiveColorDuration),
         label = "queueItemHue",
     )
     val containerAlpha by animateFloatAsState(
         targetValue = when {
             isDragging -> 0.95f
-            isCurrent -> 0.22f
-            isHovered -> 0.5f
+            isHovered && !isCurrent -> 0.5f
             else -> 0f
         },
         animationSpec = rememberUiTween(durationMillis = expressiveColorDuration),
@@ -217,7 +212,6 @@ fun QueueItem(
     Surface(
         color = containerBg,
         shape = itemShape,
-        border = if (isCurrent) BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)) else null,
         shadowElevation = lift,
         modifier = modifier
             .fillMaxWidth()
