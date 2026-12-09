@@ -341,8 +341,9 @@ fun SongContextMenuContent(
 }
 
 /**
- * Acciones de reproduccion del artista como botones segmentados (solo icono):
- * Reproducir, Radio y Aleatorio en una sola fila conectada.
+ * Acciones de reproduccion del artista como botones segmentados (solo icono),
+ * con el mismo patron que las acciones rapidas del menu de canciones:
+ * PButtonToggle conectados en una fila dentro de su grupo de menu.
  */
 @Composable
 private fun ArtistPlaybackSegmentedRow(
@@ -358,29 +359,18 @@ private fun ArtistPlaybackSegmentedRow(
     )
     if (segments.isEmpty()) return
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.fillMaxWidth().padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        segments.forEachIndexed { index, segment ->
-            if (index > 0) {
-                Box(
-                    modifier = Modifier.width(1.dp).height(44.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                )
-            }
-            Box(
-                modifier = Modifier.weight(1f).height(44.dp)
-                    .clickable { segment.action() }
-                    .semantics { contentDescription = segment.label },
-                contentAlignment = Alignment.Center,
+        segments.forEach { segment ->
+            PButtonToggle(
+                checked = false,
+                onCheckedChange = { segment.action() },
+                modifier = Modifier.weight(1f),
             ) {
                 Icon(
                     imageVector = segment.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = segment.label,
                 )
             }
         }
@@ -407,11 +397,12 @@ fun CollectionContextMenuContent(
     // Grupo principal (abrir/reproducir) + grupo de acciones (guardar/compartir/descargar) +
     // exportar + eliminar. Cada grupo solo existe si alguna de sus acciones no es null.
     val hasActions = onToggleSave != null || onShare != null || onDownload != null || onGoToArtist != null
-    val groupCount = 1 +
+    val showSegmented = isArtist && (onPlay != null || onRadio != null || onShuffle != null)
+    val segmentedGroupCount = if (showSegmented) 1 else 0
+    val groupCount = segmentedGroupCount + 1 +
         (if (hasActions) 1 else 0) +
         (if (onExport != null) 1 else 0) +
         (if (onRemoveFromLibrary != null) 1 else 0)
-    val showSegmented = isArtist && (onPlay != null || onRadio != null || onShuffle != null)
     val mainCount = if (showSegmented) {
         1
     } else {
@@ -470,11 +461,13 @@ fun CollectionContextMenuContent(
         }
 
         if (showSegmented) {
-            ArtistPlaybackSegmentedRow(onPlay = onPlay, onRadio = onRadio, onShuffle = onShuffle)
+            StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
+                ArtistPlaybackSegmentedRow(onPlay = onPlay, onRadio = onRadio, onShuffle = onShuffle)
+            }
         }
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
         var mi = 0
-        StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
+        StableDropdownMenuGroup(groupIndex = segmentedGroupCount, groupCount = groupCount) {
             GroupMenuItem(
                 text = stringResource(
                     if (isArtist) Res.string.context_open_artist
@@ -517,7 +510,7 @@ fun CollectionContextMenuContent(
         if (hasActions) {
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             var ai = 0
-            StableDropdownMenuGroup(groupIndex = 1, groupCount = groupCount) {
+            StableDropdownMenuGroup(groupIndex = segmentedGroupCount + 1, groupCount = groupCount) {
                 onToggleSave?.let { action ->
                     GroupMenuItem(
                         text = stringResource(if (isSaved) Res.string.subscribed else Res.string.subscribe_text),
