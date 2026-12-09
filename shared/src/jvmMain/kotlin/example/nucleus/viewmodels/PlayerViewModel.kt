@@ -948,11 +948,17 @@ class PlayerViewModel(
         mediaSession.resetToIdle()
     }
 
+    /** Invitado: entrega la canción al host como sugerencia y avisa en pantalla. */
+    private fun suggestToHost(song: MediaMetadata) {
+        guestQueueSuggestionHandler?.invoke(song)
+        _playbackMessages.tryEmit("Sugerencia enviada al anfitrión")
+    }
+
     fun addToQueue(song: SongItem) = addToQueue(song.toMediaMetadata())
 
     fun addToQueue(song: MediaMetadata) {
         if (listenTogetherGuestMode && !allowInternalSync) {
-            guestQueueSuggestionHandler?.invoke(song)
+            suggestToHost(song)
             return
         }
         // append() agrega la canción al final del orden de reproducción, lo cual es correcto
@@ -966,7 +972,7 @@ class PlayerViewModel(
 
     fun playNext(song: MediaMetadata) {
         if (listenTogetherGuestMode && !allowInternalSync) {
-            guestQueueSuggestionHandler?.invoke(song)
+            suggestToHost(song)
             return
         }
         // insertNext() coloca la canción justo después de la actual en el orden de reproducción,

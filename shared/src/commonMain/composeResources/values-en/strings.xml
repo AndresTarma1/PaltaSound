@@ -936,4 +936,6 @@
     <string name="section_listen_together_subtitle">Synced rooms, server and blocked users</string>
     <string name="lt_auto_accept">Auto-accept suggestions</string>
     <string name="lt_auto_accept_subtitle">The host instantly approves guest suggestions</string>
+    <string name="lt_auto_accept_participants">Auto-accept participants</string>
+    <string name="lt_auto_accept_participants_subtitle">The host instantly admits anyone who asks to join with the code</string>
 </resources>
