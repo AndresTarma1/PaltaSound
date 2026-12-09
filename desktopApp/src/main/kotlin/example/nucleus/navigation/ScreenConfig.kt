@@ -23,9 +23,6 @@ sealed class ScreenConfig {
     data object Stats : ScreenConfig()
 
     @Serializable
-    data object ListenTogether : ScreenConfig()
-
-    @Serializable
     data object NowPlaying : ScreenConfig()
 
     @Serializable

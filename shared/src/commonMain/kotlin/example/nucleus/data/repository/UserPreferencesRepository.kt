@@ -763,7 +763,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     val dynamicColorFromArtwork: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.DYNAMIC_COLOR] ?: false }
     val highResCoverArt: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIGH_RES_COVER] ?: true }
-    val crossfadeEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.CROSSFADE] ?: false }
+    // Gapless por defecto: sin esta preferencia, mpv cerraba el dispositivo de audio
+    // entre pistas y se oia un hueco de silencio (el toggle se llama Crossfade en
+    // Ajustes, pero con un solo nucleo no hay fundido real: es gapless, no crossfade).
+    val crossfadeEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.CROSSFADE] ?: true }
 
     val titleBarCenter: Flow<TitleBarCenterContent> = dataStore.data.map { pref ->
         val name = pref[PreferencesKeys.TITLE_BAR_CENTER] ?: TitleBarCenterContent.NOW_PLAYING.name

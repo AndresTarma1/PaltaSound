@@ -110,7 +110,6 @@ val musicMainTabs = listOf(
 )
 
 val musicBottomTabs = listOf(
-    TabInfo(ScreenConfig.ListenTogether, Icons.Filled.Groups),
     TabInfo(ScreenConfig.Settings, Icons.Filled.Settings),
 )
 
@@ -874,9 +873,6 @@ fun ScreenRouter(
             )
         }
 
-        is RootComponent.Child.ListenTogether -> {
-            ListenTogetherScreen()
-        }
 
         is RootComponent.Child.YouTubeBrowse -> {
             YouTubeBrowseScreenRoute(
