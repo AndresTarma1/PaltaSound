@@ -2,7 +2,12 @@ package example.nucleus.ui.components.context
 import example.nucleus.ui.components.common.PButtonToggle
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +47,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -331,6 +340,52 @@ fun SongContextMenuContent(
     }
 }
 
+/**
+ * Acciones de reproduccion del artista como botones segmentados (solo icono):
+ * Reproducir, Radio y Aleatorio en una sola fila conectada.
+ */
+@Composable
+private fun ArtistPlaybackSegmentedRow(
+    onPlay: (() -> Unit)?,
+    onRadio: (() -> Unit)?,
+    onShuffle: (() -> Unit)?,
+) {
+    data class Segment(val icon: ImageVector, val label: String, val action: () -> Unit)
+    val segments = listOfNotNull(
+        onPlay?.let { Segment(Icons.Default.PlayArrow, stringResource(Res.string.context_play), it) },
+        onRadio?.let { Segment(Icons.Default.Radio, stringResource(Res.string.radio_text), it) },
+        onShuffle?.let { Segment(Icons.Default.Shuffle, stringResource(Res.string.context_shuffle), it) },
+    )
+    if (segments.isEmpty()) return
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        segments.forEachIndexed { index, segment ->
+            if (index > 0) {
+                Box(
+                    modifier = Modifier.width(1.dp).height(44.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                )
+            }
+            Box(
+                modifier = Modifier.weight(1f).height(44.dp)
+                    .clickable { segment.action() }
+                    .semantics { contentDescription = segment.label },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = segment.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CollectionContextMenuContent(
@@ -356,10 +411,15 @@ fun CollectionContextMenuContent(
         (if (hasActions) 1 else 0) +
         (if (onExport != null) 1 else 0) +
         (if (onRemoveFromLibrary != null) 1 else 0)
-    val mainCount = 1 +
-        (if (onPlay != null) 1 else 0) +
-        (if (onShuffle != null) 1 else 0) +
-        (if (onRadio != null) 1 else 0)
+    val showSegmented = isArtist && (onPlay != null || onRadio != null || onShuffle != null)
+    val mainCount = if (showSegmented) {
+        1
+    } else {
+        1 +
+            (if (onPlay != null) 1 else 0) +
+            (if (onShuffle != null) 1 else 0) +
+            (if (onRadio != null) 1 else 0)
+    }
     var actionsCount = 0
     if (onToggleSave != null) actionsCount++
     if (onShare != null) actionsCount++
@@ -409,6 +469,9 @@ fun CollectionContextMenuContent(
             )
         }
 
+        if (showSegmented) {
+            ArtistPlaybackSegmentedRow(onPlay = onPlay, onRadio = onRadio, onShuffle = onShuffle)
+        }
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
         var mi = 0
         StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
@@ -423,7 +486,7 @@ fun CollectionContextMenuContent(
                 groupItemCount = mainCount,
                 onClick = onOpen,
             )
-            onPlay?.let { action ->
+            if (!showSegmented) onPlay?.let { action ->
                 GroupMenuItem(
                     text = stringResource(Res.string.context_play),
                     icon = Icons.Default.PlayArrow,
@@ -432,7 +495,7 @@ fun CollectionContextMenuContent(
                     onClick = action,
                 )
             }
-            onShuffle?.let { action ->
+            if (!showSegmented) onShuffle?.let { action ->
                 GroupMenuItem(
                     text = stringResource(Res.string.context_shuffle),
                     icon = Icons.Default.Shuffle,
@@ -441,7 +504,7 @@ fun CollectionContextMenuContent(
                     onClick = action,
                 )
             }
-            onRadio?.let { action ->
+            if (!showSegmented) onRadio?.let { action ->
                 GroupMenuItem(
                     text = stringResource(Res.string.radio_text),
                     icon = Icons.Default.Radio,

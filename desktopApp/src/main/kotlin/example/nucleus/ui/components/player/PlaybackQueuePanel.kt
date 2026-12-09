@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -148,6 +149,7 @@ fun PlaybackQueuePanel(
                     queueLocked = queueLocked,
                     currentSong = currentSong,
                     isPlaying = isPlaying,
+                    animatedTint = animatedTint,
                 )
 
                 QueueList(
@@ -227,6 +229,7 @@ private fun QueueHeader(
     queueLocked: Boolean,
     currentSong: MediaMetadata?,
     isPlaying: Boolean,
+    animatedTint: Color,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -246,17 +249,13 @@ private fun QueueHeader(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = stringResource(Res.string.now_playing),
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                ),
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(Res.string.queue_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-
             Box {
                 PButtonItemAction(
                     onClick = { showMenu = true },
@@ -276,7 +275,6 @@ private fun QueueHeader(
                     onDownloadAll = onDownloadAll,
                 )
             }
-
             if (showCloseButton) {
                 PButtonItemAction(
                     onClick = onDismiss,
@@ -288,68 +286,80 @@ private fun QueueHeader(
             }
         }
 
-        // Hero: carátula grande con su ecualizador vivo + título enfatizado.
-        Row(
+        // Tarjeta "sonando ahora": tinte de la caratula actual sobre una
+        // superficie elevada con borde, para que el tema en curso se lea
+        // como la pieza protagonista del panel.
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            shape = AppShapes.extraLarge,
+            color = animatedTint.copy(alpha = 0.14f),
+            border = BorderStroke(1.dp, animatedTint.copy(alpha = 0.35f)),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(heroShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                MusicPlayerImage(
-                    url = currentSong?.thumbnailUrl,
-                    contentDescription = currentSong?.title,
-                    modifier = Modifier.fillMaxSize(),
-                    shape = heroShape,
-                    placeholderType = PlaceholderType.SONG,
-                    iconSize = 32.dp,
-                    contentScale = ContentScale.Crop,
-                )
-                if (currentSong != null) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.35f), shape = heroShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AnimatedEqualizer(
-                            isPlaying = isPlaying,
-                            modifier = Modifier.size(30.dp),
-                        )
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(heroShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MusicPlayerImage(
+                        url = currentSong?.thumbnailUrl,
+                        contentDescription = currentSong?.title,
+                        modifier = Modifier.fillMaxSize(),
+                        shape = heroShape,
+                        placeholderType = PlaceholderType.SONG,
+                        iconSize = 28.dp,
+                        contentScale = ContentScale.Crop,
+                    )
+                    if (currentSong != null) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(Color.Black.copy(alpha = 0.35f), shape = heroShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AnimatedEqualizer(
+                                isPlaying = isPlaying,
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
                     }
                 }
-            }
-
-            AnimatedContent(
-                targetState = currentSong?.id,
-                transitionSpec = {
-                    fadeIn(expressiveFadeTween()) togetherWith fadeOut(expressiveFadeTween())
-                },
-                label = "queueHero",
-                modifier = Modifier.weight(1f),
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                AnimatedContent(
+                    targetState = currentSong?.id,
+                    transitionSpec = {
+                        fadeIn(expressiveFadeTween()) togetherWith fadeOut(expressiveFadeTween())
+                    },
+                    label = "queueHero",
+                    modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        text = currentSong?.title ?: stringResource(Res.string.queue_empty),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = stringResource(Res.string.now_playing),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = currentSong?.title ?: stringResource(Res.string.queue_empty),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -361,7 +371,6 @@ private fun QueueHeader(
         )
     }
 }
-
 @Composable
 internal fun QueueActionsMenu(
     expanded: Boolean,

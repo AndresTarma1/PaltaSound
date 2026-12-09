@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -159,7 +160,7 @@ fun QueueItem(
     val containerAlpha by animateFloatAsState(
         targetValue = when {
             isDragging -> 0.95f
-            isCurrent -> 0.16f
+            isCurrent -> 0.22f
             isHovered -> 0.5f
             else -> 0f
         },
@@ -203,7 +204,7 @@ fun QueueItem(
         label = "dragHandleWidth",
     )
     val handleAlpha by animateFloatAsState(
-        targetValue = if (isHovered || isDragging) 1f else 0.15f,
+        targetValue = if (isHovered || isDragging) 1f else 0f,
         animationSpec = rememberUiTween(),
         label = "dragHandleAlpha",
     )
@@ -216,6 +217,7 @@ fun QueueItem(
     Surface(
         color = containerBg,
         shape = itemShape,
+        border = if (isCurrent) BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)) else null,
         shadowElevation = lift,
         modifier = modifier
             .fillMaxWidth()
@@ -234,7 +236,7 @@ fun QueueItem(
             .pointerHoverIcon(if (isDragging) PointerIcon.Crosshair else PointerIcon.Hand),
     ) {
         Row(
-            modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
