@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import example.nucleus.ui.screens.shared.SectionListItem
+import example.nucleus.ui.screens.shared.radioArtistItem
+import example.nucleus.ui.screens.shared.playArtistItem
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.utils.LocalPlayerViewModel
 import com.metrolist.innertube.models.PlaylistItem
@@ -96,6 +98,7 @@ fun LibraryMixedTab(
         val onClick: () -> Unit,
         val onPlay: (() -> Unit)? = null,
         val onShuffle: (() -> Unit)? = null,
+        val onRadio: (() -> Unit)? = null,
         val isRemovable: Boolean = false,
         val onRemove: () -> Unit = {},
         val onExport: (() -> Unit)? = null,
@@ -174,6 +177,15 @@ fun LibraryMixedTab(
                         shape = circleAwareShape(),
                         source = if (ytm?.artists?.any { it.id == artist.id } == true) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL,
                         onClick = { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) },
+                        onPlay = playerViewModel?.let { vm ->
+                            { playArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                        },
+                        onShuffle = playerViewModel?.let { vm ->
+                            { playArtistItem(artist, vm, shuffle = true) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                        },
+                        onRadio = playerViewModel?.let { vm ->
+                            { radioArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                        },
                     )
                 )
             }
@@ -449,6 +461,7 @@ fun LibraryMixedTab(
                             onClick = entry.onClick,
                             onPlay = entry.onPlay,
                             onShuffle = entry.onShuffle,
+                            onRadio = entry.onRadio,
                             onRemove = entry.onRemove,
                             isRemovable = entry.isRemovable,
                             source = entry.source,
@@ -465,6 +478,7 @@ fun LibraryMixedTab(
                             onClick = entry.onClick,
                             onPlay = entry.onPlay,
                             onShuffle = entry.onShuffle,
+                            onRadio = entry.onRadio,
                             onRemove = entry.onRemove,
                             isRemovable = entry.isRemovable,
                             source = entry.source,
