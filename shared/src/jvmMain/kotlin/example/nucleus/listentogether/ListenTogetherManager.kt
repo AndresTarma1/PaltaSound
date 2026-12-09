@@ -50,6 +50,7 @@ class ListenTogetherManager(
     @Volatile private var heldPlayPosition: Long? = null
     @Volatile private var lastPingPositionMs: Long = 0L
     @Volatile private var autoAcceptSuggestions: Boolean = false
+    @Volatile private var publishedTrackId: String? = null
 
     @Volatile
     private var isApplyingRemote = false
@@ -140,6 +141,7 @@ class ListenTogetherManager(
         // Los invitados no pueden controlar la reproducción compartida; su pausa/reanudar se convierte en silenciar/activar sonido.
         pvm?.listenTogetherGuestMode = isInRoom && !isHost
         // Invitado: anadir a la cola / reproducir siguiente se convierte en sugerencia.
+        if (!isInRoom || !isHost) publishedTrackId = null
         pvm?.guestQueueSuggestionHandler =
             if (isInRoom && !isHost) ({ meta -> suggestTrack(meta) }) else null
         if (pvm != null && isInRoom && isHost) startHostObservation(pvm) else stopHostObservation()
@@ -457,6 +459,28 @@ class ListenTogetherManager(
         insertNext: Boolean? = null,
         volume: Float? = null,
     ) {
+        // El servidor rechaza play/pause/seek sin pista publicada ("Cannot play
+        // without a track"): publicar el CHANGE_TRACK primero si hace falta.
+        if (action == PlaybackActions.PLAY || action == PlaybackActions.PAUSE || action == PlaybackActions.SEEK) {
+            val pvm = player
+            val cur = pvm?.uiState?.value?.currentSong
+            if (cur != null && trackId == cur.id && publishedTrackId != cur.id) {
+                val state = pvm.uiState.value
+                publishedTrackId = cur.id
+                client.sendPlaybackAction(
+                    action = PlaybackActions.CHANGE_TRACK,
+                    trackId = cur.id,
+                    trackInfo = cur.toTrackInfo(),
+                    queue = state.queue.map { it.toTrackInfo() },
+                    queueTitle = "Listen Together",
+                    hostSequence = nextHostSequence(),
+                    replaceQueue = true,
+                )
+            }
+        }
+        if (action == PlaybackActions.CHANGE_TRACK && !trackId.isNullOrEmpty()) {
+            publishedTrackId = trackId
+        }
         client.sendPlaybackAction(
             action = action,
             trackId = trackId,
