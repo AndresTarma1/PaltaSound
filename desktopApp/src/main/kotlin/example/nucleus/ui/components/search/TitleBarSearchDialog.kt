@@ -1,6 +1,7 @@
 package example.nucleus.ui.components.search
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +45,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import org.jetbrains.jewel.foundation.modifier.onHover
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,10 +86,13 @@ fun TitleBarSearchDialog(
     var results by remember { mutableStateOf<List<YTItem>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    var selectedIndex by remember { mutableStateOf(-1) }
+    val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     LaunchedEffect(query) {
+        selectedIndex = -1
         if (query.isBlank()) {
             suggestions = emptyList()
             results = emptyList()
@@ -110,6 +118,18 @@ fun TitleBarSearchDialog(
         loading = false
     }
 
+    LaunchedEffect(selectedIndex, suggestions.size, results.size) {
+        val sel = selectedIndex
+        if (sel < 0 || sel >= suggestions.size + results.size) return@LaunchedEffect
+        val lazyIndex = when {
+            suggestions.isNotEmpty() && sel < suggestions.size -> 1 + sel
+            suggestions.isNotEmpty() && results.isNotEmpty() -> 1 + suggestions.size + 1 + (sel - suggestions.size)
+            results.isNotEmpty() -> 1 + sel
+            else -> sel
+        }
+        listState.animateScrollToItem(lazyIndex)
+    }
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             modifier = Modifier.width(720.dp),
@@ -120,10 +140,47 @@ fun TitleBarSearchDialog(
         ) {
             Column(
                 modifier = Modifier.padding(20.dp).onPreviewKeyEvent { event ->
-                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                        onDismiss()
-                        true
-                    } else false
+                    if (event.type != KeyEventType.KeyDown) {
+                        false
+                    } else when (event.key) {
+                        Key.Escape -> {
+                            onDismiss()
+                            true
+                        }
+                        Key.DirectionDown -> {
+                            val count = suggestions.size + results.size
+                            if (count == 0) {
+                                false
+                            } else {
+                                selectedIndex = if (selectedIndex < 0) 0 else (selectedIndex + 1).coerceAtMost(count - 1)
+                                true
+                            }
+                        }
+                        Key.DirectionUp -> {
+                            val count = suggestions.size + results.size
+                            if (count == 0) {
+                                false
+                            } else {
+                                selectedIndex = if (selectedIndex < 0) count - 1 else (selectedIndex - 1).coerceAtLeast(0)
+                                true
+                            }
+                        }
+                        Key.Enter -> {
+                            val sel = selectedIndex
+                            val count = suggestions.size + results.size
+                            if (sel >= 0 && sel < count) {
+                                if (sel < suggestions.size) {
+                                    onSearch(suggestions[sel])
+                                } else {
+                                    onOpenItem(results[sel - suggestions.size])
+                                }
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
                 },
             ) {
                 Row(
@@ -162,13 +219,20 @@ fun TitleBarSearchDialog(
                 Spacer(Modifier.height(14.dp))
                 when {
                     query.isBlank() -> EmptyHint()
-                    else -> LazyColumn(modifier = Modifier.heightIn(max = 460.dp)) {
+                    else -> LazyColumn(state = listState, modifier = Modifier.heightIn(max = 460.dp)) {
                         if (suggestions.isNotEmpty()) {
                             item { SectionLabel(stringResource(Res.string.title_bar_search_suggestions)) }
-                            items(suggestions) { suggestion ->
+                            itemsIndexed(suggestions) { index, suggestion ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .pointerHoverIcon(PointerIcon.Hand)
+                                        .onHover { hovered -> if (hovered) selectedIndex = index }
                                         .clickable { onSearch(suggestion) }
+                                        .background(
+                                            if (index == selectedIndex) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                            else Color.Transparent,
+                                        )
                                         .padding(horizontal = 8.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -180,8 +244,12 @@ fun TitleBarSearchDialog(
                         }
                         if (results.isNotEmpty()) {
                             item { SectionLabel(stringResource(Res.string.title_bar_search_results)) }
-                            items(results, key = { it.id }) { item ->
-                                SearchResultRow(item) { onOpenItem(item) }
+                            itemsIndexed(results, key = { _, it -> it.id }) { index, item ->
+                                SearchResultRow(
+                                    item = item,
+                                    selected = suggestions.size + index == selectedIndex,
+                                    onHover = { selectedIndex = suggestions.size + index },
+                                ) { onOpenItem(item) }
                             }
                         } else if (!loading && query.isNotBlank() && suggestions.isEmpty()) {
                             item {
@@ -232,10 +300,14 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun SearchResultRow(item: YTItem, onClick: () -> Unit) {
+private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: () -> Unit = {}, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .pointerHoverIcon(PointerIcon.Hand)
+            .onHover { hovered -> if (hovered) onHover() }
             .clickable(onClick = onClick)
+            .background(if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
