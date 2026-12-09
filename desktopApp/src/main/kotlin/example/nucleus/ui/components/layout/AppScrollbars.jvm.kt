@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import example.nucleus.ui.themes.LocalMiniPlayerInset
+import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import kotlin.math.abs
 
@@ -58,7 +59,7 @@ fun appScrollContentPadding(
     includeMiniPlayerInset: Boolean = true,
 ): PaddingValues = PaddingValues(
     start = start,
-    top = top,
+    top = top + LocalMiniPlayerTopInset.current,
     end = end,
     bottom = bottom + if (includeMiniPlayerInset) LocalMiniPlayerInset.current else 0.dp,
 )
