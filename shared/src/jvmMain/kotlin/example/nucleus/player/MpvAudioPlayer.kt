@@ -280,16 +280,17 @@ class MpvAudioPlayer {
     }
 
     /**
-     * Seek absoluto en milisegundos, exacto (`absolute+exact`, como el player
-     * de vídeo): mpv decodifica desde el keyframe anterior hasta el punto
-     * pedido en vez de quedarse en el keyframe (`hr-seek=no` lo dejaba unos
-     * segundos atrás en streams de audio).
+     * Seek absoluto en milisegundos via la propiedad `time-pos` (como SimpMusic).
+     * Ojo: sobre streams DASH/SABR servidos por el proxy local, mpv aterriza
+     * al inicio del segmento (10 s) pese a hr-seek en cualquier formulacion;
+     * [example.nucleus.player.PlayerService.scheduleSeekCorrection] alcanza el
+     * destino reproduciendo ese tramo a velocidad alta con pitch correction.
      */
     fun seekToMs(millis: Long) {
         handle?.let {
             val seconds = (millis.coerceAtLeast(0L) / 1000.0)
             MpvLib.mpv_set_property_string(it, "hr-seek", "yes")
-            MpvLib.mpv_command(it, arrayOf("seek", "$seconds", "absolute+exact", null))
+            MpvLib.mpv_set_property_string(it, "time-pos", seconds.toString())
             // Un seek no debe arrancar la reproduccion si estaba en pausa:
             // solo se fuerza seguir sonando cuando ya estaba en marcha.
             if (getMpvPropertyString("pause") != "yes") {
@@ -361,6 +362,12 @@ class MpvAudioPlayer {
     fun setSpeedRaw(value: Float) {
         handle?.let {
             MpvLib.mpv_set_property_string(it, "speed", value.toString())
+        }
+    }
+
+    fun setPropertyStringRaw(name: String, value: String) {
+        handle?.let {
+            MpvLib.mpv_set_property_string(it, name, value)
         }
     }
 
