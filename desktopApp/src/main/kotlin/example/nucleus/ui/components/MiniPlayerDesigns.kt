@@ -3,6 +3,8 @@
 package example.nucleus.ui.components
 
 import example.nucleus.ui.components.common.PButtonIcon
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
 import example.nucleus.ui.components.player.PlayerVolumeControl
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.rounded.Shuffle
@@ -91,6 +93,7 @@ internal fun MiniPlayerFloatingCompactLive(
         isError = isError,
         errorText = state.error ?: stringResource(Res.string.mp_error),
         progress = fraction,
+        durationMs = progress.durationMs,
         seekBarStyle = seekBarStyle,
         liked = song.liked,
         isShuffled = state.isShuffled,
@@ -119,6 +122,7 @@ internal fun MiniPlayerFloatingCompactContent(
     isError: Boolean,
     errorText: String?,
     progress: Float,
+    durationMs: Long = 0L,
     seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     liked: Boolean,
     isShuffled: Boolean,
@@ -207,15 +211,37 @@ internal fun MiniPlayerFloatingCompactContent(
                     PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = null, contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 28.dp, iconSize = 16.dp)
                 }
                 if (onSeek != null) {
-                    PlayerSeekBar(
-                        style = seekBarStyle,
-                        value = localProgress,
-                        onValueChange = { dragging = true; localProgress = it },
-                        onValueChangeFinished = { dragging = false; onSeek(localProgress) },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        activeColor = scheme.primary,
-                        inactiveColor = scheme.onSurface.copy(alpha = 0.16f),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = formatClock((progress * durationMs).toLong()),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.widthIn(min = 30.dp),
+                        )
+                        PlayerSeekBar(
+                            style = seekBarStyle,
+                            value = localProgress,
+                            onValueChange = { dragging = true; localProgress = it },
+                            onValueChangeFinished = { dragging = false; onSeek(localProgress) },
+                            modifier = Modifier.weight(1f),
+                            activeColor = scheme.primary,
+                            inactiveColor = scheme.onSurface.copy(alpha = 0.16f),
+                            durationMs = durationMs,
+                        )
+                        Text(
+                            text = formatClock(durationMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.widthIn(min = 30.dp),
+                        )
+                    }
                 }
             }
 
