@@ -8,7 +8,6 @@ import example.nucleus.data.repository.AppLocale
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.AudioQuality
 import example.nucleus.data.repository.DarkLevel
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.LoudnessLevel
 import example.nucleus.data.repository.LyricsAnimationStyle
@@ -76,7 +75,6 @@ fun NavigationRailStyle.displayName(): String = when (this) {
 
 @Composable
 fun LayoutMode.displayName(): String = when (this) {
-    LayoutMode.ISLANDS -> stringResource(Res.string.layout_islands)
     LayoutMode.ATTACHED -> stringResource(Res.string.layout_attached)
     LayoutMode.SQUARE -> stringResource(Res.string.layout_square)
 }
@@ -104,13 +102,6 @@ fun MiniPlayerBackgroundStyle.displayName(): String = when (this) {
     MiniPlayerBackgroundStyle.SOLID -> stringResource(Res.string.mini_player_bg_solid)
     MiniPlayerBackgroundStyle.COVER -> stringResource(Res.string.mini_player_bg_cover)
     MiniPlayerBackgroundStyle.TRANSLUCENT -> stringResource(Res.string.mini_player_bg_translucent)
-}
-
-@Composable
-fun IslandStyle.displayName(): String = when (this) {
-    IslandStyle.COMPACT -> stringResource(Res.string.island_style_compact)
-    IslandStyle.COMFORTABLE -> stringResource(Res.string.island_style_comfortable)
-    IslandStyle.SPACIOUS -> stringResource(Res.string.island_style_spacious)
 }
 
 @Composable

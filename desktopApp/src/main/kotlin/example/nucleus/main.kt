@@ -104,7 +104,6 @@ fun main(args: Array<String>) {
     runBlocking {
 
         // Quitamos el layout Island por si algun usuario aun lo tiene xd
-        userPreferencesRepository.migrateDisabledIslandsLayout()
 
         // Los logs se va pa los archivos si el usuario lo tiene permitivo
         AppFileLogger.applyPreferences(

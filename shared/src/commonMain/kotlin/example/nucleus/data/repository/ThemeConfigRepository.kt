@@ -231,7 +231,6 @@ class ThemeConfigRepository(
             if (legacy.selectedFont.first() != font) legacy.setSelectedFont(font)
             if (legacy.uiScale.first() != cfg.typography.uiScale) legacy.setUiScale(cfg.typography.uiScale)
             if (legacy.layoutMode.first() != cfg.layout.layoutMode) legacy.setLayoutMode(cfg.layout.layoutMode)
-            if (legacy.islandStyle.first() != cfg.layout.islandStyle) legacy.setIslandStyle(cfg.layout.islandStyle)
             if (legacy.cornerStyle.first() != cfg.layout.cornerStyle) legacy.setCornerStyle(cfg.layout.cornerStyle)
             if (legacy.navigationRailStyle.first() != cfg.layout.navigationRailStyle) legacy.setNavigationRailStyle(cfg.layout.navigationRailStyle)
             if (legacy.titleBarCenter.first() != cfg.layout.titleBarCenter) legacy.setTitleBarCenter(cfg.layout.titleBarCenter)
@@ -263,7 +262,7 @@ class ThemeConfigRepository(
         val flows: List<Flow<Any?>> = listOf(
             legacy.themeMode, legacy.themePalette, legacy.themePaletteStyle, legacy.themeCustomSeed,
             legacy.dynamicColorFromArtwork, legacy.darkLevel, legacy.selectedFont, legacy.uiScale,
-            legacy.layoutMode, legacy.islandStyle, legacy.cornerStyle, legacy.navigationRailStyle,
+            legacy.layoutMode, legacy.cornerStyle, legacy.navigationRailStyle,
             legacy.titleBarCenter, legacy.libraryViewMode, legacy.appBackgroundStyle, legacy.nowPlayingBackground,
             legacy.miniPlayerStyle, legacy.miniPlayerDesign, legacy.miniPlayerBackgroundStyle, legacy.seekBarStyle,
             legacy.nowPlayingDesign, legacy.nowPlayingAutoHide, legacy.animationsEnabled, legacy.liquidGlassEnabled,
@@ -285,33 +284,32 @@ class ThemeConfigRepository(
                 ),
                 layout = ThemeConfig.Defaults.layout.copy(
                     layoutMode = arr[8] as LayoutMode,
-                    islandStyle = arr[9] as IslandStyle,
-                    cornerStyle = arr[10] as CornerStyle,
-                    navigationRailStyle = arr[11] as NavigationRailStyle,
-                    titleBarCenter = arr[12] as TitleBarCenterContent,
-                    libraryViewMode = arr[13] as LibraryViewMode,
+                    cornerStyle = arr[9] as CornerStyle,
+                    navigationRailStyle = arr[10] as NavigationRailStyle,
+                    titleBarCenter = arr[11] as TitleBarCenterContent,
+                    libraryViewMode = arr[12] as LibraryViewMode,
                 ),
                 surface = ThemeConfig.Defaults.surface.copy(
-                    appBackground = arr[14] as BackgroundStyle,
-                    nowPlayingBackground = arr[15] as BackgroundStyle,
+                    appBackground = arr[13] as BackgroundStyle,
+                    nowPlayingBackground = arr[14] as BackgroundStyle,
                 ),
                 components = ThemeConfig.Defaults.components.copy(
-                    miniPlayerStyle = arr[16] as MiniPlayerStyle,
-                    miniPlayerDesign = arr[17] as MiniPlayerDesign,
-                    miniPlayerBackground = arr[18] as MiniPlayerBackgroundStyle,
-                    seekBarStyle = arr[19] as SeekBarStyle,
-                    nowPlayingDesign = arr[20] as NowPlayingDesign,
-                    nowPlayingAutoHide = arr[21] as Boolean,
+                    miniPlayerStyle = arr[15] as MiniPlayerStyle,
+                    miniPlayerDesign = arr[16] as MiniPlayerDesign,
+                    miniPlayerBackground = arr[17] as MiniPlayerBackgroundStyle,
+                    seekBarStyle = arr[18] as SeekBarStyle,
+                    nowPlayingDesign = arr[19] as NowPlayingDesign,
+                    nowPlayingAutoHide = arr[20] as Boolean,
                 ),
                 motion = ThemeConfig.Defaults.motion.copy(
-                    animationsEnabled = arr[22] as Boolean,
+                    animationsEnabled = arr[21] as Boolean,
                 ),
                 effects = ThemeConfig.Defaults.effects.copy(
-                    liquidGlassEnabled = arr[23] as Boolean,
-                    liquidGlassBlurDp = arr[24] as Float,
-                    liquidGlassBaseAlpha = arr[25] as Float,
-                    liquidGlassSpecular = arr[26] as Float,
-                    liquidGlassRefraction = arr[27] as Float,
+                    liquidGlassEnabled = arr[22] as Boolean,
+                    liquidGlassBlurDp = arr[23] as Float,
+                    liquidGlassBaseAlpha = arr[24] as Float,
+                    liquidGlassSpecular = arr[25] as Float,
+                    liquidGlassRefraction = arr[26] as Float,
                 ),
             )
         }.distinctUntilChanged()
@@ -364,7 +362,6 @@ class ThemeConfigRepository(
             ),
             layout = ThemeConfig.Defaults.layout.copy(
                 layoutMode = legacy.layoutMode.first(),
-                islandStyle = legacy.islandStyle.first(),
                 cornerStyle = legacy.cornerStyle.first(),
                 navigationRailStyle = legacy.navigationRailStyle.first(),
                 titleBarCenter = legacy.titleBarCenter.first(),

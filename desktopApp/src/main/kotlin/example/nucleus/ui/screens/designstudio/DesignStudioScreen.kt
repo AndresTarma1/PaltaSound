@@ -64,7 +64,6 @@ import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.data.repository.MiniPlayerStyle
 import example.nucleus.data.repository.SeekBarStyle
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.LayoutMode
@@ -137,17 +136,18 @@ fun DesignStudioScreen(
     var previewTab by remember { mutableStateOf(PreviewTab.HOME) }
 
     fun edit(next: ThemeConfig) {
-        if (next == draft) return
+        val coerced = next.coerceShellConstraints()
+        if (coerced == draft) return
         userEdited = true
         past.add(draft)
         future.clear()
-        draft = next
+        draft = coerced
     }
 
     fun editDrag(next: ThemeConfig) {
         userEdited = true
         if (dragStart == null) dragStart = draft
-        draft = next
+        draft = next.coerceShellConstraints()
     }
 
     fun finishDrag() {
@@ -510,18 +510,23 @@ private fun RailInspector(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     InspectorSection(title = stringResource(Res.string.navigation_rail_style)) {
+        val railStyleOptions = if (verticalRail) {
+            NavigationRailStyle.entries
+        } else {
+            listOf(NavigationRailStyle.DEFAULT, NavigationRailStyle.FAB)
+        }
         VisualChoiceGrid(
-            count = NavigationRailStyle.entries.size,
-            selectedIndex = NavigationRailStyle.entries.indexOf(draft.layout.navigationRailStyle),
+            count = railStyleOptions.size,
+            selectedIndex = railStyleOptions.indexOf(draft.layout.navigationRailStyle),
             onSelect = { index ->
                 edit(
                     draft.copy(
-                        layout = draft.layout.copy(navigationRailStyle = NavigationRailStyle.entries[index]),
+                        layout = draft.layout.copy(navigationRailStyle = railStyleOptions[index]),
                     ),
                 )
             },
-            label = { NavigationRailStyle.entries[it].displayName() },
-        ) { RailStyleDiagram(NavigationRailStyle.entries[it]) }
+            label = { railStyleOptions[it].displayName() },
+        ) { RailStyleDiagram(railStyleOptions[it]) }
         if (draft.layout.navigationRailStyle == NavigationRailStyle.FAB) {
             Text(
                 stringResource(Res.string.design_rail_fab_note),
@@ -705,18 +710,19 @@ private fun MiniPlayerInspector(
     finishDrag: () -> Unit,
 ) {
     InspectorSection(title = stringResource(Res.string.design_miniplayer_position)) {
+        val miniPositionOptions = listOf(MiniPlayerPosition.TOP, MiniPlayerPosition.BOTTOM)
         VisualChoiceGrid(
-            count = MiniPlayerPosition.entries.size,
-            selectedIndex = MiniPlayerPosition.entries.indexOf(draft.components.miniPlayerPosition),
+            count = miniPositionOptions.size,
+            selectedIndex = miniPositionOptions.indexOf(draft.components.miniPlayerPosition),
             onSelect = { index ->
                 edit(
                     draft.copy(
-                        components = draft.components.copy(miniPlayerPosition = MiniPlayerPosition.entries[index]),
+                        components = draft.components.copy(miniPlayerPosition = miniPositionOptions[index]),
                     ),
                 )
             },
-            label = { MiniPlayerPosition.entries[it].label() },
-        ) { MiniPlayerPositionDiagram(MiniPlayerPosition.entries[it]) }
+            label = { miniPositionOptions[it].label() },
+        ) { MiniPlayerPositionDiagram(miniPositionOptions[it]) }
     }
     InspectorSection(title = stringResource(Res.string.design_miniplayer_style)) {
         VisualChoiceGrid(
@@ -813,22 +819,6 @@ private fun PageInspector(
             },
             label = { LayoutMode.entries[it].displayName() },
         ) { LayoutModeDiagram(LayoutMode.entries[it]) }
-    }
-    if (draft.layout.layoutMode == LayoutMode.ISLANDS) {
-        InspectorSection(title = stringResource(Res.string.design_island_style)) {
-            VisualChoiceGrid(
-                count = IslandStyle.entries.size,
-                selectedIndex = IslandStyle.entries.indexOf(draft.layout.islandStyle),
-                onSelect = { index ->
-                    edit(
-                        draft.copy(
-                            layout = draft.layout.copy(islandStyle = IslandStyle.entries[index]),
-                        ),
-                    )
-                },
-                label = { IslandStyle.entries[it].displayName() },
-            ) { IslandDiagram(IslandStyle.entries[it]) }
-        }
     }
     InspectorSection(title = stringResource(Res.string.settings_corner_style)) {
         VisualChoiceGrid(
@@ -1078,7 +1068,6 @@ private fun PreviewWindow(
     val layout = config.layout
     val railPos = layout.navigationRailPosition
     val railHorizontal = railPos == NavigationRailPosition.TOP || railPos == NavigationRailPosition.BOTTOM
-    val islandsPadding = if (layout.layoutMode == LayoutMode.ISLANDS) layout.islandStyle.gapDp.dp else 0.dp
     val squareDivider = layout.layoutMode == LayoutMode.SQUARE && layout.navigationRailStyle != NavigationRailStyle.FAB
     val miniPos = config.components.miniPlayerPosition
     val miniStyle = config.components.miniPlayerStyle
@@ -1190,12 +1179,7 @@ private fun PreviewWindow(
 
     val contentAt: @Composable (Modifier) -> Unit = { mod ->
         Column(
-            modifier = mod.padding(
-                start = if (railPos == NavigationRailPosition.RIGHT) islandsPadding else 0.dp,
-                end = if (railPos == NavigationRailPosition.RIGHT) 0.dp else islandsPadding,
-                top = if (railPos == NavigationRailPosition.TOP) islandsPadding else 0.dp,
-                bottom = islandsPadding,
-            ),
+            modifier = mod,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
@@ -2014,6 +1998,37 @@ private fun DragTarget.toRailPosition(): NavigationRailPosition = when (this) {
     DragTarget.BOTTOM -> NavigationRailPosition.BOTTOM
 }
 
+/**
+ * Invariantes de shell del borrador (espejo de ThemeConfig.sanitized):
+ * rail horizontal (TOP/BOTTOM) solo admite Default/FAB; el miniplayer solo
+ * va arriba/abajo y nunca comparte el borde TOP con el rail (abajo si, conviven).
+ */
+private fun ThemeConfig.coerceShellConstraints(): ThemeConfig {
+    val horizontalRail = layout.navigationRailPosition == NavigationRailPosition.TOP ||
+        layout.navigationRailPosition == NavigationRailPosition.BOTTOM
+    val coercedStyle = if (horizontalRail && layout.navigationRailStyle != NavigationRailStyle.DEFAULT &&
+        layout.navigationRailStyle != NavigationRailStyle.FAB
+    ) {
+        NavigationRailStyle.DEFAULT
+    } else {
+        layout.navigationRailStyle
+    }
+    val coercedMiniPos = when {
+        components.miniPlayerPosition == MiniPlayerPosition.LEFT ||
+            components.miniPlayerPosition == MiniPlayerPosition.RIGHT -> MiniPlayerPosition.BOTTOM
+        components.miniPlayerPosition == MiniPlayerPosition.TOP &&
+            layout.navigationRailPosition == NavigationRailPosition.TOP -> MiniPlayerPosition.BOTTOM
+        else -> components.miniPlayerPosition
+    }
+    return if (coercedStyle == layout.navigationRailStyle && coercedMiniPos == components.miniPlayerPosition) {
+        this
+    } else {
+        copy(
+            layout = layout.copy(navigationRailStyle = coercedStyle),
+            components = components.copy(miniPlayerPosition = coercedMiniPos),
+        )
+    }
+}
 private fun DragTarget.toMiniPlayerPosition(): MiniPlayerPosition = when (this) {
     DragTarget.LEFT -> MiniPlayerPosition.LEFT
     DragTarget.RIGHT -> MiniPlayerPosition.RIGHT
@@ -2661,14 +2676,6 @@ private fun MiniPlayerDesignDiagram() {
 private fun LayoutModeDiagram(mode: LayoutMode) {
     val scheme = MaterialTheme.colorScheme
     when (mode) {
-        LayoutMode.ISLANDS -> DiagramFrame {
-            Box(modifier = Modifier.fillMaxSize().padding(9.dp)) {
-                Box(
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
-                        .background(scheme.surfaceContainerHigh),
-                )
-            }
-        }
         LayoutMode.ATTACHED -> DiagramFrame {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
@@ -2694,18 +2701,6 @@ private fun LayoutModeDiagram(mode: LayoutMode) {
     }
 }
 
-@Composable
-private fun IslandDiagram(style: IslandStyle) {
-    DiagramFrame {
-        Box(modifier = Modifier.fillMaxSize().padding(style.gapDp.dp)) {
-            Box(
-                modifier = Modifier.fillMaxSize()
-                    .clip(RoundedCornerShape(style.cornerDp.dp.coerceAtMost(18.dp)))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            )
-        }
-    }
-}
 
 @Composable
 private fun CornerDiagram(style: CornerStyle) {

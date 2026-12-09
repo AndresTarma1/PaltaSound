@@ -148,10 +148,9 @@ fun MiniPlayer(
 
     val dimens = LocalDimens.current
     val chromeSurface = LocalChromeSurface.current
-    val islands = LocalLayoutMode.current == LayoutMode.ISLANDS
     val square = LocalLayoutMode.current == LayoutMode.SQUARE
-    val surfaceShape = if (islands) RoundedCornerShape(dimens.surfaceCorner) else RectangleShape
-    val dockedGlassShape = if (islands) RoundedCornerShape(dimens.surfaceCorner) else RoundedCornerShape(0.dp)
+    val surfaceShape = RectangleShape
+    val dockedGlassShape = RoundedCornerShape(0.dp)
     val colorScheme = MaterialTheme.colorScheme
 
     val playerContent: @Composable () -> Unit = {
@@ -457,27 +456,12 @@ fun MiniPlayer(
                         )
                     } else Modifier
                 )
-                .then(
-                    if (islands && !useGlassBar) {
-                        Modifier
-                            .padding(horizontal = dimens.surfaceGap, vertical = dimens.surfaceGap)
-                            .border(
-                                dimens.chromeBorderWidth,
-                                colorScheme.outlineVariant.copy(alpha = 0.7f),
-                                surfaceShape,
-                            )
-                    } else if (islands) {
-                        Modifier
-                            .padding(horizontal = dimens.surfaceGap, vertical = dimens.surfaceGap)
-                    } else {
-                        Modifier
-                    },
-                )
+
                 .height(dimens.miniPlayerHeight),
             color = if (useHazeBar || useGlassBar) Color.Transparent else chromeSurface,
             shape = surfaceShape,
             tonalElevation = 2.dp,
-            shadowElevation = if (islands) 2.dp else 0.dp,
+            shadowElevation = 0.dp,
         ) {
             playerContent()
         }

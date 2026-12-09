@@ -3,7 +3,6 @@ package example.nucleus.data.theme
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
@@ -48,7 +47,6 @@ enum class MiniPlayerPosition {
 @Serializable
 data class ThemeLayoutConfig(
     val layoutMode: LayoutMode = LayoutMode.ATTACHED,
-    val islandStyle: IslandStyle = IslandStyle.COMFORTABLE,
     val cornerStyle: CornerStyle = CornerStyle.SOFT,
     val navigationRailStyle: NavigationRailStyle = NavigationRailStyle.DEFAULT,
     // Personalizacion del rail (dp enteros: primitivos serializables y sin
@@ -139,6 +137,11 @@ data class ThemeConfig(
             textScale = typography.textScale.finiteOrDefault(1f).coerceIn(0.85f, 1.3f),
         ),
         layout = layout.copy(
+            navigationRailStyle = if ((layout.navigationRailPosition == NavigationRailPosition.TOP || layout.navigationRailPosition == NavigationRailPosition.BOTTOM) && layout.navigationRailStyle != NavigationRailStyle.DEFAULT && layout.navigationRailStyle != NavigationRailStyle.FAB) {
+                NavigationRailStyle.DEFAULT
+            } else {
+                layout.navigationRailStyle
+            },
             navigationRailWidthDp = layout.navigationRailWidthDp.coerceIn(64, 140),
             navigationRailWideCollapsedWidthDp = layout.navigationRailWideCollapsedWidthDp.coerceIn(64, 140),
             navigationRailWideExpandedWidthDp = layout.navigationRailWideExpandedWidthDp.coerceIn(160, 320),
@@ -147,6 +150,15 @@ data class ThemeConfig(
             navigationRailIconSizeDp = layout.navigationRailIconSizeDp.coerceIn(16, 32),
             navigationRailHeightDp = layout.navigationRailHeightDp.coerceIn(48, 96),
         ),
+        components = components.copy(
+            miniPlayerPosition = when {
+                components.miniPlayerPosition == MiniPlayerPosition.LEFT ||
+                    components.miniPlayerPosition == MiniPlayerPosition.RIGHT -> MiniPlayerPosition.BOTTOM
+                components.miniPlayerPosition == MiniPlayerPosition.TOP &&
+                    layout.navigationRailPosition == NavigationRailPosition.TOP -> MiniPlayerPosition.BOTTOM
+                else -> components.miniPlayerPosition
+            },
+),
         motion = motion.copy(
             fadeMs = motion.fadeMs.coerceIn(0, 2000),
             colorMs = motion.colorMs.coerceIn(0, 2000),

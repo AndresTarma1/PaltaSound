@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.DarkLevel
-import example.nucleus.data.repository.IslandStyle
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.NavigationRailStyle
@@ -31,8 +30,6 @@ class AppearanceSettingsViewModel(
     val layoutMode: StateFlow<LayoutMode> = preferencesRepository.layoutMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LayoutMode.ATTACHED)
 
-    val islandStyle: StateFlow<IslandStyle> = preferencesRepository.islandStyle
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), IslandStyle.COMFORTABLE)
 
     val navigationRailStyle: StateFlow<NavigationRailStyle> = preferencesRepository.navigationRailStyle
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NavigationRailStyle.DEFAULT)
@@ -91,9 +88,6 @@ class AppearanceSettingsViewModel(
     val cornerStyle: StateFlow<CornerStyle> = preferencesRepository.cornerStyle
 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CornerStyle.SOFT)
 
-fun setIslandStyle(style: IslandStyle) {
-        viewModelScope.launch { preferencesRepository.setIslandStyle(style) }
-    }
 
     fun setCornerStyle(style: CornerStyle) {
         viewModelScope.launch { preferencesRepository.setCornerStyle(style) }
