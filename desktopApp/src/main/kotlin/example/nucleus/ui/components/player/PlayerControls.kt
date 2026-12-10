@@ -309,6 +309,7 @@ fun PlayerProgressRow(
             },
             modifier = Modifier.weight(1f),
             isPlaying = isPlaying || isDragging,
+            durationMs = progressState.durationMs,
         )
 
         TimeText(progressState.durationMs)
@@ -397,7 +398,6 @@ fun PlayerVolumeTooltip(
     val volumePercent = volume.coerceIn(0, 100)
     val fraction = volumePercent / 100f
     val isMuted = volumePercent == 0
-    val useGlass = liquidGlass && hazeState != null
     val volumeIcon = when {
         isMuted -> Icons.AutoMirrored.Rounded.VolumeOff
         volumePercent < 40 -> Icons.AutoMirrored.Rounded.VolumeDown
@@ -480,7 +480,7 @@ fun PlayerVolumeTooltip(
                 containerColor = if (isButtonHovered || isVisible) {
                     colorScheme.secondaryContainer
                 } else {
-                    colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
+                    Color.Transparent
                 },
                 contentColor = when {
                     isMuted -> colorScheme.error
