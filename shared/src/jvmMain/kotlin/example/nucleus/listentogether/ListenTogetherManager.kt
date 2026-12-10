@@ -1,5 +1,6 @@
 package example.nucleus.listentogether
 
+import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
 import example.nucleus.viewmodels.PlayerViewModel
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
  */
 class ListenTogetherManager(
     private val client: ListenTogetherClient,
+    private val userPreferences: UserPreferencesRepository? = null,
 ) {
     companion object {
         private const val TAG = "[LT-Manager]"
@@ -40,6 +42,17 @@ class ListenTogetherManager(
     private var lastSentTrackId: String? = null
     private var lastSentPlaying: Boolean? = null
 
+    // Paridad Metrolist: secuencia monotona del host, barrera de buffer,
+    // ultima posicion reportada en ping (para corregir deriva) y bloqueados.
+    private var hostSequence = 0L
+    @Volatile private var blockedUsers: List<Pair<String, String>> = emptyList()
+    @Volatile private var pendingBarrierTrackId: String? = null
+    @Volatile private var heldPlayPosition: Long? = null
+    @Volatile private var lastPingPositionMs: Long = 0L
+    @Volatile private var autoAcceptSuggestions: Boolean = false
+    @Volatile private var autoAcceptParticipants: Boolean = false
+    @Volatile private var publishedTrackId: String? = null
+
     @Volatile
     private var isApplyingRemote = false
 
@@ -49,6 +62,8 @@ class ListenTogetherManager(
     val role = client.role
     val userId = client.userId
     val pendingJoinRequests = client.pendingJoinRequests
+    val pendingSuggestions = client.pendingSuggestions
+    val serverCapabilities = client.serverCapabilities
     val events = client.events
 
     val isInRoom: Boolean get() = client.isInRoom
@@ -56,6 +71,12 @@ class ListenTogetherManager(
 
     /** Recopilar eventos del cliente una vez al inicio de la app. */
     fun initialize() {
+        userPreferences?.let { prefs ->
+            scope.launch { prefs.listenTogetherBlockedUsers.collect { blockedUsers = it } }
+            scope.launch { prefs.listenTogetherAutoAcceptSuggestions.collect { autoAcceptSuggestions = it } }
+            scope.launch { prefs.listenTogetherAutoAcceptParticipants.collect { autoAcceptParticipants = it } }
+        }
+        client.pingSnapshotProvider = { buildPingSnapshot() }
         scope.launch {
             client.events.collect { event -> runCatching { handleEvent(event) }.onFailure { Napier.e("$TAG handleEvent", it) } }
         }
@@ -80,12 +101,59 @@ class ListenTogetherManager(
     fun transferHost(userId: String) = client.transferHost(userId)
     fun requestSync() = client.requestSync()
 
+    /** Servidor personalizado de Ajustes; vacio vuelve al preestablecido. */
+    fun setServerUrl(url: String) {
+        client.customServerUrl = url.takeIf { it.isNotBlank() }
+    }
+    fun suggestTrack(track: MediaMetadata) {
+        val info = track.toTrackInfo()
+        client.suggestTrack(
+            info.copy(
+                title = info.title.ifBlank { track.id },
+                artist = info.artist.ifBlank { "Unknown" },
+            ),
+        )
+    }
+
+    fun approveSuggestion(suggestionId: String) {
+        val track = client.pendingSuggestions.value
+            .firstOrNull { it.suggestionId == suggestionId }?.trackInfo
+        client.approveSuggestion(suggestionId)
+        // El broadcast SUGGESTION_APPROVED tambien llega al host; la guarda por id
+        // en onSuggestionApproved evita duplicar si el servidor no lo reenvia.
+        if (track != null) onSuggestionApproved(track)
+    }
+
+    fun rejectSuggestion(suggestionId: String) = client.rejectSuggestion(suggestionId)
+
+    fun blockUser(userId: String, username: String) {
+        val prefs = userPreferences ?: return
+        val entry = userId to username
+        scope.launch {
+            val current = blockedUsers.filterNot { it.first == userId } + entry
+            prefs.setListenTogetherBlockedUsers(current)
+        }
+        client.kickUser(userId)
+    }
+
+    fun unblockUser(userId: String) {
+        val prefs = userPreferences ?: return
+        scope.launch { prefs.setListenTogetherBlockedUsers(blockedUsers.filterNot { it.first == userId }) }
+    }
+
+    fun isBlocked(userId: String, username: String): Boolean =
+        blockedUsers.any { it.first == userId || it.second.equals(username, ignoreCase = true) }
+
     // ---- Observación del anfitrión ----
 
     private fun refreshObservation() {
         val pvm = player
         // Los invitados no pueden controlar la reproducción compartida; su pausa/reanudar se convierte en silenciar/activar sonido.
         pvm?.listenTogetherGuestMode = isInRoom && !isHost
+        // Invitado: anadir a la cola / reproducir siguiente se convierte en sugerencia.
+        if (!isInRoom || !isHost) publishedTrackId = null
+        pvm?.guestQueueSuggestionHandler =
+            if (isInRoom && !isHost) ({ meta -> suggestTrack(meta) }) else null
         if (pvm != null && isInRoom && isHost) startHostObservation(pvm) else stopHostObservation()
     }
 
@@ -105,8 +173,9 @@ class ListenTogetherManager(
                         val song = state.currentSong ?: return@collect
                         lastSentTrackId = trackId
                         lastSentPlaying = false
+                        clearBarrier()
                         Napier.i("$TAG Host track change -> ${song.title}")
-                        client.sendPlaybackAction(
+                        sendHostAction(
                             action = PlaybackActions.CHANGE_TRACK,
                             trackId = trackId,
                             trackInfo = song.toTrackInfo(),
@@ -125,11 +194,11 @@ class ListenTogetherManager(
                     when (pbState) {
                         PlaybackState.PLAYING -> if (lastSentPlaying != true) {
                             lastSentPlaying = true
-                            client.sendPlaybackAction(PlaybackActions.PLAY, trackId = trackId, position = position)
+                            sendPlayOrHold(trackId, position)
                         }
                         PlaybackState.PAUSED -> if (lastSentPlaying == true) {
                             lastSentPlaying = false
-                            client.sendPlaybackAction(PlaybackActions.PAUSE, trackId = trackId, position = position)
+                            sendHostAction(PlaybackActions.PAUSE, trackId = trackId, position = position)
                         }
                         else -> Unit
                     }
@@ -140,7 +209,7 @@ class ListenTogetherManager(
                 pvm.seekEvents.collect { positionMs ->
                     if (!isHost || isApplyingRemote) return@collect
                     val trackId = pvm.uiState.value.currentSong?.id
-                    client.sendPlaybackAction(PlaybackActions.SEEK, trackId = trackId, position = positionMs)
+                    sendHostAction(PlaybackActions.SEEK, trackId = trackId, position = positionMs)
                 }
             }
             // Contenido de la cola (agregados/eliminados). Saltar dentro de la misma cola no cambia
@@ -148,7 +217,7 @@ class ListenTogetherManager(
             launch {
                 pvm.uiState.map { state -> state.queue.map { it.id } }.distinctUntilChanged().collect { ids ->
                     if (!isHost || isApplyingRemote || ids.isEmpty()) return@collect
-                    client.sendPlaybackAction(
+                    sendHostAction(
                         action = PlaybackActions.SYNC_QUEUE,
                         queue = pvm.uiState.value.queue.map { it.toTrackInfo() },
                         queueTitle = "Listen Together",
@@ -164,11 +233,7 @@ class ListenTogetherManager(
                     val state = pvm.uiState.value
                     val song = state.currentSong
                     if (state.playbackState == PlaybackState.PLAYING && song != null) {
-                        client.sendPlaybackAction(
-                            action = PlaybackActions.PLAY,
-                            trackId = song.id,
-                            position = pvm.progressState.value.positionMs,
-                        )
+                        sendPlayOrHold(song.id, pvm.progressState.value.positionMs)
                     }
                 }
             }
@@ -186,21 +251,21 @@ class ListenTogetherManager(
         when (event) {
             is ListenTogetherEvent.RoomCreated -> refreshObservation()
             is ListenTogetherEvent.JoinApproved -> applyFullState(
-                event.state.currentTrack, event.state.isPlaying, event.state.position, event.state.queue,
+                event.state.currentTrack, event.state.isPlaying, event.state.position, event.state.queue, event.state.revision,
             )
             is ListenTogetherEvent.Reconnected -> if (!event.isHost) {
-                applyFullState(event.state.currentTrack, event.state.isPlaying, event.state.position, event.state.queue)
+                applyFullState(event.state.currentTrack, event.state.isPlaying, event.state.position, event.state.queue, event.state.revision)
             }
             is ListenTogetherEvent.HostChanged -> refreshObservation()
             is ListenTogetherEvent.SyncStateReceived -> if (!isHost) {
-                applyFullState(event.state.currentTrack, event.state.isPlaying, event.state.position, event.state.queue)
+                applyFullState(event.state.currentTrack, event.state.isPlaying, event.state.position, event.state.queue, event.state.revision)
             }
             is ListenTogetherEvent.UserJoined -> if (isHost) {
                 // Enviar la pista actual al nuevo usuario.
                 val pvm = player ?: return
                 val state = pvm.uiState.value
                 val song = state.currentSong ?: return
-                client.sendPlaybackAction(
+                sendHostAction(
                     action = PlaybackActions.CHANGE_TRACK,
                     trackId = song.id,
                     trackInfo = song.toTrackInfo(),
@@ -208,11 +273,36 @@ class ListenTogetherManager(
                     queueTitle = "Listen Together",
                 )
                 if (state.playbackState == PlaybackState.PLAYING) {
-                    client.sendPlaybackAction(PlaybackActions.PLAY, trackId = song.id, position = pvm.progressState.value.positionMs)
+                    sendHostAction(PlaybackActions.PLAY, trackId = song.id, position = pvm.progressState.value.positionMs)
                 }
             }
             is ListenTogetherEvent.PlaybackSync -> if (!isHost) handlePlaybackSync(event.action)
             is ListenTogetherEvent.Kicked -> stopHostObservation()
+            is ListenTogetherEvent.JoinRequestReceived -> {
+                when {
+                    isBlocked(event.userId, event.username) -> {
+                        Napier.i("$TAG Auto-rejecting blocked user ${event.username}")
+                        client.rejectJoin(event.userId, "blocked")
+                    }
+                    isHost && autoAcceptParticipants -> {
+                        Napier.i("$TAG Auto-accepting participant ${event.username}")
+                        client.approveJoin(event.userId)
+                    }
+                }
+            }
+            is ListenTogetherEvent.SuggestionReceived ->
+                if (isHost && autoAcceptSuggestions) {
+                    Napier.i("$TAG Auto-approving suggestion ${event.suggestion.suggestionId}")
+                    approveSuggestion(event.suggestion.suggestionId)
+                }
+            is ListenTogetherEvent.BufferWait -> if (isHost) holdPlayFor(event.trackId)
+            is ListenTogetherEvent.BufferComplete -> if (isHost) flushHeldPlay(event.trackId)
+            is ListenTogetherEvent.SuggestionApproved -> onSuggestionApproved(event.track)
+            is ListenTogetherEvent.PongReceived -> handlePong(event.pong)
+            is ListenTogetherEvent.ServerCapabilitiesReceived ->
+                Napier.i("$TAG Server caps: canHost=${event.caps.canHost} v=${event.caps.serverVersion} features=${event.caps.features}")
+            is ListenTogetherEvent.ServerRestartingReceived ->
+                Napier.w("$TAG Server restarting in ${event.etaMs}ms: ${event.reason}")
             else -> Unit
         }
     }
@@ -220,7 +310,7 @@ class ListenTogetherManager(
     private fun handlePlaybackSync(action: PlaybackActionPayload) {
         val pvm = player ?: return
         when (action.action) {
-            PlaybackActions.CHANGE_TRACK -> action.trackInfo?.let { loadTrack(it, action.queue, action.position, autoplay = true) }
+            PlaybackActions.CHANGE_TRACK -> action.trackInfo?.let { loadTrack(it, action.queue, action.position, autoplay = true, revision = action.revision) }
             PlaybackActions.PLAY -> applyPlay(action.trackId, action.position)
             PlaybackActions.PAUSE -> applyPause(action.trackId, action.position)
             PlaybackActions.SEEK -> applySeek(action.trackId, action.position)
@@ -231,27 +321,33 @@ class ListenTogetherManager(
         }
     }
 
-    private fun applyFullState(track: TrackInfo?, isPlaying: Boolean, position: Long, queue: List<TrackInfo>) {
+    private fun applyFullState(track: TrackInfo?, isPlaying: Boolean, position: Long, queue: List<TrackInfo>, revision: ULong = 0uL) {
         if (isHost) return
         track ?: return
-        loadTrack(track, queue, position, autoplay = isPlaying)
+        loadTrack(track, queue, position, autoplay = isPlaying, revision = revision)
     }
 
     /** Invitado: cargar la cola completa (para que skip/next funcione) posicionado en [currentTrack]. */
-    private fun loadTrack(currentTrack: TrackInfo, queue: List<TrackInfo>, position: Long, autoplay: Boolean) {
+    private fun loadTrack(currentTrack: TrackInfo, queue: List<TrackInfo>, position: Long, autoplay: Boolean, revision: ULong = 0uL) {
         val pvm = player ?: return
         Napier.i("$TAG Guest load ${currentTrack.title} @ $position (queue=${queue.size})")
+        val localState = pvm.uiState.value
+        val localPastAll = localState.queue.take(localState.currentIndex.coerceIn(0, localState.queue.size))
         if (queue.isNotEmpty()) {
             val items = queue.map { it.toMediaMetadata() }
             val index = items.indexOfFirst { it.id == currentTrack.id }
             if (index >= 0) {
-                withRemote { pvm.playCustom(items, index) }
+                // Conservar el historial local que la cola recibida no repita delante.
+                val receivedBefore = items.take(index).map { it.id }.toSet()
+                val past = localPastAll.filter { it.id != currentTrack.id && it.id !in receivedBefore }
+                withRemote { pvm.playCustom(past + items, past.size + index) }
             } else {
                 // La pista actual no está en la cola recibida (p. ej. host Metrolist manda
                 // solo las próximas). Usar Custom con la pista al frente para no disparar Single fetch.
                 Napier.w("$TAG Guest: current track not in received queue, playing custom single+queue")
-                val single = listOf(currentTrack.toMediaMetadata()) + items
-                withRemote { pvm.playCustom(single, 0) }
+                val past = localPastAll.filter { it.id != currentTrack.id && items.none { t -> t.id == it.id } }
+                val single = past + listOf(currentTrack.toMediaMetadata()) + items
+                withRemote { pvm.playCustom(single, past.size) }
             }
         } else {
             withRemote { pvm.playCustom(listOf(currentTrack.toMediaMetadata()), 0) }
@@ -263,6 +359,11 @@ class ListenTogetherManager(
             if (!autoplay && pvm.uiState.value.playbackState == PlaybackState.PLAYING) {
                 withRemote { pvm.togglePlayPause() }
             }
+            // Buffer-ready (paridad Metrolist): el host puede esperar a los invitados
+            // antes de soltar el PLAY de esta pista.
+            if (pvm.uiState.value.currentSong?.id == currentTrack.id) {
+                client.sendBufferReady(currentTrack.id, revision)
+            }
         }
     }
 
@@ -273,34 +374,28 @@ class ListenTogetherManager(
         val pvm = player ?: return
         if (queue.isEmpty()) return
         val state = pvm.uiState.value
-        val current = state.currentSong
-        val currentId = current?.id
+        val current = state.currentSong ?: return
         val hostIds = queue.map { it.id }
-        val currentIds = state.queue.map { it.id }
-        if (currentIds == hostIds) return
-        if (currentIds.isEmpty()) return // aún no se cargó — CHANGE_TRACK lo llenará
+        if (state.queue.map { it.id } == hostIds) return
 
         val hostItems = queue.map { it.toMediaMetadata() }
-        // Host manda UPCOMING (sin current) -> anteponer current para no perderla y no adelantar 1
-        val fullItems: List<example.nucleus.models.MediaMetadata>
+        val currentPosInHost = hostIds.indexOf(current.id)
+        val fullItems: List<MediaMetadata>
         val newIndex: Int
-        if (current != null && currentId != null && currentId !in hostIds) {
-            fullItems = listOf(current) + hostItems
-            newIndex = 0
-        } else {
+        if (currentPosInHost >= 0) {
+            // El host manda la cola completa (incluye historial): manda ella.
             fullItems = hostItems
-            newIndex = hostIds.indexOf(currentId).let { if (it >= 0) it else state.currentIndex.coerceIn(0, hostIds.lastIndex) }
+            newIndex = currentPosInHost
+        } else {
+            // El host manda solo las siguientes (Metrolist): conservar el historial
+            // local y la pista actual delante de las siguientes del host.
+            val localPast = state.queue
+                .take(state.currentIndex.coerceIn(0, state.queue.size))
+                .filter { past -> past.id != current.id && past.id !in hostIds }
+            fullItems = localPast + current + hostItems
+            newIndex = localPast.size
         }
-
-        // Append puro (hostIds empieza con currentIds)
-        if (hostIds.size > currentIds.size && hostIds.subList(0, currentIds.size) == currentIds && fullItems.size == hostIds.size) {
-            val newTracks = queue.filter { it.id !in currentIds.toSet() }
-            Napier.i("$TAG Guest queue sync: appending ${newTracks.size} track(s)")
-            newTracks.forEach { t -> withRemote { pvm.addToQueue(t.toMediaMetadata()) } }
-            return
-        }
-
-        Napier.i("$TAG Guest queue sync: replacing queue ${currentIds.size} -> ${fullItems.size} (keep index $newIndex)")
+        Napier.i("$TAG Guest queue sync: ${state.queue.size} -> ${fullItems.size} (index $newIndex)")
         withRemote { pvm.syncQueueFromHost(fullItems, newIndex) }
     }
 
@@ -355,13 +450,134 @@ class ListenTogetherManager(
         val queue = snapshot?.queue?.takeIf { it.isNotEmpty() }
         if (serverTrack?.id == expectedTrackId) {
             Napier.w("$TAG Guest: wrong local track — reloading ${serverTrack.title} from room state")
-            applyFullState(serverTrack, wantPlaying, positionMs, queue.orEmpty())
+            applyFullState(serverTrack, wantPlaying, positionMs, queue.orEmpty(), snapshot?.revision ?: 0uL)
         } else {
             Napier.w("$TAG Guest: track mismatch, requesting sync")
             client.requestSync()
         }
     }
 
+    // ---- Paridad Metrolist: secuencia, buffer, deriva/canary, sugerencias ----
+
+    @Synchronized
+    private fun nextHostSequence(): ULong {
+        hostSequence++
+        return hostSequence.toULong()
+    }
+
+    private fun sendHostAction(
+        action: String,
+        trackId: String? = null,
+        position: Long? = null,
+        trackInfo: TrackInfo? = null,
+        queue: List<TrackInfo>? = null,
+        queueTitle: String? = null,
+        insertNext: Boolean? = null,
+        volume: Float? = null,
+    ) {
+        // El servidor rechaza play/pause/seek sin pista publicada ("Cannot play
+        // without a track"): publicar el CHANGE_TRACK primero si hace falta.
+        if (action == PlaybackActions.PLAY || action == PlaybackActions.PAUSE || action == PlaybackActions.SEEK) {
+            val pvm = player
+            val cur = pvm?.uiState?.value?.currentSong
+            if (cur != null && trackId == cur.id && publishedTrackId != cur.id) {
+                val state = pvm.uiState.value
+                publishedTrackId = cur.id
+                client.sendPlaybackAction(
+                    action = PlaybackActions.CHANGE_TRACK,
+                    trackId = cur.id,
+                    trackInfo = cur.toTrackInfo(),
+                    queue = state.queue.map { it.toTrackInfo() },
+                    queueTitle = "Listen Together",
+                    hostSequence = nextHostSequence(),
+                    replaceQueue = true,
+                )
+            }
+        }
+        if (action == PlaybackActions.CHANGE_TRACK && !trackId.isNullOrEmpty()) {
+            publishedTrackId = trackId
+        }
+        client.sendPlaybackAction(
+            action = action,
+            trackId = trackId,
+            position = position,
+            trackInfo = trackInfo,
+            queue = queue,
+            queueTitle = queueTitle,
+            insertNext = insertNext,
+            volume = volume,
+            hostSequence = nextHostSequence(),
+            replaceQueue = action == PlaybackActions.CHANGE_TRACK,
+        )
+    }
+
+    private fun sendPlayOrHold(trackId: String?, position: Long) {
+        val barrier = pendingBarrierTrackId
+        if (barrier != null && trackId == barrier) {
+            heldPlayPosition = position
+            return
+        }
+        sendHostAction(PlaybackActions.PLAY, trackId = trackId, position = position)
+    }
+
+    private fun holdPlayFor(trackId: String) {
+        pendingBarrierTrackId = trackId
+        scope.launch {
+            delay(15_000L)
+            if (pendingBarrierTrackId == trackId) flushHeldPlay(trackId)
+        }
+    }
+
+    private fun flushHeldPlay(trackId: String) {
+        if (pendingBarrierTrackId != trackId) return
+        pendingBarrierTrackId = null
+        val position = heldPlayPosition
+        heldPlayPosition = null
+        if (position != null) sendHostAction(PlaybackActions.PLAY, trackId = trackId, position = position)
+    }
+
+    private fun clearBarrier() {
+        pendingBarrierTrackId = null
+        heldPlayPosition = null
+    }
+
+    private fun onSuggestionApproved(track: TrackInfo?) {
+        val t = track ?: return
+        if (!isHost) return
+        val pvm = player ?: return
+        if (pvm.uiState.value.queue.any { it.id == t.id }) return
+        Napier.i("$TAG Suggestion approved, adding ${t.title}")
+        pvm.addToQueue(t.toMediaMetadata())
+    }
+
+    private fun buildPingSnapshot(): PingSnapshot? {
+        val pvm = player ?: return null
+        val st = pvm.uiState.value
+        val song = st.currentSong ?: return null
+        val position = pvm.progressState.value.positionMs
+        lastPingPositionMs = position
+        val crc = java.util.zip.CRC32()
+        crc.update((song.id + "\n").toByteArray())
+        st.queue.drop(st.currentIndex + 1).forEach { crc.update((it.id + "\n").toByteArray()) }
+        return PingSnapshot(song.id, position, System.currentTimeMillis(), crc.value.toUInt())
+    }
+
+    private fun handlePong(pong: PongPayload) {
+        if (isHost) return
+        if (pong.stateMismatch) {
+            Napier.w("$TAG State mismatch reported by server, requesting sync")
+            client.requestSync()
+            return
+        }
+        if (!pong.driftValid) return
+        val pvm = player ?: return
+        val canonical = lastPingPositionMs - pong.driftMs
+        if (canonical < 0L) return
+        if (kotlin.math.abs(pvm.progressState.value.positionMs - canonical) > 1500L) {
+            Napier.i("$TAG Drift correction: drift=${pong.driftMs}ms -> seek $canonical")
+            withRemote { pvm.seekTo(canonical) }
+        }
+    }
     /** Ejecutar [block] con la bandera de aplicación remota activada para que los observadores del anfitrión no lo repliquen. */
     private inline fun withRemote(block: () -> Unit) {
         val pvm = player

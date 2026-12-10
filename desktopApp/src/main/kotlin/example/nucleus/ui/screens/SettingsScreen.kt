@@ -1,6 +1,7 @@
 package example.nucleus.ui.screens
 
 import example.nucleus.ui.components.common.PButtonIcon
+import androidx.compose.material.icons.rounded.Groups
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -71,6 +72,11 @@ private enum class SettingsCategory(
         Icons.Rounded.LibraryMusic,
         Res.string.section_library,
         Res.string.section_library_subtitle
+    ),
+    LISTEN_TOGETHER(
+        Icons.Rounded.Groups,
+        Res.string.section_listen_together,
+        Res.string.section_listen_together_subtitle
     ),
     SYSTEM(Icons.Rounded.Settings, Res.string.section_system, Res.string.section_system_subtitle),
     STORAGE(Icons.Rounded.Storage, Res.string.section_storage, Res.string.section_storage_subtitle),
@@ -443,6 +449,10 @@ private fun SettingsCategoryDetail(
                                 onOpenAccount = { onNavigate(example.nucleus.navigation.ScreenConfig.Account) },
                             )
                         }
+                    }
+
+                    SettingsCategory.LISTEN_TOGETHER -> item {
+                        ListenTogetherSettingsGroup()
                     }
 
                     SettingsCategory.SYSTEM -> {

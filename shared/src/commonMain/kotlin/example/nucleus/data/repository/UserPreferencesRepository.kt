@@ -261,6 +261,12 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val OVERLAY_POS_X = intPreferencesKey("overlay_pos_x")
         val OVERLAY_POS_Y = intPreferencesKey("overlay_pos_y")
         val LT_USERNAME = stringPreferencesKey("listen_together_username")
+        val LT_ENABLED = booleanPreferencesKey("listen_together_enabled")
+        val LT_SERVER_URL = stringPreferencesKey("listen_together_server_url")
+        // Pares userId\tusername separados por saltos de linea.
+        val LT_BLOCKED = stringPreferencesKey("listen_together_blocked_users")
+        val LT_AUTO_ACCEPT_SUGGESTIONS = booleanPreferencesKey("listen_together_auto_accept_suggestions")
+        val LT_AUTO_ACCEPT_PARTICIPANTS = booleanPreferencesKey("listen_together_auto_accept_participants")
         val LAST_ACCOUNT_ID = stringPreferencesKey("last_account_id")
         val OFFLINE_MODE = booleanPreferencesKey("offline_mode_enabled")
         val PENDING_ACTIONS = stringPreferencesKey("pending_sync_actions")
@@ -504,6 +510,52 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setListenTogetherUsername(name: String) {
         dataStore.edit { it[PreferencesKeys.LT_USERNAME] = name }
+    }
+
+    val listenTogetherEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.LT_ENABLED] ?: true }
+
+    suspend fun setListenTogetherEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LT_ENABLED] = enabled }
+    }
+
+    /** URL de servidor LT personalizada; vacio = servidor preestablecido. */
+    val listenTogetherServerUrl: Flow<String> = dataStore.data.map { it[PreferencesKeys.LT_SERVER_URL] ?: "" }
+
+    suspend fun setListenTogetherServerUrl(url: String) {
+        dataStore.edit { it[PreferencesKeys.LT_SERVER_URL] = url.trim() }
+    }
+
+    /** Usuarios bloqueados del host (pares userId a username). */
+    val listenTogetherBlockedUsers: Flow<List<Pair<String, String>>> =
+        dataStore.data.map { prefs ->
+            prefs[PreferencesKeys.LT_BLOCKED].orEmpty()
+                .lineSequence()
+                .mapNotNull { line ->
+                    val parts = line.split("\t")
+                    if (parts.size >= 2) parts[0] to parts[1] else null
+                }
+                .toList()
+        }
+
+    suspend fun setListenTogetherBlockedUsers(users: List<Pair<String, String>>) {
+        val encoded = users.joinToString("\n") { "${it.first}\t${it.second}" }
+        dataStore.edit { it[PreferencesKeys.LT_BLOCKED] = encoded }
+    }
+
+    /** El host aprueba las sugerencias de los invitados al instante. */
+    val listenTogetherAutoAcceptSuggestions: Flow<Boolean> =
+        dataStore.data.map { it[PreferencesKeys.LT_AUTO_ACCEPT_SUGGESTIONS] ?: false }
+
+    suspend fun setListenTogetherAutoAcceptSuggestions(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LT_AUTO_ACCEPT_SUGGESTIONS] = enabled }
+    }
+
+    /** El host admite al instante las solicitudes de unirse a la sala. */
+    val listenTogetherAutoAcceptParticipants: Flow<Boolean> =
+        dataStore.data.map { it[PreferencesKeys.LT_AUTO_ACCEPT_PARTICIPANTS] ?: false }
+
+    suspend fun setListenTogetherAutoAcceptParticipants(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LT_AUTO_ACCEPT_PARTICIPANTS] = enabled }
     }
 
     val volume: Flow<Int> = dataStore.data.map { it[PreferencesKeys.VOLUMEN] ?: 100 }

@@ -31,6 +31,10 @@ object MessageTypes {
     const val PING = "ping"
     const val REQUEST_SYNC = "request_sync"
     const val RECONNECT = "reconnect"
+    const val SUGGEST_TRACK = "suggest_track"
+    const val APPROVE_SUGGESTION = "approve_suggestion"
+    const val REJECT_SUGGESTION = "reject_suggestion"
+    const val CLIENT_CAPABILITIES = "client_capabilities"
 
     // Servidor -> Cliente
     const val ROOM_CREATED = "room_created"
@@ -50,6 +54,35 @@ object MessageTypes {
     const val RECONNECTED = "reconnected"
     const val USER_RECONNECTED = "user_reconnected"
     const val USER_DISCONNECTED = "user_disconnected"
+    const val SUGGESTION_RECEIVED = "suggestion_received"
+    const val SUGGESTION_APPROVED = "suggestion_approved"
+    const val SUGGESTION_REJECTED = "suggestion_rejected"
+    const val SERVER_CAPABILITIES = "server_capabilities"
+    const val ACK = "ack"
+    const val SERVER_RESTARTING = "server_restarting"
+    const val SUGGESTION_SUBMITTED = "suggestion_submitted"
+}
+
+/**
+ * Features de protocolo opcionales (paridad con Metrolist/metroproto): el cliente las
+ * anuncia en ClientCapabilities y el servidor solo envía mensajes de una feature
+ * a quien la anuncia. Solo se listan las que este cliente realmente implementa.
+ */
+object ProtocolFeatures {
+    const val REQUEST_ID = "request_id"
+    const val ORIGIN_TAG = "origin_tag"
+    const val DRIFT_REPORT = "drift_report"
+    const val DESYNC_CANARY = "desync_canary"
+    const val SERVER_RESTARTING = "server_restarting"
+    const val SUGGESTION_ACK = "suggestion_ack"
+    const val REPLACE_QUEUE = "replace_queue"
+    const val HOST_SEQUENCE = "host_sequence"
+    const val TRACK_REVISION = "track_revision"
+
+    val supported = listOf(
+        REQUEST_ID, ORIGIN_TAG, DRIFT_REPORT, DESYNC_CANARY, SERVER_RESTARTING,
+        SUGGESTION_ACK, REPLACE_QUEUE, HOST_SEQUENCE, TRACK_REVISION,
+    )
 }
 
 /** Verbos de acción de reproducción transportados en [PlaybackActionPayload.action]. */
@@ -73,14 +106,15 @@ data class Envelope(
     @ProtoNumber(1) val type: String = "",
     @ProtoNumber(2) val payload: ByteArray = ByteArray(0),
     @ProtoNumber(3) val compressed: Boolean = false,
+    @ProtoNumber(4) val requestId: ULong = 0uL,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Envelope) return false
-        return type == other.type && compressed == other.compressed && payload.contentEquals(other.payload)
+        return type == other.type && compressed == other.compressed && requestId == other.requestId && payload.contentEquals(other.payload)
     }
 
-    override fun hashCode(): Int = (type.hashCode() * 31 + payload.contentHashCode()) * 31 + compressed.hashCode()
+    override fun hashCode(): Int = (((type.hashCode() * 31 + payload.contentHashCode()) * 31 + compressed.hashCode()) * 31 + requestId.hashCode())
 }
 
 @Serializable
@@ -113,6 +147,8 @@ data class RoomState(
     @ProtoNumber(7) val lastUpdate: Long = 0L,
     @ProtoNumber(8) val volume: Float = 1f,
     @ProtoNumber(9) val queue: List<TrackInfo> = emptyList(),
+    @ProtoNumber(10) val revision: ULong = 0uL,
+    @ProtoNumber(11) val queueTitle: String = "",
 )
 
 // ---- Payloads Cliente -> Servidor ----
@@ -150,11 +186,17 @@ data class PlaybackActionPayload(
     @ProtoNumber(7) val queueTitle: String = "",
     @ProtoNumber(8) val volume: Float = 1f,
     @ProtoNumber(9) val serverTime: Long = 0L,
+    @ProtoNumber(10) val revision: ULong = 0uL,
+    @ProtoNumber(11) val capturedAtServerTime: Long = 0L,
+    @ProtoNumber(12) val replaceQueue: Boolean = false,
+    @ProtoNumber(13) val originUserId: String = "",
+    @ProtoNumber(14) val hostSequence: ULong = 0uL,
 )
 
 @Serializable
 data class BufferReadyPayload(
     @ProtoNumber(1) val trackId: String = "",
+    @ProtoNumber(2) val trackRevision: ULong = 0uL,
 )
 
 @Serializable
@@ -249,6 +291,8 @@ data class SyncStatePayload(
     @ProtoNumber(4) val lastUpdate: Long = 0L,
     @ProtoNumber(5) val queue: List<TrackInfo> = emptyList(),
     @ProtoNumber(6) val volume: Float = 1f,
+    @ProtoNumber(7) val revision: ULong = 0uL,
+    @ProtoNumber(8) val queueTitle: String = "",
 )
 
 @Serializable
@@ -269,4 +313,93 @@ data class UserReconnectedPayload(
 data class UserDisconnectedPayload(
     @ProtoNumber(1) val userId: String = "",
     @ProtoNumber(2) val username: String = "",
+)
+
+
+@Serializable
+data class PingPayload(
+    @ProtoNumber(1) val clientTime: Long = 0L,
+    @ProtoNumber(2) val sequence: ULong = 0uL,
+    @ProtoNumber(3) val hasPosition: Boolean = false,
+    @ProtoNumber(4) val trackId: String = "",
+    @ProtoNumber(5) val position: Long = 0L,
+    @ProtoNumber(6) val positionCapturedAtServerTime: Long = 0L,
+    @ProtoNumber(7) val hasStateHash: Boolean = false,
+    @ProtoNumber(8) val stateHash: UInt = 0u,
+)
+
+@Serializable
+data class PongPayload(
+    @ProtoNumber(1) val clientTime: Long = 0L,
+    @ProtoNumber(2) val serverReceiveTime: Long = 0L,
+    @ProtoNumber(3) val serverSendTime: Long = 0L,
+    @ProtoNumber(4) val sequence: ULong = 0uL,
+    @ProtoNumber(5) val driftValid: Boolean = false,
+    @ProtoNumber(6) val driftMs: Long = 0L,
+    @ProtoNumber(7) val stateMismatch: Boolean = false,
+)
+
+@Serializable
+data class ClientCapabilitiesPayload(
+    @ProtoNumber(1) val supportsProtobuf: Boolean = true,
+    @ProtoNumber(2) val supportsCompression: Boolean = false,
+    @ProtoNumber(3) val clientVersion: String = "",
+    @ProtoNumber(4) val features: List<String> = emptyList(),
+)
+
+@Serializable
+data class ServerCapabilitiesPayload(
+    @ProtoNumber(1) val supportsProtobuf: Boolean = false,
+    @ProtoNumber(2) val supportsCompression: Boolean = false,
+    @ProtoNumber(3) val serverVersion: String = "",
+    @ProtoNumber(4) val features: List<String> = emptyList(),
+    @ProtoNumber(5) val canHost: Boolean = false,
+)
+
+@Serializable
+data class ServerRestartingPayload(
+    @ProtoNumber(1) val etaMs: Long = 0L,
+    @ProtoNumber(2) val reason: String = "",
+)
+
+@Serializable
+data class SuggestTrackPayload(
+    @ProtoNumber(1) val trackInfo: TrackInfo? = null,
+)
+
+@Serializable
+data class ApproveSuggestionPayload(
+    @ProtoNumber(1) val suggestionId: String = "",
+)
+
+@Serializable
+data class RejectSuggestionPayload(
+    @ProtoNumber(1) val suggestionId: String = "",
+    @ProtoNumber(2) val reason: String = "",
+)
+
+@Serializable
+data class SuggestionReceivedPayload(
+    @ProtoNumber(1) val suggestionId: String = "",
+    @ProtoNumber(2) val fromUserId: String = "",
+    @ProtoNumber(3) val fromUsername: String = "",
+    @ProtoNumber(4) val trackInfo: TrackInfo? = null,
+)
+
+@Serializable
+data class SuggestionApprovedPayload(
+    @ProtoNumber(1) val suggestionId: String = "",
+    @ProtoNumber(2) val trackInfo: TrackInfo? = null,
+)
+
+@Serializable
+data class SuggestionRejectedPayload(
+    @ProtoNumber(1) val suggestionId: String = "",
+    @ProtoNumber(2) val reason: String = "",
+)
+
+@Serializable
+data class SuggestionSubmittedPayload(
+    @ProtoNumber(1) val suggestionId: String = "",
+    @ProtoNumber(2) val trackInfo: TrackInfo? = null,
 )

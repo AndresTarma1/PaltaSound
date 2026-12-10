@@ -126,6 +126,14 @@ class PlayerViewModel(
     @Volatile
     var listenTogetherGuestMode: Boolean = false
 
+    /**
+     * En modo invitado, anadir a la cola / reproducir siguiente NO muta la cola
+     * local: se entrega aqui (lo conecta ListenTogetherManager) para enviarselo
+     * al anfitrion como sugerencia. Null = sin sesion LT como invitado.
+     */
+    @Volatile
+    var guestQueueSuggestionHandler: ((MediaMetadata) -> Unit)? = null
+
     private var resolveJob: Job? = null
     private var fetchMoreJob: Job? = null
     private var prefetchJob: Job? = null
@@ -940,9 +948,19 @@ class PlayerViewModel(
         mediaSession.resetToIdle()
     }
 
+    /** Invitado: entrega la canción al host como sugerencia y avisa en pantalla. */
+    private fun suggestToHost(song: MediaMetadata) {
+        guestQueueSuggestionHandler?.invoke(song)
+        _playbackMessages.tryEmit("Sugerencia enviada al anfitrión")
+    }
+
     fun addToQueue(song: SongItem) = addToQueue(song.toMediaMetadata())
 
     fun addToQueue(song: MediaMetadata) {
+        if (listenTogetherGuestMode && !allowInternalSync) {
+            suggestToHost(song)
+            return
+        }
         // append() agrega la canción al final del orden de reproducción, lo cual es correcto
         // tanto si el barajeo está activado como no (termina al final del orden barajeo actual).
         // No se necesita re-barajear.
@@ -953,6 +971,10 @@ class PlayerViewModel(
     fun playNext(song: SongItem) = playNext(song.toMediaMetadata())
 
     fun playNext(song: MediaMetadata) {
+        if (listenTogetherGuestMode && !allowInternalSync) {
+            suggestToHost(song)
+            return
+        }
         // insertNext() coloca la canción justo después de la actual en el orden de reproducción,
         // lo cual ya respeta el barajeo (currentIndex es un índice dentro del orden barajeo). El
         // código anterior TAMBIÉN llamaba a rebuildShuffleOrder aquí, lo cual duplicaba la canción
