@@ -80,7 +80,6 @@ import example.nucleus.ui.screens.album.AlbumScreenRoute
 import example.nucleus.ui.screens.youtube.YouTubeHomeScreenRoute
 import example.nucleus.ui.screens.home.HomeScreenRoute
 import example.nucleus.ui.screens.library.LibraryScreenRoute
-import example.nucleus.ui.screens.designstudio.DesignStudioScreen
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -190,9 +189,6 @@ fun NavigationDesktop(
     var isQueueVisible by remember { mutableStateOf(false) }
 
     val isOnNowPlaying = activeConfig is ScreenConfig.NowPlaying || nowPlayingOverlay
-    // El Estudio de diseño ocupa toda la ventana: sin rail, FAB ni miniPlayer.
-    val isDesignStudio = activeConfig is ScreenConfig.DesignStudio
-
     // Cerrar el overlay también saca la ruta legacy de la pila si quedó ahí.
     fun closeNowPlaying() {
         if (nowPlayingOverlay) onNowPlayingOverlayChange(false)
@@ -227,7 +223,7 @@ fun NavigationDesktop(
     // player (nada al lado, para no descuadrar el layout). Sin inset lateral:
     // la rail que lo pedía ya no existe.
     val fabMenuVisible =
-        appMode == AppMode.MUSIC && !isOnNowPlaying && !isDesignStudio &&
+        appMode == AppMode.MUSIC && !isOnNowPlaying &&
                 (effectiveLiquidGlass || navigationRailStyle == NavigationRailStyle.FAB)
     // En Now Playing el mini player está oculto (pantalla completa): no hay inset que reservar.
     val miniPlayerAtBottom = miniPlayerPosition == MiniPlayerPosition.BOTTOM
@@ -319,7 +315,7 @@ fun NavigationDesktop(
                 // coloca segun la posicion de la config (4 bordes).
                 val railSlot: @Composable () -> Unit = {
                     AnimatedVisibility(
-                        visible = !isOnNowPlaying && !isDesignStudio && (!glassNavVisible || fabMenuVisible),
+                        visible = !isOnNowPlaying && (!glassNavVisible || fabMenuVisible),
                         enter = if (animationsEnabled) {
                             fadeIn(expressiveFadeTween()) + if (railHorizontal) {
                                 expandVertically(expressiveLayoutTween())
@@ -424,7 +420,7 @@ fun NavigationDesktop(
                 }
                 val barSlot: @Composable () -> Unit = {
                     AnimatedVisibility(
-                        visible = barMiniPlayer && !isOnNowPlaying && !isDesignStudio,
+                        visible = barMiniPlayer && !isOnNowPlaying,
                         enter = if (animationsEnabled) {
                             fadeIn(expressiveTween(HeroCoverMorphMs))
                         } else EnterTransition.None,
@@ -631,7 +627,7 @@ fun NavigationDesktop(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                             ) {
                                                 AnimatedVisibility(
-                                                    visible = (dockedMiniPlayer || floatingMiniPlayer) && !isOnNowPlaying && !isDesignStudio,
+                                                    visible = (dockedMiniPlayer || floatingMiniPlayer) && !isOnNowPlaying,
                                                     enter = if (animationsEnabled) {
                                                         fadeIn(expressiveTween(HeroCoverMorphMs))
                                                     } else EnterTransition.None,
@@ -956,13 +952,6 @@ fun ScreenRouter(
                 onBack = { rootComponent.onBack() },
                 sharedTransitionScope = sharedAnimatedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,
-            )
-        }
-
-        is RootComponent.Child.DesignStudio -> {
-            DesignStudioScreen(
-                repository = instance.component.themeConfigRepository,
-                onBack = { rootComponent.onBack() },
             )
         }
 
