@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
+fun AppearanceSettingsGroup() {
     val colors = LocalSettingsColors.current
     val viewModel: AppearanceSettingsViewModel = koinInject()
     val themeConfigRepository: ThemeConfigRepository = koinInject()
@@ -86,19 +86,6 @@ fun AppearanceSettingsGroup(onOpenDesignStudio: () -> Unit = {}) {
     var showLayoutDropdown by remember { mutableStateOf(false) }
     var showCornerStyleDropdown by remember { mutableStateOf(false) }
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
-    SettingsMenuLink(
-        icon = { Icon(Icons.Rounded.Palette, null) },
-        title = { Text(stringResource(Res.string.design_studio)) },
-        subtitle = { Text(stringResource(Res.string.design_studio_subtitle)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        colors = colors,
-        action = {
-            PButtonIcon(onClick = onOpenDesignStudio) {
-                Icon(Icons.Rounded.ChevronRight, null)
-            }
-        },
-        onClick = onOpenDesignStudio,
-    )
     SettingsGroup(
         title = {
             Text(
