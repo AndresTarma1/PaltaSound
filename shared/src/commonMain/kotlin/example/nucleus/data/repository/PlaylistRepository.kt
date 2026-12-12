@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
 class PlaylistRepository(
@@ -214,9 +215,24 @@ class PlaylistRepository(
     }
 
     fun getSavedPlaylists(): Flow<List<SavedPlaylist>> {
-        return database.savedPlaylistQueries.selectAll()
-            .asFlow()
-            .mapToList(Dispatchers.IO)
+        return combine(
+            database.savedPlaylistQueries.selectAll().asFlow().mapToList(Dispatchers.IO),
+            database.playlistQueries.selectAllPlaylists().asFlow().mapToList(Dispatchers.IO),
+        ) { saved, playlists ->
+            saved.mapNotNull { entry ->
+                if (entry.id == "LM" || entry.id == "SE") return@mapNotNull null
+                val local = playlists.firstOrNull { it.id == entry.id || it.browseId == entry.id }
+                val title = entry.title.takeIf { it.isNotBlank() } ?: local?.name?.takeIf { it.isNotBlank() }
+                if (title == null) return@mapNotNull null
+                entry.copy(
+                    title = title,
+                    thumbnail = entry.thumbnail?.takeIf { it.isNotBlank() } ?: local?.thumbnailUrl,
+                    songCountText = entry.songCountText.takeUnless {
+                        entry.title.isBlank() && it?.trim()?.startsWith("0") == true
+                    },
+                )
+            }
+        }
     }
 
     fun isPlaylistSaved(id: String): Flow<Boolean> {
@@ -231,13 +247,16 @@ class PlaylistRepository(
     }
 
     suspend fun savePlaylist(playlist: PlaylistItem) = withContext(Dispatchers.IO) {
+        val existing = database.savedPlaylistQueries.selectById(playlist.id).executeAsOneOrNull()
+        val title = playlist.title.takeIf { it.isNotBlank() } ?: existing?.title?.takeIf { it.isNotBlank() }
+            ?: return@withContext
         database.savedPlaylistQueries.insert(
             id = playlist.id,
-            title = playlist.title,
-            authorName = playlist.author?.name,
-            authorId = playlist.author?.id,
-            songCountText = playlist.songCountText,
-            thumbnail = playlist.thumbnail,
+            title = title,
+            authorName = playlist.author?.name?.takeIf { it.isNotBlank() } ?: existing?.authorName,
+            authorId = playlist.author?.id ?: existing?.authorId,
+            songCountText = playlist.songCountText.takeIf { playlist.title.isNotBlank() } ?: existing?.songCountText,
+            thumbnail = playlist.thumbnail?.takeIf { it.isNotBlank() } ?: existing?.thumbnail,
             savedAt = System.currentTimeMillis()
         )
     }
@@ -249,13 +268,17 @@ class PlaylistRepository(
 
     suspend fun savePlaylistWithSongs(playlist: PlaylistItem, songs: List<SongItem>) = withContext(Dispatchers.IO) {
         database.transaction {
+            val existing = database.savedPlaylistQueries.selectById(playlist.id).executeAsOneOrNull()
+            val title = playlist.title.takeIf { it.isNotBlank() } ?: existing?.title?.takeIf { it.isNotBlank() }
+                ?: database.playlistQueries.playlistById(playlist.id).executeAsOneOrNull()?.name?.takeIf { it.isNotBlank() }
+                ?: return@transaction
             database.savedPlaylistQueries.insert(
                 id = playlist.id,
-                title = playlist.title,
-                authorName = playlist.author?.name,
-                authorId = playlist.author?.id,
-                songCountText = playlist.songCountText,
-                thumbnail = playlist.thumbnail,
+                title = title,
+                authorName = playlist.author?.name?.takeIf { it.isNotBlank() } ?: existing?.authorName,
+                authorId = playlist.author?.id ?: existing?.authorId,
+                songCountText = playlist.songCountText.takeIf { playlist.title.isNotBlank() } ?: existing?.songCountText,
+                thumbnail = playlist.thumbnail?.takeIf { it.isNotBlank() } ?: existing?.thumbnail,
                 savedAt = System.currentTimeMillis()
             )
 
