@@ -3,13 +3,12 @@ package example.nucleus.player
 import com.metrolist.innertube.models.YouTubeClient
 
 object FallbackClients {
-    // WEB_REMIX is used ONLY for metadata (audioConfig/videoDetails); its stream is skipped
-    // because, with poTokens disabled, web streams 403 and would needlessly load player.js.
+    // Fast-path preference only. A failed/unplayable VISIONOS response must not
+    // prevent the candidates below from being tried.
     val mainClient: YouTubeClient = YouTubeClient.VISIONOS
 
-    // WEB_REMIX sirve como cliente principal (metadatos + primer intento de stream con
-    // PoToken + pot=). TVHTML5 entra como primer fallback explícito (requiere sesión; si
-    // no está logueado se salta solo y se pasa a los clientes no-web).
+    // Keep this list explicit and ordered. loginRequired clients are skipped when
+    // signed out; web candidates are skipped if no matching PoToken could be minted.
     val streamFallbackClients: Array<YouTubeClient> = arrayOf(
         YouTubeClient.WEB_REMIX,
         YouTubeClient.TVHTML5,

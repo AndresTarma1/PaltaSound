@@ -98,7 +98,9 @@ object RustyPipeBotGuardSidecar {
                     log.warning("rustypipe-botguard falló (rc=${proc.exitValue()}): ${out.take(300)}")
                     return@withContext null
                 }
-                log.info("rustypipe-botguard mint OK binding=${contentBinding.take(12)} out=${out.take(48)}")
+                // stdout empieza con el PoToken. No registrar ni siquiera un prefijo:
+                // los logs de depuracion pueden compartirse y el token sigue siendo credencial.
+                log.info("rustypipe-botguard mint OK binding=${contentBinding.take(12)}")
                 // El stdout es una única línea: "<poToken> valid_until=<ts> from_snapshot=<sí|no>".
                 // Extraer el token + metadata (el valid_until decide si el snapshot sigue vigente).
                 val parts = out.trim().split(Regex("\\s+"))

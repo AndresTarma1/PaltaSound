@@ -50,18 +50,25 @@ object YTPlayerutils {
             PoTokenManager.getWebClientPoToken(videoId, vd)
         }
 
-        val mainPlayerResponse =
-            YouTube.player(
+        val mainPlayerResult = YouTube.player(
                 videoId,
                 playlistId,
                 FallbackClients.mainClient,
                 signatureTimestamp,
                 poTokenResult?.playerRequestPoToken,
-            ).getOrThrow()
+            )
+        var mainPlayerResponse = mainPlayerResult.getOrNull()
+        if (mainPlayerResponse == null) {
+            Napier.w(
+                "Player request failed for ${FallbackClients.mainClient.clientName} on $videoId " +
+                    "(${mainPlayerResult.exceptionOrNull()?.message}); continuing with fallback clients",
+            )
+        }
         Napier.d("Resolving playback stream for $videoId with quality=$audioQuality signatureTimestamp=$signatureTimestamp")
-        val audioConfig = mainPlayerResponse.playerConfig?.audioConfig
-        val videoDetails = mainPlayerResponse.videoDetails
-        val playbackTracking = mainPlayerResponse.playbackTracking
+        var audioConfig = mainPlayerResponse?.playerConfig?.audioConfig
+        var videoDetails = mainPlayerResponse?.videoDetails
+        var playbackTracking = mainPlayerResponse?.playbackTracking
+        var resolvedClientName = FallbackClients.mainClient.clientName
         var format: PlayerResponse.StreamingData.Format? = null
         var streamUrl: String? = null
         var streamExpiresInSeconds: Int? = null
@@ -112,8 +119,12 @@ object YTPlayerutils {
 
             if (streamPlayerResponse?.playabilityStatus?.status == "OK") {
                 val responseToUse = streamPlayerResponse
-                var clientName = client?.clientName
-                    ?: FallbackClients.mainClient.clientName
+                val clientName = client?.clientName ?: FallbackClients.mainClient.clientName
+                // The initial client is only a preference, not a prerequisite. When
+                // it fails, keep metadata tied to the first playable response instead.
+                audioConfig = responseToUse.playerConfig?.audioConfig ?: audioConfig
+                videoDetails = responseToUse.videoDetails ?: videoDetails
+                playbackTracking = responseToUse.playbackTracking ?: playbackTracking
                 Napier.d("Trying playback client $clientName for $videoId")
 
                 format = FormatSelector.findFormat(responseToUse, audioQuality)
@@ -122,7 +133,7 @@ object YTPlayerutils {
                     continue
                 }
 
-                clientName = client?.clientName ?: FallbackClients.mainClient.clientName
+                resolvedClientName = clientName
                 val cacheKey = "$videoId|${format.itag}|$clientName"
                 val cachedFinal = StreamCache.get(cacheKey)
                 val fromCache = cachedFinal != null
@@ -211,11 +222,13 @@ object YTPlayerutils {
                 format,
                 streamUrl,
                 streamExpiresInSeconds,
+                resolvedClientName,
             )
         }
 
         if (streamPlayerResponse == null) {
-            throw Exception("Bad stream player response")
+            throw mainPlayerResult.exceptionOrNull()
+                ?: Exception("No player response from any playback client")
         }
         if (streamPlayerResponse.playabilityStatus.status != "OK") {
             throw Error(streamPlayerResponse.playabilityStatus.reason ?: "Unknown error")

@@ -9,4 +9,5 @@ data class PlaybackData(
     val format: PlayerResponse.StreamingData.Format,
     val streamUrl: String,
     val streamExpiresInSeconds: Int,
+    val clientName: String = "unknown",
 )
