@@ -47,6 +47,10 @@ class ThemeConfigRepository(
     private val _config = MutableStateFlow(ThemeConfig.Defaults)
     val config: StateFlow<ThemeConfig> = _config.asStateFlow()
 
+    private val _isLoaded = MutableStateFlow(false)
+    /** True once the persisted config (or its safe fallback) has been applied. */
+    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
+
     @Volatile
     private var syncingToLegacy = false
 
@@ -159,6 +163,7 @@ class ThemeConfigRepository(
                 _loadError.value = e.message ?: "Failed to load theme config"
                 _config.value = ThemeConfig.Defaults
             }
+            _isLoaded.value = true
         }
     }
 

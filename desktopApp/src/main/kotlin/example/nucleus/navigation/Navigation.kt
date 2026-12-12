@@ -158,8 +158,9 @@ fun NavigationDesktop(
 //    val youtubeMiniVideo by youtubePlayerService.currentVideo.collectAsState()
 //    val youtubeFullscreen by youtubePlayerService.fullscreen.collectAsState()
 
+    val initialThemeConfig = LocalThemeConfig.current
     val navigationRailStyle by userPreferences.navigationRailStyle.collectAsState(
-        NavigationRailStyle.DEFAULT
+        initialThemeConfig.layout.navigationRailStyle
     )
     // Posiciones de shell desde la config del tema: rail y miniplayer se
     // anclan al borde elegido (en legacy valen LEFT / BOTTOM).
@@ -167,9 +168,11 @@ fun NavigationDesktop(
     val miniPlayerPosition = LocalThemeConfig.current.components.miniPlayerPosition
     val railHorizontal = railPosition == NavigationRailPosition.TOP ||
         railPosition == NavigationRailPosition.BOTTOM
-    val miniPlayerStyle by userPreferences.miniPlayerStyle.collectAsState(MiniPlayerStyle.BAR)
+    val miniPlayerStyle by userPreferences.miniPlayerStyle.collectAsState(
+        initialThemeConfig.components.miniPlayerStyle
+    )
     val miniPlayerBackgroundStyle by userPreferences.miniPlayerBackgroundStyle.collectAsState(
-        MiniPlayerBackgroundStyle.TRANSLUCENT
+        initialThemeConfig.components.miniPlayerBackground
     )
     val liquidGlassEnabled by userPreferences.liquidGlassEnabled.collectAsState(
         initial = canToggleLiquidGlassLive
@@ -177,7 +180,9 @@ fun NavigationDesktop(
     // Mismo gate que en App: el cristal solo rinde sobre fondo sólido y, si el
     // proceso arrancó en material, no se activa hasta reiniciar (el primer
     // frame compila los shaders de Haze y bloquea la UI varios segundos).
-    val appBgStyle by userPreferences.appBackgroundStyle.collectAsState(BackgroundStyle.SOLID_COLOR)
+    val appBgStyle by userPreferences.appBackgroundStyle.collectAsState(
+        initialThemeConfig.surface.appBackground
+    )
     val effectiveLiquidGlass = canToggleLiquidGlassLive &&
             liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR
 

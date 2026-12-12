@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -116,6 +117,7 @@ import example.nucleus.ui.components.glass.LocalLiquidGlassTuning
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.themes.AppTheme
 import example.nucleus.ui.themes.LocalChromeSurface
+import example.nucleus.ui.themes.LocalAnimatedBackground
 import example.nucleus.ui.themes.LocalAppBackdrop
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
@@ -130,6 +132,7 @@ import example.nucleus.utils.SyncUtils
 import example.nucleus.utils.NativeMemoryTrimmer
 import example.nucleus.utils.WorkingSetTrimmer
 import example.nucleus.utils.cipher.PlayerPipelineWarmup
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import example.nucleus.viewmodels.AppViewModel
 import example.nucleus.viewmodels.DownloadViewModel
@@ -178,6 +181,12 @@ private object NoIndication : IndicationNodeFactory {
     override fun hashCode(): Int = System.identityHashCode(this)
 
     override fun equals(other: Any?): Boolean = this === other
+}
+
+@Composable
+private fun NucleusDecoratedWindowScope.AnimatedWindowBackground() {
+    val animated = LocalAnimatedBackground.current
+    WindowBackground(animated?.value ?: MaterialTheme.colorScheme.background)
 }
 
 @Composable
@@ -384,8 +393,41 @@ fun NucleusApplicationScope.App(
     val appContentHazeState = rememberHazeState()
     val contentHazeState = rememberHazeState()
 
-    AppTheme(artworkColors = artworkColors, userPreferences = userPreferences, config = themeConfig) {
+    // No muestres el shell con los valores de fallback de collectAsState: la
+    // configuracion guardada, las preferencias visuales y la cola se hidratan
+    // de forma asincrona. Esperamos a que todas esten listas antes de crear
+    // elementos con transiciones de layout/color (incluido el MiniPlayer).
+    var startupVisualStateReady by remember { mutableStateOf(false) }
+    LaunchedEffect(userPreferences, themeConfigRepository, playerViewModel) {
+        themeConfigRepository.isLoaded.first { it }
+        playerViewModel.queueRestored.first { it }
+        listOf(
+            userPreferences.themeMode,
+            userPreferences.dynamicColorFromArtwork,
+            userPreferences.themePalette,
+            userPreferences.themePaletteStyle,
+            userPreferences.themeCustomSeed,
+            userPreferences.darkLevel,
+            userPreferences.appBackgroundStyle,
+            userPreferences.layoutMode,
+            userPreferences.cornerStyle,
+            userPreferences.selectedFont,
+            userPreferences.uiScale,
+            userPreferences.navigationRailStyle,
+            userPreferences.miniPlayerStyle,
+            userPreferences.miniPlayerBackgroundStyle,
+            userPreferences.liquidGlassEnabled,
+            userPreferences.animationsEnabled,
+            userPreferences.appMode,
+            userPreferences.titleBarCenter,
+        ).forEach { it.first() }
+        // Deja que collectAsState consuma las primeras emisiones antes de
+        // permitir que el shell se componga.
+        androidx.compose.runtime.withFrameNanos { }
+        startupVisualStateReady = true
+    }
 
+    AppTheme(artworkColors = artworkColors, userPreferences = userPreferences, config = themeConfig) {
         JewelFreeWindowTheme {
             val playlistsViewModel: LibraryPlaylistsViewModel = koinInject()
             val searchViewModel: SearchViewModel = koinInject()
@@ -394,6 +436,7 @@ fun NucleusApplicationScope.App(
             val songsOnly by remember { userPreferences.hideVideoSongs }.collectAsState(false)
             var showSearchDialog by remember { mutableStateOf(false) }
             var listenTogetherPanelOpen by remember { mutableStateOf(false) }
+            var titleBarMenuExpanded by remember { mutableStateOf(false) }
             val openSearchOverlay = { showSearchDialog = true }
             val submitSearch: (String) -> Unit = { q ->
                 showSearchDialog = false
@@ -484,7 +527,15 @@ fun NucleusApplicationScope.App(
                         )
 
                         // Este era el problema del bg que teníamos antes :D, aunque ya lo soluciona Nucleus
-                        WindowBackground(MaterialTheme.colorScheme.background)
+                        AnimatedWindowBackground()
+
+                        if (!startupVisualStateReady) {
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    if (isDark) Color(0xFF101010) else Color(0xFFF8F8F8)
+                                )
+                            )
+                        } else {
 
                         val updateStatus by appViewModel.updateStatus.collectAsState()
                         val showInstallPrompt by appViewModel.showInstallPrompt.collectAsState()
@@ -577,8 +628,12 @@ fun NucleusApplicationScope.App(
                                         centerContent = titleBarCenter,
                                         onOpenSearch = openSearchOverlay,
                                         onOpenListenTogether = { listenTogetherPanelOpen = !listenTogetherPanelOpen },
+                                        onOpenAccount = { rootComponent.switchTab(ScreenConfig.Account) },
+                                        onOpenSettings = { rootComponent.switchTab(ScreenConfig.Settings) },
                                         isPlaying = isPlaying && appMode == AppMode.MUSIC,
                                         isLoggedIn = isLoggedIn,
+                                        titleBarMenuExpanded = titleBarMenuExpanded,
+                                        onTitleBarMenuExpandedChange = { titleBarMenuExpanded = it },
                                         accountInfo = accountInfo,
                                         appMode = appMode,
                                         onModeChange = { mode ->
@@ -673,6 +728,15 @@ fun NucleusApplicationScope.App(
                                 if (isOnNowPlaying) {
                                     titleBar()
                                 }
+
+                                if (titleBarMenuExpanded) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.42f))
+                                            .clickable { titleBarMenuExpanded = false },
+                                    )
+                                }
                             }
                         }
 
@@ -683,6 +747,7 @@ fun NucleusApplicationScope.App(
 //                            viewModel = youtubeWatchViewModel,
 //                            visible = youtubeFullscreen,
 //                        )
+                        }
                     }
                 }
             }

@@ -41,6 +41,15 @@ import com.materialkolor.rememberDynamicMaterialThemeState
 val LocalChromeSurface = staticCompositionLocalOf { Color.Transparent }
 
 /**
+ * Fondo con bloom (crossfade) al cambiar carátula/paleta. Se provee como
+ * [State] para que quien lo lea en fase de dibujo no recompose nada; el
+ * colorScheme de MaterialTheme NO se deriva de este color (ver AppTheme),
+ * así el árbol no se invalida en cada frame de la animación. null = usar
+ * el background del scheme (preview/tests fuera de AppTheme).
+ */
+val LocalAnimatedBackground = compositionLocalOf<State<Color>?> { null }
+
+/**
  * Fondo global a pantalla completa (hoy: banner del artista). La pantalla que
  * lo alimenta pone [imageUrl]/[active] y va actualizando [scrollFraction]
  * (0 = arriba del todo, 1 = hero ya fuera). El chrome (titleBar/rail) se vuelve
@@ -272,23 +281,17 @@ fun AppTheme(
         basePrimary to baseSecondary
     }
 
-    // Crossfade seed colors when artwork / palette changes (bloom) — snap if reduce-motion.
+    // El scheme se genera una sola vez desde los seeds objetivo. Animar los
+    // seeds acá recreaba el ColorScheme (y el scheme dinámico de materialkolor)
+    // en cada frame del bloom, invalidando MaterialTheme para todo el árbol
+    // (~80k recomposiciones/3s al cambiar de álbum, debug de Nucleus).
+    // El crossfade queda solo en el color de fondo (ver animatedBackground).
     val seedSpec = if (effAnimationsEnabled) {
         expressiveTween<Color>(durationMillis = expressiveColorDuration)
     } else {
         snap()
     }
-    val animatedPrimary by animateColorAsState(
-        targetValue = targetSeeds.first,
-        animationSpec = seedSpec,
-        label = "themePrimarySeed",
-    )
-    val animatedSecondary by animateColorAsState(
-        targetValue = targetSeeds.second,
-        animationSpec = seedSpec,
-        label = "themeSecondarySeed",
-    )
-    val seeds = animatedPrimary to animatedSecondary
+    val seeds = targetSeeds
 
     val dynamicThemeState = rememberDynamicMaterialThemeState(
         // seedColor (no primary/secondary): esos son overrides que pisaban el color
@@ -302,6 +305,15 @@ fun AppTheme(
     val colorScheme = remember(baseScheme, isDarkTheme, effDarkLevel, seeds.first) {
         if (isDarkTheme) baseScheme.darkened(effDarkLevel, seeds.first) else baseScheme
     }
+
+    // Bloom del fondo: crossfade del background entre el scheme anterior y el
+    // nuevo. Se publica como State (LocalAnimatedBackground) para que leerlo en
+    // dibujo no recompose; el scheme de arriba no depende de este color.
+    val animatedBackground = animateColorAsState(
+        targetValue = colorScheme.background,
+        animationSpec = seedSpec,
+        label = "themeBackgroundBloom",
+    )
 
     // Roboto (empaquetada) es la fuente por defecto; el selector solo la reemplaza
     // cuando el usuario elige otra fuente del sistema.
@@ -343,6 +355,7 @@ fun AppTheme(
     ) {
         val backdrop = LocalAppBackdrop.current
         CompositionLocalProvider(
+            LocalAnimatedBackground provides animatedBackground,
             LocalDimens provides dimensFor(effLayoutMode),
             LocalLayoutMode provides effLayoutMode,
             LocalIsSolidBackground provides (effBackgroundStyle == BackgroundStyle.SOLID_COLOR && !backdrop.active),

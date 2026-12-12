@@ -64,6 +64,10 @@ class PlayerViewModel(
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
+    private val _queueRestored = MutableStateFlow(false)
+    /** Startup barrier: true after persisted queue hydration has finished (including the empty case). */
+    val queueRestored: StateFlow<Boolean> = _queueRestored.asStateFlow()
+
     private val _volume = MutableStateFlow(100)
     val volume: StateFlow<Int> = _volume.asStateFlow()
 
@@ -173,28 +177,32 @@ class PlayerViewModel(
     /** Restaura la cola guardada (si la hay) y persiste los cambios de la cola. */
     private fun setupQueuePersistence() {
         viewModelScope.launch {
-            if (!userPreferences.queuePersistenceEnabled.first()) return@launch
-            val savedJson = userPreferences.savedQueueJson.first()
-            if (savedJson.isNullOrBlank()) return@launch
-            val session = runCatching {
-                queueJson.decodeFromString<QueueSession>(savedJson)
-            }.getOrNull() ?: return@launch
-            if (session.items.isEmpty()) return@launch
-            val shuffle = userPreferences.savedQueueShuffle.first()
-            val repeat = runCatching {
-                RepeatMode.valueOf(userPreferences.savedQueueRepeat.first())
-            }.getOrDefault(RepeatMode.OFF)
-            Napier.i("Restaurando cola guardada (${session.items.size} canciones, shuffle=$shuffle, repeat=$repeat)")
-            _uiState.update {
-                it.copy(
-                    currentSong = session.currentSong(),
-                    queue = session.queueItems(),
-                    currentIndex = session.currentIndex,
-                    queueSource = session.source,
-                    isShuffled = shuffle,
-                    repeatMode = repeat,
-                    queueSession = session,
-                )
+            try {
+                if (!userPreferences.queuePersistenceEnabled.first()) return@launch
+                val savedJson = userPreferences.savedQueueJson.first()
+                if (savedJson.isNullOrBlank()) return@launch
+                val session = runCatching {
+                    queueJson.decodeFromString<QueueSession>(savedJson)
+                }.getOrNull() ?: return@launch
+                if (session.items.isEmpty()) return@launch
+                val shuffle = userPreferences.savedQueueShuffle.first()
+                val repeat = runCatching {
+                    RepeatMode.valueOf(userPreferences.savedQueueRepeat.first())
+                }.getOrDefault(RepeatMode.OFF)
+                Napier.i("Restaurando cola guardada (${session.items.size} canciones, shuffle=$shuffle, repeat=$repeat)")
+                _uiState.update {
+                    it.copy(
+                        currentSong = session.currentSong(),
+                        queue = session.queueItems(),
+                        currentIndex = session.currentIndex,
+                        queueSource = session.source,
+                        isShuffled = shuffle,
+                        repeatMode = repeat,
+                        queueSession = session,
+                    )
+                }
+            } finally {
+                _queueRestored.value = true
             }
         }
 
