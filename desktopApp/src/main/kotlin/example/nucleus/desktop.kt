@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -68,6 +69,7 @@ import example.nucleus.ui.components.glass.GlassDropdownMenu
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
+import example.nucleus.ui.components.context.StableDropdownMenuGroup
 import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.AccountInfo
 import dev.nucleusframework.tray.Tray
@@ -106,7 +108,11 @@ fun TitleBarScope.DesktopTitleBar(
     centerContent: example.nucleus.data.repository.TitleBarCenterContent = example.nucleus.data.repository.TitleBarCenterContent.NOW_PLAYING,
     onOpenSearch: () -> Unit = {},
     onOpenListenTogether: () -> Unit = {},
+    onOpenAccount: () -> Unit,
+    onOpenSettings: () -> Unit,
     isLoggedIn: Boolean,
+    titleBarMenuExpanded: Boolean,
+    onTitleBarMenuExpandedChange: (Boolean) -> Unit,
     accountInfo: AccountInfo?,
     appMode: AppMode,
     onModeChange: (AppMode) -> Unit,
@@ -166,10 +172,9 @@ fun TitleBarScope.DesktopTitleBar(
                 )
             }
         }
-        var showMenu by remember { mutableStateOf(false) }
         PButtonIcon(
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            onClick = { showMenu = true },
+            onClick = { onTitleBarMenuExpandedChange(true) },
         ) {
             if (isSyncing) {
                 LoadingIndicator(Modifier.size(14.dp))
@@ -197,77 +202,107 @@ fun TitleBarScope.DesktopTitleBar(
             }
         }
         GlassDropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
+            expanded = titleBarMenuExpanded,
+            onDismissRequest = { onTitleBarMenuExpandedChange(false) },
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
         ) {
-            if (accountInfo != null) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    MusicPlayerImage(
-                        url = accountInfo.thumbnailUrl,
-                        contentDescription = accountInfo.name,
-                        modifier = Modifier.size(36.dp),
-                        shape = CircleShape,
-                        placeholderType = PlaceholderType.ARTIST,
-                    )
-                    Column {
-                        Text(
-                            text = accountInfo.name,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+            val showSyncActions = isLoggedIn && appMode == AppMode.MUSIC
+            val groupCount = if (showSyncActions) 3 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (accountInfo != null) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        MusicPlayerImage(
+                            url = accountInfo.thumbnailUrl,
+                            contentDescription = accountInfo.name,
+                            modifier = Modifier.size(36.dp),
+                            shape = CircleShape,
+                            placeholderType = PlaceholderType.ARTIST,
                         )
-                        accountInfo.email?.let {
+                        Column {
                             Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
+                                text = accountInfo.name,
+                                style = MaterialTheme.typography.titleLargeEmphasized,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                             )
+                            accountInfo.email?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.nav_account)) },
+                        leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                        onClick = {
+                            onTitleBarMenuExpandedChange(false)
+                            onOpenAccount()
+                        },
+                    )
+                    if (appMode == AppMode.MUSIC) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.nav_listen_together)) },
+                            leadingIcon = { Icon(Icons.Filled.Groups, contentDescription = null) },
+                            onClick = {
+                                onTitleBarMenuExpandedChange(false)
+                                onOpenListenTogether()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.nav_settings)) },
+                        leadingIcon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                        onClick = {
+                            onTitleBarMenuExpandedChange(false)
+                            onOpenSettings()
+                        },
+                    )
+                }
+
+                if (showSyncActions) {
+                    StableDropdownMenuGroup(groupIndex = 1, groupCount = groupCount) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.ytm_sync)) },
+                            trailingIcon = { Switch(checked = ytmSyncEnabled, onCheckedChange = null) },
+                            onClick = { onToggleSync(!ytmSyncEnabled) },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(stringResource(if (isSyncing) Res.string.sync_now_syncing else Res.string.sync_now))
+                            },
+                            leadingIcon = {
+                                if (isSyncing) LoadingIndicator(modifier = Modifier.size(18.dp))
+                                else Icon(Icons.Rounded.Sync, contentDescription = null)
+                            },
+                            enabled = !isSyncing,
+                            onClick = { onSyncNow(); onTitleBarMenuExpandedChange(false) },
+                        )
+                    }
+                }
+
+                StableDropdownMenuGroup(
+                    groupIndex = groupCount - 1,
+                    groupCount = groupCount,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.offline_mode)) },
+                        trailingIcon = { Switch(checked = isOfflineMode, onCheckedChange = null) },
+                        onClick = { onToggleOfflineMode(!isOfflineMode) },
+                    )
+                }
             }
-//            DropdownMenuItem(
-//                text = { Text(stringResource(Res.string.mode_music)) },
-//                leadingIcon = { Icon(Icons.Filled.MusicNote, contentDescription = null) },
-//                trailingIcon = {
-//                    if (appMode == AppMode.MUSIC) Icon(Icons.Filled.Check, contentDescription = null)
-//                },
-//                onClick = {
-//                    onModeChange(AppMode.MUSIC)
-//                    showMenu = false
-//                },
-//            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            if (isLoggedIn && appMode == AppMode.MUSIC) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.ytm_sync)) },
-                    trailingIcon = { Switch(checked = ytmSyncEnabled, onCheckedChange = null) },
-                    onClick = { onToggleSync(!ytmSyncEnabled) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(if (isSyncing) Res.string.sync_now_syncing else Res.string.sync_now)) },
-                    leadingIcon = {
-                        if (isSyncing) LoadingIndicator(modifier = Modifier.size(18.dp))
-                        else Icon(Icons.Rounded.Sync, contentDescription = null)
-                    },
-                    enabled = !isSyncing,
-                    onClick = { onSyncNow(); showMenu = false },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.offline_mode)) },
-                trailingIcon = { Switch(checked = isOfflineMode, onCheckedChange = null) },
-                onClick = { onToggleOfflineMode(!isOfflineMode) },
-            )
         }
     }
 
