@@ -125,7 +125,7 @@ class SyncUtils(
     private suspend fun executeLikedSongs() = withContext(Dispatchers.IO) {
         updateState { copy(currentOperation = "Syncing liked songs") }
         try {
-            val remoteSongs = YouTube.playlist("LM").completed().getOrNull()?.songs.orEmpty()
+            val remoteSongs = YouTube.playlist("LM").completed().getOrThrow().songs
             val remoteIds = remoteSongs.map { it.id }.toSet()
 
             // Refleja los des-likes hechos desde el propio YouTube.
@@ -228,30 +228,20 @@ class SyncUtils(
         try {
             val remotePlaylists = YouTube.library("FEmusic_liked_playlists")
                 .completed()
-                .getOrNull()
-                ?.items
-                ?.filterIsInstance<PlaylistItem>()
-                ?.filterNot { it.id == "LM" || it.id == "SE" }
-                ?.reversed()
-                .orEmpty()
+                .getOrThrow()
+                .items
+                .filterIsInstance<PlaylistItem>()
+                .filterNot { it.id == "LM" || it.id == "SE" || it.title.isBlank() }
+                .reversed()
 
-            val remoteIds = remotePlaylists.map { it.id }.toSet()
             val localPlaylists = database.playlistsByNameAsc().first()
-
-            localPlaylists
-                .filter { it.browseId != null }
-                .filterNot { it.browseId in remoteIds }
-                .forEach { playlist ->
-                    playlistRepository.removePlaylist(playlist.id)
-                    delay(50.milliseconds)
-                }
 
             remotePlaylists.forEach { playlist ->
                 try {
                     val existing = localPlaylists.firstOrNull { it.browseId == playlist.id }
                     val entity = PlaylistEntity(
                         id = existing?.id ?: playlist.id,
-                        name = playlist.title,
+                        name = playlist.title.ifBlank { existing?.name.orEmpty() },
                         browseId = playlist.id,
                         createdAt = existing?.createdAt,
                         lastUpdateTime = existing?.lastUpdateTime,
@@ -259,7 +249,7 @@ class SyncUtils(
                         bookmarkedAt = existing?.bookmarkedAt,
                         remoteSongCount = playlist.songCountText?.let { Regex("""\d+""").find(it)?.value?.toIntOrNull() },
                         playEndpointParams = playlist.playEndpoint?.params,
-                        thumbnailUrl = playlist.thumbnail,
+                        thumbnailUrl = playlist.thumbnail?.takeIf { it.isNotBlank() } ?: existing?.thumbnailUrl,
                         shuffleEndpointParams = playlist.shuffleEndpoint?.params,
                         radioEndpointParams = playlist.radioEndpoint?.params,
                         isLocal = existing?.isLocal ?: false,
@@ -297,12 +287,13 @@ class SyncUtils(
             var pages = 1
             while (token != null && pages < 20) {
                 val next = YouTube.playlistContinuation(token).getOrNull()
-                if (next == null) break
+                if (next == null) return@withContext
                 allSongs.addAll(next.songs)
                 token = next.continuation?.takeIf { it.isNotBlank() }
                 pages++
                 delay(50.milliseconds)
             }
+            if (token != null) return@withContext
             // Guardar bajo el id con el que se abrió (puede diferir del browseId remoto,
             // p. ej. espejos de playlists locales): si no, la caché se parte en dos filas.
             playlistRepository.savePlaylistWithSongs(first.playlist.copy(id = playlistId), allSongs)
