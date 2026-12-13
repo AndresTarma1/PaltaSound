@@ -64,6 +64,45 @@ object PlayerJsFetcher {
         }
     }
 
+    sealed interface PlayerJsStatus {
+        data class UpToDate(val hash: String) : PlayerJsStatus
+        enum class DownloadReason { MISSING, EXPIRED, NEWER_AVAILABLE }
+        data class NeedsDownload(val reason: DownloadReason, val latestHash: String? = null) : PlayerJsStatus
+        data object CheckFailed : PlayerJsStatus
+    }
+
+    /**
+     * Comprueba el estado de la caché sin descargar el JS: compara el hash
+     * guardado con el actual de YouTube (solo pide iframe_api). La descarga
+     * (~3 MB) queda para cuando falta, caducó o hay una versión más nueva.
+     */
+    suspend fun checkStatus(): PlayerJsStatus {
+        val hashFile = getHashFile()
+        val lines = try {
+            if (hashFile.exists()) hashFile.readText().split("\n") else emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val cachedHash = lines.firstOrNull()?.takeIf { it.isNotBlank() }
+        val timestamp = lines.getOrNull(1)?.toLongOrNull()
+        val jsExists = cachedHash != null && getCacheFile(cachedHash).let { it.exists() && it.length() > 0 }
+        if (cachedHash == null || !jsExists) {
+            return PlayerJsStatus.NeedsDownload(PlayerJsStatus.DownloadReason.MISSING, fetchPlayerHash())
+        }
+        val expired = timestamp == null || System.currentTimeMillis() - timestamp > CACHE_TTL_MS
+        val latest = fetchPlayerHash()
+            ?: return if (expired) {
+                PlayerJsStatus.NeedsDownload(PlayerJsStatus.DownloadReason.EXPIRED, cachedHash)
+            } else {
+                PlayerJsStatus.CheckFailed
+            }
+        return when {
+            latest != cachedHash -> PlayerJsStatus.NeedsDownload(PlayerJsStatus.DownloadReason.NEWER_AVAILABLE, latest)
+            expired -> PlayerJsStatus.NeedsDownload(PlayerJsStatus.DownloadReason.EXPIRED, latest)
+            else -> PlayerJsStatus.UpToDate(cachedHash)
+        }
+    }
+
     fun invalidateCache() {
         try {
             val cacheDir = getCacheDir()

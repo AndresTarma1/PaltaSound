@@ -24,6 +24,13 @@
     <string name="settings_sec_developer">Desarrollador</string>
     <string name="update_player_js">Actualizar player.js</string>
     <string name="update_player_js_subtitle">Descarga el player.js actual de YouTube y reinicia el solver de cipher</string>
+    <string name="player_js_checking">Comprobando player.js…</string>
+    <string name="player_js_up_to_date">player.js al día (hash %1$s)</string>
+    <string name="player_js_missing">Sin player.js en caché: pulsa Descargar</string>
+    <string name="player_js_expired">La caché caducó: pulsa Descargar</string>
+    <string name="player_js_update_available">Hay una versión más nueva (%1$s): pulsa Descargar</string>
+    <string name="btn_download">Descargar</string>
+    <string name="btn_recheck">Comprobar</string>
     <string name="player_js_refreshing">Descargando player.js…</string>
     <string name="player_js_updated">player.js actualizado (hash %1$s)</string>
     <string name="player_js_failed">No se pudo descargar player.js. Revisa tu conexión.</string>

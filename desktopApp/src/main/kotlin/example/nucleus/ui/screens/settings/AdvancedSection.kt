@@ -41,6 +41,32 @@ fun AdvancedSettingsGroup(
     val scope = rememberCoroutineScope()
     var refreshingPlayerJs by remember { mutableStateOf(false) }
     var playerJsStatus by remember { mutableStateOf<String?>(null) }
+    var playerJsNeedsDownload by remember { mutableStateOf(false) }
+
+    suspend fun refreshPlayerJsStatus() {
+        val status = withContext(Dispatchers.IO) { PlayerJsFetcher.checkStatus() }
+        when (status) {
+            is PlayerJsFetcher.PlayerJsStatus.UpToDate -> {
+                playerJsNeedsDownload = false
+                playerJsStatus = getString(Res.string.player_js_up_to_date, status.hash.take(8))
+            }
+            is PlayerJsFetcher.PlayerJsStatus.NeedsDownload -> {
+                playerJsNeedsDownload = true
+                playerJsStatus = when (status.reason) {
+                    PlayerJsFetcher.PlayerJsStatus.DownloadReason.MISSING -> getString(Res.string.player_js_missing)
+                    PlayerJsFetcher.PlayerJsStatus.DownloadReason.EXPIRED -> getString(Res.string.player_js_expired)
+                    PlayerJsFetcher.PlayerJsStatus.DownloadReason.NEWER_AVAILABLE ->
+                        getString(Res.string.player_js_update_available, (status.latestHash ?: "").take(8))
+                }
+            }
+            PlayerJsFetcher.PlayerJsStatus.CheckFailed -> {
+                playerJsNeedsDownload = false
+                playerJsStatus = getString(Res.string.player_js_failed)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { refreshPlayerJsStatus() }
 
     LaunchedEffect(logToFile, logVerbose) {
         AppFileLogger.applyPreferences(logToFile = logToFile, verbose = logVerbose)
@@ -135,22 +161,32 @@ fun AdvancedSettingsGroup(
         ActionRow(
             label = stringResource(Res.string.update_player_js),
             icon = Icons.Rounded.Refresh,
-            btnLabel = if (refreshingPlayerJs) "…" else stringResource(Res.string.btn_refresh),
-            subtitle = playerJsStatus ?: stringResource(Res.string.update_player_js_subtitle),
+            btnLabel = when {
+                refreshingPlayerJs -> "…"
+                playerJsNeedsDownload -> stringResource(Res.string.btn_download)
+                else -> stringResource(Res.string.btn_recheck)
+            },
+            subtitle = playerJsStatus ?: stringResource(Res.string.player_js_checking),
             segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             onClick = {
                 if (refreshingPlayerJs) return@ActionRow
                 scope.launch {
                     refreshingPlayerJs = true
-                    playerJsStatus = getString(Res.string.player_js_refreshing)
-                    val result = withContext(Dispatchers.IO) {
-                        PlayerJsFetcher.getPlayerJs(forceRefresh = true)
-                    }
-                    if (result != null) {
-                        CipherDeobfuscator.invalidatePrepared()
-                        playerJsStatus = getString(Res.string.player_js_updated, result.second.take(8))
+                    if (playerJsNeedsDownload) {
+                        playerJsStatus = getString(Res.string.player_js_refreshing)
+                        val result = withContext(Dispatchers.IO) {
+                            PlayerJsFetcher.getPlayerJs(forceRefresh = true)
+                        }
+                        if (result != null) {
+                            CipherDeobfuscator.invalidatePrepared()
+                            playerJsNeedsDownload = false
+                            playerJsStatus = getString(Res.string.player_js_updated, result.second.take(8))
+                        } else {
+                            playerJsStatus = getString(Res.string.player_js_failed)
+                        }
                     } else {
-                        playerJsStatus = getString(Res.string.player_js_failed)
+                        playerJsStatus = getString(Res.string.player_js_checking)
+                        refreshPlayerJsStatus()
                     }
                     refreshingPlayerJs = false
                 }
