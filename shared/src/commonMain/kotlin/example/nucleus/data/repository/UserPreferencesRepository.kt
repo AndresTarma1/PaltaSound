@@ -242,6 +242,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val WINDOW_HEIGHT = intPreferencesKey("window_height")
         val WINDOW_MAXIMIZED = booleanPreferencesKey("window_maximized")
         val QUEUE_LOCKED = booleanPreferencesKey("queue_locked")
+        val SHOW_SONG_INFO_PANEL = booleanPreferencesKey("show_song_info_panel")
         val EQUALIZER_BANDS = stringPreferencesKey("equalizer_bands")
         val THEME_PALETTE = stringPreferencesKey("theme_palette")
         val THEME_PALETTE_STYLE = stringPreferencesKey("theme_palette_style")
@@ -913,6 +914,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     val windowHeight: Flow<Int> = dataStore.data.map { it[PreferencesKeys.WINDOW_HEIGHT] ?: 800 }
     val windowMaximized: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.WINDOW_MAXIMIZED] ?: false }
     val queueLocked: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.QUEUE_LOCKED] ?: false }
+    val showSongInfoPanel: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.SHOW_SONG_INFO_PANEL] ?: false }
 
     // Almacenamos 5 bandas separadas por coma, default a 0.0
     val equalizerBands: Flow<List<Float>> = dataStore.data.map { pref ->
@@ -998,6 +1000,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setQueueLocked(locked: Boolean) {
         dataStore.edit { it[PreferencesKeys.QUEUE_LOCKED] = locked }
+    }
+
+    suspend fun setShowSongInfoPanel(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SHOW_SONG_INFO_PANEL] = enabled }
     }
 
     suspend fun setEqualizerBands(bands: List<Float>) {

@@ -69,6 +69,7 @@ import example.nucleus.ui.components.MiniPlayer
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.dialogs.SnackBar
 import example.nucleus.ui.components.player.PlaybackQueuePanel
+import example.nucleus.ui.components.player.SongInfoPanel
 import example.nucleus.ui.components.player.HeroCoverMorphMs
 import example.nucleus.ui.screens.library.CsvImportProgressOverlay
 import example.nucleus.ui.screens.library.StatsScreen
@@ -208,6 +209,7 @@ fun NavigationDesktop(
 
     val currentSong = playerState.currentSong
     var queueWidth by remember { mutableStateOf(420.dp) }
+    val showSongInfoPanel by userPreferences.showSongInfoPanel.collectAsState(false)
     val compactFloatingMiniPlayer = miniPlayerStyle == MiniPlayerStyle.FLOATING_COMPACT
     val floatingMiniPlayer =
         (miniPlayerStyle == MiniPlayerStyle.FLOATING || compactFloatingMiniPlayer) && currentSong != null && musicChrome
@@ -483,7 +485,8 @@ fun NavigationDesktop(
                     BoxWithConstraints(Modifier.fillMaxSize()) {
 
                         val windowWidth = maxWidth
-                        val queueDocked = maxWidth - queueWidth >= 320.dp
+                        val showInfoPanel = showSongInfoPanel && !listenTogetherPanelOpen
+                        val queueDocked = maxWidth - queueWidth - (if (showInfoPanel) 344.dp else 0.dp) >= 320.dp
 
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (railPosition == NavigationRailPosition.TOP) railSlot()
@@ -702,6 +705,27 @@ fun NavigationDesktop(
                                                                 .width(queueWidth)
                                                                 .clip(contentShape),
                                                             containerColor = Color.Transparent,
+                                                        )
+                                                    }
+                                                    if (showInfoPanel) {
+                                                        Box(
+                                                            modifier = Modifier.width(24.dp).fillMaxHeight(),
+                                                            contentAlignment = Alignment.Center,
+                                                        ) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .width(3.dp)
+                                                                    .height(56.dp)
+                                                                    .clip(RoundedCornerShape(50))
+                                                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)),
+                                                            )
+                                                        }
+                                                        SongInfoPanel(
+                                                            state = playerState,
+                                                            modifier = Modifier
+                                                                .fillMaxHeight()
+                                                                .width(320.dp)
+                                                                .clip(contentShape),
                                                         )
                                                     }
                                                 }

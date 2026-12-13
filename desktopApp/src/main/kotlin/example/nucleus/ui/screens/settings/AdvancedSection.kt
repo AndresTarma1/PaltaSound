@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,6 +37,7 @@ fun AdvancedSettingsGroup(
     val cacheImages by viewModel.cacheImages.collectAsState()
     val logToFile by viewModel.logToFile.collectAsState()
     val logVerbose by viewModel.logVerbose.collectAsState()
+    val showSongInfoPanel by viewModel.showSongInfoPanel.collectAsState()
     val scope = rememberCoroutineScope()
     var refreshingPlayerJs by remember { mutableStateOf(false) }
     var playerJsStatus by remember { mutableStateOf<String?>(null) }
@@ -135,7 +137,7 @@ fun AdvancedSettingsGroup(
             icon = Icons.Rounded.Refresh,
             btnLabel = if (refreshingPlayerJs) "…" else stringResource(Res.string.btn_refresh),
             subtitle = playerJsStatus ?: stringResource(Res.string.update_player_js_subtitle),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             onClick = {
                 if (refreshingPlayerJs) return@ActionRow
                 scope.launch {
@@ -153,6 +155,15 @@ fun AdvancedSettingsGroup(
                     refreshingPlayerJs = false
                 }
             }
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Info, null) },
+            title = { Text(stringResource(Res.string.show_song_info_panel)) },
+            subtitle = { Text(stringResource(Res.string.show_song_info_panel_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            colors = colors,
+            state = showSongInfoPanel,
+            onCheckedChange = { viewModel.setShowSongInfoPanel(it) }
         )
     }
 }

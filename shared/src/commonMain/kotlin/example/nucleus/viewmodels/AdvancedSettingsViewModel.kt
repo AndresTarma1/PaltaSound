@@ -22,6 +22,13 @@ class AdvancedSettingsViewModel(
     val logVerbose: StateFlow<Boolean> = preferencesRepository.logVerbose
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val showSongInfoPanel: StateFlow<Boolean> = preferencesRepository.showSongInfoPanel
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setShowSongInfoPanel(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowSongInfoPanel(enabled) }
+    }
+
     fun setCacheImages(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setCacheImages(enabled) }
     }
