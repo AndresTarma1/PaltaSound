@@ -533,6 +533,9 @@
     <string name="audio_quality_low">Low (save data)</string>
     <string name="audio_quality_normal">Normal</string>
     <string name="audio_quality_high">High (more data)</string>
+    <string name="audio_quality_short_low">Low</string>
+    <string name="audio_quality_short_normal">Normal</string>
+    <string name="audio_quality_short_high">High</string>
 
     <!-- Theme modes -->
     <string name="theme_system">System</string>

@@ -1,5 +1,6 @@
 package example.nucleus.viewmodels
 
+import example.nucleus.data.repository.AudioQuality
 import example.nucleus.player.PlaybackData
 import example.nucleus.player.PlaybackState
 import example.nucleus.models.MediaMetadata
@@ -60,6 +61,8 @@ data class PlayerUiState(
     /** Última resolución in-proceso (cliente, formato e intentos) para el panel de información. */
     val lastPlaybackData: PlaybackData? = null,
     val lastResolvedAtEpochMs: Long = 0L,
+    /** Calidad pedida en Ajustes al resolver (lo que eligió el usuario, no la etiqueta del formato). */
+    val lastRequestedQuality: AudioQuality? = null,
 )
 
 /**

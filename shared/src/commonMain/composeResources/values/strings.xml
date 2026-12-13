@@ -542,6 +542,9 @@
     <string name="audio_quality_low">Baja (ahorrar datos)</string>
     <string name="audio_quality_normal">Normal</string>
     <string name="audio_quality_high">Alta (mayor consumo)</string>
+    <string name="audio_quality_short_low">Baja</string>
+    <string name="audio_quality_short_normal">Normal</string>
+    <string name="audio_quality_short_high">Alta</string>
 
     <!-- Theme modes -->
     <string name="theme_system">Sistema</string>

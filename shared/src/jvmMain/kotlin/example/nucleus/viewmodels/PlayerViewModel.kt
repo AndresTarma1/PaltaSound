@@ -1130,6 +1130,7 @@ class PlayerViewModel(
                     error = null,
                     lastPlaybackData = null,
                     lastResolvedAtEpochMs = 0L,
+                    lastRequestedQuality = null,
                 )
             }
             if (!isResume) {
@@ -1188,10 +1189,12 @@ class PlayerViewModel(
                             ?.let { trackingUrlCache[song.id] = it }
                         if (requestId != playRequestId) return@launch
                         if (playbackData != null) {
+                            val requestedQuality = streamResolver.currentAudioQuality()
                             _uiState.update {
                                 it.copy(
                                     lastPlaybackData = playbackData,
                                     lastResolvedAtEpochMs = System.currentTimeMillis(),
+                                    lastRequestedQuality = requestedQuality,
                                 )
                             }
                         }
