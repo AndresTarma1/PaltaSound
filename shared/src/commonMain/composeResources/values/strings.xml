@@ -21,6 +21,13 @@
     <string name="tray_exit">Salir</string>
 
     <!-- Update dialog -->
+    <string name="settings_sec_developer">Desarrollador</string>
+    <string name="update_player_js">Actualizar player.js</string>
+    <string name="update_player_js_subtitle">Descarga el player.js actual de YouTube y reinicia el solver de cipher</string>
+    <string name="player_js_refreshing">Descargando player.js…</string>
+    <string name="player_js_updated">player.js actualizado (hash %1$s)</string>
+    <string name="player_js_failed">No se pudo descargar player.js. Revisa tu conexión.</string>
+    <string name="btn_refresh">Actualizar</string>
     <string name="update_title">Actualización disponible</string>
     <string name="update_message">Hay una nueva versión de PaltaSound disponible.\n\nVersión actual: %1$s\nNueva versión: %2$s\n\n¿Deseas actualizar ahora?</string>
     <string name="update_download">Descargar</string>

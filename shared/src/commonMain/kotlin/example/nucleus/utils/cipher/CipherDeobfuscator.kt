@@ -98,6 +98,9 @@ object CipherDeobfuscator {
         return solveN(value)
     }
 
+    /** Reinicia el solver para que la próxima resolución use el player.js recién descargado. */
+    fun invalidatePrepared() = resetPrepared()
+
     private fun resetPrepared() {
         nativeCipher?.close()
         nativeCipher = null

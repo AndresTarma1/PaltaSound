@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.alorma.compose.settings.ui.SettingsGroup
@@ -16,6 +17,12 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.screens.shared.openFolder
 import example.nucleus.viewmodels.AdvancedSettingsViewModel
+import example.nucleus.utils.cipher.CipherDeobfuscator
+import example.nucleus.utils.cipher.PlayerJsFetcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -29,6 +36,9 @@ fun AdvancedSettingsGroup(
     val cacheImages by viewModel.cacheImages.collectAsState()
     val logToFile by viewModel.logToFile.collectAsState()
     val logVerbose by viewModel.logVerbose.collectAsState()
+    val scope = rememberCoroutineScope()
+    var refreshingPlayerJs by remember { mutableStateOf(false) }
+    var playerJsStatus by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(logToFile, logVerbose) {
         AppFileLogger.applyPreferences(logToFile = logToFile, verbose = logVerbose)
@@ -109,6 +119,40 @@ fun AdvancedSettingsGroup(
             segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 4),
             isDestructive = true,
             onClick = { AppFileLogger.clearLogs() }
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_developer),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors
+    ) {
+        ActionRow(
+            label = stringResource(Res.string.update_player_js),
+            icon = Icons.Rounded.Refresh,
+            btnLabel = if (refreshingPlayerJs) "…" else stringResource(Res.string.btn_refresh),
+            subtitle = playerJsStatus ?: stringResource(Res.string.update_player_js_subtitle),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            onClick = {
+                if (refreshingPlayerJs) return@ActionRow
+                scope.launch {
+                    refreshingPlayerJs = true
+                    playerJsStatus = getString(Res.string.player_js_refreshing)
+                    val result = withContext(Dispatchers.IO) {
+                        PlayerJsFetcher.getPlayerJs(forceRefresh = true)
+                    }
+                    if (result != null) {
+                        CipherDeobfuscator.invalidatePrepared()
+                        playerJsStatus = getString(Res.string.player_js_updated, result.second.take(8))
+                    } else {
+                        playerJsStatus = getString(Res.string.player_js_failed)
+                    }
+                    refreshingPlayerJs = false
+                }
+            }
         )
     }
 }
