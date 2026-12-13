@@ -186,6 +186,18 @@ class DatabaseDao(private val database: MusicPlayerDatabase) {
         }
     }
 
+    /** Más escuchadas con artistas/álbum (para secciones del Home sin sesión). */
+    suspend fun topSongsWithRelations(limit: Long): List<example.nucleus.db.entities.SongWithRelations> = withContext(Dispatchers.IO) {
+        topSongs(limit).mapNotNull { entry ->
+            val song = songs.songById(entry.id).firstOrNull() ?: return@mapNotNull null
+            example.nucleus.db.entities.SongWithRelations(
+                song = song,
+                artists = mappings.artistsForSong(entry.id),
+                album = mappings.albumForSong(entry.id)
+            )
+        }
+    }
+
     suspend fun topAlbums(limit: Long): List<TopAlbumEntry> = withContext(Dispatchers.IO) {
         database.playCountQueries.topAlbums(limit).executeAsList().map { r ->
             TopAlbumEntry(

@@ -3,6 +3,8 @@ package example.nucleus.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.UserPreferencesRepository
+import example.nucleus.data.account.AccountManager
+import example.nucleus.db.entities.SongWithRelations
 import example.nucleus.db.DatabaseDao
 import example.nucleus.utils.NetworkMonitor
 import example.nucleus.utils.awaitOnline
@@ -10,6 +12,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.Album
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.pages.ChartsPage
 import com.metrolist.innertube.pages.HomePage
@@ -49,8 +52,8 @@ sealed class HomeUiEvent {
 }
 
 class HomeViewModel(
-    databaseDao: DatabaseDao? = null,
-    loginState: StateFlow<Boolean>? = null,
+    private val databaseDao: DatabaseDao? = null,
+    private val loginState: StateFlow<Boolean>? = null,
     private val preferencesRepository: UserPreferencesRepository? = null,
 ) : ViewModel() {
 
@@ -72,19 +75,19 @@ class HomeViewModel(
         }
     }
 
+    private fun SongWithRelations.toHomeSongItem(): SongItem = SongItem(
+        id = song.id,
+        title = song.title,
+        artists = artists.map { Artist(name = it.name, id = it.id) },
+        album = album?.let { Album(name = it.title, id = it.id) },
+        duration = song.duration.takeIf { it >= 0 },
+        thumbnail = song.thumbnailUrl.orEmpty(),
+        explicit = song.explicit,
+        musicVideoType = if (song.isVideo) "MUSIC_VIDEO_TYPE_OMV" else null,
+    )
+
     private val recentSongsRaw: Flow<List<SongItem>> = (databaseDao?.recentPlayedSongs(15) ?: flowOf(emptyList())).map { list ->
-        list.map { row ->
-            SongItem(
-                id = row.song.id,
-                title = row.song.title,
-                artists = row.artists.map { Artist(name = it.name, id = it.id) },
-                album = row.album?.let { Album(name = it.title, id = it.id) },
-                duration = row.song.duration.takeIf { it >= 0 },
-                thumbnail = row.song.thumbnailUrl.orEmpty(),
-                explicit = row.song.explicit,
-                musicVideoType = if (row.song.isVideo) "MUSIC_VIDEO_TYPE_OMV" else null,
-            )
-        }
+        list.map { it.toHomeSongItem() }
     }
 
     /** Recientes sin video-songs cuando Solo canciones está activo (requiere flag de BD). */
@@ -159,23 +162,77 @@ class HomeViewModel(
         fetchHome(params)
     }
 
+    private fun isLoggedIn(): Boolean = loginState?.value ?: AccountManager.loginState.value
+
+    /**
+     * Secciones locales para cuando no hay sesión: más escuchadas + relacionadas
+     * con la más escuchada (YouTube.next funciona sin cuenta). Vacío si no hay
+     * datos locales; best-effort, nunca debe tumbar el Home.
+     */
+    private suspend fun buildLocalSections(): List<HomePage.Section> {
+        val dao = databaseDao ?: return emptyList()
+        val local = mutableListOf<HomePage.Section>()
+        val topRows = runCatching { dao.topSongsWithRelations(12) }.getOrDefault(emptyList())
+        if (topRows.isNotEmpty()) {
+            local += HomePage.Section(
+                title = "Tus más escuchadas",
+                label = null,
+                thumbnail = null,
+                endpoint = null,
+                items = topRows.map { it.toHomeSongItem() },
+            )
+        }
+        val seed = topRows.firstOrNull()
+        if (seed != null && !isEffectivelyOffline()) {
+            val related = runCatching {
+                YouTube.next(WatchEndpoint(videoId = seed.song.id)).getOrNull()?.items.orEmpty()
+            }.getOrDefault(emptyList())
+            val items = related.filterNot { it.id == seed.song.id }.take(12)
+            if (items.isNotEmpty()) {
+                local += HomePage.Section(
+                    title = "Porque escuchas ${seed.song.title}",
+                    label = null,
+                    thumbnail = null,
+                    endpoint = null,
+                    items = items,
+                )
+            }
+        }
+        return local
+    }
+
     private fun fetchHome(params: String?) {
         reconnectWatchJob?.cancel()
         viewModelScope.launch {
             if (isEffectivelyOffline()) {
-                _uiState.value = HomeState.Error("Sin conexión a internet", isOffline = true)
+                // Sin sesión y sin red: el Home local (más escuchadas) si hay datos.
+                val local = if (isLoggedIn()) emptyList() else buildLocalSections()
+                if (local.isNotEmpty()) {
+                    _uiState.value = HomeState.Success(
+                        page = HomePage(chips = null, sections = local),
+                        selectedParams = params,
+                    )
+                } else {
+                    _uiState.value = HomeState.Error("Sin conexión a internet", isOffline = true)
+                }
                 watchForReconnect(params)
                 return@launch
             }
-            YouTube.home(params = params)
-                .onSuccess { page ->
-                    _uiState.value = HomeState.Success(page = page, selectedParams = params)
+            val pageResult = YouTube.home(params = params)
+            val page = pageResult.getOrNull()
+            if (page != null) {
+                // Sin sesión, las secciones locales van delante de las públicas.
+                val sections = if (params == null && !isLoggedIn()) {
+                    buildLocalSections() + page.sections
+                } else {
+                    page.sections
                 }
-                .onFailure { error ->
-                    _uiState.value = HomeState.Error(
-                        error.message ?: "Error al cargar el home"
-                    )
-                }
+                _uiState.value = HomeState.Success(page = page.copy(sections = sections), selectedParams = params)
+            } else {
+                _uiState.value = HomeState.Error(
+                    pageResult.exceptionOrNull()?.message ?: "Error al cargar el home"
+                )
+            }
         }
     }
 
