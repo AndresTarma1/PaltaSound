@@ -1,5 +1,6 @@
 package example.nucleus.viewmodels
 
+import example.nucleus.player.PlaybackData
 import example.nucleus.player.PlaybackState
 import example.nucleus.models.MediaMetadata
 import example.nucleus.viewmodels.queues.YouTubePlaylistQueue
@@ -56,6 +57,9 @@ data class PlayerUiState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val error: String? = null,
     val queueSession: QueueSession = QueueSession(),
+    /** Última resolución in-proceso (cliente, formato e intentos) para el panel de información. */
+    val lastPlaybackData: PlaybackData? = null,
+    val lastResolvedAtEpochMs: Long = 0L,
 )
 
 /**

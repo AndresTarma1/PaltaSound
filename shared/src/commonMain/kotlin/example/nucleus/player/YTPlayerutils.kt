@@ -50,6 +50,11 @@ object YTPlayerutils {
             PoTokenManager.getWebClientPoToken(videoId, vd)
         }
 
+        val clientAttempts = mutableListOf<ClientAttempt>()
+        fun recordAttempt(name: String, outcome: String) {
+            clientAttempts += ClientAttempt(name, outcome)
+        }
+
         val mainPlayerResult = YouTube.player(
                 videoId,
                 playlistId,
@@ -59,6 +64,10 @@ object YTPlayerutils {
             )
         var mainPlayerResponse = mainPlayerResult.getOrNull()
         if (mainPlayerResponse == null) {
+            recordAttempt(
+                FallbackClients.mainClient.clientName,
+                "sin respuesta: ${mainPlayerResult.exceptionOrNull()?.message?.take(100) ?: "error"}",
+            )
             Napier.w(
                 "Player request failed for ${FallbackClients.mainClient.clientName} on $videoId " +
                     "(${mainPlayerResult.exceptionOrNull()?.message}); continuing with fallback clients",
@@ -96,6 +105,7 @@ object YTPlayerutils {
             } else {
                 val fallbackClient = FallbackClients.streamFallbackClients[clientIndex]
                 if (fallbackClient.loginRequired && !isLoggedIn && YouTube.cookie == null) {
+                    recordAttempt(fallbackClient.clientName, "omitido: requiere sesión")
                     Napier.d("Skipping playback client ${fallbackClient.clientName} for $videoId because login is required")
                     continue
                 }
@@ -104,6 +114,10 @@ object YTPlayerutils {
                 val result = YouTube.player(videoId, playlistId, fallbackClient, signatureTimestamp, clientPoToken)
                 streamPlayerResponse = result.getOrNull()
                 if (streamPlayerResponse == null) {
+                    recordAttempt(
+                        fallbackClient.clientName,
+                        "sin respuesta: ${result.exceptionOrNull()?.message?.take(100) ?: "error"}",
+                    )
                     Napier.w("Player response null for ${fallbackClient.clientName} for $videoId: ${result.exceptionOrNull()?.message}")
                 }
                 fallbackClient
@@ -114,6 +128,10 @@ object YTPlayerutils {
             // ser candidatos (formatos de solo-audio de alta calidad); WEB_REMIX sigue sirviendo
             // como fuente de metadatos arriba.
             if ((client ?: FallbackClients.mainClient).useWebPoTokens && poTokenResult == null) {
+                recordAttempt(
+                    (client ?: FallbackClients.mainClient).clientName,
+                    "omitido: sin PoToken",
+                )
                 continue
             }
 
@@ -129,6 +147,7 @@ object YTPlayerutils {
 
                 format = FormatSelector.findFormat(responseToUse, audioQuality)
                 if (format == null) {
+                    recordAttempt(clientName, "sin formato de audio")
                     Napier.w("No audio format found for $videoId using client $clientName")
                     continue
                 }
@@ -146,6 +165,7 @@ object YTPlayerutils {
                 }
 
                 if (streamUrl == null) {
+                    recordAttempt(clientName, "sin URL de stream")
                     Napier.w("No stream URL found for $videoId itag=${format.itag} using client $clientName")
                     continue
                 }
@@ -164,6 +184,7 @@ object YTPlayerutils {
                     if (needsNTransform) {
                         val transformed = StreamUrlResolver.applyNTransform(streamUrl)
                         if (transformed == null) {
+                            recordAttempt(clientName, "falló la transformación n")
                             Napier.w("N-transform failed for $videoId itag=${format.itag}; trying fallback client")
                             if (effectiveClient.useWebPoTokens && streamingPot != null) sawWeb403 = true
                             continue
@@ -192,19 +213,27 @@ object YTPlayerutils {
                 }
 
                 if (clientIndex == FallbackClients.streamFallbackClients.size - 1) {
+                    recordAttempt(clientName, "resuelto")
                     break
                 }
 
                 if (StreamUrlResolver.validate(streamUrl)) {
+                    recordAttempt(clientName, "resuelto")
                     Napier.d("Resolved stream for $videoId using client $clientName itag=${format.itag}")
                     break
                 } else {
+                    recordAttempt(clientName, "validación HTTP fallida")
                     Napier.w("Stream URL validation failed for $videoId using client $clientName itag=${format.itag}; trying fallback client")
                     // Un 403 aquí con pot de snapshot suele ser integrity token envejecido:
                     // el reintento de abajo lo reemplaza por un mint fresco.
                     if (effectiveClient.useWebPoTokens && streamingPot != null) sawWeb403 = true
                 }
             } else if (streamPlayerResponse != null) {
+                recordAttempt(
+                    (client ?: FallbackClients.mainClient).clientName,
+                    "no reproducible: ${streamPlayerResponse.playabilityStatus.status}" +
+                        (streamPlayerResponse.playabilityStatus.reason?.let { " — $it" } ?: ""),
+                )
                 Napier.w(
                     "Playback client response not OK for $videoId: status=${streamPlayerResponse.playabilityStatus.status}, reason=${streamPlayerResponse.playabilityStatus.reason}",
                 )
@@ -223,6 +252,7 @@ object YTPlayerutils {
                 streamUrl,
                 streamExpiresInSeconds,
                 resolvedClientName,
+                clientAttempts.toList(),
             )
         }
 

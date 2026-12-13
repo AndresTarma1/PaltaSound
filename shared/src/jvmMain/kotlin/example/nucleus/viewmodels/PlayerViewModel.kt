@@ -1128,6 +1128,8 @@ class PlayerViewModel(
                 it.copy(
                     playbackState = if (isResume) PlaybackState.BUFFERING else PlaybackState.LOADING,
                     error = null,
+                    lastPlaybackData = null,
+                    lastResolvedAtEpochMs = 0L,
                 )
             }
             if (!isResume) {
@@ -1185,6 +1187,14 @@ class PlayerViewModel(
                             ?.takeIf { it.isNotBlank() }
                             ?.let { trackingUrlCache[song.id] = it }
                         if (requestId != playRequestId) return@launch
+                        if (playbackData != null) {
+                            _uiState.update {
+                                it.copy(
+                                    lastPlaybackData = playbackData,
+                                    lastResolvedAtEpochMs = System.currentTimeMillis(),
+                                )
+                            }
+                        }
 
                         if (!streamUrl.isNullOrEmpty()) {
                             startUrl(streamUrl)
