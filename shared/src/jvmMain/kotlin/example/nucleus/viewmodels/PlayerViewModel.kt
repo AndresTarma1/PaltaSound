@@ -1330,9 +1330,9 @@ class PlayerViewModel(
     /**
      * Pre-resuelve la siguiente pista en segundo plano para que [next] sea
      * casi instantáneo, calentando la caché que la resolución ACTIVA realmente
-     * lee: con SABR es la in-proceso (StreamCache de innertube); sin SABR es
-     * la URL de yt-dlp (spawn adelantado — el proceso es externo, el JVM no
-     * paga su costo).
+     * lee: la in-proceso (StreamCache de innertube), que es la ruta principal
+     * sin importar SABR. Solo las pistas marcadas como exclusivas de yt-dlp
+     * precalientan la URL de yt-dlp, que es a donde irá su reproducción real.
      */
     private fun prefetchNext() {
         val state = _uiState.value
@@ -1343,12 +1343,15 @@ class PlayerViewModel(
         prefetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (DownloadService.getCachedFile(nextSong.id) != null) return@launch
-                if (userPreferences.sabrEnabled.first()) {
-                    // La in-proceso no puede con los exclusivos de yt-dlp.
-                    if (YtDlpResolver.needsYtDlp(nextSong.id)) return@launch
-                    streamResolver.resolveAudioStream(nextSong.id) // result discarded; StreamCache warmed
-                } else {
+                if (YtDlpResolver.needsYtDlp(nextSong.id)) {
+                    // Marcada como exclusiva de yt-dlp: la reproducción real irá
+                    // directa ahí, así que se calienta esa caché.
                     YtDlpResolver.resolveAudioUrl(nextSong.id, streamResolver.currentAudioQuality())
+                } else {
+                    // Ruta principal por clientes internos (igual que la reproducción
+                    // real, con SABR activado o no): se calienta la StreamCache que
+                    // resolveAndPlay va a leer.
+                    streamResolver.resolveAudioStream(nextSong.id) // result discarded; StreamCache warmed
                 }
             } catch (e: Exception) {
                 // Mejor esfuerzo de pre-carga: se registra y se sigue sin prefetch.
