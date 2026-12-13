@@ -27,6 +27,7 @@ import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
 import example.nucleus.ui.components.glass.rememberLiquidGlassStyle
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.utils.LocalUserPreferences
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.glass.hazeGlassContainer
@@ -89,6 +90,9 @@ internal fun NowPlayingIconTabs(
     val coverLabel = stringResource(Res.string.tab_cover)
     val lyricsLabel = stringResource(Res.string.tab_lyrics)
     val queueLabel = stringResource(Res.string.tab_queue)
+    val infoLabel = stringResource(Res.string.tab_info)
+    val showInfoTab by LocalUserPreferences.current.showSongInfoPanel.collectAsState(false)
+    val visibleTabs = NowPlayingTab.entries.filter { it != NowPlayingTab.INFO || showInfoTab }
     val colorScheme = MaterialTheme.colorScheme
     val useGlass = LocalLiquidGlass.current
     val tabsHaze = LocalRailHaze.current ?: LocalContentHaze.current
@@ -116,7 +120,7 @@ internal fun NowPlayingIconTabs(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                NowPlayingTab.entries.forEach { tab ->
+                visibleTabs.forEach { tab ->
                     NowPlayingTabLens(
                         tab = tab,
                         selected = tab == selectedTab,
@@ -124,6 +128,7 @@ internal fun NowPlayingIconTabs(
                             NowPlayingTab.COVER -> coverLabel
                             NowPlayingTab.LYRICS -> lyricsLabel
                             NowPlayingTab.QUEUE -> if (queueCount > 0) "$queueLabel · $queueCount" else queueLabel
+                            NowPlayingTab.INFO -> infoLabel
                         },
                         showLabels = showLabels,
                         hazeState = tabsHaze,
@@ -150,12 +155,13 @@ internal fun NowPlayingIconTabs(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NowPlayingTab.entries.forEach { tab ->
+            visibleTabs.forEach { tab ->
                 val selected = tab == selectedTab
                 val label = when (tab) {
                     NowPlayingTab.COVER -> coverLabel
                     NowPlayingTab.LYRICS -> lyricsLabel
                     NowPlayingTab.QUEUE -> if (queueCount > 0) "$queueLabel · $queueCount" else queueLabel
+                    NowPlayingTab.INFO -> infoLabel
                 }
                 val contentColor = if (selected) {
                     colorScheme.onPrimaryContainer

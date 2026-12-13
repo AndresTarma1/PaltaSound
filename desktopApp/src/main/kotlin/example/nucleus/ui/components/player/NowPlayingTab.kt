@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,7 +22,8 @@ import example.nucleus.generated.resources.*
 enum class NowPlayingTab {
     COVER,
     LYRICS,
-    QUEUE;
+    QUEUE,
+    INFO;
 
     /** Si este estado muestra un panel junto a la portada. */
     val hasPanel: Boolean get() = this != COVER
@@ -40,4 +42,5 @@ internal fun tabIcon(tab: NowPlayingTab) = when (tab) {
     NowPlayingTab.COVER -> Icons.Rounded.Album
     NowPlayingTab.LYRICS -> Icons.Rounded.Lyrics
     NowPlayingTab.QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
+    NowPlayingTab.INFO -> Icons.Rounded.Info
 }

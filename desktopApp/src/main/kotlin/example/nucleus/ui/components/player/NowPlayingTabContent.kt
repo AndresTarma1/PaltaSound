@@ -22,6 +22,7 @@ import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.expressiveLayoutTween
 import example.nucleus.ui.themes.expressiveTween
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
 
 @Composable
@@ -35,6 +36,7 @@ internal fun NowPlayingTabContent(
     onNavigate: ((ScreenConfig) -> Unit)?,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
+    val showInfoTab by LocalUserPreferences.current.showSongInfoPanel.collectAsState(false)
     AnimatedContent(
         targetState = tab,
         transitionSpec = {
@@ -61,6 +63,11 @@ internal fun NowPlayingTabContent(
                 state = state,
                 modifier = Modifier.fillMaxSize(),
             )
+            NowPlayingTab.INFO -> if (showInfoTab) {
+                SongInfoPanel(state = state, modifier = Modifier.fillMaxSize())
+            } else {
+                NowPlayingQueuePanel(state = state, modifier = Modifier.fillMaxSize())
+            }
         }
     }
 }
