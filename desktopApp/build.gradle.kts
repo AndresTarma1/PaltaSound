@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlin.serialization)
-    id("dev.nucleusframework") version "3.0.4"
+    id("dev.nucleusframework") version "3.0.7"
 
 }
 
@@ -18,7 +18,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared"))
-    val nucleusVersion = "3.0.4"
+    val nucleusVersion = "3.0.7"
 
 
 
@@ -31,6 +31,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.notification-common:${nucleusVersion}")
     implementation("dev.nucleusframework:nucleus.global-hotkey:${nucleusVersion}")
     implementation("dev.nucleusframework:nucleus.media-control:${nucleusVersion}")
+    implementation("dev.nucleusframework:nucleus.system-color:${nucleusVersion}")
     implementation("dev.nucleusframework:nucleus.autolaunch:${nucleusVersion}")
 
     implementation("dev.nucleusframework:nucleus.tray:${nucleusVersion}")

@@ -69,6 +69,8 @@
     <string name="song_info_empty">Nothing playing</string>
     <string name="show_song_info_panel">Information panel</string>
     <string name="show_song_info_panel_subtitle">Column next to the queue with metadata and resolution diagnostics</string>
+    <string name="system_accent_color">System accent color</string>
+    <string name="system_accent_color_subtitle">Use the accent color configured in Windows (or your OS) for the theme</string>
     <string name="library_source_title">Source</string>
     <string name="library_source_all">All</string>
     <string name="library_source_local">Local only</string>

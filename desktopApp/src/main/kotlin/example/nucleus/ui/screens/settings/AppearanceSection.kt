@@ -69,6 +69,8 @@ fun AppearanceSettingsGroup() {
     val themePaletteStyle by viewModel.themePaletteStyle.collectAsState()
     val customSeed by viewModel.customSeedColor.collectAsState()
     val dynamicColor by viewModel.dynamicColorFromArtwork.collectAsState()
+    val systemAccentColorEnabled by viewModel.useSystemAccentColor.collectAsState()
+    val systemAccentSupported = remember { dev.nucleusframework.systemcolor.isSystemAccentColorSupported() }
     val appBackgroundStyle by viewModel.appBackgroundStyle.collectAsState()
     val liquidGlassEnabled by viewModel.liquidGlassEnabled.collectAsState()
     val canToggleLiquidGlassLive = LocalLiquidGlassCanToggleLive.current
@@ -135,7 +137,7 @@ fun AppearanceSettingsGroup() {
             } else {
                 themePalette.displayName()
             },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
             options = ThemePalette.entries.map { it to it.displayName() },
             isSelected = { it == themePalette },
             onSelect = { viewModel.setThemePalette(it) },
@@ -146,7 +148,7 @@ fun AppearanceSettingsGroup() {
             label = stringResource(Res.string.palette_style),
             icon = Icons.Rounded.Style,
             currentValue = themePaletteStyle.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
             options = ThemePaletteStyle.entries.map { it to it.displayName() },
             isSelected = { it == themePaletteStyle },
             onSelect = { viewModel.setThemePaletteStyle(it) },
@@ -156,16 +158,26 @@ fun AppearanceSettingsGroup() {
         CustomColorRow(
             currentSeed = customSeed,
             fallbackColor = Color(themePalette.primary),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
             onOpen = { showCustomColor = true },
         )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.ColorLens, null) },
             title = { Text(stringResource(Res.string.dynamic_colors)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
             colors = colors,
             state = dynamicColor,
             onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Palette, null) },
+            title = { Text(stringResource(Res.string.system_accent_color)) },
+            subtitle = { Text(stringResource(Res.string.system_accent_color_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            colors = colors,
+            state = systemAccentColorEnabled,
+            enabled = systemAccentSupported,
+            onCheckedChange = { viewModel.setUseSystemAccentColor(it) }
         )
     }
     SettingsGroup(
