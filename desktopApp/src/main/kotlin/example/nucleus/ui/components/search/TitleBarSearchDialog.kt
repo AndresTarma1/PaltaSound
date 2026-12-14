@@ -87,12 +87,16 @@ fun TitleBarSearchDialog(
     var loading by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     var selectedIndex by remember { mutableStateOf(-1) }
+    // El hover SOLO resalta: si escribiera en selectedIndex, al aparecer filas
+    // bajo el cursor el efecto de scroll saltaría solo. El teclado manda.
+    var hoveredIndex by remember { mutableStateOf(-1) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     LaunchedEffect(query) {
         selectedIndex = -1
+        hoveredIndex = -1
         if (query.isBlank()) {
             suggestions = emptyList()
             results = emptyList()
@@ -230,10 +234,10 @@ fun TitleBarSearchDialog(
                                     modifier = Modifier.fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
                                         .pointerHoverIcon(PointerIcon.Hand)
-                                        .onHover { hovered -> if (hovered) selectedIndex = index }
+                                        .onHover { hovered -> hoveredIndex = if (hovered) index else -1 }
                                         .clickable { onSearch(suggestion) }
                                         .background(
-                                            if (index == selectedIndex) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                            if (index == selectedIndex || index == hoveredIndex) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                                             else Color.Transparent,
                                         )
                                         .padding(horizontal = 8.dp, vertical = 10.dp),
@@ -248,10 +252,11 @@ fun TitleBarSearchDialog(
                         if (results.isNotEmpty()) {
                             item { SectionLabel(stringResource(Res.string.title_bar_search_results)) }
                             itemsIndexed(results, key = { _, it -> it.id }) { index, item ->
+                                val globalIndex = suggestions.size + index
                                 SearchResultRow(
                                     item = item,
-                                    selected = suggestions.size + index == selectedIndex,
-                                    onHover = { selectedIndex = suggestions.size + index },
+                                    selected = globalIndex == selectedIndex || globalIndex == hoveredIndex,
+                                    onHover = { hovered -> hoveredIndex = if (hovered) globalIndex else -1 },
                                 ) { onOpenItem(item) }
                             }
                         } else if (!loading && query.isNotBlank() && suggestions.isEmpty()) {
@@ -303,12 +308,12 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: () -> Unit = {}, onClick: () -> Unit) {
+private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: (Boolean) -> Unit = {}, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .pointerHoverIcon(PointerIcon.Hand)
-            .onHover { hovered -> if (hovered) onHover() }
+            .onHover { hovered -> onHover(hovered) }
             .clickable(onClick = onClick)
             .background(if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 8.dp),
