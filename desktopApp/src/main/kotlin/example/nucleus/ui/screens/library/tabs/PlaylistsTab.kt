@@ -267,7 +267,15 @@ fun PlaylistsTab(
         val listRows = remember(mergedPlaylists, downloadedSongs) {
             mergedPlaylists.map { entry ->
                 (entry.item ?: PlaylistItem(
-                    id = "LOCAL_DOWNLOADS",
+                    // Las filas sintéticas (descargas, playlists y álbumes completos)
+                    // deben tener ids únicos; antes todas caían en LOCAL_DOWNLOADS y
+                    // LazyColumn reventaba al pasar de grid a lista.
+                    id = when {
+                        entry.key == "downloads_all" -> "LOCAL_DOWNLOADS"
+                        entry.key.startsWith("dlpl_") -> entry.key.removePrefix("dlpl_")
+                        entry.key.startsWith("dlal_") -> entry.key.removePrefix("dlal_")
+                        else -> entry.key
+                    },
                     title = entry.title,
                     author = null,
                     songCountText = entry.subtitle,

@@ -28,10 +28,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.HorizontalDivider
@@ -84,7 +82,6 @@ import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.utils.isCircleLikeShape
 import example.nucleus.utils.thumbnailAspectRatio
-import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
@@ -133,7 +130,6 @@ fun YoutubeListItem(
     var showMenu by remember { mutableStateOf(false) }
     var isHovered by remember { mutableStateOf(false) }
 
-    val sourceIcon = if (source == ItemContentSource.LOCAL) Icons.Default.PhoneAndroid else null
     val isCollectionItem = item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val isEpisodeItem = item is EpisodeItem
     val rowShape = AppShapes.large
@@ -203,22 +199,6 @@ fun YoutubeListItem(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
 
-                    sourceIcon?.let {
-                        Surface(
-                            shape = circleAwareShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier.size(16.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    sourceIcon,
-                                    null,
-                                    modifier = Modifier.size(10.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
                     Text(
                         text = subtitle,
                         maxLines = 1,

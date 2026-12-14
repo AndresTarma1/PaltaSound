@@ -28,10 +28,7 @@ import example.nucleus.ui.components.context.CollectionContextMenuPopup
 import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.context.SongContextMenuPopup
 import example.nucleus.ui.components.dialogs.ArtistsModal
-import example.nucleus.ui.components.song.DownloadIndicator
-import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.utils.circleAwareShape
-import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
@@ -194,9 +191,6 @@ fun SongGridItem(
     onClickSubtitle: (String) -> Unit,
     onGoToAlbum: ((String) -> Unit)? = null,
 ) {
-    val downloadViewModel = LocalDownloadViewModel.current
-    val downloadState by rememberSongDownloadState(item.id, downloadViewModel)
-
     var showMenu by remember { mutableStateOf(false) }
     var showModalSheet by remember { mutableStateOf(false) }
 
@@ -213,18 +207,6 @@ fun SongGridItem(
         onContextMenuAction = { showMenu = true },
         subtitle = item.artists.firstOrNull()?.name.orEmpty(),
         modifier = modifier,
-        topStartOverlay = {
-            if (downloadState != null) {
-                DownloadIndicator(
-                    state = downloadState,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .background(Color.Black.copy(alpha = 0.55f), circleAwareShape())
-                        .padding(4.dp)
-                )
-            }
-        },
         overlayContent = {
             SongContextMenuPopup(
                 expanded = showMenu,
