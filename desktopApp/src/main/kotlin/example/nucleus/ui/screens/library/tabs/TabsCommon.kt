@@ -109,25 +109,6 @@ internal fun LazyGridScope.libraryBottomSpacer() {
     }
 }
 
-/**
- * Cabecera de las secciones de la biblioteca. Ambas delegan en [SectionHeaderRow], el
- * componente compartido con el resto de pantallas de exploración; aquí solo aportan el
- * icono de origen y, en el caso de YouTube Music, el spinner de carga.
- */
-@Composable
-internal fun YtmSectionHeader(title: String, isLoading: Boolean = false) {
-    SectionHeaderRow(
-        title = title,
-        icon = Icons.Default.CloudDone,
-        modifier = Modifier.padding(vertical = 6.dp),
-        trailing = {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 1.5.dp)
-            }
-        },
-    )
-}
-
 @Composable
 internal fun LibraryGridSkeleton(count: Int = 4, isCircle: Boolean = false) {
     val animationsEnabled = LocalAnimationsEnabled.current

@@ -13,14 +13,14 @@ import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.viewmodels.LibrarySortOrder
 import example.nucleus.viewmodels.LibraryTab
-import example.nucleus.viewmodels.YtmLibraryFilter
+import example.nucleus.viewmodels.LibrarySourceFilter
 import example.nucleus.viewmodels.YtmLibraryState
 
 data class LibraryScreenState(
     val selectedTab: LibraryTab? = null,
     val searchQuery: String = "",
     val sortOrder: LibrarySortOrder = LibrarySortOrder.NAME_ASC,
-    val selectedYtmFilter: YtmLibraryFilter? = null,
+    val sourceFilter: LibrarySourceFilter = LibrarySourceFilter.ALL,
     val viewMode: LibraryViewMode = LibraryViewMode.GRID,
     val songs: List<SongItem> = emptyList(),
     val albums: List<AlbumItem> = emptyList(),
@@ -49,6 +49,6 @@ data class LibraryActions(
     val onSearchQueryChange: (String) -> Unit,
     val onClearSearch: () -> Unit,
     val onSortOrderChange: (LibrarySortOrder) -> Unit,
-    val onYtmFilterChange: (YtmLibraryFilter?) -> Unit,
+    val onSourceFilterChange: (LibrarySourceFilter) -> Unit,
     val onViewModeChange: (LibraryViewMode) -> Unit,
 )

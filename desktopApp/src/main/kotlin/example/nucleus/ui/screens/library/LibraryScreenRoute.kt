@@ -30,7 +30,7 @@ fun LibraryScreenRoute(
     val selectedTab by viewModel.selectedTab.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val sortOrder by viewModel.sortOrder.collectAsState()
-    val selectedYtmFilter by viewModel.selectedYtmFilter.collectAsState()
+    val sourceFilter by viewModel.sourceFilter.collectAsState()
     val viewMode by viewModel.libraryViewMode.collectAsState()
     val songs by viewModel.sortedFilteredSongs.collectAsState()
     val albums by viewModel.sortedFilteredAlbums.collectAsState()
@@ -57,7 +57,7 @@ fun LibraryScreenRoute(
         selectedTab = selectedTab,
         searchQuery = searchQuery,
         sortOrder = sortOrder,
-        selectedYtmFilter = selectedYtmFilter,
+        sourceFilter = sourceFilter,
         viewMode = viewMode,
         songs = songs,
         albums = albums,
@@ -127,7 +127,7 @@ fun LibraryScreenRoute(
             onSearchQueryChange = viewModel::setSearchQuery,
             onClearSearch = viewModel::clearSearch,
             onSortOrderChange = viewModel::setSortOrder,
-            onYtmFilterChange = viewModel::setYtmFilter,
+            onSourceFilterChange = viewModel::setSourceFilter,
             onViewModeChange = viewModel::setLibraryViewMode,
         )
     }

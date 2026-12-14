@@ -69,6 +69,10 @@
     <string name="song_info_empty">Nothing playing</string>
     <string name="show_song_info_panel">Information panel</string>
     <string name="show_song_info_panel_subtitle">Column next to the queue with metadata and resolution diagnostics</string>
+    <string name="library_source_title">Source</string>
+    <string name="library_source_all">All</string>
+    <string name="library_source_local">Local only</string>
+    <string name="library_source_youtube">YouTube only</string>
     <string name="update_title">Update Available</string>
     <string name="update_message">A new version of PaltaSound is available.\n\nCurrent version: %1$s\nNew version: %2$s\n\nDo you want to update now?</string>
     <string name="update_download">Download</string>

@@ -5,6 +5,7 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -41,8 +42,10 @@ fun AlbumsTab(
     searchQuery: String = "",
 ) {
     if (isLoadingYtm && ytmAlbums.isEmpty()) {
-        YtmSectionHeader(stringResource(Res.string.ytm_albums_section), isLoading = true)
-        LibraryGridSkeleton(count = 4)
+        Column(modifier = Modifier.fillMaxSize()) {
+            header()
+            LibraryGridSkeleton(count = 8)
+        }
         return
     }
 

@@ -13,6 +13,9 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +52,8 @@ import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +70,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -75,12 +82,11 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.cd_create_playlist
 import example.nucleus.generated.resources.cd_import_csv
 import example.nucleus.generated.resources.filter_all
-import example.nucleus.generated.resources.filter_library
 import example.nucleus.generated.resources.library_clear_search
 import example.nucleus.generated.resources.library_filter_sort
 import example.nucleus.generated.resources.library_search_hint
 import example.nucleus.generated.resources.library_section_sort
-import example.nucleus.generated.resources.library_section_ytm
+import example.nucleus.generated.resources.library_source_title
 import example.nucleus.generated.resources.library_view_grid
 import example.nucleus.generated.resources.library_view_list
 import example.nucleus.generated.resources.sort_ascending
@@ -96,10 +102,11 @@ import example.nucleus.ui.components.glass.GlassDropdownMenu
 import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.glass.GlassFilterChip
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
+import example.nucleus.ui.components.shimmerBackground
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.viewmodels.LibrarySortField
 import example.nucleus.viewmodels.LibraryTab
-import example.nucleus.viewmodels.YtmLibraryFilter
+import example.nucleus.viewmodels.LibrarySourceFilter
 import example.nucleus.viewmodels.ascending
 import example.nucleus.viewmodels.field
 import example.nucleus.viewmodels.withDirection
@@ -259,7 +266,7 @@ internal fun LibraryHeader(
                         Icon(
                             Icons.Default.Tune,
                             contentDescription = stringResource(Res.string.library_filter_sort),
-                            tint = if (state.selectedYtmFilter != null) MaterialTheme.colorScheme.primary
+                            tint = if (state.sourceFilter != LibrarySourceFilter.ALL) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -269,42 +276,24 @@ internal fun LibraryHeader(
                         grouped = false,
                     ) {
                         Text(
-                            stringResource(Res.string.library_section_ytm),
+                            stringResource(Res.string.library_source_title),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(Res.string.filter_library),
-                                    fontWeight = if (state.selectedYtmFilter == null) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            onClick = {
-                                actions.onYtmFilterChange(null); showFilterMenu = false
-                            },
-                            leadingIcon = {
-                                if (state.selectedYtmFilter == null) Icon(
-                                    Icons.Default.Check,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        )
-                        YtmLibraryFilter.entries.forEach { filter ->
+                        LibrarySourceFilter.entries.forEach { source ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        filter.displayName(),
-                                        fontWeight = if (state.selectedYtmFilter == filter) FontWeight.Bold else FontWeight.Normal
+                                        source.displayName(),
+                                        fontWeight = if (state.sourceFilter == source) FontWeight.Bold else FontWeight.Normal
                                     )
                                 },
                                 onClick = {
-                                    actions.onYtmFilterChange(filter); showFilterMenu = false
+                                    actions.onSourceFilterChange(source); showFilterMenu = false
                                 },
                                 leadingIcon = {
-                                    if (state.selectedYtmFilter == filter) Icon(
+                                    if (state.sourceFilter == source) Icon(
                                         Icons.Default.Check,
                                         null,
                                         tint = MaterialTheme.colorScheme.primary
@@ -372,40 +361,69 @@ internal fun LibraryHeader(
                 val listLabel = stringResource(Res.string.library_view_list)
                 val gridLabel = stringResource(Res.string.library_view_grid)
                 // Cápsula como en la referencia: fondo oscuro, activo en color sólido.
-                ButtonGroup(
-                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                    expandedRatio = 0f,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                ) {
-                    customItem(
-                        buttonGroupContent = {
-                            PButtonIcon(
-                                onClick = { actions.onViewModeChange(LibraryViewMode.LIST) },
-                                imageVector = Icons.AutoMirrored.Filled.ViewList,
-                                contentDescription = listLabel,
-                                contentTint = if (listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        menuContent = {},
-                    )
-                    customItem(
-                        buttonGroupContent = {
-                            PButtonIcon(
-                                onClick = { actions.onViewModeChange(LibraryViewMode.GRID) },
-                                imageVector = Icons.Default.GridView,
-                                contentDescription = gridLabel,
-                                contentTint = if (!listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        menuContent = {},
-                    )
+
+                FlexBox(
+                    modifier = Modifier.padding(horizontal= 8.dp),
+                    config = {
+                        direction(FlexDirection.Row)
+                        wrap(FlexWrap.Wrap)
+                        columnGap(ButtonGroupDefaults.ConnectedSpaceBetween)
+                        rowGap(2.dp)
+                    }
+                ){
+                    ToggleButton(
+                        checked = listActive,
+                        onCheckedChange = { actions.onViewModeChange(LibraryViewMode.LIST) },
+                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ){
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ViewList, contentDescription = listLabel)
+                    }
+
+                    ToggleButton(
+                        checked = !listActive,
+                        onCheckedChange = { actions.onViewModeChange(LibraryViewMode.GRID) },
+                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ){
+                        Icon(imageVector = Icons.Default.GridView, contentDescription = gridLabel)
+                    }
+
                 }
+//                ButtonGroup(
+//                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+//                    expandedRatio = 0f,
+//                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+//                    verticalAlignment = Alignment.CenterVertically,
+//                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+//                ) {
+//                    customItem(
+//                        buttonGroupContent = {
+//                            PButtonIcon(
+//                                onClick = { actions.onViewModeChange(LibraryViewMode.LIST) },
+//                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+//                                contentDescription = listLabel,
+//                                contentTint = if (listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+//                            )
+//                        },
+//                        menuContent = {},
+//                    )
+//                    customItem(
+//                        buttonGroupContent = {
+//                            PButtonIcon(
+//                                onClick = { actions.onViewModeChange(LibraryViewMode.GRID) },
+//                                imageVector = Icons.Default.GridView,
+//                                contentDescription = gridLabel,
+//                                contentTint = if (!listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+//                            )
+//                        },
+//                        menuContent = {},
+//                    )
+//                }
             }
 
             item {
-                state.selectedYtmFilter?.let { filter ->
+                state.sourceFilter.takeIf { it != LibrarySourceFilter.ALL }?.let { filter ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -414,7 +432,7 @@ internal fun LibraryHeader(
                     ) {
                         GlassFilterChip(
                             selected = true,
-                            onClick = { actions.onYtmFilterChange(null) },
+                            onClick = { actions.onSourceFilterChange(LibrarySourceFilter.ALL) },
                             label = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(filter.displayName())
