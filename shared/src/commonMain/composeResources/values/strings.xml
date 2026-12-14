@@ -882,6 +882,7 @@
     <string name="storage_api_limit">Límite de caché de la API</string>
     <string name="storage_restart_note">Se aplica al reiniciar</string>
     <string name="storage_clear_images">Borrar caché de imágenes</string>
+    <string name="storage_clear_images_message">Se eliminarán todas las imágenes guardadas en caché (portadas y carátulas). Esta acción no se puede deshacer.</string>
     <string name="section_storage">Almacenamiento</string>
     <string name="section_storage_subtitle">Uso de disco, cachés y descargas</string>
     <string name="storage_used">Usado</string>

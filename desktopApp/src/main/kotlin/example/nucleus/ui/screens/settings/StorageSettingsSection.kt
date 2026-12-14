@@ -54,6 +54,8 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.CoilSetup
 import example.nucleus.ui.components.common.PButtonOutline
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.viewmodels.AdvancedSettingsViewModel
 import kotlinx.coroutines.launch
@@ -74,6 +76,7 @@ fun StorageSettingsSection() {
     val scope = rememberCoroutineScope()
     var usage by remember { mutableStateOf<StorageUsage?>(null) }
     var refreshing by remember { mutableStateOf(false) }
+    var showClearImagesDialog by remember { mutableStateOf(false) }
     fun refresh() {
         scope.launch {
             refreshing = true
@@ -87,12 +90,33 @@ fun StorageSettingsSection() {
         StorageHero(usage = usage, refreshing = refreshing, onRefresh = ::refresh)
         StorageBreakdown(usage = usage)
         StorageLimitsCard(viewModel)
-        StorageActionsCard(onClearImages = {
-            scope.launch {
-                CoilSetup.clearDiskCache()
-                refresh()
-            }
-        })
+        StorageActionsCard(onClearImages = { showClearImagesDialog = true })
+    }
+
+    if (showClearImagesDialog) {
+        GlassAlertDialog(
+            onDismissRequest = { showClearImagesDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = 0.dp,
+            title = { Text(stringResource(Res.string.storage_clear_images)) },
+            text = { Text(stringResource(Res.string.storage_clear_images_message)) },
+            confirmButton = {
+                PButtonText(onClick = {
+                    showClearImagesDialog = false
+                    scope.launch {
+                        CoilSetup.clearDiskCache()
+                        refresh()
+                    }
+                }) {
+                    Text(stringResource(Res.string.btn_clear))
+                }
+            },
+            dismissButton = {
+                PButtonText(onClick = { showClearImagesDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
     }
 }
 
@@ -261,7 +285,7 @@ private fun StorageLimitsCard(viewModel: AdvancedSettingsViewModel) {
             StorageLimitSlider(
                 label = stringResource(Res.string.storage_image_disk_limit),
                 value = imageDiskMb,
-                range = 32..512,
+                range = 120..512,
                 note = restartNote,
                 accent = StorageImageColor,
                 onChange = viewModel::setImageDiskCacheMb,
@@ -269,7 +293,7 @@ private fun StorageLimitsCard(viewModel: AdvancedSettingsViewModel) {
             StorageLimitSlider(
                 label = stringResource(Res.string.storage_image_memory_limit),
                 value = imageMemMb,
-                range = 4..64,
+                range = 16..64,
                 note = restartNote,
                 accent = StorageApiColor,
                 onChange = viewModel::setImageMemoryCacheMb,
@@ -277,7 +301,7 @@ private fun StorageLimitsCard(viewModel: AdvancedSettingsViewModel) {
             StorageLimitSlider(
                 label = stringResource(Res.string.storage_api_limit),
                 value = apiMb,
-                range = 0..512,
+                range = 25..512,
                 note = restartNote,
                 accent = StorageDbColor,
                 onChange = viewModel::setApiDiskCacheMb,

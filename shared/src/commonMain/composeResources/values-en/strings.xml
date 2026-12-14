@@ -876,6 +876,7 @@
     <string name="storage_api_limit">API cache limit</string>
     <string name="storage_restart_note">Applies on restart</string>
     <string name="storage_clear_images">Clear image cache</string>
+    <string name="storage_clear_images_message">All cached images (covers and artwork) will be deleted. This action cannot be undone.</string>
     <string name="section_storage">Storage</string>
     <string name="section_storage_subtitle">Disk usage, caches and downloads</string>
     <string name="storage_used">Used</string>

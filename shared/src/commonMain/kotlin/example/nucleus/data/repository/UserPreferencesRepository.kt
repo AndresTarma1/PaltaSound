@@ -572,22 +572,29 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
      * Límites de caché estilo Metrolist (se aplican al reiniciar: Coil e InnerTube
      * construyen sus cachés una sola vez al arrancar).
      */
-    val imageDiskCacheMb: Flow<Int> = dataStore.data.map { it[PreferencesKeys.IMAGE_DISK_CACHE_MB] ?: 128 }
+    // Mínimos: 120 MB imágenes en disco, 16 MB imágenes en memoria, 25 MB API.
+    val imageDiskCacheMb: Flow<Int> = dataStore.data.map {
+        (it[PreferencesKeys.IMAGE_DISK_CACHE_MB] ?: 128).coerceIn(120, 1024)
+    }
 
     suspend fun setImageDiskCacheMb(mb: Int) {
-        dataStore.edit { it[PreferencesKeys.IMAGE_DISK_CACHE_MB] = mb.coerceIn(32, 1024) }
+        dataStore.edit { it[PreferencesKeys.IMAGE_DISK_CACHE_MB] = mb.coerceIn(120, 1024) }
     }
 
-    val imageMemoryCacheMb: Flow<Int> = dataStore.data.map { it[PreferencesKeys.IMAGE_MEMORY_CACHE_MB] ?: 12 }
+    val imageMemoryCacheMb: Flow<Int> = dataStore.data.map {
+        (it[PreferencesKeys.IMAGE_MEMORY_CACHE_MB] ?: 16).coerceIn(16, 128)
+    }
 
     suspend fun setImageMemoryCacheMb(mb: Int) {
-        dataStore.edit { it[PreferencesKeys.IMAGE_MEMORY_CACHE_MB] = mb.coerceIn(4, 128) }
+        dataStore.edit { it[PreferencesKeys.IMAGE_MEMORY_CACHE_MB] = mb.coerceIn(16, 128) }
     }
 
-    val apiDiskCacheMb: Flow<Int> = dataStore.data.map { it[PreferencesKeys.API_DISK_CACHE_MB] ?: 50 }
+    val apiDiskCacheMb: Flow<Int> = dataStore.data.map {
+        (it[PreferencesKeys.API_DISK_CACHE_MB] ?: 50).coerceIn(25, 512)
+    }
 
     suspend fun setApiDiskCacheMb(mb: Int) {
-        dataStore.edit { it[PreferencesKeys.API_DISK_CACHE_MB] = mb.coerceIn(0, 512) }
+        dataStore.edit { it[PreferencesKeys.API_DISK_CACHE_MB] = mb.coerceIn(25, 512) }
     }
 
 
