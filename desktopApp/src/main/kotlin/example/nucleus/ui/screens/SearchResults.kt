@@ -168,11 +168,12 @@ fun FilterRow(
     HorizontalScrollableRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp)
+            .padding(end = endInset),
         state = rememberLazyListState(),
         contentPadding = PaddingValues(
             start = AppScreenContentHorizontal + startInset,
-            end = AppScreenContentHorizontal + endInset,
+            end = AppScreenContentHorizontal,
         ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -406,11 +407,11 @@ private fun SummaryItemsRow(
             )
         }
         HorizontalScrollableRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = railEndInset),
             state = rememberLazyListState(),
             contentPadding = PaddingValues(
                 start = AppScreenContentHorizontal + railStartInset,
-                end = AppScreenContentHorizontal + railEndInset,
+                end = AppScreenContentHorizontal,
                 top = 4.dp,
                 bottom = 4.dp,
             ),
@@ -734,11 +735,11 @@ private fun SearchAlbumGrid(
 
     val railStartInset = LocalContentStartInset.current
     val railEndInset = LocalContentEndInset.current
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(end = railEndInset).padding(vertical = 14.dp)) {
         Row(
             modifier = Modifier.padding(
                 start = 34.dp + railStartInset,
-                end = 34.dp + railEndInset,
+                end = 34.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -752,7 +753,7 @@ private fun SearchAlbumGrid(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(
                 start = 42.dp + railStartInset,
-                end = 42.dp + railEndInset,
+                end = 42.dp,
                 top = 6.dp,
                 bottom = 6.dp,
             ),
@@ -781,13 +782,14 @@ private fun SearchMoodGrid(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(end = railEndInset)
             .clip(RoundedCornerShape(18.dp))
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
                 start = 36.dp + railStartInset,
-                end = 36.dp + railEndInset,
+                end = 36.dp,
             ) // Alineación opcional para el título
         ) {
             Icon(
@@ -813,7 +815,7 @@ private fun SearchMoodGrid(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(
                 start = 36.dp + railStartInset,
-                end = 36.dp + railEndInset,
+                end = 36.dp,
             ),
             columnWidth = 260.dp,
             rowSpacing = 12.dp,

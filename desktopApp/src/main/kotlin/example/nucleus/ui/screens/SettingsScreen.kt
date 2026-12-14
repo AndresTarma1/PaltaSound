@@ -95,6 +95,7 @@ fun SettingsScreen(onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit
     CompositionLocalProvider(LocalSettingsColors provides rememberSettingsListItemColors()) {
         val contentStartInset = LocalContentStartInset.current
         val contentEndInset = LocalContentEndInset.current
+        CompositionLocalProvider(LocalContentEndInset provides 0.dp) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,6 +117,7 @@ fun SettingsScreen(onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit
                     onNavigate = onNavigate,
                 )
             }
+        }
         }
 
         SettingsDialogsHost(

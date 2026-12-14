@@ -282,10 +282,10 @@ private fun ArtistScreenContent(
                     } else {
                         HorizontalScrollableRow(
                             state = rememberLazyListState(),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(end = railEndInset),
                             contentPadding = PaddingValues(
                                 start = AppScreenContentHorizontal + railStartInset,
-                                end = AppScreenContentHorizontal + railEndInset,
+                                end = AppScreenContentHorizontal,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {

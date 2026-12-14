@@ -190,11 +190,11 @@ private fun BrowseSection(
 
         val scrollState = rememberLazyListState()
         HorizontalScrollableRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = railEndInset),
             state = scrollState,
             contentPadding = PaddingValues(
                 start = AppScreenContentHorizontal + railStartInset,
-                end = AppScreenContentHorizontal + railEndInset,
+                end = AppScreenContentHorizontal,
                 top = 4.dp,
                 bottom = 4.dp,
             ),

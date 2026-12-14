@@ -247,11 +247,11 @@ private fun ChipFilterRow(
     val endInset = LocalContentEndInset.current
     Column {
         HorizontalScrollableRow(
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = 8.dp).padding(end = endInset),
             state = lazyListState,
             contentPadding = PaddingValues(
                 start = AppScreenContentHorizontal + startInset,
-                end = AppScreenContentHorizontal + endInset,
+                end = AppScreenContentHorizontal,
             ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -309,10 +309,10 @@ private fun HomeSectionRow(
             HorizontalGridLikeRow(
                 items = section.items,
                 rows = rows,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = endInset),
                 contentPadding = PaddingValues(
                     start = AppScreenContentHorizontal + startInset,
-                    end = AppScreenContentHorizontal + endInset,
+                    end = AppScreenContentHorizontal,
                     top = 4.dp,
                     bottom = 4.dp,
                 ),
@@ -330,11 +330,11 @@ private fun HomeSectionRow(
         } else {
             val sectionScrollState = rememberLazyListState()
             HorizontalScrollableRow(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(end = endInset),
                 state = sectionScrollState,
                 contentPadding = PaddingValues(
                     start = AppScreenContentHorizontal + startInset,
-                    end = AppScreenContentHorizontal + endInset,
+                    end = AppScreenContentHorizontal,
                     top = 4.dp,
                     bottom = 4.dp,
                 ),
@@ -391,10 +391,10 @@ private fun QuickPicksSection(
         HorizontalGridLikeRow(
             items = songs,
             rows = rowCount,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = endInset),
             contentPadding = PaddingValues(
                 start = AppScreenContentHorizontal + startInset,
-                end = AppScreenContentHorizontal + endInset,
+                end = AppScreenContentHorizontal,
                 top = 8.dp,
                 bottom = 8.dp,
             ),
