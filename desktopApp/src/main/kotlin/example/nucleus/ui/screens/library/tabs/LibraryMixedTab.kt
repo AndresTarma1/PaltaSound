@@ -69,6 +69,7 @@ fun LibraryMixedTab(
     searchQuery: String = "",
 ) {
     val ytm = state.ytmState as? YtmLibraryState.Success
+    val sourceFilter = state.sourceFilter
     val downloadViewModel = LocalDownloadViewModel.current
     val playlistsViewModel = koinInject<example.nucleus.viewmodels.LibraryPlaylistsViewModel>()
     val snackbar = LocalSnackbarHostState.current
@@ -139,7 +140,11 @@ fun LibraryMixedTab(
                             thumbnailUrl = albumInfo.thumbnail,
                             placeholderType = PlaceholderType.ALBUM,
                             shape = RoundedCornerShape(itemCorner),
-                            source = if (ytm?.albums?.any { it.id == albumInfo.id } == true) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL,
+                            source = when (sourceFilter) {
+                                example.nucleus.viewmodels.LibrarySourceFilter.LOCAL -> ItemContentSource.LOCAL
+                                example.nucleus.viewmodels.LibrarySourceFilter.YOUTUBE -> ItemContentSource.YOUTUBE
+                                else -> if (ytm?.albums?.any { it.id == albumInfo.id } == true) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL
+                            },
                             onClick = { onNavigate(ScreenConfig.collection(albumInfo.browseId)) },
                             onPlay = {
                                 onQuickPlayAlbum(
@@ -175,7 +180,11 @@ fun LibraryMixedTab(
                         thumbnailUrl = artist.thumbnail,
                         placeholderType = PlaceholderType.ARTIST,
                         shape = circleAwareShape(),
-                        source = if (ytm?.artists?.any { it.id == artist.id } == true) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL,
+                        source = when (sourceFilter) {
+                            example.nucleus.viewmodels.LibrarySourceFilter.LOCAL -> ItemContentSource.LOCAL
+                            example.nucleus.viewmodels.LibrarySourceFilter.YOUTUBE -> ItemContentSource.YOUTUBE
+                            else -> if (ytm?.artists?.any { it.id == artist.id } == true) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL
+                        },
                         onClick = { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) },
                         onPlay = playerViewModel?.let { vm ->
                             { playArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
@@ -202,7 +211,11 @@ fun LibraryMixedTab(
                         thumbnailUrl = playlist.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
                         shape = RoundedCornerShape(itemCorner),
-                        source = if (isYtm) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL,
+                        source = when (sourceFilter) {
+                            example.nucleus.viewmodels.LibrarySourceFilter.LOCAL -> ItemContentSource.LOCAL
+                            example.nucleus.viewmodels.LibrarySourceFilter.YOUTUBE -> ItemContentSource.YOUTUBE
+                            else -> if (isYtm) ItemContentSource.YOUTUBE else ItemContentSource.LOCAL
+                        },
                         onClick = { onNavigate(ScreenConfig.Playlist(playlist.id)) },
                         onPlay = {
                             onQuickPlayPlaylist(
@@ -246,7 +259,7 @@ fun LibraryMixedTab(
                         thumbnailUrl = podcast.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
                         shape = RoundedCornerShape(itemCorner),
-                        source = if (ytm?.podcasts?.any { it.id == podcast.id } == true) {
+                        source = if (sourceFilter == example.nucleus.viewmodels.LibrarySourceFilter.LOCAL) { ItemContentSource.LOCAL } else if (ytm?.podcasts?.any { it.id == podcast.id } == true) {
                             ItemContentSource.YOUTUBE
                         } else {
                             ItemContentSource.LOCAL
