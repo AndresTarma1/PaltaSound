@@ -484,13 +484,14 @@ fun NavigationDesktop(
 
                         val windowWidth = maxWidth
                         val queueDocked = maxWidth - queueWidth >= 320.dp
-        // Al cerrar Listen Together, el AnimatedVisibility compartido sigue montado
-        // durante la animación de salida: sin esta guarda el contenido se
-        // intercambia a la cola y se ve un parpadeo de la cola antes de cerrarse.
-        var ltClosing by remember { mutableStateOf(false) }
-        LaunchedEffect(listenTogetherPanelOpen) {
-            if (listenTogetherPanelOpen) ltClosing = false
-        }
+                        // Al cerrar Listen Together, el AnimatedVisibility compartido sigue
+                        // montado durante la animación de salida: sin esta guarda el
+                        // contenido se intercambia a la cola y se ve un parpadeo de la
+                        // cola antes de cerrarse.
+                        var ltClosing by remember { mutableStateOf(false) }
+                        LaunchedEffect(listenTogetherPanelOpen) {
+                            if (listenTogetherPanelOpen) ltClosing = false
+                        }
 
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (railPosition == NavigationRailPosition.TOP) railSlot()
