@@ -16,11 +16,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexDirection
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,6 +147,7 @@ internal fun LibraryHeader(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
             state = rememberLazyListState(),
         ) {
             item {
@@ -360,7 +365,13 @@ internal fun LibraryHeader(
                 val listActive = state.viewMode == LibraryViewMode.LIST
                 val listLabel = stringResource(Res.string.library_view_list)
                 val gridLabel = stringResource(Res.string.library_view_grid)
-                // Cápsula como en la referencia: fondo oscuro, activo en color sólido.
+                // Misma forma y alto para los dos segmentos: sin morph a círculo
+                // al marcar (era lo que descuadraba el grupo).
+                val toggleShapes = ToggleButtonShapes(
+                    shape = RoundedCornerShape(12.dp),
+                    pressedShape = RoundedCornerShape(12.dp),
+                    checkedShape = RoundedCornerShape(12.dp),
+                )
 
                 FlexBox(
                     modifier = Modifier.padding(horizontal= 8.dp),
@@ -374,8 +385,9 @@ internal fun LibraryHeader(
                     ToggleButton(
                         checked = listActive,
                         onCheckedChange = { actions.onViewModeChange(LibraryViewMode.LIST) },
-                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                        modifier = Modifier.semantics { role = Role.RadioButton },
+                        shapes = toggleShapes,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.width(48.dp).height(40.dp).semantics { role = Role.RadioButton },
                     ){
                         Icon(imageVector = Icons.AutoMirrored.Filled.ViewList, contentDescription = listLabel)
                     }
@@ -383,8 +395,9 @@ internal fun LibraryHeader(
                     ToggleButton(
                         checked = !listActive,
                         onCheckedChange = { actions.onViewModeChange(LibraryViewMode.GRID) },
-                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                        modifier = Modifier.semantics { role = Role.RadioButton },
+                        shapes = toggleShapes,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.width(48.dp).height(40.dp).semantics { role = Role.RadioButton },
                     ){
                         Icon(imageVector = Icons.Default.GridView, contentDescription = gridLabel)
                     }
