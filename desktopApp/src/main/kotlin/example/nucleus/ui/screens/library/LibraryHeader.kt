@@ -41,6 +41,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.IconButtonDefaults
@@ -366,36 +369,31 @@ internal fun LibraryHeader(
                     }
                 }
             }
-            // Vista lista / parrilla como grupo conectado. Los textos se izan
-            // porque el content de ButtonGroup no es @Composable.
-
+            // Vista lista / parrilla como segmented buttons de solo icono: sin
+            // hueco de texto como dejaba toggleableItem con label vacía.
             item {
                 val listActive = state.viewMode == LibraryViewMode.LIST
                 val listLabel = stringResource(Res.string.library_view_list)
                 val gridLabel = stringResource(Res.string.library_view_grid)
-                ButtonGroup(
-                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                    expandedRatio = 0f,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                SingleChoiceSegmentedButtonRow(
                     modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                 ) {
-                    toggleableItem(
-                        checked = listActive,
-                        onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.LIST) },
-                        label = "",
+                    SegmentedButton(
+                        selected = listActive,
+                        onClick = { actions.onViewModeChange(LibraryViewMode.LIST) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                         icon = {
                             Icon(Icons.AutoMirrored.Filled.ViewList, listLabel)
                         },
-                    )
-                    toggleableItem(
-                        checked = !listActive,
-                        onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.GRID) },
-                        label = "",
+                    ) {}
+                    SegmentedButton(
+                        selected = !listActive,
+                        onClick = { actions.onViewModeChange(LibraryViewMode.GRID) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         icon = {
                             Icon(Icons.Default.GridView, gridLabel)
                         },
-                    )
+                    ) {}
                 }
             }
 
