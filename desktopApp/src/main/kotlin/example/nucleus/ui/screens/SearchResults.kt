@@ -454,26 +454,15 @@ fun TopResultCard(
     val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
 
     Surface(
-        onClick = { onItemClick(item) },
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,
         color = scheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.45f)),
         tonalElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            scheme.primary.copy(alpha = 0.20f),
-                            Color.Transparent,
-                            scheme.tertiary.copy(alpha = 0.10f),
-                        ),
-                    ),
-                )
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -503,12 +492,6 @@ fun TopResultCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(scheme.primary),
-                            )
                             Text(
                                 text = stringResource(Res.string.top_result_label),
                                 style = MaterialTheme.typography.labelLargeEmphasized,

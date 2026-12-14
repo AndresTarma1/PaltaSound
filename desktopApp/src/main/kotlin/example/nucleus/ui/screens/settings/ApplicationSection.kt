@@ -152,6 +152,7 @@ fun ApplicationSettingsGroup() {
                 subtitle = { Text(stringResource(Res.string.taskbar_widget_subtitle)) },
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
                 colors = colors,
+                enabled= false,
                 state = taskbarWidgetEnabled,
                 onCheckedChange = { viewModel.setTaskbarWidgetEnabled(it) }
             )

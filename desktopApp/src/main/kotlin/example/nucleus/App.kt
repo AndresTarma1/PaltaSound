@@ -502,7 +502,7 @@ fun NucleusApplicationScope.App(
                         },
                         state = windowState,
                         visible = isVisible,
-                        title = stringResource(Res.string.app_name),
+                        title = currentSong?.title ?: stringResource(Res.string.app_name),
                         icon = painterResource(Res.drawable.PaltaSound),
                         minimumSize = DpSize(900.dp, 600.dp),
                         onPreviewKeyEvent = { event ->
@@ -607,7 +607,7 @@ fun NucleusApplicationScope.App(
                             )
                         }
 
-                        
+
                         BackgroundStyle(
                             imageUrl = playerUiState.currentSong?.thumbnailUrl,
                             backgroundStyle = backgroundAppStyle,
@@ -739,14 +739,6 @@ fun NucleusApplicationScope.App(
                                 }
                             }
                         }
-
-                        // Aún está experimental, pinche IA la cagó
-//                        YouTubeFullscreenWindow(
-//                            scope = appScope,
-//                            playerService = youtubePlayerService,
-//                            viewModel = youtubeWatchViewModel,
-//                            visible = youtubeFullscreen,
-//                        )
                         }
                     }
                 }
@@ -754,5 +746,3 @@ fun NucleusApplicationScope.App(
         }
     }
 }
-
-// ── Diálogos del ciclo de vida de la ventana ────────────────────────────────

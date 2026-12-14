@@ -491,7 +491,7 @@ class PlayerViewModel(
         val queue = LocalQueue(QueueSource.Single(song.id), listOf(song), 0)
         currentQueue = queue
         val uiState = queueManager.buildUiState(queue, false)
-        
+
         _uiState.update { current ->
             current.copy(
                 currentSong = uiState.currentSong,
@@ -577,7 +577,7 @@ class PlayerViewModel(
         val queue = LocalQueue(QueueSource.Album(browseId, title), songs, startIndex)
         currentQueue = queue
         val uiState = queueManager.buildUiState(queue, false)
-        
+
         _uiState.update { current ->
             current.copy(
                 currentSong = uiState.currentSong,
@@ -601,7 +601,7 @@ class PlayerViewModel(
         val queue = LocalQueue(QueueSource.Playlist(playlistId, title), songs, startIndex)
         currentQueue = queue
         val uiState = queueManager.buildUiState(queue, shuffle)
-        
+
         _uiState.update { current ->
             current.copy(
                 currentSong = uiState.currentSong,
@@ -618,7 +618,7 @@ class PlayerViewModel(
 
     fun playPlaylistWithQueue(queue: YouTubePlaylistQueue, shuffle: Boolean = false) {
         if (queue.initialSongs.isEmpty()) return
-        
+
         val implQueue = YouTubePlaylistQueueImpl(
             playlistId = queue.playlistId,
             playlistTitle = queue.playlistTitle,
@@ -627,9 +627,9 @@ class PlayerViewModel(
             startIndex = queue.startIndex,
         )
         currentQueue = implQueue
-        
+
         val uiState = queueManager.buildUiState(implQueue, shuffle)
-        
+
         _uiState.update { current ->
             current.copy(
                 currentSong = uiState.currentSong,
@@ -654,7 +654,7 @@ class PlayerViewModel(
         val queue = LocalQueue(QueueSource.Custom, songs, startIndex)
         currentQueue = queue
         val uiState = queueManager.buildUiState(queue, false)
-        
+
         _uiState.update { current ->
             current.copy(
                 currentSong = uiState.currentSong,
