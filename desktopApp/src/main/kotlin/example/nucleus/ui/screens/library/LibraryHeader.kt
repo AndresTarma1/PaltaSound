@@ -94,6 +94,7 @@ import example.nucleus.generated.resources.tab_playlists
 import example.nucleus.generated.resources.tab_podcasts
 import example.nucleus.generated.resources.tab_songs
 import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.glass.GlassFilterChip
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.screens.shared.displayName
@@ -202,12 +203,10 @@ internal fun LibraryHeader(
                         },
                     )
 
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = showSortMenu,
                         onDismissRequest = { showSortMenu = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
+                        grouped = false,
                     ) {
                         Text(
                             text = stringResource(Res.string.library_section_sort),
@@ -265,12 +264,10 @@ internal fun LibraryHeader(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = showFilterMenu,
                         onDismissRequest = { showFilterMenu = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
+                        grouped = false,
                     ) {
                         Text(
                             stringResource(Res.string.library_section_ytm),
@@ -329,12 +326,10 @@ internal fun LibraryHeader(
                     ) {
                         Icon(Icons.Default.MoreVert, contentDescription = null)
                     }
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = showMoreMenu,
                         onDismissRequest = { showMoreMenu = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
+                        grouped = false,
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.stats_title)) },
@@ -388,7 +383,7 @@ internal fun LibraryHeader(
                     toggleableItem(
                         checked = listActive,
                         onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.LIST) },
-                        label = listLabel,
+                        label = "",
                         icon = {
                             Icon(Icons.AutoMirrored.Filled.ViewList, listLabel)
                         },
@@ -396,7 +391,7 @@ internal fun LibraryHeader(
                     toggleableItem(
                         checked = !listActive,
                         onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.GRID) },
-                        label = gridLabel,
+                        label = "",
                         icon = {
                             Icon(Icons.Default.GridView, gridLabel)
                         },

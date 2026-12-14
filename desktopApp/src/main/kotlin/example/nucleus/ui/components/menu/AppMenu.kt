@@ -42,6 +42,7 @@ object AppMenuTokens {
 @Composable
 fun AppMenu(
     expanded: Boolean,
+    grouped: Boolean = true,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 0.dp),
@@ -58,8 +59,8 @@ fun AppMenu(
         offset = offset,
         scrollState = scrollState,
         shape = AppMenuTokens.shape,
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
+        containerColor = if (grouped) Color.Transparent else AppMenuTokens.containerColor,
+        tonalElevation = if (grouped) 0.dp else AppMenuTokens.tonalElevation,
         shadowElevation = AppMenuTokens.shadowElevation,
         content = content,
     )
