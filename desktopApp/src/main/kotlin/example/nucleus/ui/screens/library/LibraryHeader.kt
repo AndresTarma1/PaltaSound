@@ -40,9 +40,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.IconButtonDefaults
@@ -375,43 +372,35 @@ internal fun LibraryHeader(
                 val listLabel = stringResource(Res.string.library_view_list)
                 val gridLabel = stringResource(Res.string.library_view_grid)
                 // Cápsula como en la referencia: fondo oscuro, activo en color sólido.
-                Surface(
-                    shape = androidx.compose.foundation.shape.CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ButtonGroup(
+                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                    expandedRatio = 0f,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                 ) {
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.padding(4.dp),
-                ) {
-                    SegmentedButton(
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primary,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                            inactiveContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        selected = listActive,
-                        onClick = { actions.onViewModeChange(LibraryViewMode.LIST) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        icon = {
-                            Icon(Icons.AutoMirrored.Filled.ViewList, listLabel, tint = if (listActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    customItem(
+                        buttonGroupContent = {
+                            PButtonIcon(
+                                onClick = { actions.onViewModeChange(LibraryViewMode.LIST) },
+                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                contentDescription = listLabel,
+                                contentTint = if (listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         },
-                    ) {}
-                    SegmentedButton(
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primary,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                            inactiveContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        selected = !listActive,
-                        onClick = { actions.onViewModeChange(LibraryViewMode.GRID) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        icon = {
-                            Icon(Icons.Default.GridView, gridLabel, tint = if (!listActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        menuContent = {},
+                    )
+                    customItem(
+                        buttonGroupContent = {
+                            PButtonIcon(
+                                onClick = { actions.onViewModeChange(LibraryViewMode.GRID) },
+                                imageVector = Icons.Default.GridView,
+                                contentDescription = gridLabel,
+                                contentTint = if (!listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         },
-                    ) {}
-                }
+                        menuContent = {},
+                    )
                 }
             }
 
