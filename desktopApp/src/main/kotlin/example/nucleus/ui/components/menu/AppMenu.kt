@@ -48,6 +48,9 @@ fun AppMenu(
     scrollState: ScrollState = androidx.compose.foundation.rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Sin superficie propia: el fondo lo pintan los grupos (AppMenuGroup). Si el
+    // menú exterior también pintara fondo, se verían dos superficies apiladas
+    // con tonos distintos (el bug de los «dos backgrounds»).
     GlassDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -55,14 +58,18 @@ fun AppMenu(
         offset = offset,
         scrollState = scrollState,
         shape = AppMenuTokens.shape,
-        containerColor = AppMenuTokens.containerColor,
-        tonalElevation = AppMenuTokens.tonalElevation,
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
         shadowElevation = AppMenuTokens.shadowElevation,
         content = content,
     )
 }
 
-/** Grupo de menú con el espaciado estándar entre grupos y la forma de AppMenuTokens. */
+/**
+ * Grupo de menú: la única superficie visible del menú. Pinta el fondo con
+ * [AppMenuTokens] (material cristal vía StableDropdownMenuGroup) y recorta
+ * su contenido a la forma del grupo.
+ */
 @Composable
 fun AppMenuGroup(
     groupIndex: Int,
