@@ -85,6 +85,7 @@ object YTPlayerutils {
         // Si un cliente web falla validate (403 del CDN con pot de snapshot envejecido),
         // se reintenta la cadena UNA vez con pot de streaming fresco (--no-snapshot).
         var refreshed = false
+        var snapshotResetDone = false
         var sawWeb403 = false
 
         while (true) {
@@ -256,6 +257,32 @@ object YTPlayerutils {
             )
         }
 
+        // Reintentos ante 403 de clientes web, ANTES de rendirse: estos bloques
+        // estaban tras los throw de abajo y casi nunca se alcanzaban.
+        // 1) Pot de streaming fresco (--no-snapshot) dentro de la misma sesión.
+        if (sawWeb403 && !refreshed && poTokenResult != null) {
+            refreshed = true
+            val fresh = PoTokenGenerator.mintVideoFresh(videoId)
+            if (fresh != null) {
+                poTokenResult = poTokenResult.copy(streamingDataPoToken = fresh)
+                Napier.i("[PoToken] reintento de $videoId con pot de streaming fresco")
+                continue
+            }
+        }
+        // 2) El 403 persiste: el snapshot puede estar ligado a otra sesión/IP.
+        // Invalidarlo y recrear la sesión PoToken una vez, en vez de seguir
+        // acuñando desde el mismo snapshot rancio toda la sesión.
+        if (sawWeb403 && refreshed && !snapshotResetDone) {
+            snapshotResetDone = true
+            Napier.w("[PoToken] 403 web persistente en $videoId: invalidando snapshot y recreando sesión")
+            PoTokenManager.invalidateSnapshotAndRecreate()
+            val vd = YouTube.visitorData
+            if (vd != null) {
+                poTokenResult = PoTokenManager.getWebClientPoToken(videoId, vd) ?: poTokenResult
+            }
+            continue
+        }
+
         if (streamPlayerResponse == null) {
             throw mainPlayerResult.exceptionOrNull()
                 ?: Exception("No player response from any playback client")
@@ -267,18 +294,6 @@ object YTPlayerutils {
         if (format == null) throw Exception("Could not find format")
         if (streamUrl == null) throw Exception("Could not find stream url")
 
-        // La cadena se agotó sin URL válida. Si algún cliente web fue rechazado por el
-        // CDN (403) con pot de snapshot, reintentar UNA vez con pot de streaming fresco
-        // (--no-snapshot): el integrity token envejecido es la causa típica.
-        if (sawWeb403 && !refreshed && poTokenResult != null) {
-            refreshed = true
-            val fresh = PoTokenGenerator.mintVideoFresh(videoId)
-            if (fresh != null) {
-                poTokenResult = poTokenResult.copy(streamingDataPoToken = fresh)
-                Napier.i("[PoToken] reintento de $videoId con pot de streaming fresco")
-                continue
-            }
-        }
 
         error("unreachable: complete o retry debieron resolver arriba")
     }

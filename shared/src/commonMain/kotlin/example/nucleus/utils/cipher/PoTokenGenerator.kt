@@ -53,4 +53,7 @@ expect object PoTokenManager {
 
     /** Invalida la sesión cacheada y libera el motor. */
     suspend fun reset()
+
+    /** Borra el snapshot del intérprete y recrea la sesión en el próximo mint. */
+    suspend fun invalidateSnapshotAndRecreate()
 }
