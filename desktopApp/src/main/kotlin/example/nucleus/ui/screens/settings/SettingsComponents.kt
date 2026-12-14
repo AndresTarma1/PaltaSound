@@ -34,6 +34,7 @@ import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.ThemePalette
 import example.nucleus.ui.components.PlayerSeekBar
 import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.glass.GlassDialogSurface
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
@@ -136,13 +137,11 @@ internal fun <T> DropdownSelector(
                     enabled = enabled,
                 ) {
                     Icon(Icons.Rounded.ChevronRight, null)
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = expanded && enabled,
                         onDismissRequest = { onExpandedChange(false) },
+                        grouped = false,
                         offset = DpOffset(x = 16.dp, y = 0.dp),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
                     ) {
                         options.forEach { (value, displayName) ->
                             DropdownMenuItem(
@@ -282,13 +281,11 @@ internal fun SystemFontSelector(
             action = {
                 PButtonIcon(onClick = { expanded = !expanded }) {
                     Icon(Icons.Rounded.ChevronRight, null)
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
+                        grouped = false,
                         offset = DpOffset(x = 16.dp, y = 0.dp),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.font_system_default)) },

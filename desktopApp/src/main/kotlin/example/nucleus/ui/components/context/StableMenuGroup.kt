@@ -95,7 +95,7 @@ fun StableDropdownMenuGroup(
     if (liquidGlass && hazeState != null) {
         val glassStyle = rememberLiquidGlassStyle(
             shape = shape,
-            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = example.nucleus.ui.components.menu.AppMenuTokens.containerColor,
         )
         Column(
             modifier = Modifier

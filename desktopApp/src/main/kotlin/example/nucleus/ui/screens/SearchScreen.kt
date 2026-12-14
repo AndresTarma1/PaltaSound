@@ -328,6 +328,16 @@ fun SearchSection(
             },
         inputField = {
             SearchBarDefaults.InputField(
+                // Escape debe cerrar el buscador SIN navegar atrás: el handler del
+                // SearchBar no recibe la tecla cuando el foco está en el campo.
+                modifier = Modifier.onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                        onActiveChange(false)
+                        true
+                    } else {
+                        false
+                    }
+                },
                 query = query,
                 onQueryChange = onQueryChange,
                 onSearch = { onSearch(query) },

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -69,6 +70,8 @@ fun AppearanceSettingsGroup() {
     val themePaletteStyle by viewModel.themePaletteStyle.collectAsState()
     val customSeed by viewModel.customSeedColor.collectAsState()
     val dynamicColor by viewModel.dynamicColorFromArtwork.collectAsState()
+    val systemAccentColorEnabled by viewModel.useSystemAccentColor.collectAsState()
+    val systemAccentSupported = remember { dev.nucleusframework.systemcolor.isSystemAccentColorSupported() }
     val appBackgroundStyle by viewModel.appBackgroundStyle.collectAsState()
     val liquidGlassEnabled by viewModel.liquidGlassEnabled.collectAsState()
     val canToggleLiquidGlassLive = LocalLiquidGlassCanToggleLive.current
@@ -135,37 +138,50 @@ fun AppearanceSettingsGroup() {
             } else {
                 themePalette.displayName()
             },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
             options = ThemePalette.entries.map { it to it.displayName() },
             isSelected = { it == themePalette },
             onSelect = { viewModel.setThemePalette(it) },
             swatchFor = { Color(it.primary) },
-            enabled = customSeed == 0,
+            enabled = customSeed == 0 && !systemAccentColorEnabled,
         )
         SingleChoiceRow(
             label = stringResource(Res.string.palette_style),
             icon = Icons.Rounded.Style,
             currentValue = themePaletteStyle.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
             options = ThemePaletteStyle.entries.map { it to it.displayName() },
             isSelected = { it == themePaletteStyle },
             onSelect = { viewModel.setThemePaletteStyle(it) },
+            enabled = !systemAccentColorEnabled,
         )
         // Color libre: abre el picker (presets + RGB + hex). Si hay custom,
         // manda sobre la paleta de arriba.
         CustomColorRow(
             currentSeed = customSeed,
             fallbackColor = Color(themePalette.primary),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            enabled = !systemAccentColorEnabled,
             onOpen = { showCustomColor = true },
         )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.ColorLens, null) },
             title = { Text(stringResource(Res.string.dynamic_colors)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
             colors = colors,
             state = dynamicColor,
+            enabled = !systemAccentColorEnabled,
             onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Palette, null) },
+            title = { Text(stringResource(Res.string.system_accent_color)) },
+            subtitle = { Text(stringResource(Res.string.system_accent_color_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            colors = colors,
+            state = systemAccentColorEnabled,
+            enabled = systemAccentSupported,
+            onCheckedChange = { viewModel.setUseSystemAccentColor(it) }
         )
     }
     SettingsGroup(
@@ -385,10 +401,12 @@ private fun CustomColorRow(
     currentSeed: Int,
     fallbackColor: Color,
     segmentedShape: ListItemShapes,
+    enabled: Boolean = true,
     onOpen: () -> Unit,
 ) {
     val colors = LocalSettingsColors.current
     val current = if (currentSeed != 0) Color(currentSeed) else fallbackColor
+    Box(modifier = if (enabled) Modifier else Modifier.alpha(0.55f)) {
     SettingsMenuLink(
         icon = {
             Box(
@@ -409,12 +427,13 @@ private fun CustomColorRow(
         shapes = segmentedShape,
         colors = colors,
         action = {
-            PButtonIcon(onClick = onOpen) {
+            PButtonIcon(onClick = onOpen, enabled = enabled) {
                 Icon(Icons.Rounded.ChevronRight, null)
             }
         },
-        onClick = onOpen,
+        onClick = { if (enabled) onOpen() },
     )
+    }
 }
 
 /** Picker: presets + sliders RGB + hex. Los presets aplican al acto; RGB/hex con Guardar. */

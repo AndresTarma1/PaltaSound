@@ -26,7 +26,7 @@ import example.nucleus.viewmodels.LibrarySortField
 import example.nucleus.viewmodels.LibrarySortOrder
 import example.nucleus.viewmodels.UpdateCheckState
 import example.nucleus.viewmodels.UpdateStatus
-import example.nucleus.viewmodels.YtmLibraryFilter
+import example.nucleus.viewmodels.LibrarySourceFilter
 
 @Composable
 fun AudioQuality.displayName(): String = when (this) {
@@ -172,11 +172,10 @@ fun LibrarySortField.displayName(): String = when (this) {
 }
 
 @Composable
-fun YtmLibraryFilter.displayName(): String = when (this) {
-    YtmLibraryFilter.RECENT_ACTIVITY -> stringResource(Res.string.ytm_filter_recent_activity)
-    YtmLibraryFilter.RECENTLY_PLAYED -> stringResource(Res.string.ytm_filter_recently_played)
-    YtmLibraryFilter.PLAYLISTS_AZ -> stringResource(Res.string.ytm_filter_playlists_az)
-    YtmLibraryFilter.PLAYLISTS_RECENT -> stringResource(Res.string.ytm_filter_playlists_recent)
+fun LibrarySourceFilter.displayName(): String = when (this) {
+    LibrarySourceFilter.ALL -> stringResource(Res.string.library_source_all)
+    LibrarySourceFilter.LOCAL -> stringResource(Res.string.library_source_local)
+    LibrarySourceFilter.YOUTUBE -> stringResource(Res.string.library_source_youtube)
 }
 
 @Composable

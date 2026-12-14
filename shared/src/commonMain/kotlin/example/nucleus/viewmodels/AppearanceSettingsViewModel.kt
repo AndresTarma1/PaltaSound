@@ -46,6 +46,9 @@ class AppearanceSettingsViewModel(
     val dynamicColorFromArtwork: StateFlow<Boolean> = preferencesRepository.dynamicColorFromArtwork
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val useSystemAccentColor: StateFlow<Boolean> = preferencesRepository.useSystemAccentColor
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     val appBackgroundStyle: StateFlow<BackgroundStyle> = preferencesRepository.appBackgroundStyle
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackgroundStyle.BLURRED_COVER)
 
@@ -115,6 +118,10 @@ class AppearanceSettingsViewModel(
 
     fun setDynamicColorFromArtwork(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setDynamicColorFromArtwork(enabled) }
+    }
+
+    fun setUseSystemAccentColor(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setUseSystemAccentColor(enabled) }
     }
 
     fun setAppBackgroundStyle(style: BackgroundStyle) {

@@ -28,10 +28,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.HorizontalDivider
@@ -84,7 +82,6 @@ import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.utils.isCircleLikeShape
 import example.nucleus.utils.thumbnailAspectRatio
-import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
@@ -378,8 +375,6 @@ fun MediaGridItem(
         label = "mediaMenu",
     )
 
-    val sourceIcon = if (source == ItemContentSource.LOCAL) Icons.Default.LibraryMusic else null
-
     Box(modifier = modifier) {
         Column(
             modifier = Modifier
@@ -433,28 +428,6 @@ fun MediaGridItem(
                             )
                             .clip(shape)
                     )
-
-                    sourceIcon?.let {
-                        Surface(
-                            shape = circleAwareShape(),
-                            color = Color.Black.copy(alpha = 0.50f),
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(6.dp)
-                                .size(24.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = sourceIcon,
-                                    contentDescription = if (source == ItemContentSource.LOCAL) stringResource(Res.string.cd_local) else stringResource(
-                                        Res.string.cd_youtube
-                                    ),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
-                    }
 
                     if (showImageActions) {
                         // Lente sobre la portada en modo cristal; scrim clásico si no.

@@ -95,11 +95,12 @@ fun LibrarySortOrder.withField(field: LibrarySortField): LibrarySortOrder =
     (if (field == LibrarySortField.NAME) LibrarySortOrder.NAME_ASC else LibrarySortOrder.DATE_ADDED)
         .withDirection(ascending)
 
-enum class YtmLibraryFilter(val filter: YouTube.LibraryFilter) {
-    RECENT_ACTIVITY(YouTube.LibraryFilter.FILTER_RECENT_ACTIVITY),
-    RECENTLY_PLAYED(YouTube.LibraryFilter.FILTER_RECENTLY_PLAYED),
-    PLAYLISTS_AZ(YouTube.LibraryFilter.FILTER_PLAYLISTS_ALPHABETICAL),
-    PLAYLISTS_RECENT(YouTube.LibraryFilter.FILTER_PLAYLISTS_RECENTLY_SAVED),
+/**
+ * Origen de los elementos de la biblioteca. La biblioteca es una sola: local y
+ * YouTube Music se fusionan por id y este filtro solo elige qué procedencia ver.
+ */
+enum class LibrarySourceFilter {
+    ALL, LOCAL, YOUTUBE
 }
 
 // Estado para el contenido remoto de YTM
@@ -136,8 +137,8 @@ class LibraryViewModel(
     private val _sortOrder = MutableStateFlow<LibrarySortOrder>(LibrarySortOrder.NAME_ASC)
     val sortOrder = _sortOrder.asStateFlow()
 
-    private val _selectedYtmFilter = MutableStateFlow<YtmLibraryFilter?>(null)
-    val selectedYtmFilter = _selectedYtmFilter.asStateFlow()
+    private val _sourceFilter = MutableStateFlow(LibrarySourceFilter.ALL)
+    val sourceFilter = _sourceFilter.asStateFlow()
 
     fun setSearchQuery(query: String) { _searchQuery.value = query }
     fun setSortOrder(order: LibrarySortOrder) { _sortOrder.value = order }
@@ -149,9 +150,15 @@ class LibraryViewModel(
         viewModelScope.launch { userPreferences.setLibraryViewMode(mode) }
     }
     fun clearSearch() { _searchQuery.value = "" }
-    fun setYtmFilter(filter: YtmLibraryFilter?) {
-        _selectedYtmFilter.value = filter
-        if (filter != null) loadYtmLibraryWithFilter(filter)
+    fun setSourceFilter(filter: LibrarySourceFilter) {
+        _sourceFilter.value = filter
+    }
+
+    /** Fusión por id según el origen elegido: ALL une, LOCAL y YOUTUBE aíslan. */
+    private fun <T> mergeBySource(local: List<T>, ytm: List<T>, filter: LibrarySourceFilter, id: (T) -> String): List<T> {
+        val localPart = if (filter == LibrarySourceFilter.YOUTUBE) emptyList() else local
+        val ytmPart = if (filter == LibrarySourceFilter.LOCAL) emptyList() else ytm
+        return (localPart + ytmPart).distinctBy(id)
     }
 
     // Fuentes locales (SQLDelight). savedAlbums/savedPlaylists también las consume MusicOverlay.
@@ -182,20 +189,22 @@ class LibraryViewModel(
     // colección, y las tabs volvían a fusionar lo crudo de YTM encima. Ahora
     // aquí solo se concatena local-primero sin duplicar por id; filtrar y
     // ordenar lo hace LibraryPresentation en Dispatchers.Default con caché.
-    private val mergedAlbums = combine(savedAlbums, ytmState) { local, ytm ->
-        (local + (ytm as? YtmLibraryState.Success)?.albums.orEmpty()).distinctBy { it.id }
+    private val mergedAlbums = combine(savedAlbums, ytmState, _sourceFilter) { local, ytm, source ->
+        mergeBySource(local, (ytm as? YtmLibraryState.Success)?.albums.orEmpty(), source) { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val mergedArtists = combine(savedArtists, ytmState) { local, ytm ->
+    private val mergedArtists = combine(savedArtists, ytmState, _sourceFilter) { local, ytm, source ->
         // Los perfiles de usuario (isProfile) no son artistas abribles: sin
         // página ni avatar, así que se excluyen de la colección.
-        (local.filterNot { it.isProfile } +
-            (ytm as? YtmLibraryState.Success)?.artists.orEmpty().filterNot { it.isProfile }
-            ).distinctBy { it.id }
+        mergeBySource(
+            local.filterNot { it.isProfile },
+            (ytm as? YtmLibraryState.Success)?.artists.orEmpty().filterNot { it.isProfile },
+            source,
+        ) { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val mergedPlaylists = combine(savedPlaylists, ytmState) { local, ytm ->
-        (local + (ytm as? YtmLibraryState.Success)?.playlists.orEmpty()).distinctBy { it.id }
+    private val mergedPlaylists = combine(savedPlaylists, ytmState, _sourceFilter) { local, ytm, source ->
+        mergeBySource(local, (ytm as? YtmLibraryState.Success)?.playlists.orEmpty(), source) { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Los podcasts se guardan en la cuenta, pero tambien tienen copia local para que
@@ -210,13 +219,13 @@ class LibraryViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val mergedSongs = combine(savedSongs, ytmState, userPreferences.hideVideoSongs) { local, ytm, only ->
-        (local + (ytm as? YtmLibraryState.Success)?.likedSongs.orEmpty()).distinctBy { it.id }
+    private val mergedSongs = combine(savedSongs, ytmState, userPreferences.hideVideoSongs, _sourceFilter) { local, ytm, only, source ->
+        mergeBySource(local, (ytm as? YtmLibraryState.Success)?.likedSongs.orEmpty(), source) { it.id }
             .filterVideoSongs(only)
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val mergedPodcasts = combine(savedPodcasts, ytmState) { local, ytm ->
-        (local + (ytm as? YtmLibraryState.Success)?.podcasts.orEmpty()).distinctBy { it.id }
+    private val mergedPodcasts = combine(savedPodcasts, ytmState, _sourceFilter) { local, ytm, source ->
+        mergeBySource(local, (ytm as? YtmLibraryState.Success)?.podcasts.orEmpty(), source) { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // La búsqueda teclea por cada pulsación; el filtrado+ordenado pesado va
@@ -407,36 +416,6 @@ class LibraryViewModel(
         val current = _ytmState.value as? YtmLibraryState.Success ?: return
         viewModelScope.launch {
             _ytmState.value = current.copy(podcasts = fetchSavedPodcasts())
-        }
-    }
-
-    /** Carga la biblioteca remota usando un filtro específico de innertube */
-    fun loadYtmLibraryWithFilter(filter: YtmLibraryFilter) {
-        // Los filtros de innertube son de música: ningun estante devuelve podcasts, asi que
-        // se capturan antes de pasar a Loading y se vuelven a poner debajo. Si no, al
-        // cambiar de filtro la pestana de podcasts se quedaria vacia.
-        val previousPodcasts = (_ytmState.value as? YtmLibraryState.Success)?.podcasts.orEmpty()
-        _ytmState.value = YtmLibraryState.Loading
-        viewModelScope.launch {
-            try {
-                val result = apiService.getLibraryWithFilter(filter.filter)
-                val items = result.getOrNull()?.items.orEmpty()
-
-                val playlists = items.filterIsInstance<PlaylistItem>()
-                val albums = items.filterIsInstance<AlbumItem>()
-                val artists = items.filterIsInstance<ArtistItem>()
-                val songs = items.filterIsInstance<SongItem>()
-
-                _ytmState.value = YtmLibraryState.Success(
-                    playlists = playlists,
-                    likedSongs = songs,
-                    albums = albums,
-                    artists = artists,
-                    podcasts = previousPodcasts,
-                )
-            } catch (e: Exception) {
-                _ytmState.value = YtmLibraryState.Error(e.message ?: "Error al cargar biblioteca")
-            }
         }
     }
 

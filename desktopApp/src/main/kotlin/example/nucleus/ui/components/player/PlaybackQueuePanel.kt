@@ -46,6 +46,7 @@ import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.ui.components.formatQueueDuration
 import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.skeletons.AnimatedEqualizer
@@ -290,13 +291,10 @@ internal fun QueueActionsMenu(
     onAddToPlaylist: () -> Unit,
     onDownloadAll: () -> Unit,
 ) {
-    GlassDropdownMenu(
+    AppMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        shape = AppShapes.large,
-        tonalElevation = 2.dp,
-        shadowElevation = 8.dp,
+        grouped = false,
     ) {
         DropdownMenuItem(
             onClick = { onDismiss(); onToggleLock() },

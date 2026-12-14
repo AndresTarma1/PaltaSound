@@ -1,8 +1,6 @@
 package example.nucleus
 import example.nucleus.ui.components.common.PButtonIcon
 import androidx.compose.runtime.collectAsState
-import example.nucleus.listentogether.ListenTogetherManager
-import org.koin.compose.koinInject
 
 import example.nucleus.ui.components.common.PButtonIcon
 
@@ -65,11 +63,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
-import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
+import example.nucleus.ui.components.menu.AppMenuGroup
+import example.nucleus.ui.components.menu.AppMenuTokens
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
-import example.nucleus.ui.components.context.StableDropdownMenuGroup
 import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.AccountInfo
 import dev.nucleusframework.tray.Tray
@@ -126,8 +125,6 @@ fun TitleBarScope.DesktopTitleBar(
     onToggleSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
 ) {
-    val ltManager: ListenTogetherManager = koinInject()
-    val ltRoom by ltManager.roomState.collectAsState()
     Row(
         modifier = Modifier.align(Alignment.Start).padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -160,25 +157,12 @@ fun TitleBarScope.DesktopTitleBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (appMode == AppMode.MUSIC) {
-            PButtonIcon(
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                onClick = onOpenListenTogether,
-            ) {
-                Icon(
-                    Icons.Filled.Groups,
-                    contentDescription = stringResource(Res.string.nav_listen_together),
-                    tint = if (ltRoom != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
         PButtonIcon(
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             onClick = { onTitleBarMenuExpandedChange(true) },
         ) {
             if (isSyncing) {
                 LoadingIndicator(Modifier.size(14.dp))
-                //CircularWavyProgressIndicator(Modifier.size(14.dp))
             } else if (accountInfo?.thumbnailUrl != null) {
                 MusicPlayerImage(
                     url = accountInfo.thumbnailUrl,
@@ -201,15 +185,13 @@ fun TitleBarScope.DesktopTitleBar(
                 )
             }
         }
-        GlassDropdownMenu(
+        AppMenu(
             expanded = titleBarMenuExpanded,
             onDismissRequest = { onTitleBarMenuExpandedChange(false) },
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
         ) {
             val showSyncActions = isLoggedIn && appMode == AppMode.MUSIC
             val groupCount = if (showSyncActions) 3 else 2
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppMenuTokens.groupSpacing)) {
                 if (accountInfo != null) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -242,7 +224,7 @@ fun TitleBarScope.DesktopTitleBar(
                     }
                 }
 
-                StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
+                AppMenuGroup(groupIndex = 0, groupCount = groupCount) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.nav_account)) },
                         leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
@@ -272,7 +254,7 @@ fun TitleBarScope.DesktopTitleBar(
                 }
 
                 if (showSyncActions) {
-                    StableDropdownMenuGroup(groupIndex = 1, groupCount = groupCount) {
+                    AppMenuGroup(groupIndex = 1, groupCount = groupCount) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.ytm_sync)) },
                             trailingIcon = { Switch(checked = ytmSyncEnabled, onCheckedChange = null) },
@@ -292,7 +274,7 @@ fun TitleBarScope.DesktopTitleBar(
                     }
                 }
 
-                StableDropdownMenuGroup(
+                AppMenuGroup(
                     groupIndex = groupCount - 1,
                     groupCount = groupCount,
                 ) {

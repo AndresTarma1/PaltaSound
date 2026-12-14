@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -440,7 +440,9 @@ fun NavigationDesktop(
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
-                        .onPreviewKeyEvent { event ->
+                        // Fase normal (no preview): los campos de texto/foco pueden
+                        // consumir Escape antes de que esto navegue atrás.
+                        .onKeyEvent { event ->
                             event.type == KeyEventType.KeyDown && (event.key == Key.Escape || event.key == Key.Back) && when {
 //                                youtubeFullscreen -> {
 //                                    youtubePlayerService.setFullscreen(false)
@@ -484,13 +486,14 @@ fun NavigationDesktop(
 
                         val windowWidth = maxWidth
                         val queueDocked = maxWidth - queueWidth >= 320.dp
-        // Al cerrar Listen Together, el AnimatedVisibility compartido sigue montado
-        // durante la animación de salida: sin esta guarda el contenido se
-        // intercambia a la cola y se ve un parpadeo de la cola antes de cerrarse.
-        var ltClosing by remember { mutableStateOf(false) }
-        LaunchedEffect(listenTogetherPanelOpen) {
-            if (listenTogetherPanelOpen) ltClosing = false
-        }
+                        // Al cerrar Listen Together, el AnimatedVisibility compartido sigue
+                        // montado durante la animación de salida: sin esta guarda el
+                        // contenido se intercambia a la cola y se ve un parpadeo de la
+                        // cola antes de cerrarse.
+                        var ltClosing by remember { mutableStateOf(false) }
+                        LaunchedEffect(listenTogetherPanelOpen) {
+                            if (listenTogetherPanelOpen) ltClosing = false
+                        }
 
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (railPosition == NavigationRailPosition.TOP) railSlot()

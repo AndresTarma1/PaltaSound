@@ -231,6 +231,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val APP_MODE = stringPreferencesKey("app_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val USE_SYSTEM_ACCENT_COLOR = booleanPreferencesKey("use_system_accent_color")
         val HIGH_RES_COVER = booleanPreferencesKey("high_res_cover")
         val CROSSFADE = booleanPreferencesKey("crossfade")
         val CACHE_IMAGES = booleanPreferencesKey("cache_images")
@@ -815,6 +816,9 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     val dynamicColorFromArtwork: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.DYNAMIC_COLOR] ?: false }
+
+    /** Usa el color de acento del sistema operativo (Windows/macOS/Linux) como seed del tema. */
+    val useSystemAccentColor: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.USE_SYSTEM_ACCENT_COLOR] ?: false }
     val highResCoverArt: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIGH_RES_COVER] ?: true }
     // Gapless por defecto: sin esta preferencia, mpv cerraba el dispositivo de audio
     // entre pistas y se oia un hueco de silencio (el toggle se llama Crossfade en
@@ -936,6 +940,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setDynamicColorFromArtwork(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setUseSystemAccentColor(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.USE_SYSTEM_ACCENT_COLOR] = enabled }
     }
 
     suspend fun setHighResCoverArt(enabled: Boolean) {

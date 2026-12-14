@@ -51,7 +51,8 @@ fun LibraryScreen(
 
             LibraryTab.ALBUMS -> AlbumsTab(
                 albums = state.albums,
-                ytmAlbums = (state.ytmState as? YtmLibraryState.Success)?.albums.orEmpty(),
+                ytmAlbums = if (state.sourceFilter == example.nucleus.viewmodels.LibrarySourceFilter.LOCAL) emptyList()
+                    else (state.ytmState as? YtmLibraryState.Success)?.albums.orEmpty(),
                 isLoadingYtm = state.ytmState is YtmLibraryState.Loading,
                 onNavigate = actions.onNavigate,
                 onRemove = actions.onRemoveAlbum,
@@ -65,7 +66,8 @@ fun LibraryScreen(
 
             LibraryTab.ARTISTS -> ArtistsTab(
                 artists = state.artists,
-                ytmArtists = (state.ytmState as? YtmLibraryState.Success)?.artists.orEmpty(),
+                ytmArtists = if (state.sourceFilter == example.nucleus.viewmodels.LibrarySourceFilter.LOCAL) emptyList()
+                    else (state.ytmState as? YtmLibraryState.Success)?.artists.orEmpty(),
                 isLoadingYtm = state.ytmState is YtmLibraryState.Loading,
                 onNavigate = actions.onNavigate,
                 onRemove = actions.onRemoveArtist,
@@ -77,7 +79,8 @@ fun LibraryScreen(
 
             LibraryTab.PLAYLISTS -> PlaylistsTab(
                 playlists = state.playlists,
-                ytmPlaylists = (state.ytmState as? YtmLibraryState.Success)?.playlists.orEmpty(),
+                ytmPlaylists = if (state.sourceFilter == example.nucleus.viewmodels.LibrarySourceFilter.LOCAL) emptyList()
+                    else (state.ytmState as? YtmLibraryState.Success)?.playlists.orEmpty(),
                 isLoadingYtm = state.ytmState is YtmLibraryState.Loading,
                 onNavigate = actions.onNavigate,
                 onRemove = actions.onRemovePlaylist,

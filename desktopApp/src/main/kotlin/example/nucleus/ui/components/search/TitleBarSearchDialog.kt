@@ -87,12 +87,16 @@ fun TitleBarSearchDialog(
     var loading by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     var selectedIndex by remember { mutableStateOf(-1) }
+    // El hover SOLO resalta: si escribiera en selectedIndex, al aparecer filas
+    // bajo el cursor el efecto de scroll saltaría solo. El teclado manda.
+    var hoveredIndex by remember { mutableStateOf(-1) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     LaunchedEffect(query) {
         selectedIndex = -1
+        hoveredIndex = -1
         if (query.isBlank()) {
             suggestions = emptyList()
             results = emptyList()
@@ -118,14 +122,17 @@ fun TitleBarSearchDialog(
         loading = false
     }
 
-    LaunchedEffect(selectedIndex, suggestions.size, results.size) {
+    LaunchedEffect(selectedIndex) {
         val sel = selectedIndex
-        if (sel < 0 || sel >= suggestions.size + results.size) return@LaunchedEffect
+        val total = suggestions.size + results.size
+        if (sel < 0 || sel >= total) return@LaunchedEffect
+        // Índice perezoso real: 0 = label de sugerencias, 1.. = sugerencias,
+        // siguiente = label de resultados, resto = resultados. Antes el
+        // mapeo se saltaba la label de resultados y animaba al final del todo.
         val lazyIndex = when {
-            suggestions.isNotEmpty() && sel < suggestions.size -> 1 + sel
-            suggestions.isNotEmpty() && results.isNotEmpty() -> 1 + suggestions.size + 1 + (sel - suggestions.size)
-            results.isNotEmpty() -> 1 + sel
-            else -> sel
+            sel < suggestions.size -> 1 + sel
+            results.isNotEmpty() -> (if (suggestions.isNotEmpty()) 1 + suggestions.size + 1 else 1) + (sel - suggestions.size)
+            else -> 1 + sel
         }
         listState.animateScrollToItem(lazyIndex)
     }
@@ -227,10 +234,10 @@ fun TitleBarSearchDialog(
                                     modifier = Modifier.fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
                                         .pointerHoverIcon(PointerIcon.Hand)
-                                        .onHover { hovered -> if (hovered) selectedIndex = index }
+                                        .onHover { hovered -> hoveredIndex = if (hovered) index else -1 }
                                         .clickable { onSearch(suggestion) }
                                         .background(
-                                            if (index == selectedIndex) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                            if (index == selectedIndex || index == hoveredIndex) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                                             else Color.Transparent,
                                         )
                                         .padding(horizontal = 8.dp, vertical = 10.dp),
@@ -245,10 +252,11 @@ fun TitleBarSearchDialog(
                         if (results.isNotEmpty()) {
                             item { SectionLabel(stringResource(Res.string.title_bar_search_results)) }
                             itemsIndexed(results, key = { _, it -> it.id }) { index, item ->
+                                val globalIndex = suggestions.size + index
                                 SearchResultRow(
                                     item = item,
-                                    selected = suggestions.size + index == selectedIndex,
-                                    onHover = { selectedIndex = suggestions.size + index },
+                                    selected = globalIndex == selectedIndex || globalIndex == hoveredIndex,
+                                    onHover = { hovered -> hoveredIndex = if (hovered) globalIndex else -1 },
                                 ) { onOpenItem(item) }
                             }
                         } else if (!loading && query.isNotBlank() && suggestions.isEmpty()) {
@@ -300,12 +308,12 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: () -> Unit = {}, onClick: () -> Unit) {
+private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: (Boolean) -> Unit = {}, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .pointerHoverIcon(PointerIcon.Hand)
-            .onHover { hovered -> if (hovered) onHover() }
+            .onHover { hovered -> onHover(hovered) }
             .clickable(onClick = onClick)
             .background(if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 8.dp),

@@ -5,6 +5,7 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -65,8 +66,12 @@ fun PlaylistsTab(
     val fullyDownloadedPlaylists by downloadViewModel.fullyDownloadedPlaylists.collectAsState()
 
     if (isLoadingYtm && ytmPlaylists.isEmpty()) {
-        YtmSectionHeader(stringResource(Res.string.ytm_playlists_section), isLoading = true)
-        LibraryGridSkeleton(count = 4)
+        // Carga unificada: la cabecera de la biblioteca sigue visible; no hay
+        // una sección aparte de YouTube Music.
+        Column(modifier = Modifier.fillMaxSize()) {
+            header()
+            LibraryGridSkeleton(count = 8)
+        }
         return
     }
 
@@ -262,7 +267,15 @@ fun PlaylistsTab(
         val listRows = remember(mergedPlaylists, downloadedSongs) {
             mergedPlaylists.map { entry ->
                 (entry.item ?: PlaylistItem(
-                    id = "LOCAL_DOWNLOADS",
+                    // Las filas sintéticas (descargas, playlists y álbumes completos)
+                    // deben tener ids únicos; antes todas caían en LOCAL_DOWNLOADS y
+                    // LazyColumn reventaba al pasar de grid a lista.
+                    id = when {
+                        entry.key == "downloads_all" -> "LOCAL_DOWNLOADS"
+                        entry.key.startsWith("dlpl_") -> entry.key.removePrefix("dlpl_")
+                        entry.key.startsWith("dlal_") -> entry.key.removePrefix("dlal_")
+                        else -> entry.key
+                    },
                     title = entry.title,
                     author = null,
                     songCountText = entry.subtitle,

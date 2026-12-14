@@ -23,6 +23,7 @@ fun HorizontalScrollableRow(
     state: LazyListState,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
+    verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: LazyListScope.() -> Unit
 ) {
     Box(modifier = modifier) {
@@ -31,6 +32,7 @@ fun HorizontalScrollableRow(
                 state = state,
                 contentPadding = contentPadding,
                 horizontalArrangement = horizontalArrangement,
+                verticalAlignment = verticalAlignment,
                 modifier = Modifier.fillMaxWidth(),
                 content = content
             )

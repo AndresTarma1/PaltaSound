@@ -69,6 +69,12 @@
     <string name="song_info_empty">Sin reproducción activa</string>
     <string name="show_song_info_panel">Panel de información</string>
     <string name="show_song_info_panel_subtitle">Columna junto a la cola con metadatos y diagnóstico de resolución</string>
+    <string name="system_accent_color">Color de acento del sistema</string>
+    <string name="system_accent_color_subtitle">Usa el color de acento configurado en Windows (o en el sistema operativo) para el tema</string>
+    <string name="library_source_title">Origen</string>
+    <string name="library_source_all">Todo</string>
+    <string name="library_source_local">Solo local</string>
+    <string name="library_source_youtube">Solo YouTube</string>
     <string name="update_title">Actualización disponible</string>
     <string name="update_message">Hay una nueva versión de PaltaSound disponible.\n\nVersión actual: %1$s\nNueva versión: %2$s\n\n¿Deseas actualizar ahora?</string>
     <string name="update_download">Descargar</string>

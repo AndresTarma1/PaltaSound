@@ -72,6 +72,7 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.helpers.desktopClickableCursor
 import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.screenTitle
@@ -576,13 +577,10 @@ private fun RoomContent(
                                 size = 40.dp,
                                 iconSize = 20.dp,
                             )
-                            GlassDropdownMenu(
+                            AppMenu(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false },
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                tonalElevation = 0.dp,
-                                shadowElevation = 8.dp,
-                                shape = AppShapes.large,
+                                grouped = false,
                             ) {
                                 if (!member.isHost) {
                                     DropdownMenuItem(

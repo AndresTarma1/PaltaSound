@@ -13,11 +13,17 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,7 +41,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +55,9 @@ import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +74,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -76,12 +86,11 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.cd_create_playlist
 import example.nucleus.generated.resources.cd_import_csv
 import example.nucleus.generated.resources.filter_all
-import example.nucleus.generated.resources.filter_library
 import example.nucleus.generated.resources.library_clear_search
 import example.nucleus.generated.resources.library_filter_sort
 import example.nucleus.generated.resources.library_search_hint
 import example.nucleus.generated.resources.library_section_sort
-import example.nucleus.generated.resources.library_section_ytm
+import example.nucleus.generated.resources.library_source_title
 import example.nucleus.generated.resources.library_view_grid
 import example.nucleus.generated.resources.library_view_list
 import example.nucleus.generated.resources.sort_ascending
@@ -94,12 +103,14 @@ import example.nucleus.generated.resources.tab_playlists
 import example.nucleus.generated.resources.tab_podcasts
 import example.nucleus.generated.resources.tab_songs
 import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.glass.GlassFilterChip
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
+import example.nucleus.ui.components.shimmerBackground
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.viewmodels.LibrarySortField
 import example.nucleus.viewmodels.LibraryTab
-import example.nucleus.viewmodels.YtmLibraryFilter
+import example.nucleus.viewmodels.LibrarySourceFilter
 import example.nucleus.viewmodels.ascending
 import example.nucleus.viewmodels.field
 import example.nucleus.viewmodels.withDirection
@@ -136,6 +147,7 @@ internal fun LibraryHeader(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
             state = rememberLazyListState(),
         ) {
             item {
@@ -202,12 +214,10 @@ internal fun LibraryHeader(
                         },
                     )
 
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = showSortMenu,
                         onDismissRequest = { showSortMenu = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
+                        grouped = false,
                     ) {
                         Text(
                             text = stringResource(Res.string.library_section_sort),
@@ -261,54 +271,34 @@ internal fun LibraryHeader(
                         Icon(
                             Icons.Default.Tune,
                             contentDescription = stringResource(Res.string.library_filter_sort),
-                            tint = if (state.selectedYtmFilter != null) MaterialTheme.colorScheme.primary
+                            tint = if (state.sourceFilter != LibrarySourceFilter.ALL) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = showFilterMenu,
                         onDismissRequest = { showFilterMenu = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
+                        grouped = false,
                     ) {
                         Text(
-                            stringResource(Res.string.library_section_ytm),
+                            stringResource(Res.string.library_source_title),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(Res.string.filter_library),
-                                    fontWeight = if (state.selectedYtmFilter == null) FontWeight.Bold else FontWeight.Normal
-                                )
-                            },
-                            onClick = {
-                                actions.onYtmFilterChange(null); showFilterMenu = false
-                            },
-                            leadingIcon = {
-                                if (state.selectedYtmFilter == null) Icon(
-                                    Icons.Default.Check,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        )
-                        YtmLibraryFilter.entries.forEach { filter ->
+                        LibrarySourceFilter.entries.forEach { source ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        filter.displayName(),
-                                        fontWeight = if (state.selectedYtmFilter == filter) FontWeight.Bold else FontWeight.Normal
+                                        source.displayName(),
+                                        fontWeight = if (state.sourceFilter == source) FontWeight.Bold else FontWeight.Normal
                                     )
                                 },
                                 onClick = {
-                                    actions.onYtmFilterChange(filter); showFilterMenu = false
+                                    actions.onSourceFilterChange(source); showFilterMenu = false
                                 },
                                 leadingIcon = {
-                                    if (state.selectedYtmFilter == filter) Icon(
+                                    if (state.sourceFilter == source) Icon(
                                         Icons.Default.Check,
                                         null,
                                         tint = MaterialTheme.colorScheme.primary
@@ -329,12 +319,10 @@ internal fun LibraryHeader(
                     ) {
                         Icon(Icons.Default.MoreVert, contentDescription = null)
                     }
-                    GlassDropdownMenu(
+                    AppMenu(
                         expanded = showMoreMenu,
                         onDismissRequest = { showMoreMenu = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp,
-                        shadowElevation = 8.dp,
+                        grouped = false,
                     ) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.stats_title)) },
@@ -371,41 +359,84 @@ internal fun LibraryHeader(
                     }
                 }
             }
-            // Vista lista / parrilla como grupo conectado. Los textos se izan
-            // porque el content de ButtonGroup no es @Composable.
-
+            // Vista lista / parrilla como segmented buttons de solo icono: sin
+            // hueco de texto como dejaba toggleableItem con label vacía.
             item {
                 val listActive = state.viewMode == LibraryViewMode.LIST
                 val listLabel = stringResource(Res.string.library_view_list)
                 val gridLabel = stringResource(Res.string.library_view_grid)
-                ButtonGroup(
-                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                    expandedRatio = 0f,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                ) {
-                    toggleableItem(
+                // Misma forma y alto para los dos segmentos: sin morph a círculo
+                // al marcar (era lo que descuadraba el grupo).
+                val toggleShapes = ToggleButtonShapes(
+                    shape = RoundedCornerShape(12.dp),
+                    pressedShape = RoundedCornerShape(12.dp),
+                    checkedShape = RoundedCornerShape(12.dp),
+                )
+
+                FlexBox(
+                    modifier = Modifier.padding(horizontal= 8.dp),
+                    config = {
+                        direction(FlexDirection.Row)
+                        wrap(FlexWrap.Wrap)
+                        columnGap(ButtonGroupDefaults.ConnectedSpaceBetween)
+                        rowGap(2.dp)
+                    }
+                ){
+                    ToggleButton(
                         checked = listActive,
-                        onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.LIST) },
-                        label = listLabel,
-                        icon = {
-                            Icon(Icons.AutoMirrored.Filled.ViewList, listLabel)
-                        },
-                    )
-                    toggleableItem(
+                        onCheckedChange = { actions.onViewModeChange(LibraryViewMode.LIST) },
+                        shapes = toggleShapes,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.width(48.dp).height(40.dp).semantics { role = Role.RadioButton },
+                    ){
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ViewList, contentDescription = listLabel)
+                    }
+
+                    ToggleButton(
                         checked = !listActive,
-                        onCheckedChange = { _ -> actions.onViewModeChange(LibraryViewMode.GRID) },
-                        label = gridLabel,
-                        icon = {
-                            Icon(Icons.Default.GridView, gridLabel)
-                        },
-                    )
+                        onCheckedChange = { actions.onViewModeChange(LibraryViewMode.GRID) },
+                        shapes = toggleShapes,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.width(48.dp).height(40.dp).semantics { role = Role.RadioButton },
+                    ){
+                        Icon(imageVector = Icons.Default.GridView, contentDescription = gridLabel)
+                    }
+
                 }
+//                ButtonGroup(
+//                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+//                    expandedRatio = 0f,
+//                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+//                    verticalAlignment = Alignment.CenterVertically,
+//                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+//                ) {
+//                    customItem(
+//                        buttonGroupContent = {
+//                            PButtonIcon(
+//                                onClick = { actions.onViewModeChange(LibraryViewMode.LIST) },
+//                                imageVector = Icons.AutoMirrored.Filled.ViewList,
+//                                contentDescription = listLabel,
+//                                contentTint = if (listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+//                            )
+//                        },
+//                        menuContent = {},
+//                    )
+//                    customItem(
+//                        buttonGroupContent = {
+//                            PButtonIcon(
+//                                onClick = { actions.onViewModeChange(LibraryViewMode.GRID) },
+//                                imageVector = Icons.Default.GridView,
+//                                contentDescription = gridLabel,
+//                                contentTint = if (!listActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+//                            )
+//                        },
+//                        menuContent = {},
+//                    )
+//                }
             }
 
             item {
-                state.selectedYtmFilter?.let { filter ->
+                state.sourceFilter.takeIf { it != LibrarySourceFilter.ALL }?.let { filter ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -414,7 +445,7 @@ internal fun LibraryHeader(
                     ) {
                         GlassFilterChip(
                             selected = true,
-                            onClick = { actions.onYtmFilterChange(null) },
+                            onClick = { actions.onSourceFilterChange(LibrarySourceFilter.ALL) },
                             label = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(filter.displayName())

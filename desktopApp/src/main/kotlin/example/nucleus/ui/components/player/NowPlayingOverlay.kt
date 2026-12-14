@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.glass.GlassDropdownMenu
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.themes.AppShapes
@@ -79,13 +80,10 @@ fun NowPlayingTopActions(
                     style = MaterialTheme.typography.labelLargeEmphasized,
                 )
             }
-            GlassDropdownMenu(
+            AppMenu(
                 expanded = showSpeedMenu,
                 onDismissRequest = { showSpeedMenu = false },
-                shape = AppShapes.large,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 2.dp,
-                shadowElevation = 8.dp,
+                grouped = false,
             ) {
                 speeds.forEach { s ->
                     DropdownMenuItem(
@@ -130,13 +128,10 @@ fun NowPlayingTopActions(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            GlassDropdownMenu(
+            AppMenu(
                 expanded = showMenu,
                 onDismissRequest = { onMenuToggle(false) },
-                shape = AppShapes.large,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 2.dp,
-                shadowElevation = 8.dp,
+                grouped = false,
             ) {
                 DropdownMenuItem(
                     text = {

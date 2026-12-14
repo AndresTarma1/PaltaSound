@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import dev.nucleusframework.systemcolor.systemAccentColor
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.BackgroundStyle
@@ -201,6 +202,9 @@ fun AppTheme(
 ) {
     val themeMode by userPreferences.themeMode.collectAsState(ThemeMode.SYSTEM)
     val dynamicEnabled by userPreferences.dynamicColorFromArtwork.collectAsState(false)
+    val systemAccentEnabled by userPreferences.useSystemAccentColor.collectAsState(false)
+    // Acento del SO (Windows/macOS/Linux). Recomposición automática si cambia.
+    val osAccent = systemAccentColor()
     val palette by userPreferences.themePalette.collectAsState(ThemePalette.DEFAULT)
     val paletteStyle by userPreferences.themePaletteStyle.collectAsState(ThemePaletteStyle.CONTENT)
     val customSeed by userPreferences.themeCustomSeed.collectAsState(0)
@@ -265,8 +269,10 @@ fun AppTheme(
         else -> isSystemInDarkTheme()
     }
 
-    val targetSeeds = remember(artworkColors, effDynamic, effPalette, effCustomSeedArgb) {
+    val targetSeeds = remember(artworkColors, effDynamic, effPalette, effCustomSeedArgb, systemAccentEnabled, osAccent) {
         val custom = effCustomSeedArgb?.let { Color(it) }
+        // El acento del sistema manda sobre carátula y seed custom cuando está activo.
+        val systemSeed = if (systemAccentEnabled) osAccent else null
         val fromArtwork = if (effDynamic && artworkColors != null && artworkColors != ArtworkColors.Default) {
             artworkColors
         } else {
@@ -276,8 +282,8 @@ fun AppTheme(
         // (precedencia legacy, tambien con config); el custom solo aplica sin
         // dinamica o sin caratula disponible. En el preview no hay caratula,
         // asi que el custom se sigue viendo ahi.
-        val basePrimary = fromArtwork?.vibrant ?: custom ?: Color(effPalette.primary)
-        val baseSecondary = fromArtwork?.muted ?: custom ?: Color(effPalette.secondary)
+        val basePrimary = systemSeed ?: fromArtwork?.vibrant ?: custom ?: Color(effPalette.primary)
+        val baseSecondary = systemSeed ?: fromArtwork?.muted ?: custom ?: Color(effPalette.secondary)
         basePrimary to baseSecondary
     }
 
