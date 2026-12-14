@@ -192,39 +192,41 @@ fun TitleBarScope.DesktopTitleBar(
             val showSyncActions = isLoggedIn && appMode == AppMode.MUSIC
             val groupCount = if (showSyncActions) 3 else 2
             Column(verticalArrangement = Arrangement.spacedBy(AppMenuTokens.groupSpacing)) {
-                if (accountInfo != null) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        MusicPlayerImage(
-                            url = accountInfo.thumbnailUrl,
-                            contentDescription = accountInfo.name,
-                            modifier = Modifier.size(36.dp),
-                            shape = CircleShape,
-                            placeholderType = PlaceholderType.ARTIST,
-                        )
-                        Column {
-                            Text(
-                                text = accountInfo.name,
-                                style = MaterialTheme.typography.titleLargeEmphasized,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                AppMenuGroup(groupIndex = 0, groupCount = groupCount) {
+                    // La cabecera vive dentro del grupo: AppMenu no pinta fondo
+                    // propio (lo hacen los AppMenuGroup), así que fuera de ellos
+                    // quedaba transparente sobre el contenido de la app.
+                    if (accountInfo != null) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            MusicPlayerImage(
+                                url = accountInfo.thumbnailUrl,
+                                contentDescription = accountInfo.name,
+                                modifier = Modifier.size(36.dp),
+                                shape = CircleShape,
+                                placeholderType = PlaceholderType.ARTIST,
                             )
-                            accountInfo.email?.let {
+                            Column {
                                 Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = accountInfo.name,
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                 )
+                                accountInfo.email?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
-                }
-
-                AppMenuGroup(groupIndex = 0, groupCount = groupCount) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.nav_account)) },
                         leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
