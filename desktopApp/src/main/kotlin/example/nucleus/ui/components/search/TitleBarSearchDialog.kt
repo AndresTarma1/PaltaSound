@@ -118,14 +118,17 @@ fun TitleBarSearchDialog(
         loading = false
     }
 
-    LaunchedEffect(selectedIndex, suggestions.size, results.size) {
+    LaunchedEffect(selectedIndex) {
         val sel = selectedIndex
-        if (sel < 0 || sel >= suggestions.size + results.size) return@LaunchedEffect
+        val total = suggestions.size + results.size
+        if (sel < 0 || sel >= total) return@LaunchedEffect
+        // Índice perezoso real: 0 = label de sugerencias, 1.. = sugerencias,
+        // siguiente = label de resultados, resto = resultados. Antes el
+        // mapeo se saltaba la label de resultados y animaba al final del todo.
         val lazyIndex = when {
-            suggestions.isNotEmpty() && sel < suggestions.size -> 1 + sel
-            suggestions.isNotEmpty() && results.isNotEmpty() -> 1 + suggestions.size + 1 + (sel - suggestions.size)
-            results.isNotEmpty() -> 1 + sel
-            else -> sel
+            sel < suggestions.size -> 1 + sel
+            results.isNotEmpty() -> (if (suggestions.isNotEmpty()) 1 + suggestions.size + 1 else 1) + (sel - suggestions.size)
+            else -> 1 + sel
         }
         listState.animateScrollToItem(lazyIndex)
     }
