@@ -484,6 +484,13 @@ fun NavigationDesktop(
 
                         val windowWidth = maxWidth
                         val queueDocked = maxWidth - queueWidth >= 320.dp
+        // Al cerrar Listen Together, el AnimatedVisibility compartido sigue montado
+        // durante la animación de salida: sin esta guarda el contenido se
+        // intercambia a la cola y se ve un parpadeo de la cola antes de cerrarse.
+        var ltClosing by remember { mutableStateOf(false) }
+        LaunchedEffect(listenTogetherPanelOpen) {
+            if (listenTogetherPanelOpen) ltClosing = false
+        }
 
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (railPosition == NavigationRailPosition.TOP) railSlot()
@@ -655,6 +662,9 @@ fun NavigationDesktop(
                                                 expressiveFadeTween()
                                             ) + shrinkHorizontally(expressiveLayoutTween()) else ExitTransition.None,
                                         ) {
+                                            LaunchedEffect(isQueueVisible || listenTogetherPanelOpen) {
+                                                if (!isQueueVisible && !listenTogetherPanelOpen) ltClosing = false
+                                            }
                                             if (queueDocked) {
                                                 Row(modifier = Modifier.fillMaxHeight()) {
                                                     // Hueco entre el contenido y la cola: asa de
@@ -685,9 +695,9 @@ fun NavigationDesktop(
                                                         )
                                                     }
 
-                                                    if (listenTogetherPanelOpen) {
+                                                    if (listenTogetherPanelOpen || ltClosing) {
                                                         ListenTogetherPanel(
-                                                            onClose = { onListenTogetherPanelOpenChange(false) },
+                                                            onClose = { ltClosing = true; onListenTogetherPanelOpenChange(false) },
                                                             modifier = Modifier
                                                                 .fillMaxHeight()
                                                                 .width(queueWidth)
@@ -725,9 +735,9 @@ fun NavigationDesktop(
                                                                 },
                                                             ),
                                                     )
-                                                    if (listenTogetherPanelOpen) {
+                                                    if (listenTogetherPanelOpen || ltClosing) {
                                                         ListenTogetherPanel(
-                                                            onClose = { onListenTogetherPanelOpenChange(false) },
+                                                            onClose = { ltClosing = true; onListenTogetherPanelOpenChange(false) },
                                                             modifier = Modifier
                                                                 .align(Alignment.CenterEnd)
                                                                 .fillMaxHeight()
