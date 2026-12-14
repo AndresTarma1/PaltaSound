@@ -90,7 +90,9 @@ fun rememberSettingsListItemColors(): ListItemColors {
         draggedSupportingContentColor = scheme.onTertiaryContainer,
 
         // Deshabilitado — contenedor opaco; texto al 38% (estándar M3)
-        disabledContainerColor = scheme.surfaceContainerLow,
+        // Mismo contenedor que en reposo para que una fila deshabilitada no
+        // parezca transparente sobre el fondo de la pagina.
+        disabledContainerColor = scheme.surfaceContainerHigh,
         disabledContentColor = scheme.onSurface.copy(alpha = 0.38f),
         disabledLeadingContentColor = scheme.onSurface.copy(alpha = 0.38f),
         disabledTrailingContentColor = scheme.onSurface.copy(alpha = 0.38f),

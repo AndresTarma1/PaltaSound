@@ -164,15 +164,29 @@ fun AppearanceSettingsGroup() {
             enabled = !systemAccentColorEnabled,
             onOpen = { showCustomColor = true },
         )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.ColorLens, null) },
-            title = { Text(stringResource(Res.string.dynamic_colors)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
-            colors = colors,
-            state = dynamicColor,
-            enabled = !systemAccentColorEnabled,
-            onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
-        )
+        val dynamicRowEnabled = !systemAccentColorEnabled
+        Box(
+            modifier = if (dynamicRowEnabled) Modifier else Modifier.alpha(0.55f),
+        ) {
+            SettingsSwitch(
+                icon = { Icon(Icons.Rounded.ColorLens, null) },
+                title = { Text(stringResource(Res.string.dynamic_colors)) },
+                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+                // Conserva la tarjeta al deshabilitarse: el color disabled nativo
+                // se confunde con el fondo y la fila parece transparente.
+                colors = if (dynamicRowEnabled) colors else colors.copy(
+                    disabledContainerColor = colors.containerColor,
+                    disabledContentColor = colors.contentColor,
+                    disabledLeadingContentColor = colors.leadingContentColor,
+                    disabledTrailingContentColor = colors.trailingContentColor,
+                    disabledOverlineContentColor = colors.overlineContentColor,
+                    disabledSupportingContentColor = colors.supportingContentColor,
+                ),
+                state = dynamicColor,
+                enabled = dynamicRowEnabled,
+                onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
+            )
+        }
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Palette, null) },
             title = { Text(stringResource(Res.string.system_accent_color)) },
