@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.ui.components.glass.rememberLiquidGlassStyle
 import kotlinx.coroutines.launch
@@ -202,10 +204,22 @@ fun NavigationRailDefault(
         }
         return
     }
-    Box(modifier = Modifier.fillMaxHeight()) {
+    val blurState = hazeState?.takeIf { !liquidGlass && !square }
+    val blurStyle = if (blurState != null) {
+        HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    } else null
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .then(
+                if (blurState != null) {
+                    Modifier.hazeBlur(input = HazeInput.Sources(blurState), style = blurStyle!!)
+                } else Modifier
+            )
+    ) {
     NavigationRail(
         modifier = Modifier.width(railLayout.navigationRailWidthDp.dp),
-        containerColor = LocalChromeSurface.current,
+        containerColor = if (blurState != null) Color.Transparent else LocalChromeSurface.current,
     ) {
 
         Spacer(Modifier.height(26.dp))
@@ -397,11 +411,23 @@ fun WideNavigationRail(
         return
     }
 
-    Box(modifier = Modifier.fillMaxHeight()) {
+    val blurState = hazeState?.takeIf { !liquidGlass && !square }
+    val blurStyle = if (blurState != null) {
+        HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    } else null
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .then(
+                if (blurState != null) {
+                    Modifier.hazeBlur(input = HazeInput.Sources(blurState), style = blurStyle!!)
+                } else Modifier
+            )
+    ) {
     WideNavigationRail(
         state = state,
         colors =  WideNavigationRailDefaults.colors(
-            containerColor = LocalChromeSurface.current,
+            containerColor = if (blurState != null) Color.Transparent else LocalChromeSurface.current,
         ),
         header = {
             PButtonIcon(
@@ -579,6 +605,7 @@ fun CompactNavigationRail(
     activeConfig: ScreenConfig,
     changeQueueVisible: (Boolean) -> Unit,
     rootComponent: RootComponent,
+    hazeState: HazeState? = null,
 ) {
     val railLayout = LocalThemeConfig.current.layout
     var expanded by remember { mutableStateOf(railLayout.navigationRailExpandedByDefault) }
@@ -587,23 +614,34 @@ fun CompactNavigationRail(
         animationSpec = tween(220),
         label = "compactRailWidth",
     )
+    val scheme = MaterialTheme.colorScheme
+    val panelShape = RoundedCornerShape(30.dp)
+    val blurStyle = if (hazeState != null) {
+        HazeMaterials.ultraThin(containerColor = scheme.surfaceContainer)
+    } else null
 
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            // El hueco alrededor del panel debe verse como el fondo real de la app,
-            // no como la superficie de chrome del contenido.
-            .background(
-                if (LocalIsSolidBackground.current) MaterialTheme.colorScheme.background
-                else Color.Transparent
-            )
+            // El hueco alrededor del panel deja ver el contenido real de detrás.
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
         Surface(
-            modifier = Modifier.width(width).fillMaxHeight(),
-            shape = RoundedCornerShape(30.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            modifier = Modifier
+                .width(width)
+                .fillMaxHeight()
+                .clip(panelShape)
+                .then(
+                    if (hazeState != null && blurStyle != null) {
+                        Modifier.hazeBlur(
+                            input = HazeInput.Sources(hazeState),
+                            style = blurStyle,
+                        )
+                    } else Modifier
+                ),
+            shape = panelShape,
+            color = if (hazeState != null) Color.Transparent else scheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.35f)),
             tonalElevation = 0.dp,
         ) {
             Column(

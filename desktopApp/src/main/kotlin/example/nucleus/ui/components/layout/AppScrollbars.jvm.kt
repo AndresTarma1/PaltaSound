@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
@@ -58,10 +60,11 @@ fun appScrollContentPadding(
     end: Dp = 0.dp,
     includeMiniPlayerInset: Boolean = true,
     includeMiniPlayerTopInset: Boolean = true,
+    includeRailInset: Boolean = true,
 ): PaddingValues = PaddingValues(
-    start = start,
+    start = start + if (includeRailInset) LocalContentStartInset.current else 0.dp,
     top = top + if (includeMiniPlayerTopInset) LocalMiniPlayerTopInset.current else 0.dp,
-    end = end,
+    end = end + if (includeRailInset) LocalContentEndInset.current else 0.dp,
     bottom = bottom + if (includeMiniPlayerInset) LocalMiniPlayerInset.current else 0.dp,
 )
 
@@ -73,8 +76,9 @@ fun appScrollbarStyle() = LocalScrollbarStyle.current.copy(
     shape = RoundedCornerShape(3.dp),
 )
 
-private fun Modifier.appVerticalScrollbarModifier(bottomInset: Dp): Modifier =
-    width(AppScrollbarTrackWidth)
+private fun Modifier.appVerticalScrollbarModifier(bottomInset: Dp, railEndInset: Dp): Modifier =
+    padding(end = railEndInset)
+        .width(AppScrollbarTrackWidth)
         .padding(vertical = 2.dp)
         .padding(start = 4.dp)
         // El carril termina encima del player acoplado (ancho completo); con el
@@ -88,7 +92,10 @@ private fun AppVerticalScrollbar(
 ) {
     VerticalScrollbar(
         adapter = adapter,
-        modifier = modifier.appVerticalScrollbarModifier(LocalScrollbarBottomInset.current),
+        modifier = modifier.appVerticalScrollbarModifier(
+            LocalScrollbarBottomInset.current,
+            LocalContentEndInset.current,
+        ),
         style = appScrollbarStyle(),
     )
 }
@@ -135,7 +142,10 @@ fun LibraryGridScrollbar(
     adapter.footerHeightPx = footerHeightPx
     VerticalScrollbar(
         adapter = adapter,
-        modifier = modifier.appVerticalScrollbarModifier(LocalScrollbarBottomInset.current),
+        modifier = modifier.appVerticalScrollbarModifier(
+            LocalScrollbarBottomInset.current,
+            LocalContentEndInset.current,
+        ),
         style = appScrollbarStyle(),
     )
 }

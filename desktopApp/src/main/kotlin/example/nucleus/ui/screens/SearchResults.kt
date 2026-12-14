@@ -121,6 +121,8 @@ import example.nucleus.ui.screens.shared.shuffleYTItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.viewmodels.PlayerViewModel
@@ -161,12 +163,17 @@ fun FilterRow(
         stringResource(Res.string.filter_episodes) to YouTube.SearchFilter.FILTER_EPISODE,
     )
 
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
     HorizontalScrollableRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         state = rememberLazyListState(),
-        contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal),
+        contentPadding = PaddingValues(
+            start = AppScreenContentHorizontal + startInset,
+            end = AppScreenContentHorizontal + endInset,
+        ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(filters) { (label, f) ->

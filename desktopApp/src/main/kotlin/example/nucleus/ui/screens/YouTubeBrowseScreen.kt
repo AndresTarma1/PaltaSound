@@ -26,6 +26,8 @@ import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.screens.shared.SectionGridItem
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.viewmodels.YouTubeBrowseState
 import example.nucleus.viewmodels.YouTubeBrowseManagerViewModel
@@ -68,6 +70,10 @@ fun YouTubeBrowseScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                modifier = Modifier.padding(
+                    start = LocalContentStartInset.current,
+                    end = LocalContentEndInset.current,
+                ),
                 title = {
                     Text(
                         text = title.ifEmpty { stringResource(Res.string.title_fallback) },

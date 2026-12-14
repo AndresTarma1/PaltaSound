@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.ExperimentalDecomposeApi
 import dev.chrisbanes.haze.hazeSource
@@ -90,6 +92,8 @@ import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalThemeConfig
 import example.nucleus.ui.themes.LocalAppBackdrop
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.LocalScrollbarBottomInset
@@ -166,6 +170,7 @@ fun NavigationDesktop(
     val miniPlayerPosition = LocalThemeConfig.current.components.miniPlayerPosition
     val railHorizontal = railPosition == NavigationRailPosition.TOP ||
         railPosition == NavigationRailPosition.BOTTOM
+    val square = LocalLayoutMode.current == LayoutMode.SQUARE
     val miniPlayerStyle by userPreferences.miniPlayerStyle.collectAsState(
         initialThemeConfig.components.miniPlayerStyle
     )
@@ -224,6 +229,18 @@ fun NavigationDesktop(
     val fabMenuVisible =
         appMode == AppMode.MUSIC && !isOnNowPlaying &&
                 (effectiveLiquidGlass || navigationRailStyle == NavigationRailStyle.FAB)
+    // Rail vertical superpuesto sobre el contenido (cristal con blur tipo
+    // Apple Music / MiniPlayer). El FAB de cristal y el layout cuadrado siguen
+    // en flujo para no romper sus bordes.
+    val railOverlay = !railHorizontal && !square && !fabMenuVisible
+    var railWidthPx by remember { mutableStateOf(0) }
+    val railInsetDp = with(LocalDensity.current) {
+        if (railOverlay && !isOnNowPlaying) railWidthPx.toDp() else 0.dp
+    }
+    val contentStartInset =
+        if (railOverlay && railPosition == NavigationRailPosition.LEFT) railInsetDp else 0.dp
+    val contentEndInset =
+        if (railOverlay && railPosition == NavigationRailPosition.RIGHT) railInsetDp else 0.dp
     // En Now Playing el mini player está oculto (pantalla completa): no hay inset que reservar.
     val miniPlayerAtBottom = miniPlayerPosition == MiniPlayerPosition.BOTTOM
     val miniPlayerAtTop = miniPlayerPosition == MiniPlayerPosition.TOP
@@ -273,7 +290,11 @@ fun NavigationDesktop(
         LocalLiquidGlass provides effectiveLiquidGlass,
     ) {
         CompositionLocalProvider(LocalMiniPlayerInset provides contentBottomInset, LocalMiniPlayerTopInset provides baseTopInset) {
-            CompositionLocalProvider(LocalScrollbarBottomInset provides scrollbarBottomInset) {
+            CompositionLocalProvider(
+                LocalScrollbarBottomInset provides scrollbarBottomInset,
+                LocalContentStartInset provides contentStartInset,
+                LocalContentEndInset provides contentEndInset,
+            ) {
             SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
                 val sharedTransitionScope = this
                 val miniPlayerSlot: @Composable (Modifier, AnimatedVisibilityScope?) -> Unit =
@@ -394,6 +415,8 @@ fun NavigationDesktop(
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
+                                        liquidGlass = effectiveLiquidGlass,
+                                        hazeState = miniPlayerHazeState,
                                     )
                                 }
                                 NavigationRailStyle.COMPACT -> {
@@ -401,6 +424,7 @@ fun NavigationDesktop(
                                         activeConfig = activeConfig,
                                         changeQueueVisible = { isQueueVisible = it },
                                         rootComponent = rootComponent,
+                                        hazeState = miniPlayerHazeState,
                                     )
                                 }
                                 NavigationRailStyle.WIDE -> {
@@ -410,6 +434,8 @@ fun NavigationDesktop(
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
+                                        liquidGlass = effectiveLiquidGlass,
+                                        hazeState = miniPlayerHazeState,
                                     )
                                 }
                                 NavigationRailStyle.FAB -> {}
@@ -498,11 +524,10 @@ fun NavigationDesktop(
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (railPosition == NavigationRailPosition.TOP) railSlot()
                             if (miniPlayerPosition == MiniPlayerPosition.TOP) barSlot()
-                            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Row(modifier = Modifier.fillMaxSize()) {
 
-                                if (railPosition == NavigationRailPosition.LEFT) railSlot()
-
-                                val square = LocalLayoutMode.current == LayoutMode.SQUARE
+                                if (!railOverlay && railPosition == NavigationRailPosition.LEFT) railSlot()
 
                                 val contentShape: Shape =
                                     if (LocalAppBackdrop.current.active) {
@@ -768,7 +793,24 @@ fun NavigationDesktop(
                                         }
                                     }
                                 }
-                                if (railPosition == NavigationRailPosition.RIGHT) railSlot()
+                                if (!railOverlay && railPosition == NavigationRailPosition.RIGHT) railSlot()
+                            }
+                            if (railOverlay && railPosition == NavigationRailPosition.LEFT) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .fillMaxHeight()
+                                        .onSizeChanged { railWidthPx = it.width },
+                                ) { railSlot() }
+                            }
+                            if (railOverlay && railPosition == NavigationRailPosition.RIGHT) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .fillMaxHeight()
+                                        .onSizeChanged { railWidthPx = it.width },
+                                ) { railSlot() }
+                            }
                             }
 
                             if (railPosition == NavigationRailPosition.BOTTOM) railSlot()

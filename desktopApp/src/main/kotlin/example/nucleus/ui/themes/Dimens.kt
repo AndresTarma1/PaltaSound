@@ -111,3 +111,12 @@ val LocalScrollbarBottomInset = staticCompositionLocalOf { 0.dp }
  * verse del color del chrome y esto no serviría para nada.
  */
 val LocalTitleBarOverlayInset = staticCompositionLocalOf { 0.dp }
+
+/**
+ * Espacio lateral que ocupa un NavigationRail superpuesto sobre el contenido
+ * (efecto cristal/blur). Las pantallas lo suman a su padding lateral para que
+ * lo importante no quede tapado por el rail; las filas horizontales pueden
+ * seguir desplazándose por debajo del cristal.
+ */
+val LocalContentStartInset = staticCompositionLocalOf { 0.dp }
+val LocalContentEndInset = staticCompositionLocalOf { 0.dp }

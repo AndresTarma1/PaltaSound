@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 
 
 @Composable
@@ -39,12 +41,18 @@ fun HorizontalScrollableRow(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
+        val railStartInset = LocalContentStartInset.current
+        val railEndInset = LocalContentEndInset.current
         AppHorizontalScrollbar(
             state = state,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth() // Ocupa todo el ancho para simular la integración nativa
-                .padding(vertical = 2.dp, horizontal = 28.dp),
+                .padding(vertical = 2.dp)
+                .padding(
+                    start = 28.dp + railStartInset,
+                    end = 28.dp + railEndInset,
+                ),
         )
     }
 }

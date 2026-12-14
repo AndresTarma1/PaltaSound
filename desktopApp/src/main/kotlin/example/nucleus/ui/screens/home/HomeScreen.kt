@@ -37,6 +37,8 @@ import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlayerViewModel
@@ -108,6 +110,9 @@ fun HomeScreen(
                         contentPadding = appScrollContentPadding(
                             top = 16.dp,
                             bottom = 16.dp,
+                            // Las filas horizontales sangran por debajo del rail
+                            // superpuesto; cada header/fila suma su inset abajo.
+                            includeRailInset = false,
                         ),
                     )
                 }
@@ -238,11 +243,16 @@ private fun ChipFilterRow(
     onChipClick: (String?) -> Unit,
 ) {
     val lazyListState = rememberLazyListState()
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
     Column {
         HorizontalScrollableRow(
             modifier = Modifier.padding(vertical = 8.dp),
             state = lazyListState,
-            contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal),
+            contentPadding = PaddingValues(
+                start = AppScreenContentHorizontal + startInset,
+                end = AppScreenContentHorizontal + endInset,
+            ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(chips.size) { index ->
@@ -285,10 +295,12 @@ private fun HomeSectionRow(
     onNavigate: (ScreenConfig) -> Unit,
     playerViewModel: PlayerViewModel,
 ) {
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
     Column(modifier = Modifier.padding(vertical = 12.dp)) {
         SectionHeaderRow(
             title = section.title,
-            modifier = Modifier.padding(bottom = 6.dp),
+            modifier = Modifier.padding(start = startInset, end = endInset, bottom = 6.dp),
         )
 
         val rows = section.numItemsPerColumn ?: 1
@@ -298,7 +310,12 @@ private fun HomeSectionRow(
                 items = section.items,
                 rows = rows,
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal, vertical = 4.dp),
+                contentPadding = PaddingValues(
+                    start = AppScreenContentHorizontal + startInset,
+                    end = AppScreenContentHorizontal + endInset,
+                    top = 4.dp,
+                    bottom = 4.dp,
+                ),
                 columnWidth = 320.dp,
                 rowSpacing = 8.dp,
                 columnSpacing = 12.dp,
@@ -315,7 +332,12 @@ private fun HomeSectionRow(
             HorizontalScrollableRow(
                 modifier = Modifier.fillMaxWidth(),
                 state = sectionScrollState,
-                contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal, vertical = 4.dp),
+                contentPadding = PaddingValues(
+                    start = AppScreenContentHorizontal + startInset,
+                    end = AppScreenContentHorizontal + endInset,
+                    top = 4.dp,
+                    bottom = 4.dp,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(
@@ -357,18 +379,25 @@ private fun QuickPicksSection(
     val itemHeight = 64.dp
     val rowSpacing = 8.dp
     val columnWidth = 320.dp
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         SectionHeaderRow(
             title = stringResource(Res.string.recently_played),
             icon = Icons.Default.History,
-            modifier = Modifier.padding(bottom = 4.dp),
+            modifier = Modifier.padding(start = startInset, end = endInset, bottom = 4.dp),
         )
         HorizontalGridLikeRow(
             items = songs,
             rows = rowCount,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal, vertical = 8.dp),
+            contentPadding = PaddingValues(
+                start = AppScreenContentHorizontal + startInset,
+                end = AppScreenContentHorizontal + endInset,
+                top = 8.dp,
+                bottom = 8.dp,
+            ),
             columnWidth = columnWidth,
             rowSpacing = rowSpacing,
             columnSpacing = 12.dp,

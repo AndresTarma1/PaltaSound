@@ -104,6 +104,8 @@ import example.nucleus.ui.components.ChipRowSkeleton
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import androidx.compose.foundation.layout.WindowInsets
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.components.SongSkeleton
 import example.nucleus.ui.components.context.CollectionContextMenuPopup
@@ -313,11 +315,16 @@ fun SearchSection(
     onDeleteHistoryEntry: (String) -> Unit,
     onClearHistory: () -> Unit,
 )  {
+    val contentStartInset = LocalContentStartInset.current
+    val contentEndInset = LocalContentEndInset.current
     SearchBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(Color.Transparent)
-            .padding(horizontal = if (active) 0.dp else 16.dp)
+            .padding(
+                start = contentStartInset + if (active) 0.dp else 16.dp,
+                end = contentEndInset + if (active) 0.dp else 16.dp,
+            )
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
                     onActiveChange(false)
@@ -380,6 +387,7 @@ fun SearchSection(
                 top = 16.dp,
                 bottom = 16.dp,
                 includeMiniPlayerTopInset = false,
+                includeRailInset = false,
             ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

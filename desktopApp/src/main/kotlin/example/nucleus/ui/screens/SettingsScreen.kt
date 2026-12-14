@@ -41,6 +41,8 @@ import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.screens.settings.*
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -91,7 +93,13 @@ fun SettingsScreen(onNavigate: (example.nucleus.navigation.ScreenConfig) -> Unit
     var selected by remember { mutableStateOf<SettingsCategory?>(SettingsCategory.APPEARANCE) }
 
     CompositionLocalProvider(LocalSettingsColors provides rememberSettingsListItemColors()) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val contentStartInset = LocalContentStartInset.current
+        val contentEndInset = LocalContentEndInset.current
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = contentStartInset, end = contentEndInset),
+        ) {
             if (maxWidth < 900.dp) {
                 NarrowSettingsLayout(
                     selected = selected,
@@ -409,6 +417,7 @@ private fun SettingsCategoryDetail(
                     end = AppScreenContentHorizontal,
                     top = contentTopPadding,
                     bottom = 24.dp,
+                    includeRailInset = false,
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
