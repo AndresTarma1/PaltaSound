@@ -1,8 +1,6 @@
 package example.nucleus
 import example.nucleus.ui.components.common.PButtonIcon
 import androidx.compose.runtime.collectAsState
-import example.nucleus.listentogether.ListenTogetherManager
-import org.koin.compose.koinInject
 
 import example.nucleus.ui.components.common.PButtonIcon
 
@@ -127,8 +125,6 @@ fun TitleBarScope.DesktopTitleBar(
     onToggleSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
 ) {
-    val ltManager: ListenTogetherManager = koinInject()
-    val ltRoom by ltManager.roomState.collectAsState()
     Row(
         modifier = Modifier.align(Alignment.Start).padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -161,25 +157,12 @@ fun TitleBarScope.DesktopTitleBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (appMode == AppMode.MUSIC) {
-            PButtonIcon(
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                onClick = onOpenListenTogether,
-            ) {
-                Icon(
-                    Icons.Filled.Groups,
-                    contentDescription = stringResource(Res.string.nav_listen_together),
-                    tint = if (ltRoom != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
         PButtonIcon(
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             onClick = { onTitleBarMenuExpandedChange(true) },
         ) {
             if (isSyncing) {
                 LoadingIndicator(Modifier.size(14.dp))
-                //CircularWavyProgressIndicator(Modifier.size(14.dp))
             } else if (accountInfo?.thumbnailUrl != null) {
                 MusicPlayerImage(
                     url = accountInfo.thumbnailUrl,
