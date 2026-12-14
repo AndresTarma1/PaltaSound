@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -142,7 +143,7 @@ fun AppearanceSettingsGroup() {
             isSelected = { it == themePalette },
             onSelect = { viewModel.setThemePalette(it) },
             swatchFor = { Color(it.primary) },
-            enabled = customSeed == 0,
+            enabled = customSeed == 0 && !systemAccentColorEnabled,
         )
         SingleChoiceRow(
             label = stringResource(Res.string.palette_style),
@@ -152,6 +153,7 @@ fun AppearanceSettingsGroup() {
             options = ThemePaletteStyle.entries.map { it to it.displayName() },
             isSelected = { it == themePaletteStyle },
             onSelect = { viewModel.setThemePaletteStyle(it) },
+            enabled = !systemAccentColorEnabled,
         )
         // Color libre: abre el picker (presets + RGB + hex). Si hay custom,
         // manda sobre la paleta de arriba.
@@ -159,6 +161,7 @@ fun AppearanceSettingsGroup() {
             currentSeed = customSeed,
             fallbackColor = Color(themePalette.primary),
             segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            enabled = !systemAccentColorEnabled,
             onOpen = { showCustomColor = true },
         )
         SettingsSwitch(
@@ -167,6 +170,7 @@ fun AppearanceSettingsGroup() {
             shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
             colors = colors,
             state = dynamicColor,
+            enabled = !systemAccentColorEnabled,
             onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
         )
         SettingsSwitch(
@@ -397,10 +401,12 @@ private fun CustomColorRow(
     currentSeed: Int,
     fallbackColor: Color,
     segmentedShape: ListItemShapes,
+    enabled: Boolean = true,
     onOpen: () -> Unit,
 ) {
     val colors = LocalSettingsColors.current
     val current = if (currentSeed != 0) Color(currentSeed) else fallbackColor
+    Box(modifier = if (enabled) Modifier else Modifier.alpha(0.55f)) {
     SettingsMenuLink(
         icon = {
             Box(
@@ -421,12 +427,13 @@ private fun CustomColorRow(
         shapes = segmentedShape,
         colors = colors,
         action = {
-            PButtonIcon(onClick = onOpen) {
+            PButtonIcon(onClick = onOpen, enabled = enabled) {
                 Icon(Icons.Rounded.ChevronRight, null)
             }
         },
-        onClick = onOpen,
+        onClick = { if (enabled) onOpen() },
     )
+    }
 }
 
 /** Picker: presets + sliders RGB + hex. Los presets aplican al acto; RGB/hex con Guardar. */
