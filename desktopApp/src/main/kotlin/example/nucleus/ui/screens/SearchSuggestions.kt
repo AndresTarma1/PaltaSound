@@ -152,7 +152,11 @@ import org.jetbrains.jewel.foundation.modifier.thenIf
  * con los titulos reales.
  */
 @Composable
-fun EyebrowHeader(title: String) {
+fun EyebrowHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = AppScreenContentHorizontal,
+) {
     Text(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelLargeEmphasized.copy(
@@ -160,10 +164,10 @@ fun EyebrowHeader(title: String) {
         ),
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(
-            start = AppScreenContentHorizontal,
+            start = horizontalPadding,
             top = 8.dp,
             bottom = 12.dp,
-        ),
+        ).then(modifier),
     )
 }
 

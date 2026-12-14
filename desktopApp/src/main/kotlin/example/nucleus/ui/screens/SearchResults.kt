@@ -27,9 +27,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -69,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -282,9 +283,8 @@ fun ResultsList(
 
                 else -> {
                     val isLoading = uiState is SearchState.Loading
+                    val isSummary = uiState is SearchState.SummarySuccess
 
-                    // Un solo LazyColumn para Loading y resultados: mismo padding,
-                    // sin saltos visuales al pasar de uno a otro.
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
@@ -297,36 +297,49 @@ fun ResultsList(
                     ) {
                         if (isLoading) {
                             items(10, key = { "skeleton_$it" }) { SongSkeleton() }
-                        } else {
+                        } else if (isSummary) {
+                            // "Todos" (SearchSummaryPage): secciones con filas lazy de
+                            // tarjetas del mismo tamaño que las de HomeScreen.
                             summaries.forEachIndexed { index, summary ->
-                                // La sección del card shelf es el resultado destacado:
-                                // tarjeta héroe (portada + Reproducir/Guardar) en vez
-                                // de una fila más de la lista.
                                 val topItem = summary.items.firstOrNull().takeIf { summary.isTopResult }
                                 if (topItem != null) {
                                     item(key = "top_result") {
-                                        TopResultCard(
-                                            item = topItem,
-                                            playerViewModel = playerViewModel,
-                                            onItemClick = onItemClick,
-                                            onNavigate = onNavigate,
-                                        )
+                                        Column {
+                                            TopResultCard(
+                                                item = topItem,
+                                                playerViewModel = playerViewModel,
+                                                onItemClick = onItemClick,
+                                                onNavigate = onNavigate,
+                                                modifier = Modifier.padding(
+                                                    horizontal = AppScreenContentHorizontal,
+                                                    vertical = 4.dp,
+                                                ),
+                                            )
+                                            val rest = summary.items.drop(1)
+                                            if (rest.isNotEmpty()) {
+                                                SummaryItemsRow(
+                                                    items = rest,
+                                                    sectionIndex = index,
+                                                    onNavigate = onNavigate ?: {},
+                                                    playerViewModel = playerViewModel,
+                                                )
+                                            }
+                                        }
                                     }
                                 } else {
-                                    item(key = "header_$index") {
-                                        EyebrowHeader(summary.title)
+                                    item(key = "section_$index") {
+                                        SummaryItemsRow(
+                                            title = summary.title,
+                                            items = summary.items,
+                                            sectionIndex = index,
+                                            onNavigate = onNavigate ?: {},
+                                            playerViewModel = playerViewModel,
+                                        )
                                     }
                                 }
-                                items(
-                                    items = if (topItem != null) summary.items.drop(1) else summary.items,
-                                    // La misma canción puede salir en dos secciones,
-                                    // por eso la key incluye la sección.
-                                    key = { "${index}_${it.id}" },
-                                ) { item ->
-                                    ResultRow(item, playerViewModel, onItemClick, onNavigate)
-                                }
                             }
-
+                        } else {
+                            // Filtros específicos: lista clásica.
                             items(items = items, key = { it.id }) { item ->
                                 ResultRow(item, playerViewModel, onItemClick, onNavigate)
                             }
@@ -361,6 +374,42 @@ fun ResultsList(
 
 
 @Composable
+private fun SummaryItemsRow(
+    items: List<YTItem>,
+    sectionIndex: Int,
+    onNavigate: (ScreenConfig) -> Unit,
+    playerViewModel: PlayerViewModel,
+    title: String? = null,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (!title.isNullOrBlank()) {
+            EyebrowHeader(title)
+        }
+        HorizontalScrollableRow(
+            modifier = Modifier.fillMaxWidth(),
+            state = rememberLazyListState(),
+            contentPadding = PaddingValues(
+                horizontal = AppScreenContentHorizontal,
+                vertical = 4.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(
+                items = items,
+                key = { "${sectionIndex}_${it.id}" },
+            ) { item ->
+                SectionGridItem(
+                    item = item,
+                    onNavigate = onNavigate,
+                    playerViewModel = playerViewModel,
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
 private fun ResultRow(
     item: YTItem,
     playerViewModel: PlayerViewModel,
@@ -388,6 +437,7 @@ fun TopResultCard(
     playerViewModel: PlayerViewModel,
     onItemClick: (YTItem) -> Unit,
     onNavigate: ((ScreenConfig) -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val nav: (ScreenConfig) -> Unit = onNavigate ?: {}
     var showMenu by remember { mutableStateOf(false) }
@@ -399,80 +449,137 @@ fun TopResultCard(
     }
     // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
     val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
+    val scheme = MaterialTheme.colorScheme
+    val cardShape = MaterialTheme.shapes.extraLarge
+    val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
 
     Surface(
         onClick = { onItemClick(item) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppScreenContentHorizontal, vertical = 10.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        tonalElevation = 2.dp,
+        modifier = modifier.fillMaxWidth(),
+        shape = cardShape,
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.45f)),
+        tonalElevation = 0.dp,
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            scheme.primary.copy(alpha = 0.20f),
+                            Color.Transparent,
+                            scheme.tertiary.copy(alpha = 0.10f),
+                        ),
+                    ),
+                )
+                .padding(20.dp),
         ) {
-            MusicPlayerImage(
-                url = item.thumbnail.resizeThumbnailUrl(240),
-                contentDescription = item.title,
-                modifier = Modifier.size(112.dp),
-                shape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(12.dp),
-                placeholderType = when (item) {
-                    is ArtistItem -> PlaceholderType.ARTIST
-                    is AlbumItem -> PlaceholderType.ALBUM
-                    is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
-                    else -> PlaceholderType.SONG
-                },
-                contentScale = ContentScale.Crop,
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.top_result_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MusicPlayerImage(
+                    url = item.thumbnail.resizeThumbnailUrl(360),
+                    contentDescription = item.title,
+                    modifier = Modifier
+                        .size(148.dp)
+                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
+                    shape = coverShape,
+                    placeholderType = when (item) {
+                        is ArtistItem -> PlaceholderType.ARTIST
+                        is AlbumItem -> PlaceholderType.ALBUM
+                        is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
+                        else -> PlaceholderType.SONG
+                    },
+                    contentScale = ContentScale.Crop,
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = topResultSubtitle(item),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PButton(onClick = { playYTItem(item, nav, playerViewModel, onItemClick) }) {
-                        Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(Res.string.play))
-                    }
-                    if (saveSong != null) {
-                        PButtonOutline(onClick = { showSaveDialog = true }) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(Res.string.btn_save))
+                Spacer(Modifier.width(20.dp))
+                Column(Modifier.weight(1f)) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = scheme.primary.copy(alpha = 0.16f),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.primary),
+                            )
+                            Text(
+                                text = stringResource(Res.string.top_result_label),
+                                style = MaterialTheme.typography.labelLargeEmphasized,
+                                color = scheme.primary,
+                                maxLines = 1,
+                            )
                         }
                     }
-                    if (hasMenu) {
-                        PButtonIcon(onClick = { showMenu = true }) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = topResultSubtitle(item),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PButton(
+                            onClick = { playYTItem(item, nav, playerViewModel, onItemClick) },
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(Res.string.more_options),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
                             )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(Res.string.play),
+                                style = MaterialTheme.typography.labelLargeEmphasized,
+                            )
+                        }
+                        if (saveSong != null) {
+                            PButtonOutline(
+                                onClick = { showSaveDialog = true },
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(Res.string.btn_save),
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                )
+                            }
+                        }
+                        if (hasMenu) {
+                            PButtonIcon(
+                                onClick = { showMenu = true },
+                                modifier = Modifier.size(44.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(Res.string.more_options),
+                                    tint = scheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
