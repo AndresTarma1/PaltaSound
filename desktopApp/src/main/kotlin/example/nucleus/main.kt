@@ -21,6 +21,7 @@ import dev.nucleusframework.aot.runtime.AotRuntimeMode
 import dev.nucleusframework.application.aotTraining
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.autolaunch.AutoLaunch
+import dev.nucleusframework.core.runtime.SingleInstanceManager
 import example.nucleus.bootstrap.AppEnvironment
 import example.nucleus.bootstrap.AppStartup
 import example.nucleus.bootstrap.PlatformCrashHandler
@@ -46,6 +47,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext.startKoin
+import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.channels.FileChannel
+import java.nio.channels.FileLock
+import java.nio.channels.OverlappingFileLockException
+import java.nio.file.Files
+import kotlin.system.exitProcess
 
 
 /**
@@ -64,8 +73,61 @@ import org.koin.core.context.GlobalContext.startKoin
  * composicion de verdad (remember, windowState, aotTraining y el arbol de la UI); todo lo que
  * muta el mundo ocurre antes, una sola vez, en el cuerpo de `main`.
  */
+/**
+ * Candado temprano de instancia única. Nucleus adquiere el suyo recién dentro de
+ * nucleusApplication, cuando Koin y DataStore ya se construyeron; si dos procesos
+ * abren el mismo user.preferences_pb, el rename atómico falla en Windows. Aquí se
+ * corta a la segunda instancia antes de tocar Koin/DataStore y se le pide a la
+ * instancia viva que Nucleus restaure su ventana.
+ */
+private object EarlySingleInstanceGuard {
+    private var channel: FileChannel? = null
+    private var lock: FileLock? = null
+
+    fun acquireOrExit() {
+        val config = SingleInstanceManager.configuration
+        val lockFile = config.lockFilesDir.resolve("${config.lockIdentifier}.startup.lock").toFile()
+        lockFile.parentFile?.mkdirs()
+        val acquired = openAndLock(lockFile) ?: run {
+            lockFile.delete()
+            openAndLock(lockFile)
+        }
+        if (acquired == null) {
+            runCatching {
+                Files.deleteIfExists(config.restoreRequestFilePath)
+                Files.createFile(config.restoreRequestFilePath)
+            }
+            exitProcess(0)
+        }
+        channel = acquired.first
+        lock = acquired.second
+    }
+
+    private fun openAndLock(file: File): Pair<FileChannel, FileLock>? {
+        var ch: FileChannel? = null
+        return try {
+            ch = RandomAccessFile(file, "rw").channel
+            val l = ch.tryLock()
+            if (l == null) {
+                ch.close()
+                null
+            } else {
+                ch to l
+            }
+        } catch (e: OverlappingFileLockException) {
+            runCatching { ch?.close() }
+            null
+        } catch (e: IOException) {
+            runCatching { ch?.close() }
+            null
+        }
+    }
+}
+
 @OptIn(ExperimentalDecomposeApi::class, InternalComposeUiApi::class)
 fun main(args: Array<String>) {
+    EarlySingleInstanceGuard.acquireOrExit()
+
     // La distribución JVM recibe este límite por jvmArgs (16M), pero la Native Image no
     // tiene .cfg de lanzador: sin esto, Nucleus usa su default de 256M para el caché de
     // recursos GPU de Skia. Se fija antes de crear cualquier contexto Skia.
@@ -170,7 +232,10 @@ fun main(args: Array<String>) {
     }
 
     // ─────────── Fase 2: composicion. Solo remember y UI. ───────────
-    nucleusApplication {
+    // En desarrollo Nucleus deja la instancia única apagada por defecto. Aquí
+    // la forzamos: dos procesos escribiendo el mismo DataStore hacen fallar el
+    // rename atómico de preferences en Windows (aviso de "multiple instances").
+    nucleusApplication(args = args, enableSingleInstance = true) {
 
         setSingletonImageLoaderFactory { context ->
             CoilSetup.createImageLoader(
