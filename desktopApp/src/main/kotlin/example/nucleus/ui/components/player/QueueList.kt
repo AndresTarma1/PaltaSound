@@ -217,9 +217,7 @@ internal fun QueueSectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmallEmphasized.copy(
-                fontWeight = FontWeight.Bold,
-            ),
+            style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
