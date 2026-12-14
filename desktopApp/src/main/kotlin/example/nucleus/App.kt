@@ -417,6 +417,7 @@ fun NucleusApplicationScope.App(
             userPreferences.miniPlayerStyle,
             userPreferences.miniPlayerBackgroundStyle,
             userPreferences.liquidGlassEnabled,
+            userPreferences.blurEffectEnabled,
             userPreferences.animationsEnabled,
             userPreferences.appMode,
             userPreferences.titleBarCenter,
@@ -616,7 +617,9 @@ fun NucleusApplicationScope.App(
                                 .hazeSource(railHazeState)
                                 .hazeSource(contentHazeState),
                         ) {
-                            AppHeroBackdropLayer()
+                            AppHeroBackdropLayer(
+                                modifier = Modifier.hazeSource(contentHazeState),
+                            )
                             val titleBar: @Composable () -> Unit = {
                                 TitleBar(
                                     modifier = if (isSquareLayout) Modifier else Modifier.macOSLargeCornerRadius(),

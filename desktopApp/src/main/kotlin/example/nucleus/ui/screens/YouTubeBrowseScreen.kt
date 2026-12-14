@@ -129,7 +129,7 @@ private fun BrowseContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = appScrollContentPadding(bottom = 24.dp),
+            contentPadding = appScrollContentPadding(bottom = 24.dp, includeRailInset = false),
         ) {
             result.items.forEach { section ->
                 item {
@@ -173,12 +173,18 @@ private fun BrowseSection(
     if (section.items.isEmpty()) return
 
     val playerViewModel = LocalPlayerViewModel.current
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
 
     Column(modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) {
         section.title?.let { title ->
             SectionHeaderRow(
                 title = title,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(
+                    start = railStartInset,
+                    end = railEndInset,
+                    bottom = 6.dp,
+                ),
             )
         }
 
@@ -186,7 +192,12 @@ private fun BrowseSection(
         HorizontalScrollableRow(
             modifier = Modifier.fillMaxWidth(),
             state = scrollState,
-            contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal, vertical = 4.dp),
+            contentPadding = PaddingValues(
+                start = AppScreenContentHorizontal + railStartInset,
+                end = AppScreenContentHorizontal + railEndInset,
+                top = 4.dp,
+                bottom = 4.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(

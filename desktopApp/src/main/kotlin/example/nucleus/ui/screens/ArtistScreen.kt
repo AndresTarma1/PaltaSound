@@ -57,6 +57,8 @@ import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalAppBackdrop
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.expressiveFadeDuration
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -225,7 +227,9 @@ private fun ArtistScreenContent(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = appScrollContentPadding(bottom = 24.dp),
+            // El banner es full-bleed detras del rail; las secciones suman su
+            // inset lateral para no quedar tapadas.
+            contentPadding = appScrollContentPadding(bottom = 24.dp, includeRailInset = false),
         ) {
             item(key = "banner") {
                 ArtistBanner(
@@ -240,6 +244,8 @@ private fun ArtistScreenContent(
             itemsIndexed(
                 artistPage.sections,
             ) { index , section ->
+                val railStartInset = LocalContentStartInset.current
+                val railEndInset = LocalContentEndInset.current
 
                 Column(
                     modifier = Modifier
@@ -249,12 +255,19 @@ private fun ArtistScreenContent(
 
                     SectionHeaderRow(
                         title = section.title,
-                        modifier = Modifier.padding(bottom = 6.dp),
+                        modifier = Modifier.padding(
+                            start = railStartInset,
+                            end = railEndInset,
+                            bottom = 6.dp,
+                        ),
                     )
 
                     if (index == 0) {
                         Column(
-                            modifier = Modifier.padding(horizontal = AppScreenContentHorizontal - 8.dp),
+                            modifier = Modifier.padding(
+                                start = AppScreenContentHorizontal - 8.dp + railStartInset,
+                                end = AppScreenContentHorizontal - 8.dp + railEndInset,
+                            ),
                         ) {
                             section.items.forEachIndexed { rowIndex, item ->
                                 SectionListItem(
@@ -269,7 +282,11 @@ private fun ArtistScreenContent(
                     } else {
                         HorizontalScrollableRow(
                             state = rememberLazyListState(),
-                            contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal),
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(
+                                start = AppScreenContentHorizontal + railStartInset,
+                                end = AppScreenContentHorizontal + railEndInset,
+                            ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
 
@@ -397,11 +414,18 @@ fun ArtistBanner(
         )
         }
 
+        val railStartInset = LocalContentStartInset.current
+        val railEndInset = LocalContentEndInset.current
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(horizontal = 40.dp, vertical = 32.dp)
+                .padding(
+                    start = 40.dp + railStartInset,
+                    end = 40.dp + railEndInset,
+                    top = 32.dp,
+                    bottom = 32.dp,
+                )
         ) {
             Text(
                 text = artistPage.artist.title,

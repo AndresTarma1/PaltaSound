@@ -138,6 +138,8 @@
     <string name="dynamic_colors">Colores dinámicos desde la carátula</string>
     <string name="liquid_glass_beta">Liquid Glass (Experimental)</string>
     <string name="liquid_glass_beta_subtitle">Experimental: cristal en mini reproductor, barra y botones. Puede mostrar artefactos visuales.</string>
+    <string name="blur_effect">Efecto blur</string>
+    <string name="blur_effect_subtitle">Desenfoca el contenido que pasa por detrás del rail de navegación</string>
     <string name="liquid_glass_restart_required">Reinicia PaltaSound para aplicar el cristal</string>
     <string name="liquid_glass_restart_title">Reinicia para aplicar Liquid Glass</string>
     <string name="liquid_glass_restart_message">El cristal compila sus shaders al arrancar. Cierra y vuelve a abrir PaltaSound para activarlo.</string>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 
 import androidx.compose.animation.core.animateDpAsState
@@ -65,6 +66,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
@@ -213,7 +215,13 @@ fun NavigationRailDefault(
             .fillMaxHeight()
             .then(
                 if (blurState != null) {
-                    Modifier.hazeBlur(input = HazeInput.Sources(blurState), style = blurStyle!!)
+                    Modifier.hazeBlur(
+                        input = HazeInput.Sources(
+                            state = blurState,
+                            selection = HazeSourceSelection.All,
+                        ),
+                        style = blurStyle!!,
+                    )
                 } else Modifier
             )
     ) {
@@ -420,7 +428,13 @@ fun WideNavigationRail(
             .fillMaxHeight()
             .then(
                 if (blurState != null) {
-                    Modifier.hazeBlur(input = HazeInput.Sources(blurState), style = blurStyle!!)
+                    Modifier.hazeBlur(
+                        input = HazeInput.Sources(
+                            state = blurState,
+                            selection = HazeSourceSelection.All,
+                        ),
+                        style = blurStyle!!,
+                    )
                 } else Modifier
             )
     ) {
@@ -626,7 +640,9 @@ fun CompactNavigationRail(
             // El hueco alrededor del panel deja ver el contenido real de detrás.
             .padding(horizontal = 8.dp, vertical = 12.dp),
     ) {
-        Surface(
+        // Box directo (como el MiniPlayer flotante): un Surface con color
+        // transparente por encima del hazeBlur aplanaba el efecto a simple tinte.
+        Box(
             modifier = Modifier
                 .width(width)
                 .fillMaxHeight()
@@ -634,15 +650,21 @@ fun CompactNavigationRail(
                 .then(
                     if (hazeState != null && blurStyle != null) {
                         Modifier.hazeBlur(
-                            input = HazeInput.Sources(hazeState),
+                            input = HazeInput.Sources(
+                                state = hazeState,
+                                selection = HazeSourceSelection.All,
+                            ),
                             style = blurStyle,
                         )
-                    } else Modifier
+                    } else {
+                        Modifier.background(scheme.surfaceContainerLow)
+                    }
+                )
+                .border(
+                    1.dp,
+                    scheme.outlineVariant.copy(alpha = 0.35f),
+                    panelShape,
                 ),
-            shape = panelShape,
-            color = if (hazeState != null) Color.Transparent else scheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.35f)),
-            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp),

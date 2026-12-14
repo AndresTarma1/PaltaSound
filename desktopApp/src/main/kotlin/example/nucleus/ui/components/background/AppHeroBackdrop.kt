@@ -31,7 +31,7 @@ const val ARTIST_BANNER_HEIGHT_DP = 520
  * rail, titleBar y contenido se vean con el mismo tratamiento sin costuras.
  */
 @Composable
-fun AppHeroBackdropLayer() {
+fun AppHeroBackdropLayer(modifier: Modifier = Modifier) {
     val backdrop = LocalAppBackdrop.current
     val url = backdrop.imageUrl
     val fraction = backdrop.scrollFraction.coerceIn(0f, 1f)
@@ -64,7 +64,7 @@ fun AppHeroBackdropLayer() {
         )
     }
     Box(
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .height(ARTIST_BANNER_HEIGHT_DP.dp),
     ) {
         Box(

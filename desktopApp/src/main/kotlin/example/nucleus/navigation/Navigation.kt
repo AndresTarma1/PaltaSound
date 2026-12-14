@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.arkivanov.decompose.ExperimentalDecomposeApi
 import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import dev.nucleusframework.window.tao.TaoPointerIcons
 
 // Ahora (ojo: paquete "experimental", no se pueden mezclar con los anteriores)
@@ -188,6 +189,7 @@ fun NavigationDesktop(
     )
     val effectiveLiquidGlass = canToggleLiquidGlassLive &&
             liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR
+    val blurEffectEnabled by userPreferences.blurEffectEnabled.collectAsState(true)
 
     val playerState by playerViewModel.uiState.collectAsState()
     var isQueueVisible by remember { mutableStateOf(false) }
@@ -206,6 +208,10 @@ fun NavigationDesktop(
     // overlays: patrón sibling de la guía). Estado aparte del appContentHazeState
     // porque aquel vive en un hazeSource ancestro y Behind ahí selecciona vacío.
     val miniPlayerHazeState = example.nucleus.ui.components.glass.LocalContentHaze.current
+    // Estado exclusivo del rail: fuente única = caja del contenido. Compartir
+    // contentHazeState con la capa de fondo diluía la muestra a un color plano.
+    val railContentHazeState = rememberHazeState()
+    val railHazeState = if (blurEffectEnabled) railContentHazeState else null
 
     LaunchedEffect(appMode) {
         if (!musicChrome) { isQueueVisible = false; onListenTogetherPanelOpenChange(false) }
@@ -230,9 +236,9 @@ fun NavigationDesktop(
         appMode == AppMode.MUSIC && !isOnNowPlaying &&
                 (effectiveLiquidGlass || navigationRailStyle == NavigationRailStyle.FAB)
     // Rail vertical superpuesto sobre el contenido (cristal con blur tipo
-    // Apple Music / MiniPlayer). El FAB de cristal y el layout cuadrado siguen
-    // en flujo para no romper sus bordes.
-    val railOverlay = !railHorizontal && !square && !fabMenuVisible
+    // Apple Music / MiniPlayer). El layout cuadrado sigue en flujo para no
+    // romper sus bordes.
+    val railOverlay = !railHorizontal && !square
     var railWidthPx by remember { mutableStateOf(0) }
     val railInsetDp = with(LocalDensity.current) {
         if (railOverlay && !isOnNowPlaying) railWidthPx.toDp() else 0.dp
@@ -356,16 +362,7 @@ fun NavigationDesktop(
                             if (railHorizontal) {
                                 Box(
                                     modifier = Modifier.fillMaxWidth()
-                                        .height(maxOf(fabLayout.navigationRailHeightDp, 76).dp)
-                                        .background(
-                                            if (LocalAppBackdrop.current.active) {
-                                                MaterialTheme.colorScheme.background.copy(
-                                                    alpha = LocalAppBackdrop.current.scrollFraction.coerceIn(0f, 1f),
-                                                )
-                                            } else {
-                                                LocalChromeSurface.current
-                                            },
-                                        ),
+                                        .height(maxOf(fabLayout.navigationRailHeightDp, 76).dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     NavigationFabMenu(
@@ -373,20 +370,14 @@ fun NavigationDesktop(
                                         bottomTabs = musicBottomTabs,
                                         activeConfig = activeConfig,
                                         onTabClick = { rootComponent.switchTab(it) },
+                                        hazeState = railHazeState,
                                     )
                                 }
                             } else {
+                                // Padre transparente: la píldora flotante aplica su
+                                // propio cristal/blur sobre el contenido de detrás.
                                 Box(
-                                    modifier = Modifier.width(fabLayout.navigationRailWidthDp.dp).fillMaxHeight()
-                                        .background(
-                                            if (LocalAppBackdrop.current.active) {
-                                                MaterialTheme.colorScheme.background.copy(
-                                                    alpha = LocalAppBackdrop.current.scrollFraction.coerceIn(0f, 1f),
-                                                )
-                                            } else {
-                                                LocalChromeSurface.current
-                                            },
-                                        ),
+                                    modifier = Modifier.width(fabLayout.navigationRailWidthDp.dp).fillMaxHeight(),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     NavigationFabMenu(
@@ -394,6 +385,7 @@ fun NavigationDesktop(
                                         bottomTabs = musicBottomTabs,
                                         activeConfig = activeConfig,
                                         onTabClick = { rootComponent.switchTab(it) },
+                                        hazeState = railHazeState,
                                     )
                                 }
                             }
@@ -416,7 +408,7 @@ fun NavigationDesktop(
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
                                         liquidGlass = effectiveLiquidGlass,
-                                        hazeState = miniPlayerHazeState,
+                                        hazeState = railHazeState,
                                     )
                                 }
                                 NavigationRailStyle.COMPACT -> {
@@ -424,7 +416,7 @@ fun NavigationDesktop(
                                         activeConfig = activeConfig,
                                         changeQueueVisible = { isQueueVisible = it },
                                         rootComponent = rootComponent,
-                                        hazeState = miniPlayerHazeState,
+                                        hazeState = railHazeState,
                                     )
                                 }
                                 NavigationRailStyle.WIDE -> {
@@ -435,7 +427,7 @@ fun NavigationDesktop(
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
                                         liquidGlass = effectiveLiquidGlass,
-                                        hazeState = miniPlayerHazeState,
+                                        hazeState = railHazeState,
                                     )
                                 }
                                 NavigationRailStyle.FAB -> {}
@@ -607,7 +599,8 @@ fun NavigationDesktop(
                                                         } else {
                                                             Modifier
                                                         },
-                                                    ),
+                                                    )
+                                                    .hazeSource(railContentHazeState),
                                             ) {
                                                 Surface(
                                                     modifier = Modifier.fillMaxSize(),
@@ -801,6 +794,7 @@ fun NavigationDesktop(
                                         .align(Alignment.CenterStart)
                                         .fillMaxHeight()
                                         .onSizeChanged { railWidthPx = it.width },
+                                    propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
                             if (railOverlay && railPosition == NavigationRailPosition.RIGHT) {
@@ -809,6 +803,7 @@ fun NavigationDesktop(
                                         .align(Alignment.CenterEnd)
                                         .fillMaxHeight()
                                         .onSizeChanged { railWidthPx = it.width },
+                                    propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
                             }

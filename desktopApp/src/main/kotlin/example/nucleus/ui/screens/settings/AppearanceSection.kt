@@ -74,6 +74,7 @@ fun AppearanceSettingsGroup() {
     val systemAccentSupported = remember { dev.nucleusframework.systemcolor.isSystemAccentColorSupported() }
     val appBackgroundStyle by viewModel.appBackgroundStyle.collectAsState()
     val liquidGlassEnabled by viewModel.liquidGlassEnabled.collectAsState()
+    val blurEffectEnabled by viewModel.blurEffectEnabled.collectAsState()
     val canToggleLiquidGlassLive = LocalLiquidGlassCanToggleLive.current
     var showCustomColor by remember { mutableStateOf(false) }
     var showGlassRestartNotice by remember { mutableStateOf(false) }
@@ -363,7 +364,7 @@ fun AppearanceSettingsGroup() {
                     }
                 )
             },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = liquidGlassEnabled,
             onCheckedChange = { enabled ->
@@ -378,6 +379,15 @@ fun AppearanceSettingsGroup() {
                     showGlassRestartNotice = true
                 }
             }
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.BlurCircular, null) },
+            title = { Text(stringResource(Res.string.blur_effect)) },
+            subtitle = { Text(stringResource(Res.string.blur_effect_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            colors = colors,
+            state = blurEffectEnabled,
+            onCheckedChange = { viewModel.setBlurEffectEnabled(it) }
         )
     }
     if (liquidGlassEnabled) {

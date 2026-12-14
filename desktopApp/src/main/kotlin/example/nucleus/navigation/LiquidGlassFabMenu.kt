@@ -2,6 +2,7 @@ package example.nucleus.navigation
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +21,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -47,10 +53,15 @@ internal fun NavigationFabMenu(
     activeConfig: ScreenConfig,
     onTabClick: (ScreenConfig) -> Unit,
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = LocalContentHaze.current,
 ) {
     val glassEnabled = LocalLiquidGlass.current
-    val contentHaze = LocalContentHaze.current
+    val contentHaze = hazeState ?: LocalContentHaze.current
     val useGlass = glassEnabled && contentHaze != null
+    val useBlur = !useGlass && hazeState != null
+    val blurStyle = if (useBlur) {
+        HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    } else null
     val railLayout = LocalThemeConfig.current.layout
     val pillShape = RoundedCornerShape(50)
     // Bloquea los taps en los huecos de la pildora sin consumir (mismo motivo
@@ -95,7 +106,7 @@ internal fun NavigationFabMenu(
             }
         }
     }
-    if (useGlass) {
+    if (useGlass && contentHaze != null) {
         GlassRailContainer(
             hazeState = contentHaze,
             shape = pillShape,
@@ -104,11 +115,32 @@ internal fun NavigationFabMenu(
         ) {
             items()
         }
+    } else if (useBlur && hazeState != null && blurStyle != null) {
+        Box(
+            modifier = Modifier
+                .shadow(8.dp, pillShape, clip = false)
+                .clip(pillShape)
+                .then(blockedModifier)
+                .hazeBlur(
+                    input = HazeInput.Sources(
+                        state = hazeState,
+                        selection = HazeSourceSelection.All,
+                    ),
+                    style = blurStyle,
+                )
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    pillShape,
+                ),
+        ) {
+            items()
+        }
     } else {
         Surface(
             modifier = blockedModifier,
             shape = pillShape,
-            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
+            color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
             shadowElevation = 8.dp,
         ) {

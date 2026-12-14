@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,9 +16,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
-import example.nucleus.ui.themes.LocalContentEndInset
-import example.nucleus.ui.themes.LocalContentStartInset
 
 
 @Composable
@@ -41,18 +42,21 @@ fun HorizontalScrollableRow(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        val railStartInset = LocalContentStartInset.current
-        val railEndInset = LocalContentEndInset.current
+        // El track sigue al padding del contenido de la fila (incluido el
+        // inset del rail cuando la fila es full-bleed), sin duplicarlo en
+        // filas que ya viven dentro de un contenedor desplazado.
+        val layoutDirection = LocalLayoutDirection.current
+        val startPad = contentPadding.calculateStartPadding(layoutDirection)
+        val endPad = contentPadding.calculateEndPadding(layoutDirection)
+        val scrollbarStart = maxOf(startPad, 20.dp) + 8.dp
+        val scrollbarEnd = maxOf(endPad, 20.dp) + 8.dp
         AppHorizontalScrollbar(
             state = state,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth() // Ocupa todo el ancho para simular la integración nativa
                 .padding(vertical = 2.dp)
-                .padding(
-                    start = 28.dp + railStartInset,
-                    end = 28.dp + railEndInset,
-                ),
+                .padding(start = scrollbarStart, end = scrollbarEnd),
         )
     }
 }

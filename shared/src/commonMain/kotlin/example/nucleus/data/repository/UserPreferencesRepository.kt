@@ -309,6 +309,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val SABR_ENABLED = booleanPreferencesKey("sabr_enabled")
         val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
+        val BLUR_EFFECT_ENABLED = booleanPreferencesKey("blur_effect_enabled")
         val LIQUID_GLASS_BLUR = floatPreferencesKey("liquid_glass_blur")
         val LIQUID_GLASS_BASE_ALPHA = floatPreferencesKey("liquid_glass_base_alpha")
         val LIQUID_GLASS_SPECULAR = floatPreferencesKey("liquid_glass_specular")
@@ -770,6 +771,13 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setLiquidGlassEnabled(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.LIQUID_GLASS_ENABLED] = enabled }
+    }
+
+    /** Efecto blur del rail/contenido (Haze). Se puede desactivar desde Apariencia. */
+    val blurEffectEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.BLUR_EFFECT_ENABLED] ?: true }
+
+    suspend fun setBlurEffectEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.BLUR_EFFECT_ENABLED] = enabled }
     }
 
     /**

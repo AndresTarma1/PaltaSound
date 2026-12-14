@@ -259,6 +259,8 @@ fun ResultsList(
     }
 
     // ---- UI ----
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -300,6 +302,9 @@ fun ResultsList(
                             top = topInset,
                             bottom = 12.dp,
                             includeMiniPlayerTopInset = false,
+                            // Las filas horizontales del resumen sangran por debajo
+                            // del rail; el inset va en cada item/fila.
+                            includeRailInset = false,
                         ),
                     ) {
                         if (isLoading) {
@@ -318,8 +323,10 @@ fun ResultsList(
                                                 onItemClick = onItemClick,
                                                 onNavigate = onNavigate,
                                                 modifier = Modifier.padding(
-                                                    horizontal = AppScreenContentHorizontal,
-                                                    vertical = 4.dp,
+                                                    start = AppScreenContentHorizontal + railStartInset,
+                                                    end = AppScreenContentHorizontal + railEndInset,
+                                                    top = 4.dp,
+                                                    bottom = 4.dp,
                                                 ),
                                             )
                                             val rest = summary.items.drop(1)
@@ -388,16 +395,24 @@ private fun SummaryItemsRow(
     playerViewModel: PlayerViewModel,
     title: String? = null,
 ) {
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
     Column(modifier = Modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) {
-            EyebrowHeader(title)
+            EyebrowHeader(
+                title = title,
+                modifier = Modifier.padding(end = railEndInset),
+                horizontalPadding = AppScreenContentHorizontal + railStartInset,
+            )
         }
         HorizontalScrollableRow(
             modifier = Modifier.fillMaxWidth(),
             state = rememberLazyListState(),
             contentPadding = PaddingValues(
-                horizontal = AppScreenContentHorizontal,
-                vertical = 4.dp,
+                start = AppScreenContentHorizontal + railStartInset,
+                end = AppScreenContentHorizontal + railEndInset,
+                top = 4.dp,
+                bottom = 4.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -423,11 +438,16 @@ private fun ResultRow(
     onItemClick: (YTItem) -> Unit,
     onNavigate: ((ScreenConfig) -> Unit)? = null,
 ) {
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
     SectionListItem(
         item = item,
         onNavigate = onNavigate,
         playerViewModel = playerViewModel,
-        modifier = Modifier.padding(horizontal = AppScreenContentHorizontal - 8.dp),
+        modifier = Modifier.padding(
+            start = AppScreenContentHorizontal - 8.dp + railStartInset,
+            end = AppScreenContentHorizontal - 8.dp + railEndInset,
+        ),
         dividerBelow = true,
     )
 }
@@ -666,11 +686,10 @@ fun SearchChartsContent(
         state = chartsScroll,
         modifier = Modifier.fillMaxSize(),
         contentPadding = appScrollContentPadding(
-            start = AppScreenContentHorizontal,
-            end = AppScreenContentHorizontal,
             top = 16.dp + topInset,
             bottom = 16.dp,
             includeMiniPlayerTopInset = false,
+            includeRailInset = false,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -713,8 +732,16 @@ private fun SearchAlbumGrid(
     onItemClick: (YTItem) -> Unit,
 ) {
 
-    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+        Row(
+            modifier = Modifier.padding(
+                start = 34.dp + railStartInset,
+                end = 34.dp + railEndInset,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.size(8.dp))
             Text(title, style = MaterialTheme.typography.headlineSmallEmphasized)
@@ -723,7 +750,12 @@ private fun SearchAlbumGrid(
         HorizontalScrollableRow(
             state = rememberLazyListState(),
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(
+                start = 42.dp + railStartInset,
+                end = 42.dp + railEndInset,
+                top = 6.dp,
+                bottom = 6.dp,
+            ),
         ) {
 
             items(albums, key = { it.id }) { album ->
@@ -744,6 +776,8 @@ private fun SearchMoodGrid(
     moods: List<MoodAndGenres.Item>,
     onMoodClick: (String, String?) -> Unit = { _, _ -> },
 ) {
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -751,7 +785,10 @@ private fun SearchMoodGrid(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp) // Alineación opcional para el título
+            modifier = Modifier.padding(
+                start = 36.dp + railStartInset,
+                end = 36.dp + railEndInset,
+            ) // Alineación opcional para el título
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.TrendingUp,
@@ -774,7 +811,10 @@ private fun SearchMoodGrid(
             items = moods,
             rows = 4,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(
+                start = 36.dp + railStartInset,
+                end = 36.dp + railEndInset,
+            ),
             columnWidth = 260.dp,
             rowSpacing = 12.dp,
             columnSpacing = 16.dp,
