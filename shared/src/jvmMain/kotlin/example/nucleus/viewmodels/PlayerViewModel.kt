@@ -269,6 +269,15 @@ class PlayerViewModel(
         }
 
         viewModelScope.launch {
+            userPreferences.sabrEnabled.drop(1).collect { enabled ->
+                // Al reactivar SABR, las canciones marcadas en esta sesión deben
+                // volver a intentarlo por la vía normal (clientes/SABR), no seguir
+                // atadas a yt-dlp hasta reiniciar.
+                if (enabled) YtDlpResolver.clearNeedsYtDlp()
+            }
+        }
+
+        viewModelScope.launch {
             userPreferences.playbackSpeed.collect { speed ->
                 playerService.setPlaybackSpeed(speed)
             }
@@ -1444,7 +1453,10 @@ class PlayerViewModel(
             if (playerService.awaitPlaybackStarted(timeoutMs = 45_000)) return true
             Napier.w("SABR stream did not start for ${song.id}; falling back to yt-dlp")
         }
-        if (requestId == playRequestId) YtDlpResolver.markNeedsYtDlp(song.id)
+        // Solo marcar como exclusivo de yt-dlp si SABR se intentó de verdad: si
+        // estaba desactivado, la marca envenena la sesión (resolveAndPlay salta
+        // directo a yt-dlp y ni siquiera reintenta SABR al reactivarlo).
+        if (requestId == playRequestId && sabrEnabled) YtDlpResolver.markNeedsYtDlp(song.id)
         if (requestId == playRequestId && !AccountManager.isLoggedIn && !ytDlpLoginNoticeShown) {
             ytDlpLoginNoticeShown = true
             _playbackMessages.tryEmit(

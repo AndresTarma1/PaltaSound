@@ -31,6 +31,9 @@ object YtDlpResolver {
     private val knownYtDlpOnly = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     fun markNeedsYtDlp(videoId: String) { knownYtDlpOnly.add(videoId) }
+
+    /** Limpia las marcas de la sesión (p. ej. al reactivar SABR en ajustes). */
+    fun clearNeedsYtDlp() { knownYtDlpOnly.clear() }
     fun needsYtDlp(videoId: String): Boolean = knownYtDlpOnly.contains(videoId)
 
     /**

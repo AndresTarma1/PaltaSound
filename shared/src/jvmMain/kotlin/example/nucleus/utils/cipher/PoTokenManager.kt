@@ -109,6 +109,11 @@ actual object PoTokenManager {
         lock.withLock { resetEngine() }
     }
 
+    actual suspend fun invalidateSnapshotAndRecreate() {
+        RustyPipeBotGuardSidecar.invalidateSnapshot()
+        reset()
+    }
+
     /** Llamar sosteniendo [lock]. */
     private suspend fun resetEngine() {
         cachedSessionId = null

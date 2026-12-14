@@ -1,6 +1,7 @@
 @file:OptIn(com.metrolist.innertubex.sabr.ExperimentalSabrApi::class)
 package example.nucleus.player
 
+import com.metrolist.innertube.YouTube
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeClient as XClient
@@ -90,6 +91,10 @@ object SabrResolver {
         val vd = innerTube.fetchFreshVisitorData()
             ?: return null.also { Napier.w("[SABR] sin visitorData para $videoId") }
         innerTube.visitorData = vd
+        // Alinear el visitorData global: los mints de la ruta normal salen de la
+        // sesión PoToken cacheada bajo este vd; si SABR lo refresca solo para su
+        // instancia, la ruta web queda atada al vd rancio del arranque.
+        YouTube.visitorData = vd
 
         // Directo a mints frescos en paralelo: el flujo SABR exige integrity token
         // nuevo y el de snapshot siempre pide refresh (ahorra una ronda completa).
