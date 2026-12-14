@@ -249,33 +249,24 @@ class ThemeConfigTest {
     }
 
     @Test
-    fun horizontalRailCoercesStyleToDefaultOrFab() {
-        fun styleAt(pos: NavigationRailPosition, style: NavigationRailStyle) =
-            ThemeConfig(layout = ThemeLayoutConfig(navigationRailPosition = pos, navigationRailStyle = style))
-                .sanitized().layout.navigationRailStyle
-
-        assertEquals(NavigationRailStyle.DEFAULT, styleAt(NavigationRailPosition.TOP, NavigationRailStyle.COMPACT))
-        assertEquals(NavigationRailStyle.DEFAULT, styleAt(NavigationRailPosition.BOTTOM, NavigationRailStyle.WIDE))
-        assertEquals(NavigationRailStyle.FAB, styleAt(NavigationRailPosition.BOTTOM, NavigationRailStyle.FAB))
-        assertEquals(NavigationRailStyle.DEFAULT, styleAt(NavigationRailPosition.TOP, NavigationRailStyle.DEFAULT))
-        assertEquals(NavigationRailStyle.COMPACT, styleAt(NavigationRailPosition.LEFT, NavigationRailStyle.COMPACT))
-        assertEquals(NavigationRailStyle.WIDE, styleAt(NavigationRailPosition.RIGHT, NavigationRailStyle.WIDE))
-    }
-
-    @Test
-    fun miniPlayerPositionCoerced() {
-        fun pos(rail: NavigationRailPosition, mini: MiniPlayerPosition) =
+    fun railAndMiniPlayerPositionsAreForcedLeftBottom() {
+        fun sanitized(rail: NavigationRailPosition, mini: MiniPlayerPosition) =
             ThemeConfig(
-                layout = ThemeLayoutConfig(navigationRailPosition = rail),
+                layout = ThemeLayoutConfig(
+                    navigationRailPosition = rail,
+                    navigationRailStyle = NavigationRailStyle.COMPACT,
+                ),
                 components = ThemeComponentsConfig(miniPlayerPosition = mini),
-            ).sanitized().components.miniPlayerPosition
+            ).sanitized()
 
-        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.LEFT, MiniPlayerPosition.LEFT))
-        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.RIGHT, MiniPlayerPosition.RIGHT))
-        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.TOP, MiniPlayerPosition.TOP))
-        assertEquals(MiniPlayerPosition.TOP, pos(NavigationRailPosition.LEFT, MiniPlayerPosition.TOP))
-        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.BOTTOM, MiniPlayerPosition.BOTTOM))
-        assertEquals(MiniPlayerPosition.BOTTOM, pos(NavigationRailPosition.TOP, MiniPlayerPosition.BOTTOM))
+        NavigationRailPosition.entries.forEach { rail ->
+            MiniPlayerPosition.entries.forEach { mini ->
+                val result = sanitized(rail, mini)
+                assertEquals(NavigationRailPosition.LEFT, result.layout.navigationRailPosition)
+                assertEquals(MiniPlayerPosition.BOTTOM, result.components.miniPlayerPosition)
+                assertEquals(NavigationRailStyle.COMPACT, result.layout.navigationRailStyle)
+            }
+        }
     }
 
 }

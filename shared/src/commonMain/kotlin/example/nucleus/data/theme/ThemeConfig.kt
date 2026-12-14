@@ -137,11 +137,8 @@ data class ThemeConfig(
             textScale = typography.textScale.finiteOrDefault(1f).coerceIn(0.85f, 1.3f),
         ),
         layout = layout.copy(
-            navigationRailStyle = if ((layout.navigationRailPosition == NavigationRailPosition.TOP || layout.navigationRailPosition == NavigationRailPosition.BOTTOM) && layout.navigationRailStyle != NavigationRailStyle.DEFAULT && layout.navigationRailStyle != NavigationRailStyle.FAB) {
-                NavigationRailStyle.DEFAULT
-            } else {
-                layout.navigationRailStyle
-            },
+            // Temporal: posiciones fijas (rail izquierda, miniplayer abajo).
+            navigationRailPosition = NavigationRailPosition.LEFT,
             navigationRailWidthDp = layout.navigationRailWidthDp.coerceIn(64, 140),
             navigationRailWideCollapsedWidthDp = layout.navigationRailWideCollapsedWidthDp.coerceIn(64, 140),
             navigationRailWideExpandedWidthDp = layout.navigationRailWideExpandedWidthDp.coerceIn(160, 320),
@@ -151,14 +148,9 @@ data class ThemeConfig(
             navigationRailHeightDp = layout.navigationRailHeightDp.coerceIn(48, 96),
         ),
         components = components.copy(
-            miniPlayerPosition = when {
-                components.miniPlayerPosition == MiniPlayerPosition.LEFT ||
-                    components.miniPlayerPosition == MiniPlayerPosition.RIGHT -> MiniPlayerPosition.BOTTOM
-                components.miniPlayerPosition == MiniPlayerPosition.TOP &&
-                    layout.navigationRailPosition == NavigationRailPosition.TOP -> MiniPlayerPosition.BOTTOM
-                else -> components.miniPlayerPosition
-            },
-),
+            // Temporal: miniplayer siempre abajo.
+            miniPlayerPosition = MiniPlayerPosition.BOTTOM,
+        ),
         motion = motion.copy(
             fadeMs = motion.fadeMs.coerceIn(0, 2000),
             colorMs = motion.colorMs.coerceIn(0, 2000),
