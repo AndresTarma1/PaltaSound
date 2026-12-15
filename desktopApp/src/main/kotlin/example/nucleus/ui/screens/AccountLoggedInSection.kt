@@ -50,6 +50,7 @@ import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.helpers.desktopClickableCursor
 import example.nucleus.ui.helpers.desktopInteractiveSurface
+import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.screens.shared.CollectionHeroIconButton
 import example.nucleus.ui.themes.AppShapes
@@ -323,7 +324,9 @@ private fun PlaylistAccountItem(
         MusicPlayerImage(
             url = playlist.thumbnail,
             contentDescription = playlist.title,
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier
+                .playlistCoverElement(playlist.id)
+                .size(52.dp),
             shape = AppShapes.medium,
             placeholderType = PlaceholderType.PLAYLIST,
         )

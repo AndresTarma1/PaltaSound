@@ -75,6 +75,7 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.helpers.animateDesktopPressScale
 import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.desktopInteractiveSurface
+import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -189,10 +190,17 @@ fun YouTubeGridItem(
         label = "gridTitleAlpha",
     )
 
+    val coverSharedModifier = if (item is PlaylistItem) {
+        Modifier.playlistCoverElement(item.id)
+    } else {
+        Modifier
+    }
+
     Box(modifier = modifier.width(cardWidth + contentPadding * 2).padding(contentPadding)) {
         Column(horizontalAlignment = alignment) {
             BoxForContainerContextMenuItem(
                 modifier = Modifier
+                    .then(coverSharedModifier)
                     .aspectRatio(aspectRatio)
                     .graphicsLayer {
                         scaleX = coverScale
@@ -341,7 +349,13 @@ fun MediaGridItem(
     onRadio: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    playlistId: String? = null,
 ) {
+    val coverSharedModifier = if (playlistId != null) {
+        Modifier.playlistCoverElement(playlistId)
+    } else {
+        Modifier
+    }
     val isCircle = isCircleLikeShape(shape)
     val alignment = if (isCircle) Alignment.CenterHorizontally else Alignment.Start
     val textAlign = if (isCircle) TextAlign.Center else TextAlign.Start
@@ -394,6 +408,7 @@ fun MediaGridItem(
             ) { menuButtonModifier, openMenuFromButton ->
                 Box(
                     modifier = Modifier
+                        .then(coverSharedModifier)
                         .graphicsLayer {
                             scaleX = coverScale
                             scaleY = coverScale
@@ -531,5 +546,6 @@ fun MediaGridItem(
         onShare = onShare,
         source = source,
         modifier = modifier,
+        playlistId = (item as? PlaylistItem)?.id,
     )
 }

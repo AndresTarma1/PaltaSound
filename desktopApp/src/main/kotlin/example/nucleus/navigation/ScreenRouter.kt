@@ -8,6 +8,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -80,6 +81,8 @@ import example.nucleus.ui.screens.album.AlbumScreenRoute
 import example.nucleus.ui.screens.youtube.YouTubeHomeScreenRoute
 import example.nucleus.ui.screens.home.HomeScreenRoute
 import example.nucleus.ui.screens.library.LibraryScreenRoute
+import example.nucleus.ui.helpers.LocalSharedElementVisibilityScope
+import example.nucleus.ui.helpers.LocalSharedTransitionScope
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -105,6 +108,10 @@ fun ScreenRouter(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val navigator: (ScreenConfig) -> Unit = rootComponent::navigateTo
+    CompositionLocalProvider(
+        LocalSharedTransitionScope provides sharedAnimatedTransitionScope,
+        LocalSharedElementVisibilityScope provides animatedVisibilityScope,
+    ) {
     when (instance) {
         is RootComponent.Child.Home -> {
             HomeScreenRoute(
@@ -219,5 +226,6 @@ fun ScreenRouter(
         }
 
         else -> {}
+    }
     }
 }

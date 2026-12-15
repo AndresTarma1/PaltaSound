@@ -36,6 +36,7 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.dialogs.DownloadConfirmationDialog
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.themes.LocalContentEndInset
 import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.screens.PlaylistActions
@@ -478,6 +479,7 @@ internal fun PlaylistInfoPanel(
     // Cover — M3E soft radius + tonal elevation
     Card(
         modifier = Modifier
+            .playlistCoverElement(playlistPage.playlist.id)
             .size(coverSize)
             .shadow(elevation = 16.dp, shape = AppShapes.xLarge, clip = false),
         shape = AppShapes.xLarge,

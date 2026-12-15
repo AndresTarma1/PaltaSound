@@ -75,6 +75,7 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.helpers.animateDesktopPressScale
 import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.desktopInteractiveSurface
+import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -133,6 +134,11 @@ fun YoutubeListItem(
     val isCollectionItem = item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val isEpisodeItem = item is EpisodeItem
     val rowShape = AppShapes.large
+    val coverSharedModifier = if (item is PlaylistItem) {
+        Modifier.playlistCoverElement(item.id)
+    } else {
+        Modifier
+    }
 
     Box(
         modifier = modifier
@@ -212,7 +218,7 @@ fun YoutubeListItem(
                 MusicPlayerImage(
                     url = item.thumbnail.resizeThumbnailUrl(160),
                     contentDescription = item.title,
-                    modifier = Modifier.size(imageSize),
+                    modifier = coverSharedModifier.size(imageSize),
                     shape = shape,
                     placeholderType = when (item) {
                         is ArtistItem -> PlaceholderType.ARTIST

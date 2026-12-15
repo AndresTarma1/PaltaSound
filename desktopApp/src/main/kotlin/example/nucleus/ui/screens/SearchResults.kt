@@ -123,6 +123,7 @@ import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.resizeThumbnailUrl
 import example.nucleus.ui.components.song.AddToPlaylistDialog
+import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.screens.shared.onYTItemClick
@@ -518,6 +519,7 @@ fun TopResultCard(
                     url = item.thumbnail.resizeThumbnailUrl(360),
                     contentDescription = item.title,
                     modifier = Modifier
+                        .then(if (item is PlaylistItem) Modifier.playlistCoverElement(item.id) else Modifier)
                         .size(148.dp)
                         .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
                     shape = coverShape,

@@ -32,8 +32,6 @@ import example.nucleus.viewmodels.PlaylistState
 import example.nucleus.viewmodels.PlaylistManagerViewModel
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.SongItem
-import example.nucleus.ui.components.artwork.ArtworkColors
-import example.nucleus.ui.components.artwork.rememberArtworkColors
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import example.nucleus.generated.resources.Res
@@ -260,9 +258,6 @@ fun PlaylistScreen(
     state: PlaylistScreenState,
     actions: PlaylistActions
 ) {
-    val thumbnailUrl = (uiState as? PlaylistState.Success)?.playlistPage?.playlist?.thumbnail
-    val artworkColors = rememberArtworkColors(thumbnailUrl)
-    val isReady = uiState is PlaylistState.Success && (thumbnailUrl == null || artworkColors != ArtworkColors.Default)
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -272,21 +267,18 @@ fun PlaylistScreen(
             .focusRequester(focusRequester)
             .focusable(),
     ) {
-        if (!isReady && uiState !is PlaylistState.Error) {
-             PlaylistScreenSkeleton()
-        } else {
-            when (uiState) {
-                is PlaylistState.Success -> PlaylistLayout(
-                    playlistPage = uiState.playlistPage,
-                    state = state,
-                    actions = actions
-                )
-                is PlaylistState.Error -> Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(uiState.message, color = MaterialTheme.colorScheme.error)
-                }
+        when (uiState) {
+            is PlaylistState.Loading -> PlaylistScreenSkeleton()
+            is PlaylistState.Success -> PlaylistLayout(
+                playlistPage = uiState.playlistPage,
+                state = state,
+                actions = actions
+            )
+            is PlaylistState.Error -> Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(uiState.message, color = MaterialTheme.colorScheme.error)
             }
         }
     }
