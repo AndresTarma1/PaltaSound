@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -72,6 +74,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlayerViewModel
+import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.helpers.rememberSongLikedState
 import example.nucleus.ui.screens.shared.formatDuration
@@ -366,6 +369,9 @@ internal fun SongListItem(
     onSelectionChange: ((Boolean) -> Unit)? = null,
     isLocalPlaylist: Boolean = false,
     onRemoveFromPlaylist: ((String) -> Unit)? = null,
+    /** Si no es null, sustituye el botón `...` por un botón para añadir la canción. */
+    onAddToPlaylist: (() -> Unit)? = null,
+    isAddingToPlaylist: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val downloadViewModel = LocalDownloadViewModel.current
@@ -381,7 +387,11 @@ internal fun SongListItem(
         BoxForContainerContextMenuItem(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.small),
+                .desktopInteractiveSurface(
+                    shape = MaterialTheme.shapes.small,
+                    showHandCursor = false,
+                    scaleOnHover = false,
+                ),
             onHoverChange = { isHovered = it },
             onMenuAction = {
                 showContextMenu = true
@@ -488,14 +498,37 @@ internal fun SongListItem(
                                         liked = liked,
                                         onToggle = { playerViewModel.toggleLikeForSong(song) },
                                     )
-                                    PButtonItemAction(
-                                        onClick = openMenuFromButton,
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = null,
-                                        modifier = menuButtonModifier,
-                                        size = 36.dp,
-                                        iconSize = 20.dp,
-                                    )
+                                    if (onAddToPlaylist != null) {
+                                        if (isAddingToPlaylist) {
+                                            Box(
+                                                modifier = Modifier.size(36.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(18.dp),
+                                                    strokeWidth = 2.dp,
+                                                )
+                                            }
+                                        } else {
+                                            PButtonItemAction(
+                                                onClick = onAddToPlaylist,
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = stringResource(Res.string.playlist_add_suggestion),
+                                                modifier = menuButtonModifier,
+                                                size = 36.dp,
+                                                iconSize = 20.dp,
+                                            )
+                                        }
+                                    } else {
+                                        PButtonItemAction(
+                                            onClick = openMenuFromButton,
+                                            imageVector = Icons.Default.MoreVert,
+                                            contentDescription = null,
+                                            modifier = menuButtonModifier,
+                                            size = 36.dp,
+                                            iconSize = 20.dp,
+                                        )
+                                    }
                                 }
                             }
 
