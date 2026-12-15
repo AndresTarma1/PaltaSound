@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +45,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.NorthWest
 import androidx.compose.material.icons.filled.Search
@@ -69,9 +76,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -139,9 +149,11 @@ import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.ChartsPage
 import com.metrolist.innertube.pages.ExplorePage
 import com.metrolist.innertube.pages.MoodAndGenres
+import com.metrolist.innertube.pages.coverKey
 import example.nucleus.generated.resources.*
-import example.nucleus.ui.components.CustomLabeledCard
-import example.nucleus.ui.components.HorizontalGridLikeRow
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
 import org.jetbrains.jewel.foundation.modifier.thenIf
@@ -205,6 +217,8 @@ fun ResultsList(
     charts: ChartsPage?,
     explore: ExplorePage? = null,
     moodAndGenres: List<MoodAndGenres> = emptyList(),
+    categoryCovers: Map<String, String> = emptyMap(),
+    onLoadCategoryCover: (MoodAndGenres.Item) -> Unit = {},
     playerViewModel: PlayerViewModel,
     onItemClick: (YTItem) -> Unit,
     onNavigate: ((ScreenConfig) -> Unit)? = null,
@@ -270,6 +284,8 @@ fun ResultsList(
                         charts = charts,
                         explore = explore,
                         moodAndGenres = moodAndGenres,
+                        categoryCovers = categoryCovers,
+                        onLoadCategoryCover = onLoadCategoryCover,
                         playerViewModel = playerViewModel,
                         onItemClick = onItemClick,
                         onMoodClick = onMoodClick,
@@ -671,6 +687,8 @@ fun SearchChartsContent(
     charts: ChartsPage?,
     explore: ExplorePage? = null,
     moodAndGenres: List<MoodAndGenres> = emptyList(),
+    categoryCovers: Map<String, String> = emptyMap(),
+    onLoadCategoryCover: (MoodAndGenres.Item) -> Unit = {},
     playerViewModel: PlayerViewModel,
     onItemClick: (YTItem) -> Unit,
     onMoodClick: (String, String?) -> Unit = { _, _ -> },
@@ -682,38 +700,53 @@ fun SearchChartsContent(
     }
 
     Box(Modifier.fillMaxSize()) {
-    val chartsScroll = rememberLazyListState()
-    LazyColumn(
-        state = chartsScroll,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = appScrollContentPadding(
-            top = 16.dp + topInset,
-            bottom = 16.dp,
-            includeMiniPlayerTopInset = false,
-            includeRailInset = false,
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+        val chartsScroll = rememberLazyGridState()
+        val railStartInset = LocalContentStartInset.current
+        val railEndInset = LocalContentEndInset.current
+        LazyVerticalGrid(
+            state = chartsScroll,
+            columns = GridCells.Adaptive(minSize = 300.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = appScrollContentPadding(
+                start = 34.dp + railStartInset,
+                end = 34.dp + railEndInset,
+                top = 16.dp + topInset,
+                bottom = 16.dp,
+                includeMiniPlayerTopInset = false,
+                includeRailInset = false,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            explore?.newReleaseAlbums?.let { albums ->
+                if (albums.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "new_releases") {
+                        SearchAlbumGrid(
+                            title = stringResource(Res.string.new_releases),
+                            albums = albums,
+                            playerViewModel = playerViewModel,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
+            }
 
-        explore?.newReleaseAlbums?.let { albums ->
-            if (albums.isNotEmpty()) {
-                item {
-                    SearchAlbumGrid(
-                        title = stringResource(Res.string.new_releases),
-                        albums = albums,
-                        playerViewModel = playerViewModel,
-                        onItemClick = onItemClick,
-                    )
+            explore?.moodAndGenres?.let { moods ->
+                if (moods.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "categories_header") {
+                        SearchCategoriesHeader()
+                    }
+                    items(items = moods, key = { it.coverKey }) { mood ->
+                        SearchCategoryCard(
+                            mood = mood,
+                            coverUrl = categoryCovers[mood.coverKey],
+                            onLoadCover = onLoadCategoryCover,
+                            onClick = { onMoodClick(mood.endpoint.browseId, mood.endpoint.params) },
+                        )
+                    }
                 }
             }
         }
-
-        explore?.moodAndGenres?.let { moods ->
-            if (moods.isNotEmpty()) {
-                item { SearchMoodGrid(moods = moods, onMoodClick = onMoodClick) }
-            }
-        }
-    }
 
         AppVerticalScrollbar(
             state = chartsScroll,
@@ -732,15 +765,8 @@ private fun SearchAlbumGrid(
     playerViewModel: PlayerViewModel,
     onItemClick: (YTItem) -> Unit,
 ) {
-
-    val railStartInset = LocalContentStartInset.current
-    val railEndInset = LocalContentEndInset.current
-    Column(modifier = Modifier.fillMaxWidth().padding(end = railEndInset).padding(vertical = 14.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         Row(
-            modifier = Modifier.padding(
-                start = 34.dp + railStartInset,
-                end = 34.dp,
-            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Default.Album, null, tint = MaterialTheme.colorScheme.primary)
@@ -752,8 +778,8 @@ private fun SearchAlbumGrid(
             state = rememberLazyListState(),
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(
-                start = 42.dp + railStartInset,
-                end = 42.dp,
+                start = 8.dp,
+                end = 8.dp,
                 top = 6.dp,
                 bottom = 6.dp,
             ),
@@ -771,62 +797,86 @@ private fun SearchAlbumGrid(
 }
 
 
+@Composable
+private fun SearchCategoriesHeader() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Explore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.size(8.dp))
+        Text(
+            text = stringResource(Res.string.explore_categories),
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+        )
+    }
+}
+
 
 @Composable
-private fun SearchMoodGrid(
-    moods: List<MoodAndGenres.Item>,
-    onMoodClick: (String, String?) -> Unit = { _, _ -> },
+private fun SearchCategoryCard(
+    mood: MoodAndGenres.Item,
+    coverUrl: String?,
+    onLoadCover: (MoodAndGenres.Item) -> Unit,
+    onClick: () -> Unit,
 ) {
-    val railStartInset = LocalContentStartInset.current
-    val railEndInset = LocalContentEndInset.current
-    Column(
+    val key = mood.coverKey
+    LaunchedEffect(key) { onLoadCover(mood) }
+
+    val tint = remember(mood.stripeColor) { Color(mood.stripeColor) }
+    val imageUrl = remember(coverUrl) { coverUrl?.resizeThumbnailUrl(1080) }
+    val fallbackBrush = remember(tint) {
+        Brush.linearGradient(
+            listOf(
+                lerp(tint, Color.White, 0.08f),
+                lerp(tint, Color.Black, 0.38f),
+            )
+        )
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(end = railEndInset)
-            .clip(RoundedCornerShape(18.dp))
+            .aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(fallbackBrush)
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(onClick = onClick),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(
-                start = 36.dp + railStartInset,
-                end = 36.dp,
-            ) // Alineación opcional para el título
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.TrendingUp,
+        if (coverUrl != null) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalPlatformContext.current)
+                    .data(imageUrl)
+                    .build(),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(
-                text = stringResource(Res.string.moods_genres),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
+                contentScale = ContentScale.Crop,
+                colorFilter = ColorFilter.tint(tint, BlendMode.Color),
+                modifier = Modifier.fillMaxSize(),
             )
         }
-
-        Spacer(Modifier.height(12.dp))
-
-        // Misma mecánica que Quick Picks del Home: LazyRow con columnas agrupadas +
-        // scrollbar nativo estilizado (HorizontalScrollableRow). Los CustomLabeledCard
-        // miden 260x80dp, así que 4 filas dan la misma altura que antes sin recortes.
-        HorizontalGridLikeRow(
-            items = moods,
-            rows = 4,
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = 36.dp + railStartInset,
-                end = 36.dp,
-            ),
-            columnWidth = 260.dp,
-            rowSpacing = 12.dp,
-            columnSpacing = 16.dp,
-            itemKey = { it.title },
-        ) { mood ->
-            CustomLabeledCard(
-                text = mood.title,
-                borderColor = Color(mood.stripeColor),
-                onClick = { onMoodClick(mood.endpoint.browseId, mood.endpoint.params) },
-            )
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.5f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.6f),
+                    )
+                )
+        )
+        Text(
+            text = mood.title,
+            color = Color.White,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }

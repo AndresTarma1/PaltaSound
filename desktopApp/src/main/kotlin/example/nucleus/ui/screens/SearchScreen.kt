@@ -154,6 +154,7 @@ data class SearchScreenState(
     val charts: ChartsPage? = null,
     val explore: ExplorePage? = null,
     val moodAndGenres: List<MoodAndGenres> = emptyList(),
+    val categoryCovers: Map<String, String> = emptyMap(),
     val songsOnly: Boolean = false,
 )
 
@@ -165,6 +166,7 @@ data class SearchActions(
     val onNavigate: (ScreenConfig) -> Unit,
     val onDeleteHistoryEntry: (String) -> Unit,
     val onClearHistory: () -> Unit,
+    val onLoadCategoryCover: (MoodAndGenres.Item) -> Unit = {},
 )
 
 @Composable
@@ -187,6 +189,7 @@ fun SearchScreenRoute(
     val charts by viewModel.charts.collectAsState()
     val explore by viewModel.explore.collectAsState()
     val moodAndGenres by viewModel.moodAndGenres.collectAsState()
+    val categoryCovers by viewModel.categoryCovers.collectAsState()
 
     val state = SearchScreenState(
         songsOnly = songsOnly,
@@ -198,6 +201,7 @@ fun SearchScreenRoute(
         charts = charts,
         explore = explore,
         moodAndGenres = moodAndGenres,
+        categoryCovers = categoryCovers,
     )
 
     val actions = remember(viewModel, onNavigate) {
@@ -209,6 +213,7 @@ fun SearchScreenRoute(
             onNavigate = onNavigate,
             onDeleteHistoryEntry = { viewModel.deleteHistoryEntry(it) },
             onClearHistory = { viewModel.clearHistory() },
+            onLoadCategoryCover = { viewModel.loadCategoryCover(it) },
         )
     }
 
@@ -247,6 +252,8 @@ fun SearchScreen(
                 charts = state.charts,
                 explore = state.explore,
                 moodAndGenres = state.moodAndGenres,
+                categoryCovers = state.categoryCovers,
+                onLoadCategoryCover = actions.onLoadCategoryCover,
                 filter = state.filter,
                 playerViewModel = playerViewModel,
                 onItemClick = { item -> onYTItemClick(item, actions.onNavigate, playerViewModel) },

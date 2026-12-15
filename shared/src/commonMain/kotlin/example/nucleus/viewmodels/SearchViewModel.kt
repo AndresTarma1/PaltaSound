@@ -13,6 +13,7 @@ import com.metrolist.innertube.pages.ChartsPage
 import com.metrolist.innertube.pages.ExplorePage
 import com.metrolist.innertube.pages.MoodAndGenres
 import com.metrolist.innertube.pages.SearchSummaryPage
+import com.metrolist.innertube.pages.coverKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.delay
@@ -21,7 +22,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.util.logging.Logger
 
 sealed class SearchState {
@@ -60,6 +64,11 @@ class SearchViewModel(
     private val _moodAndGenres = MutableStateFlow<List<MoodAndGenres>>(emptyList())
     val moodAndGenres: StateFlow<List<MoodAndGenres>> = _moodAndGenres.asStateFlow()
 
+    private val _categoryCovers = MutableStateFlow<Map<String, String>>(emptyMap())
+    val categoryCovers: StateFlow<Map<String, String>> = _categoryCovers.asStateFlow()
+    private val categoryCoverRequests = mutableSetOf<String>()
+    private val categoryCoverSemaphore = Semaphore(3)
+
     private val _suggestions = MutableStateFlow<List<String>>(emptyList())
     val suggestions = _suggestions.asStateFlow()
 
@@ -96,6 +105,27 @@ class SearchViewModel(
             YouTube.moodAndGenres()
                 .onSuccess { _moodAndGenres.value = it }
                 .onFailure { Napier.w("moods falló: ${it.message}") }
+        }
+    }
+
+    /** Carga bajo demanda la portada de una categoría (solo tarjetas visibles). */
+    fun loadCategoryCover(item: MoodAndGenres.Item) {
+        val key = item.coverKey
+        if (_categoryCovers.value.containsKey(key)) return
+        if (!categoryCoverRequests.add(key)) return
+        val browseId = item.endpoint.browseId
+        val params = item.endpoint.params
+        viewModelScope.launch {
+            val result = categoryCoverSemaphore.withPermit {
+                YouTube.moodAndGenresCover(browseId, params)
+            }
+            val url = result.getOrNull()
+            if (url != null) {
+                _categoryCovers.update { it + (key to url) }
+            } else {
+                categoryCoverRequests.remove(key)
+                result.onFailure { Napier.w("portada de categoría falló: ${it.message}") }
+            }
         }
     }
 

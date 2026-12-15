@@ -45,3 +45,7 @@ data class MoodAndGenres(
         }
     }
 }
+
+/** Clave estable para cachear la portada de la categoría. */
+val MoodAndGenres.Item.coverKey: String
+    get() = "${endpoint.browseId}:${endpoint.params.orEmpty()}"

@@ -1723,6 +1723,23 @@ object YouTube {
                 .mapNotNull(MoodAndGenres.Companion::fromSectionListRendererContent)
         }
 
+    private val moodCategoryCovers = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Portada de una categoría de "Ánimo y géneros": la API de moods no trae
+     * imagen, así que se toma el primer thumbnail del listado de la categoría.
+     * El resultado se cachea en memoria para no repetir la petición.
+     */
+    suspend fun moodAndGenresCover(browseId: String, params: String?): Result<String?> =
+        runCatching {
+            val cacheKey = "$browseId:${params.orEmpty()}"
+            moodCategoryCovers[cacheKey]?.let { return@runCatching it }
+            val response = innerTube.browse(WEB_REMIX, browseId = browseId, params = params)
+            val url = extractFirstCategoryCoverUrl(response.bodyAsText())
+            if (url != null) moodCategoryCovers[cacheKey] = url
+            url
+        }
+
     suspend fun browse(
         browseId: String,
         params: String?,
@@ -3675,4 +3692,27 @@ object YouTube {
             }.awaitAll().filterNotNull().toMap()
         }
     }
+}
+
+/** Extrae la última (mayor resolución) URL de thumbnails del primer renderer de portada. */
+internal fun extractFirstCategoryCoverUrl(json: String): String? {
+    val rendererIndex = json.indexOf("\"musicThumbnailRenderer\"")
+    if (rendererIndex < 0) return null
+    val listStart = json.indexOf("\"thumbnails\":[", rendererIndex)
+    if (listStart < 0) return null
+    val listEnd = json.indexOf(']', listStart)
+    if (listEnd < 0) return null
+    val urlPrefix = "\"url\":\""
+    var url: String? = null
+    var from = listStart
+    while (true) {
+        val keyIndex = json.indexOf(urlPrefix, from)
+        if (keyIndex < 0 || keyIndex > listEnd) break
+        val start = keyIndex + urlPrefix.length
+        val end = json.indexOf('"', start)
+        if (end < 0 || end > listEnd) break
+        url = json.substring(start, end).replace("\\u0026", "&").replace("\\/", "/")
+        from = end + 1
+    }
+    return url
 }

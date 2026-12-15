@@ -318,6 +318,7 @@
     <string name="explore_trends">Explore trends and search for music</string>
     <string name="new_releases">New releases</string>
     <string name="moods_genres">Moods and genres</string>
+    <string name="explore_categories">Explore categories</string>
 
     <!-- Account -->
     <string name="account_title">Account</string>

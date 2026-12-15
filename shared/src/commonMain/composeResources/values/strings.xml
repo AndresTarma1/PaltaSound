@@ -326,6 +326,7 @@
     <string name="explore_trends">Explora tendencias y busca tu música</string>
     <string name="new_releases">Nuevos lanzamientos</string>
     <string name="moods_genres">Estados de ánimo y géneros</string>
+    <string name="explore_categories">Explorar categorías</string>
 
     <!-- Account -->
     <string name="account_title">Cuenta</string>
