@@ -66,6 +66,7 @@ import com.metrolist.innertube.pages.NextPage
 import com.metrolist.innertube.pages.NextResult
 import com.metrolist.innertube.pages.PageHelper
 import com.metrolist.innertube.pages.PlaylistContinuationPage
+import com.metrolist.innertube.pages.PlaylistExtrasPage
 import com.metrolist.innertube.pages.PlaylistPage
 import com.metrolist.innertube.pages.PodcastPage
 import com.metrolist.innertube.pages.RelatedPage
@@ -1269,6 +1270,67 @@ object YouTube {
             PlaylistContinuationPage(
                 songs = songs,
                 continuation = nextContinuation,
+            )
+        }
+
+    /**
+     * Carga las secciones extra de una playlist (Sugerencias y Playlists
+     * relacionadas) siguiendo la cadena de continuaciones del sectionList.
+     */
+    suspend fun playlistExtras(sectionContinuation: String): Result<PlaylistExtrasPage> =
+        runCatching {
+            val suggestions = mutableListOf<SongItem>()
+            val related = mutableListOf<PlaylistItem>()
+            var suggestionsTitle: String? = null
+            var relatedTitle: String? = null
+            var token: String? = sectionContinuation
+            val seenTokens = mutableSetOf<String>()
+            var steps = 0
+
+            while (token != null && steps < 4 && seenTokens.add(token)) {
+                steps++
+                val response =
+                    innerTube
+                        .browse(
+                            client = WEB_REMIX,
+                            continuation = token,
+                            setLogin = true,
+                        ).body<BrowseResponse>()
+                val continuation = response.continuationContents?.sectionListContinuation ?: break
+
+                continuation.contents.forEach { section ->
+                    section.musicShelfRenderer?.let { shelf ->
+                        val title = shelf.title?.runs?.joinToString("") { it.text }?.takeIf { it.isNotBlank() }
+                        val songs = shelf.contents.orEmpty()
+                            .mapNotNull { it.musicResponsiveListItemRenderer }
+                            .mapNotNull {
+                                PlaylistPage.fromMusicResponsiveListItemRenderer(it, requireSetVideoId = false)
+                            }
+                        if (songs.isNotEmpty()) {
+                            if (suggestionsTitle == null) suggestionsTitle = title
+                            suggestions += songs
+                        }
+                    }
+                    section.musicCarouselShelfRenderer?.let { carousel ->
+                        val title = carousel.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs
+                            ?.joinToString("") { it.text }?.takeIf { it.isNotBlank() }
+                        val items = carousel.contents
+                            .mapNotNull { it.musicTwoRowItemRenderer }
+                            .mapNotNull { LibraryPage.fromMusicTwoRowItemRenderer(it) as? PlaylistItem }
+                        if (items.isNotEmpty()) {
+                            if (relatedTitle == null) relatedTitle = title
+                            related += items
+                        }
+                    }
+                }
+                token = continuation.continuations?.getContinuation()
+            }
+
+            PlaylistExtrasPage(
+                suggestionsTitle = suggestionsTitle,
+                suggestions = suggestions.distinctBy { it.id },
+                relatedTitle = relatedTitle,
+                relatedPlaylists = related.distinctBy { it.id },
             )
         }
 

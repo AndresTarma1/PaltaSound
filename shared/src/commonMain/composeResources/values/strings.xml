@@ -213,6 +213,9 @@
     <string name="sync_now_subtitle">Actualiza me gusta, álbumes, artistas y playlists desde tu cuenta de YouTube Music.</string>
     <string name="sync_now_syncing">Sincronizando…</string>
     <string name="auto_sync_playlist">Sincronización automática</string>
+    <string name="playlist_suggestions_title">Sugerencias</string>
+    <string name="playlist_related_title">Playlists relacionadas</string>
+    <string name="playlist_add_suggestion">Añadir a la playlist</string>
     <string name="auto_sync_playlist_subtitle">Mantiene esta playlist actualizada con YouTube Music</string>
     <string name="sync_badge_local">Copia local</string>
     <string name="sync_badge_just_now">Sincronizada ahora mismo</string>

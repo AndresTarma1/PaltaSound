@@ -320,6 +320,11 @@ internal fun PlaylistCompactLayout(
                 item { LoadingMoreSongsItem(onLoadMore = actions.onLoadMore) }
             }
 
+            if (state.suggestions.isNotEmpty() || state.relatedPlaylists.isNotEmpty()) {
+                item(key = "playlist_extras") {
+                    PlaylistExtrasSection(state = state, actions = actions)
+                }
+            }
         }
 
         AppVerticalScrollbar(
@@ -392,6 +397,12 @@ private fun PlaylistSongList(
 
             if (state.hasMore) {
                 item { LoadingMoreSongsItem(onLoadMore = actions.onLoadMore) }
+            }
+
+            if (state.suggestions.isNotEmpty() || state.relatedPlaylists.isNotEmpty()) {
+                item(key = "playlist_extras") {
+                    PlaylistExtrasSection(state = state, actions = actions)
+                }
             }
         }
 

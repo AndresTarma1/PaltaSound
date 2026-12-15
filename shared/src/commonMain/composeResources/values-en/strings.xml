@@ -210,6 +210,9 @@
     <string name="sync_now_subtitle">Refreshes likes, albums, artists and playlists from your YouTube Music account.</string>
     <string name="sync_now_syncing">Syncing…</string>
     <string name="auto_sync_playlist">Auto-sync</string>
+    <string name="playlist_suggestions_title">Suggestions</string>
+    <string name="playlist_related_title">Related playlists</string>
+    <string name="playlist_add_suggestion">Add to playlist</string>
     <string name="auto_sync_playlist_subtitle">Keeps this playlist updated from YouTube Music</string>
     <string name="sync_badge_local">Local copy</string>
     <string name="sync_badge_just_now">Synced just now</string>

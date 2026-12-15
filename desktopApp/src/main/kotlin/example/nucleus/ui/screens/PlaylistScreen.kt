@@ -30,6 +30,7 @@ import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.PlaylistState
 import example.nucleus.viewmodels.PlaylistManagerViewModel
+import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.SongItem
 import example.nucleus.ui.components.artwork.ArtworkColors
 import example.nucleus.ui.components.artwork.rememberArtworkColors
@@ -54,6 +55,13 @@ data class PlaylistScreenState(
     val canRename: Boolean = false,
     /** Mostrar el engranaje de Configurar (hay algo que ajustar). */
     val showSettings: Boolean = false,
+    /** Canciones sugeridas para añadir a esta playlist. */
+    val suggestions: List<SongItem> = emptyList(),
+    val suggestionsTitle: String? = null,
+    /** Playlists relacionadas que devuelve YouTube al final de la página. */
+    val relatedPlaylists: List<PlaylistItem> = emptyList(),
+    val relatedTitle: String? = null,
+    val addingSuggestionIds: Set<String> = emptySet(),
 )
 
 
@@ -71,6 +79,7 @@ data class PlaylistActions(
     val isLocalPlaylist: Boolean = false,
     val onToggleAutoSync: ((Boolean) -> Unit)? = null,
     val onRenamePlaylist: ((String) -> Unit)? = null,
+    val onAddSuggestion: (SongItem) -> Unit = {},
 )
 
 @Composable
@@ -120,6 +129,11 @@ fun PlaylistScreenRoute(
     val lastSyncedAt by viewModel.lastSyncedAt.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val isLoggedIn by AccountManager.loginState.collectAsState()
+    val suggestions by viewModel.suggestions.collectAsState()
+    val suggestionsTitle by viewModel.suggestionsTitle.collectAsState()
+    val relatedPlaylists by viewModel.relatedPlaylists.collectAsState()
+    val relatedTitle by viewModel.relatedTitle.collectAsState()
+    val addingSuggestionIds by viewModel.addingSuggestionIds.collectAsState()
 
     // La pantalla de playlist solo muestra el toggle de auto-sync si está guardada y
     // vinculada a una playlist real de YouTube (LM y locales quedan fuera).
@@ -171,12 +185,18 @@ fun PlaylistScreenRoute(
             onRenamePlaylist = if (canModifyPlaylist) { name ->
                 viewModel.renamePlaylist(name)
             } else null,
+            onAddSuggestion = { song -> viewModel.addSuggestedSong(song) },
         )
     }
 
     val coverResult by viewModel.coverResult.collectAsState()
     val snackbar = LocalSnackbarHostState.current
     val snackbarScope = LocalSnackbarScope.current
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { message ->
+            snackbarScope.launch { snackbar.showSnackbar(message) }
+        }
+    }
     LaunchedEffect(coverResult) {
         val ok = coverResult ?: return@LaunchedEffect
         viewModel.consumeCoverResult()
@@ -203,6 +223,9 @@ fun PlaylistScreenRoute(
     }
 
 
+    // Las sugerencias solo se muestran si la playlist es editable por el usuario
+    // (propias de la cuenta); las relacionadas se muestran cuando YouTube las trae.
+    val showSuggestions = isLoggedIn && pageEditable && suggestions.isNotEmpty()
     val state = PlaylistScreenState(
         songs = songs,
         hasMore = hasMoreSongs,
@@ -215,6 +238,11 @@ fun PlaylistScreenRoute(
         canRename = canModifyPlaylist,
         showSettings = (successState?.isSaved == true) &&
             (canModifyPlaylist || canUploadCover || (showAutoSync && autoSyncEnabled != null)),
+        suggestions = if (showSuggestions) suggestions else emptyList(),
+        suggestionsTitle = suggestionsTitle,
+        relatedPlaylists = relatedPlaylists,
+        relatedTitle = relatedTitle,
+        addingSuggestionIds = addingSuggestionIds,
     )
 
 

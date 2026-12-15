@@ -16,13 +16,16 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.PlaylistPrivacy
 import com.metrolist.innertube.models.PodcastItem
+import com.metrolist.innertube.pages.PlaylistExtrasPage
 import com.metrolist.innertube.pages.PlaylistPage
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,6 +100,24 @@ class PlaylistManagerViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
+    // Secciones extra de la playlist (continuaciones de YouTube): sugerencias y relacionadas.
+    private val _suggestions = MutableStateFlow<List<SongItem>>(emptyList())
+    val suggestions: StateFlow<List<SongItem>> = _suggestions.asStateFlow()
+    private val _suggestionsTitle = MutableStateFlow<String?>(null)
+    val suggestionsTitle: StateFlow<String?> = _suggestionsTitle.asStateFlow()
+    private val _relatedPlaylists = MutableStateFlow<List<PlaylistItem>>(emptyList())
+    val relatedPlaylists: StateFlow<List<PlaylistItem>> = _relatedPlaylists.asStateFlow()
+    private val _relatedTitle = MutableStateFlow<String?>(null)
+    val relatedTitle: StateFlow<String?> = _relatedTitle.asStateFlow()
+    private val _isLoadingExtras = MutableStateFlow(false)
+    val isLoadingExtras: StateFlow<Boolean> = _isLoadingExtras.asStateFlow()
+    private val _addingSuggestionIds = MutableStateFlow<Set<String>>(emptySet())
+    val addingSuggestionIds: StateFlow<Set<String>> = _addingSuggestionIds.asStateFlow()
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val messages = _messages.asSharedFlow()
+    private var extrasJob: Job? = null
+    private val playlistContinuations = mutableMapOf<String, String>()
+
     /** Actualiza un campo de PlaylistState.Success de forma segura; no-op si el estado no es Success */
     private inline fun updateSuccess(transform: PlaylistState.Success.() -> PlaylistState.Success) {
         _uiState.update { state ->
@@ -130,6 +151,13 @@ class PlaylistManagerViewModel(
         if (!force && _currentPlaylistId.value == playlistId && playlistId != "LOCAL_DOWNLOADS") return
         _currentPlaylistId.value = playlistId
         loadJob?.cancel()
+        extrasJob?.cancel()
+        _suggestions.value = emptyList()
+        _suggestionsTitle.value = null
+        _relatedPlaylists.value = emptyList()
+        _relatedTitle.value = null
+        _isLoadingExtras.value = false
+        _addingSuggestionIds.value = emptySet()
 
         loadJob = viewModelScope.launch {
             _uiState.value = PlaylistState.Loading
@@ -239,6 +267,10 @@ class PlaylistManagerViewModel(
                 val refreshId = if (playlistId == "LM") "LM" else repository.getBrowseId(playlistId)
                 if (refreshId != null && repository.isAutoSyncEnabled(playlistId)) {
                     refreshFromNetwork(playlistId, refreshId)
+                } else if (refreshId != null && shouldLoadExtras(playlistId)) {
+                    // Las secciones extra (Sugerencias / relacionadas) se piden aparte
+                    // sin tocar la caché de canciones ni el estado de sincronización.
+                    loadExtrasFromScratch(playlistId, refreshId)
                 }
                 return@launch
             }
@@ -272,6 +304,9 @@ class PlaylistManagerViewModel(
                         isFromCache = false,
                         isSaved = saved,
                     )
+                    page.continuation?.let { token ->
+                        if (shouldLoadExtras(playlistId)) loadExtras(playlistId, token)
+                    }
                 }
                 .onFailure {
                     _uiState.value = PlaylistState.Error(it.message ?: "Error desconocido")
@@ -518,9 +553,15 @@ class PlaylistManagerViewModel(
                             copy(
                                 isFromCache = false,
                                 playlistPage = playlistPage.copy(
-                                    playlist = playlistPage.playlist.copy(privacy = page.playlist.privacy)
+                                    playlist = playlistPage.playlist.copy(
+                                        privacy = page.playlist.privacy,
+                                        isEditable = page.playlist.isEditable,
+                                    )
                                 ),
                             )
+                        }
+                        page.continuation?.let { token ->
+                            if (shouldLoadExtras(playlistId)) loadExtras(playlistId, token)
                         }
                         log.info("Playlist refrescada desde YouTube: $playlistId (${allSongs.size} canciones)")
                     }
@@ -529,6 +570,119 @@ class PlaylistManagerViewModel(
                     }
             } finally {
                 if (_currentPlaylistId.value == playlistId) _isRefreshing.value = false
+            }
+        }
+    }
+
+    private fun shouldLoadExtras(playlistId: String): Boolean {
+        if (!AccountManager.loginState.value) return false
+        if (playlistId.startsWith("LOCAL_") || playlistId == "LOCAL_DOWNLOADS") return false
+        if (playlistId == "LM" || playlistId == "SE" ||
+            playlistId.startsWith("RD") || playlistId.startsWith("MPSP")
+        ) return false
+        return true
+    }
+
+    private suspend fun applyExtras(playlistId: String, result: Result<PlaylistExtrasPage>) {
+        if (_currentPlaylistId.value != playlistId) return
+        result
+            .onSuccess { extras ->
+                if (_currentPlaylistId.value != playlistId) return@onSuccess
+                _suggestionsTitle.value = extras.suggestionsTitle
+                _suggestions.value = extras.suggestions.filterNot { suggestion ->
+                    _songs.value.any { it.id == suggestion.id }
+                }
+                _relatedTitle.value = extras.relatedTitle
+                _relatedPlaylists.value = extras.relatedPlaylists
+            }
+            .onFailure { error ->
+                log.warning("No se pudieron cargar las secciones extra de $playlistId: ${error.message}")
+            }
+    }
+
+    private fun loadExtras(playlistId: String, continuation: String) {
+        if (!shouldLoadExtras(playlistId)) return
+        playlistContinuations[playlistId] = continuation
+        extrasJob?.cancel()
+        extrasJob = viewModelScope.launch {
+            _isLoadingExtras.value = true
+            try {
+                applyExtras(playlistId, YouTube.playlistExtras(continuation))
+            } finally {
+                if (_currentPlaylistId.value == playlistId) _isLoadingExtras.value = false
+            }
+        }
+    }
+
+    /**
+     * Para playlists cargadas desde caché no tenemos el token de continuación;
+     * se pide la cabecera de la playlist (sin guardar canciones ni tocar el sync)
+     * solo si hay sesión, para descubrir las secciones extra.
+     */
+    private fun loadExtrasFromScratch(playlistId: String, remoteId: String) {
+        if (!shouldLoadExtras(playlistId)) return
+        extrasJob?.cancel()
+        extrasJob = viewModelScope.launch {
+            _isLoadingExtras.value = true
+            try {
+                val page = YouTube.playlist(remoteId).getOrNull() ?: return@launch
+                if (_currentPlaylistId.value != playlistId) return@launch
+                updateSuccess {
+                    copy(
+                        playlistPage = playlistPage.copy(
+                            playlist = playlistPage.playlist.copy(
+                                isEditable = page.playlist.isEditable,
+                                privacy = page.playlist.privacy ?: playlistPage.playlist.privacy,
+                            )
+                        )
+                    )
+                }
+                val token = page.continuation ?: return@launch
+                playlistContinuations[playlistId] = token
+                applyExtras(playlistId, YouTube.playlistExtras(token))
+            } finally {
+                if (_currentPlaylistId.value == playlistId) _isLoadingExtras.value = false
+            }
+        }
+    }
+
+    /** Añade una canción sugerida a la playlist actual en YouTube y en la vista. */
+    fun addSuggestedSong(song: SongItem) {
+        val playlistId = _currentPlaylistId.value ?: return
+        val state = _uiState.value as? PlaylistState.Success ?: return
+        if (!AccountManager.loginState.value) {
+            _messages.tryEmit("Inicia sesión para añadir canciones a la playlist")
+            return
+        }
+        if (song.id in _addingSuggestionIds.value) return
+        if (_songs.value.any { it.id == song.id }) {
+            _suggestions.update { list -> list.filterNot { it.id == song.id } }
+            return
+        }
+        _addingSuggestionIds.update { it + song.id }
+        viewModelScope.launch {
+            try {
+                val added = YouTube.addToPlaylist(playlistId.removePrefix("VL"), song.id)
+                if (added.isFailure) {
+                    _messages.tryEmit("No se pudo añadir la canción a la playlist")
+                    return@launch
+                }
+                val addedSong = song.copy(setVideoId = added.getOrNull())
+                val updatedSongs = _songs.value + addedSong
+                _songs.value = updatedSongs
+                _suggestions.update { list -> list.filterNot { it.id == song.id } }
+                val basePlaylist = (_uiState.value as? PlaylistState.Success)
+                    ?.playlistPage?.playlist ?: state.playlistPage.playlist
+                val updatedPlaylist = basePlaylist.copy(songCountText = "${updatedSongs.size} canciones")
+                updateSuccess {
+                    copy(playlistPage = playlistPage.copy(playlist = updatedPlaylist))
+                }
+                if (repository.isPlaylistSavedOnce(playlistId)) {
+                    repository.savePlaylistWithSongs(updatedPlaylist, updatedSongs)
+                }
+                _messages.tryEmit("Canción añadida a la playlist")
+            } finally {
+                _addingSuggestionIds.update { it - song.id }
             }
         }
     }
