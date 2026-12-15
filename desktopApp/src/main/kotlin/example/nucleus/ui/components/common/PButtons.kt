@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.hoverable
@@ -70,7 +69,6 @@ private fun iconButtonContainer(
     // Default 40dp first so caller .size() wins; M3 minimum disabled so 30dp stays 30dp.
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
-    val focused by interaction.collectIsFocusedAsState()
     val base = modifier.then(Modifier.size(40.dp)).clip(shape)
     val glassModifier = if (useGlass && hazeState != null) {
         val style = rememberLiquidGlassControlStyle(
@@ -101,11 +99,6 @@ private fun iconButtonContainer(
                 } else Modifier
             )
             .then(if (!useGlass && border != null) Modifier.border(border, shape) else Modifier)
-            .then(
-                if (focused && enabled) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
-                } else Modifier
-            )
             .hoverable(interactionSource = interaction, enabled = enabled)
             .clickable(
                 interactionSource = interaction,
@@ -137,7 +130,6 @@ private fun buttonModifier(
     specular: Float? = null,
     refraction: Float? = null,
 ): Modifier {
-    val focused by interaction.collectIsFocusedAsState()
     val result = if (glass && hazeState != null) {
         val style = rememberLiquidGlassControlStyle(
             shape = shape,
@@ -155,13 +147,7 @@ private fun buttonModifier(
             expandLayerBounds = false,
         )
     } else modifier
-    return result
-        .then(
-            if (focused && enabled) {
-                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
-            } else Modifier
-        )
-        .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
+    return result.pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
 }
 
 /** Shared Button with centralized Glass selection and Material accessibility. */

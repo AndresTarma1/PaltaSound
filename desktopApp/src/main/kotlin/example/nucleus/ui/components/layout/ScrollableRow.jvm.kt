@@ -7,14 +7,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -215,7 +213,6 @@ private fun HorizontalScrollButton(
     val interaction = remember { MutableInteractionSource() }
     val isButtonHovered by interaction.collectIsHoveredAsState()
     val isButtonPressed by interaction.collectIsPressedAsState()
-    val isButtonFocused by interaction.collectIsFocusedAsState()
     val hoverAlpha by animateFloatAsState(
         targetValue = if (isButtonHovered && enabled) 1f else 0f,
         animationSpec = if (animationsEnabled) expressiveFadeTween() else androidx.compose.animation.core.snap(),
@@ -244,11 +241,6 @@ private fun HorizontalScrollButton(
                     scaleX = pressScale
                     scaleY = pressScale
                 }
-                .then(
-                    if (isButtonFocused && enabled) {
-                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(percent = 50))
-                    } else Modifier
-                )
                 .hoverable(interaction, enabled = enabled)
                 .clickable(
                     interactionSource = interaction,
