@@ -132,7 +132,13 @@ internal fun LibraryGridSkeleton(count: Int = 4, isCircle: Boolean = false) {
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+        contentPadding = appScrollContentPadding(
+            start = 20.dp,
+            end = 20.dp,
+            top = 8.dp,
+            bottom = 16.dp,
+            includeMiniPlayerTopInset = false,
+        ),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {

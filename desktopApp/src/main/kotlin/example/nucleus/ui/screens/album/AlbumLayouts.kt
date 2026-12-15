@@ -37,6 +37,8 @@ import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.context.isBrowsableArtistId
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.components.LoadingMoreSongsItem
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
@@ -205,6 +207,8 @@ internal fun AlbumWideLayout(
     onNavigate: (ScreenConfig) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
 
     // Scrollbar al borde derecho de la pantalla (misma geometría que playlist).
     Box(Modifier.fillMaxSize()) {
@@ -215,8 +219,8 @@ internal fun AlbumWideLayout(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    start = CollectionWidePaddingStart,
-
+                    start = CollectionWidePaddingStart + railStartInset,
+                    end = railEndInset,
                     top = CollectionWidePaddingTop,
                     bottom = CollectionWidePaddingBottom,
                 ),

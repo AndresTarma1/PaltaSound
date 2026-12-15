@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalAnimationsEnabled
 
@@ -127,9 +129,14 @@ fun Modifier.shimmerBackground(
 
 @Composable
 fun ChipRowSkeleton() {
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
     LazyRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).padding(end = endInset),
+        contentPadding = PaddingValues(
+            start = AppScreenContentHorizontal + startInset,
+            end = AppScreenContentHorizontal,
+        ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(3) {
@@ -145,6 +152,8 @@ fun ChipRowSkeleton() {
 
 @Composable
 fun SectionSkeleton() {
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
     ) {
@@ -153,7 +162,12 @@ fun SectionSkeleton() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppScreenContentHorizontal, vertical = 8.dp),
+                .padding(
+                    start = AppScreenContentHorizontal + startInset,
+                    end = AppScreenContentHorizontal + endInset,
+                    top = 8.dp,
+                    bottom = 8.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -172,8 +186,13 @@ fun SectionSkeleton() {
 
         val scrollState = rememberLazyListState()
         HorizontalScrollableRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = AppScreenContentHorizontal, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(end = endInset),
+            contentPadding = PaddingValues(
+                start = AppScreenContentHorizontal + startInset,
+                end = AppScreenContentHorizontal,
+                top = 4.dp,
+                bottom = 4.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             state = scrollState,
         ) {
@@ -213,8 +232,17 @@ fun SectionSkeleton() {
 
 @Composable
 fun SongSkeleton() {
+    val startInset = LocalContentStartInset.current
+    val endInset = LocalContentEndInset.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp + startInset,
+                end = 16.dp + endInset,
+                top = 12.dp,
+                bottom = 12.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(

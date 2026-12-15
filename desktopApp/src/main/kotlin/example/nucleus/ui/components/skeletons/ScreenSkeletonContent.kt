@@ -17,11 +17,20 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import androidx.compose.ui.draw.clip
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.utils.circleAwareShape
 
 @Composable
 internal fun AlbumScreenSkeletonContent() {
-    Row(modifier = Modifier.fillMaxSize().padding(start = 48.dp, end = 24.dp)) {
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
+    Row(
+        modifier = Modifier.fillMaxSize().padding(
+            start = 48.dp + railStartInset,
+            end = 24.dp + railEndInset,
+        )
+    ) {
         Column(
             modifier = Modifier.width(320.dp).padding(top = 24.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -35,7 +44,14 @@ internal fun AlbumScreenSkeletonContent() {
 
 @Composable
 internal fun PlaylistScreenSkeletonContent() {
-    Row(modifier = Modifier.fillMaxSize().padding(start = 48.dp, end = 24.dp)) {
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
+    Row(
+        modifier = Modifier.fillMaxSize().padding(
+            start = 48.dp + railStartInset,
+            end = 24.dp + railEndInset,
+        )
+    ) {
         Column(
             modifier = Modifier.width(320.dp).padding(top = 24.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -50,6 +66,8 @@ internal fun PlaylistScreenSkeletonContent() {
 @Composable
 internal fun ArtistScreenSkeletonContent() {
     val surface = MaterialTheme.colorScheme.surface
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
 
     Column(
         modifier = Modifier
@@ -95,7 +113,12 @@ internal fun ArtistScreenSkeletonContent() {
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 40.dp, vertical = 32.dp)
+                    .padding(
+                        start = 40.dp + railStartInset,
+                        end = 40.dp + railEndInset,
+                        top = 32.dp,
+                        bottom = 32.dp,
+                    )
             ) {
                 Box(Modifier.width(320.dp).height(54.dp).shimmerBackground(AppShapes.extraSmall))
                 Spacer(Modifier.height(10.dp))
@@ -117,7 +140,12 @@ internal fun ArtistScreenSkeletonContent() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 16.dp),
+                .padding(
+                    start = 32.dp + railStartInset,
+                    end = 32.dp + railEndInset,
+                    top = 16.dp,
+                    bottom = 16.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
             repeat(3) {

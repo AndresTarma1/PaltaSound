@@ -36,6 +36,8 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.dialogs.DownloadConfirmationDialog
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.screens.PlaylistActions
 import example.nucleus.ui.screens.PlaylistScreenState
 import example.nucleus.ui.screens.shared.CollectionCompactBreakpoint
@@ -165,6 +167,8 @@ internal fun PlaylistWideLayout(
     onSongPlay: (Int) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val railStartInset = LocalContentStartInset.current
+    val railEndInset = LocalContentEndInset.current
 
     // Scrollbar anclado al borde derecho de la pantalla (no al final de la columna de la lista).
     Box(Modifier.fillMaxSize()) {
@@ -173,8 +177,8 @@ internal fun PlaylistWideLayout(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    start = CollectionWidePaddingStart,
-
+                    start = CollectionWidePaddingStart + railStartInset,
+                    end = railEndInset,
                     top = CollectionWidePaddingTop,
                     bottom = CollectionWidePaddingBottom,
                 ),
