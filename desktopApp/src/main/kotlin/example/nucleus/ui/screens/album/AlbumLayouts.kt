@@ -41,6 +41,7 @@ import example.nucleus.ui.themes.LocalContentEndInset
 import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.components.LoadingMoreSongsItem
 import example.nucleus.ui.components.images.MusicPlayerImage
+import example.nucleus.ui.helpers.albumCoverElement
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.screens.playlist.MultiSongSelectionBar
@@ -516,6 +517,7 @@ internal fun AlbumInfoPanel(
 
     Card(
         modifier = Modifier
+            .albumCoverElement(albumPage.album.browseId)
             .size(coverSize)
             .shadow(16.dp, AppShapes.xLarge, clip = false),
         shape = AppShapes.xLarge,

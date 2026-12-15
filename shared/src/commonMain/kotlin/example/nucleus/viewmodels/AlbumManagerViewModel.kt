@@ -48,6 +48,7 @@ class AlbumManagerViewModel(
     val uiState: StateFlow<AlbumState> = _uiState.asStateFlow()
 
     private val _currentBrowseId = MutableStateFlow<String?>(null)
+    val currentBrowseId: StateFlow<String?> = _currentBrowseId.asStateFlow()
 
     /** Canciones acumuladas sin filtrar (la BD guarda todo). */
     private val _songs = MutableStateFlow<List<SongItem>>(emptyList())

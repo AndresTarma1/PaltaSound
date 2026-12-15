@@ -123,6 +123,9 @@ import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.resizeThumbnailUrl
 import example.nucleus.ui.components.song.AddToPlaylistDialog
+import example.nucleus.ui.helpers.CollectionKind
+import example.nucleus.ui.helpers.RegisterCollectionPreview
+import example.nucleus.ui.helpers.albumCoverElement
 import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
@@ -489,6 +492,28 @@ fun TopResultCard(
     modifier: Modifier = Modifier,
 ) {
     val nav: (ScreenConfig) -> Unit = onNavigate ?: {}
+    when (item) {
+        is PlaylistItem -> RegisterCollectionPreview(
+            kind = CollectionKind.PLAYLIST,
+            id = item.id,
+            title = item.title,
+            thumbnail = item.thumbnail,
+            authorName = item.author?.name,
+        )
+        is AlbumItem -> RegisterCollectionPreview(
+            kind = CollectionKind.ALBUM,
+            id = item.browseId,
+            title = item.title,
+            thumbnail = item.thumbnail,
+            authorName = item.artists?.firstOrNull()?.name,
+        )
+        else -> Unit
+    }
+    val coverSharedModifier = when (item) {
+        is PlaylistItem -> Modifier.playlistCoverElement(item.id)
+        is AlbumItem -> Modifier.albumCoverElement(item.browseId)
+        else -> Modifier
+    }
     var showMenu by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     val saveSong: SongItem? = when (item) {
@@ -519,7 +544,7 @@ fun TopResultCard(
                     url = item.thumbnail.resizeThumbnailUrl(360),
                     contentDescription = item.title,
                     modifier = Modifier
-                        .then(if (item is PlaylistItem) Modifier.playlistCoverElement(item.id) else Modifier)
+                        .then(coverSharedModifier)
                         .size(148.dp)
                         .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
                     shape = coverShape,

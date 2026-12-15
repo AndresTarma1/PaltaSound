@@ -49,6 +49,8 @@ import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.helpers.desktopClickableCursor
+import example.nucleus.ui.helpers.CollectionKind
+import example.nucleus.ui.helpers.RegisterCollectionPreview
 import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.utils.circleAwareShape
@@ -303,6 +305,13 @@ private fun PlaylistAccountItem(
     playlist: PlaylistItem,
     onClick: () -> Unit
 ) {
+    RegisterCollectionPreview(
+        kind = CollectionKind.PLAYLIST,
+        id = playlist.id,
+        title = playlist.title,
+        thumbnail = playlist.thumbnail,
+        authorName = playlist.author?.name,
+    )
     val interaction = remember { MutableInteractionSource() }
 
     Row(

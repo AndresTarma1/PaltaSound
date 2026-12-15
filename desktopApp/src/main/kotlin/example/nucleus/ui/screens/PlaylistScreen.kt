@@ -25,7 +25,11 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.data.account.AccountManager
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.PlaylistScreenSkeleton
+import example.nucleus.ui.helpers.CollectionKind
+import example.nucleus.ui.helpers.CollectionPreview
+import example.nucleus.ui.helpers.CollectionPreviewStore
 import example.nucleus.ui.screens.playlist.PlaylistLayout
+import example.nucleus.ui.screens.shared.CollectionLoadingLayout
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.PlaylistState
@@ -98,6 +102,10 @@ fun PlaylistScreenRoute(
     viewModel: PlaylistManagerViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val requestedPlaylistId by viewModel.currentPlaylistId.collectAsState()
+    val loadingPreview = requestedPlaylistId?.let {
+        CollectionPreviewStore.get(CollectionKind.PLAYLIST, it)
+    }
 
     val successState = uiState as? PlaylistState.Success
 
@@ -247,7 +255,8 @@ fun PlaylistScreenRoute(
     PlaylistScreen(
         uiState = uiState,
         state = state,
-        actions = actions
+        actions = actions,
+        loadingPreview = loadingPreview,
     )
 }
 
@@ -256,7 +265,8 @@ fun PlaylistScreenRoute(
 fun PlaylistScreen(
     uiState: PlaylistState,
     state: PlaylistScreenState,
-    actions: PlaylistActions
+    actions: PlaylistActions,
+    loadingPreview: CollectionPreview? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -268,7 +278,11 @@ fun PlaylistScreen(
             .focusable(),
     ) {
         when (uiState) {
-            is PlaylistState.Loading -> PlaylistScreenSkeleton()
+            is PlaylistState.Loading -> if (loadingPreview != null) {
+                CollectionLoadingLayout(preview = loadingPreview)
+            } else {
+                PlaylistScreenSkeleton()
+            }
             is PlaylistState.Success -> PlaylistLayout(
                 playlistPage = uiState.playlistPage,
                 state = state,

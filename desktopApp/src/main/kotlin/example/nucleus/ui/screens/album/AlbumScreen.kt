@@ -22,11 +22,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.AlbumScreenSkeleton
+import example.nucleus.ui.helpers.CollectionKind
+import example.nucleus.ui.helpers.CollectionPreview
+import example.nucleus.ui.helpers.CollectionPreviewStore
+import example.nucleus.ui.screens.shared.CollectionLoadingLayout
 import example.nucleus.viewmodels.AlbumState
 import example.nucleus.viewmodels.AlbumManagerViewModel
 import com.metrolist.innertube.models.SongItem
-import example.nucleus.ui.components.artwork.ArtworkColors
-import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -57,6 +59,10 @@ fun AlbumScreenRoute(
     val uiState by viewModel.uiState.collectAsState()
     val songs by viewModel.songs.collectAsState()
     val hasMoreSongs by viewModel.hasMoreSongs.collectAsState()
+    val requestedBrowseId by viewModel.currentBrowseId.collectAsState()
+    val loadingPreview = requestedBrowseId?.let {
+        CollectionPreviewStore.get(CollectionKind.ALBUM, it)
+    }
 
     val successState = uiState as? AlbumState.Success
 
@@ -81,6 +87,7 @@ fun AlbumScreenRoute(
         uiState = uiState,
         state = state,
         actions = actions,
+        loadingPreview = loadingPreview,
     )
 }
 
@@ -90,10 +97,8 @@ fun AlbumScreen(
     uiState: AlbumState,
     state: AlbumScreenState,
     actions: AlbumScreenActions,
+    loadingPreview: CollectionPreview? = null,
 ) {
-    val thumbnailUrl = (uiState as? AlbumState.Success)?.albumPage?.album?.thumbnail
-    val artworkColors = rememberArtworkColors(thumbnailUrl)
-    val isReady = uiState is AlbumState.Success && (thumbnailUrl == null || artworkColors != ArtworkColors.Default)
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -104,21 +109,22 @@ fun AlbumScreen(
             .focusRequester(focusRequester)
             .focusable(),
     ) {
-        if (!isReady && uiState !is AlbumState.Error) {
-            AlbumScreenSkeleton()
-        } else {
-            when (uiState) {
-                is AlbumState.Success -> AlbumScreenLayout(
-                    albumPage = uiState.albumPage,
-                    state = state,
-                    actions = actions,
-                )
-                is AlbumState.Error -> Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(uiState.message, color = MaterialTheme.colorScheme.error)
-                }
+        when (uiState) {
+            is AlbumState.Loading -> if (loadingPreview != null) {
+                CollectionLoadingLayout(preview = loadingPreview)
+            } else {
+                AlbumScreenSkeleton()
+            }
+            is AlbumState.Success -> AlbumScreenLayout(
+                albumPage = uiState.albumPage,
+                state = state,
+                actions = actions,
+            )
+            is AlbumState.Error -> Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(uiState.message, color = MaterialTheme.colorScheme.error)
             }
         }
     }

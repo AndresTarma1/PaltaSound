@@ -73,6 +73,9 @@ import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.helpers.animateDesktopPressScale
+import example.nucleus.ui.helpers.CollectionKind
+import example.nucleus.ui.helpers.RegisterCollectionPreview
+import example.nucleus.ui.helpers.albumCoverElement
 import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.helpers.playlistCoverElement
@@ -134,10 +137,27 @@ fun YoutubeListItem(
     val isCollectionItem = item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val isEpisodeItem = item is EpisodeItem
     val rowShape = AppShapes.large
-    val coverSharedModifier = if (item is PlaylistItem) {
-        Modifier.playlistCoverElement(item.id)
-    } else {
-        Modifier
+    when (item) {
+        is PlaylistItem -> RegisterCollectionPreview(
+            kind = CollectionKind.PLAYLIST,
+            id = item.id,
+            title = item.title,
+            thumbnail = item.thumbnail,
+            authorName = item.author?.name,
+        )
+        is AlbumItem -> RegisterCollectionPreview(
+            kind = CollectionKind.ALBUM,
+            id = item.browseId,
+            title = item.title,
+            thumbnail = item.thumbnail,
+            authorName = item.artists?.firstOrNull()?.name,
+        )
+        else -> Unit
+    }
+    val coverSharedModifier = when (item) {
+        is PlaylistItem -> Modifier.playlistCoverElement(item.id)
+        is AlbumItem -> Modifier.albumCoverElement(item.browseId)
+        else -> Modifier
     }
 
     Box(

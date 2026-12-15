@@ -70,6 +70,7 @@ class PlaylistManagerViewModel(
     val uiState = _uiState.asStateFlow()
 
     private val _currentPlaylistId = MutableStateFlow<String?>(null)
+    val currentPlaylistId: StateFlow<String?> = _currentPlaylistId.asStateFlow()
 
     /** Canciones acumuladas de todas las páginas cargadas (sin filtrar: la BD guarda todo). */
     private val _songs = MutableStateFlow<List<SongItem>>(emptyList())
