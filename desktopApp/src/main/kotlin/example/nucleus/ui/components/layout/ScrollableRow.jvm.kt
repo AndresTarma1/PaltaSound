@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -147,6 +148,9 @@ private fun HorizontalScrollableRowWithButtons(
     val canScrollForward by remember(state) { derivedStateOf { state.canScrollForward } }
     val scope = rememberCoroutineScope()
     val animationsEnabled = LocalAnimationsEnabled.current
+    val layoutDirection = LocalLayoutDirection.current
+    val startPad = contentPadding.calculateStartPadding(layoutDirection)
+    val hasAnyScroll = canScrollBackward || canScrollForward
 
     val scrollByPage: (Int) -> Unit = { direction ->
         scope.launch {
@@ -174,15 +178,17 @@ private fun HorizontalScrollableRowWithButtons(
 
         HorizontalScrollButton(
             isLeft = true,
-            visible = isHovered && canScrollBackward,
+            visible = isHovered && hasAnyScroll,
+            enabled = canScrollBackward,
             onClick = { scrollByPage(-1) },
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 4.dp),
+                .padding(start = startPad + 4.dp),
         )
         HorizontalScrollButton(
             isLeft = false,
-            visible = isHovered && canScrollForward,
+            visible = isHovered && hasAnyScroll,
+            enabled = canScrollForward,
             onClick = { scrollByPage(1) },
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -195,6 +201,7 @@ private fun HorizontalScrollableRowWithButtons(
 private fun HorizontalScrollButton(
     isLeft: Boolean,
     visible: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -202,7 +209,7 @@ private fun HorizontalScrollButton(
     val interaction = remember { MutableInteractionSource() }
     val isButtonHovered by interaction.collectIsHoveredAsState()
     val hoverAlpha by animateFloatAsState(
-        targetValue = if (isButtonHovered) 1f else 0f,
+        targetValue = if (isButtonHovered && enabled) 1f else 0f,
         animationSpec = if (animationsEnabled) expressiveFadeTween() else androidx.compose.animation.core.snap(),
         label = "scrollButtonHover",
     )
@@ -217,9 +224,11 @@ private fun HorizontalScrollButton(
             modifier = Modifier
                 .width(30.dp)
                 .height(52.dp)
-                .pointerHoverIcon(PointerIcon.Hand)
-                .hoverable(interaction)
-                .clickable(onClick = onClick),
+                .then(
+                    if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
+                )
+                .hoverable(interaction, enabled = enabled)
+                .clickable(enabled = enabled, onClick = onClick),
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -231,7 +240,8 @@ private fun HorizontalScrollButton(
                     .fillMaxSize()
                     .background(
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f * hoverAlpha),
-                    ),
+                    )
+                    .alpha(if (enabled) 1f else 0.38f),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
