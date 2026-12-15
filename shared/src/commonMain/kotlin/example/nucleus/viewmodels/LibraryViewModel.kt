@@ -20,6 +20,7 @@ import example.nucleus.platform.AppPaths
 import example.nucleus.platform.CsvFilePicker
 import example.nucleus.utils.CsvPlaylistParser
 import example.nucleus.utils.CsvSongRow
+import example.nucleus.utils.visibleInLibrary
 import example.nucleus.utils.withMissingMetadataResolved
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AlbumItem
@@ -175,8 +176,7 @@ class LibraryViewModel(
         loginState ?: AccountManager.loginState,
         playlistRepository.privatePlaylistIds(),
     ) { list, loggedIn, privateIds ->
-        // Las playlists privadas guardadas solo se muestran con sesión iniciada.
-        if (loggedIn) list else list.filterNot { it.id in privateIds }
+        list.visibleInLibrary(loggedIn, privateIds)
     }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -620,7 +620,7 @@ class LibraryPlaylistsViewModel(
         AccountManager.loginState,
         playlistRepository.privatePlaylistIds(),
     ) { list, loggedIn, privateIds ->
-        if (loggedIn) list else list.filterNot { it.id in privateIds }
+        list.visibleInLibrary(loggedIn, privateIds)
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val localPlaylists = savedPlaylists.map { playlists ->

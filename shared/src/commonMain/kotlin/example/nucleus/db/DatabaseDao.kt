@@ -118,13 +118,16 @@ class DatabaseDao(private val database: MusicPlayerDatabase) {
         // Solo caché/copias de la cuenta. Se conservan SavedPlaylist (playlists
         // públicas o locales guardadas con sus canciones), álbumes/artistas
         // guardados localmente, playlists LOCAL_, descargas e historial.
-        playlists.deleteRemotePlaylists()
-        database.accountSyncedQueries.deleteSyncedAlbums()
-        database.accountSyncedQueries.deleteSyncedArtists()
-        database.accountSyncedQueries.clearAllAlbumSynced()
-        database.accountSyncedQueries.clearAllArtistSynced()
-        database.savedSongQueries.deleteAll()
-        database.savedPodcastQueries.deleteAll()
+        // Transacción para no dejar una limpieza a medias si la app se cierra.
+        database.transaction {
+            database.playlistQueries.deleteRemotePlaylists()
+            database.accountSyncedQueries.deleteSyncedAlbums()
+            database.accountSyncedQueries.deleteSyncedArtists()
+            database.accountSyncedQueries.clearAllAlbumSynced()
+            database.accountSyncedQueries.clearAllArtistSynced()
+            database.savedSongQueries.deleteAll()
+            database.savedPodcastQueries.deleteAll()
+        }
     }
 
     fun downloadedSongs(): Flow<List<SongEntity>> = songs.downloadedSongs()

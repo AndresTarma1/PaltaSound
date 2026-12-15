@@ -14,6 +14,7 @@ import example.nucleus.viewmodels.queues.YouTubePlaylistQueue
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.PlaylistItem
+import com.metrolist.innertube.models.PlaylistPrivacy
 import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.pages.PlaylistPage
 import io.github.aakira.napier.Napier
@@ -248,7 +249,7 @@ class PlaylistManagerViewModel(
             if (!isActive) return@launch
             result
                 .onSuccess { page ->
-                    if (page.playlist.privacy.equals("PRIVATE", ignoreCase = true) &&
+                    if (page.playlist.privacy?.isPrivate == true &&
                         !AccountManager.loginState.value
                     ) {
                         _uiState.value = PlaylistState.Error("Esta playlist es privada. Inicia sesión para verla.")

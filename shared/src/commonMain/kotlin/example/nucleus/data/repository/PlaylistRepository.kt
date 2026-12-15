@@ -10,6 +10,7 @@ import example.nucleus.utils.retryWithBackoff
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.PlaylistItem
+import com.metrolist.innertube.models.PlaylistPrivacy
 import com.metrolist.innertube.models.SongItem
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
@@ -141,16 +142,16 @@ class PlaylistRepository(
         database.accountSyncedQueries.isPrivatePlaylist(playlistId).executeAsOne()
     }
 
-    suspend fun recordPlaylistPrivacy(playlistId: String, privacy: String?) = withContext(Dispatchers.IO) {
+    suspend fun recordPlaylistPrivacy(playlistId: String, privacy: PlaylistPrivacy?) = withContext(Dispatchers.IO) {
         updatePrivacyMarker(playlistId, privacy)
     }
 
-    private fun updatePrivacyMarker(playlistId: String, privacy: String?) {
-        if (privacy == null) return
-        if (privacy.equals("PRIVATE", ignoreCase = true)) {
-            database.accountSyncedQueries.markPrivatePlaylist(playlistId)
-        } else {
-            database.accountSyncedQueries.clearPrivatePlaylist(playlistId)
+    private fun updatePrivacyMarker(playlistId: String, privacy: PlaylistPrivacy?) {
+        when (privacy) {
+            PlaylistPrivacy.PRIVATE -> database.accountSyncedQueries.markPrivatePlaylist(playlistId)
+            PlaylistPrivacy.PUBLIC, PlaylistPrivacy.UNLISTED ->
+                database.accountSyncedQueries.clearPrivatePlaylist(playlistId)
+            PlaylistPrivacy.UNKNOWN, null -> Unit
         }
     }
 

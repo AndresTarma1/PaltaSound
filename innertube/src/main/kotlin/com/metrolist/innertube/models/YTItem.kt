@@ -73,8 +73,8 @@ data class PlaylistItem(
     val isPodcast: Boolean = false,
     val description: String? = null,
     val authorAvatarUrl: String? = null,
-    /** "PUBLIC", "PRIVATE" o "UNLISTED" cuando YouTube lo reporta. */
-    val privacy: String? = null,
+    /** Visibilidad reportada por YouTube (solo disponible al cargar la página). */
+    val privacy: PlaylistPrivacy? = null,
 ) : YTItem() {
     override val explicit: Boolean
         get() = false

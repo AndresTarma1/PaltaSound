@@ -15,6 +15,7 @@ import com.metrolist.innertube.models.MusicResponsiveListItemRenderer
 import com.metrolist.innertube.models.MusicShelfRenderer
 import com.metrolist.innertube.models.MusicTwoRowItemRenderer
 import com.metrolist.innertube.models.PlaylistItem
+import com.metrolist.innertube.models.PlaylistPrivacy
 import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.Run
 import com.metrolist.innertube.models.Runs
@@ -1006,13 +1007,15 @@ object YouTube {
                     ?: base?.musicEditablePlaylistDetailHeaderRenderer?.header?.musicResponsiveHeaderRenderer
 
             val editable = base?.musicEditablePlaylistDetailHeaderRenderer != null
-            val privacy: String? = when {
+            val privacy: PlaylistPrivacy? = when {
                 base?.musicEditablePlaylistDetailHeaderRenderer != null ->
-                    base?.musicEditablePlaylistDetailHeaderRenderer?.editHeader
-                        ?.musicPlaylistEditHeaderRenderer?.privacy ?: "PUBLIC"
-                base?.musicResponsiveHeaderRenderer != null -> "PUBLIC"
-                response.header?.musicDetailHeaderRenderer != null -> "PUBLIC"
-                response.header?.musicHeaderRenderer != null -> "PUBLIC"
+                    PlaylistPrivacy.from(
+                        base?.musicEditablePlaylistDetailHeaderRenderer?.editHeader
+                            ?.musicPlaylistEditHeaderRenderer?.privacy ?: "PUBLIC"
+                    )
+                base?.musicResponsiveHeaderRenderer != null -> PlaylistPrivacy.PUBLIC
+                response.header?.musicDetailHeaderRenderer != null -> PlaylistPrivacy.PUBLIC
+                response.header?.musicHeaderRenderer != null -> PlaylistPrivacy.PUBLIC
                 else -> null
             }
 

@@ -94,6 +94,11 @@ class SyncUtils(
         _syncState.value = _syncState.value.update()
     }
 
+    /** Corta una operación larga si la sesión se cerró a mitad del sync. */
+    private fun ensureSessionActive() {
+        if (!AccountManager.isLoggedIn) throw CancellationException("Sesión cerrada")
+    }
+
     fun syncSavedPlaylists() { syncScope.launch { syncChannel.send(SyncOperation.SavedPlaylists) } }
     fun performFullSync() { syncScope.launch { syncChannel.send(SyncOperation.FullSync) } }
     fun syncPlaylist(playlistId: String, browseId: String) {
@@ -120,6 +125,8 @@ class SyncUtils(
                 database.clearAccountLibrary()
                 _syncState.value = SyncState()
                 Napier.i("SyncUtils: caché de la cuenta limpiada tras cerrar sesión")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Napier.w("SyncUtils: no se pudo limpiar la caché de la cuenta: ${e.message}")
             } finally {
@@ -146,6 +153,8 @@ class SyncUtils(
             if (!AccountManager.isLoggedIn) return
             executeSavedPlaylists()
             updateState { copy(overallStatus = SyncStatus.Completed, currentOperation = "") }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             updateState { copy(overallStatus = SyncStatus.Error(e.message ?: "Unknown error"), currentOperation = "") }
         }
@@ -172,6 +181,7 @@ class SyncUtils(
 
             val now = java.time.LocalDateTime.now()
             remoteSongs.forEachIndexed { index, song ->
+                ensureSessionActive()
                 songRepository.saveSong(song)
 
                 val timestamp = now.minusSeconds(index.toLong())
@@ -184,6 +194,8 @@ class SyncUtils(
                     database.insertSong(existing.copy(liked = true, likedDate = timestamp))
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing liked songs", e)
         }
@@ -195,8 +207,11 @@ class SyncUtils(
             val remoteSongs = YouTube.library("FEmusic_liked_videos").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteSongs.forEach { song ->
+                ensureSessionActive()
                 songRepository.saveSong(song)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing library songs", e)
         }
@@ -208,8 +223,11 @@ class SyncUtils(
             val remoteSongs = YouTube.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteSongs.forEach { song ->
+                ensureSessionActive()
                 songRepository.saveSong(song)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing uploaded songs", e)
         }
@@ -221,8 +239,11 @@ class SyncUtils(
             val remoteAlbums = YouTube.library("FEmusic_liked_albums").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteAlbums.forEach { album ->
+                ensureSessionActive()
                 albumRepository.saveAlbum(album)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing liked albums", e)
         }
@@ -234,8 +255,11 @@ class SyncUtils(
             val remoteAlbums = YouTube.library("FEmusic_library_privately_owned_releases").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteAlbums.forEach { album ->
+                ensureSessionActive()
                 albumRepository.saveAlbum(album)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing uploaded albums", e)
         }
@@ -257,8 +281,11 @@ class SyncUtils(
                 .forEach { artistRepository.removeArtist(it) }
 
             remoteArtists.forEach { artist ->
+                ensureSessionActive()
                 artistRepository.saveAccountArtist(artist)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing artists", e)
         }
@@ -280,6 +307,7 @@ class SyncUtils(
             val localPlaylists = database.playlistsByNameAsc().first()
 
             remotePlaylists.forEach { playlist ->
+                ensureSessionActive()
                 try {
                     val existing = localPlaylists.firstOrNull { it.browseId == playlist.id }
                     val entity = PlaylistEntity(
@@ -301,12 +329,16 @@ class SyncUtils(
                         isAutoSync = existing?.isAutoSync ?: true
                     )
                     database.insertPlaylist(entity)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Napier.e("Failed to sync playlist ${playlist.title}", e)
                 }
             }
 
             updateState { copy(playlists = SyncStatus.Completed, currentOperation = "") }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             updateState { copy(playlists = SyncStatus.Error(e.message ?: "Unknown error"), currentOperation = "") }
         }
@@ -341,6 +373,8 @@ class SyncUtils(
             // Guardar bajo el id con el que se abrió (puede diferir del browseId remoto,
             // p. ej. espejos de playlists locales): si no, la caché se parte en dos filas.
             playlistRepository.savePlaylistWithSongs(first.playlist.copy(id = playlistId), allSongs)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing playlist $playlistId ($browseId)", e)
         }
@@ -359,10 +393,14 @@ class SyncUtils(
             database.allPlaylists().first()
                 .filter { it.browseId != null && it.isAutoSync }
                 .forEach { playlist ->
+                    ensureSessionActive()
                     playlist.browseId?.let { executeSinglePlaylist(playlist.id, it) }
                     delay(50.milliseconds)
                 }
+            ensureSessionActive()
             executeLikedPlaylistRefresh()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing auto-sync playlists", e)
         } finally {
@@ -381,6 +419,8 @@ class SyncUtils(
             if (!playlistRepository.isPlaylistSavedOnce("LM")) return
             updateState { copy(currentOperation = "Syncing liked songs playlist") }
             executeSinglePlaylist("LM", "LM")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed syncing liked playlist", e)
         }
@@ -400,6 +440,8 @@ class SyncUtils(
                     val keep = duplicates.maxByOrNull { database.countByPlaylist(it.id) }
                     duplicates.filterNot { it.id == keep?.id }.forEach { database.deletePlaylist(it.id) }
                 }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("Failed cleaning up duplicate playlists", e)
         }
