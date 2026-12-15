@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.data.repository.LyricsAnimationStyle
+import example.nucleus.data.repository.NowPlayingCoverSize
 import kotlin.math.roundToInt
 
 /**
@@ -46,6 +47,9 @@ fun NowPlayingSettingsGroup() {
     val imagesEnabled by viewModel.imagesEnabled.collectAsState()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsState()
     val autoHideEnabled by viewModel.nowPlayingAutoHide.collectAsState()
+    val coverSize by viewModel.nowPlayingCoverSize.collectAsState()
+    val coverShadow by viewModel.nowPlayingCoverShadow.collectAsState()
+    val coverReflection by viewModel.nowPlayingCoverReflection.collectAsState()
 
     val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
     val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
@@ -81,6 +85,43 @@ fun NowPlayingSettingsGroup() {
             colors = colors,
             state = imagesEnabled,
             onCheckedChange = { viewModel.setImagesEnabled(it) }
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_cover),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SingleChoiceRow(
+            label = stringResource(Res.string.now_playing_cover_size),
+            icon = Icons.Rounded.Image,
+            currentValue = coverSize.displayName(),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            options = NowPlayingCoverSize.entries.map { it to it.displayName() },
+            isSelected = { it == coverSize },
+            onSelect = { viewModel.setNowPlayingCoverSize(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.HighQuality, null) },
+            title = { Text(stringResource(Res.string.now_playing_cover_shadow)) },
+            subtitle = { Text(stringResource(Res.string.now_playing_cover_shadow_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            colors = colors,
+            state = coverShadow,
+            onCheckedChange = { viewModel.setNowPlayingCoverShadow(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.AutoAwesome, null) },
+            title = { Text(stringResource(Res.string.now_playing_cover_reflection)) },
+            subtitle = { Text(stringResource(Res.string.now_playing_cover_reflection_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            colors = colors,
+            state = coverReflection,
+            onCheckedChange = { viewModel.setNowPlayingCoverReflection(it) },
         )
     }
     SettingsGroup(

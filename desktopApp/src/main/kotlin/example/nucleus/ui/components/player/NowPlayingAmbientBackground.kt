@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import example.nucleus.data.repository.BackgroundStyle
+import example.nucleus.ui.themes.LocalHighContrast
+import example.nucleus.ui.themes.LocalReduceTransparency
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
 import kotlin.math.roundToInt
@@ -50,6 +52,13 @@ fun NowPlayingAmbientBackground(
     val animationsEnabled = LocalAnimationsEnabled.current
     val backgroundStyle by LocalUserPreferences.current.appBackgroundStyle
         .collectAsState(BackgroundStyle.SOLID_COLOR)
+    val reduceTransparency = LocalReduceTransparency.current
+    val highContrast = LocalHighContrast.current
+
+    if (reduceTransparency || highContrast) {
+        Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
 
     // El fondo difuminado de la app ya es el ambiente: no redibujar encima.
     if (backgroundStyle == BackgroundStyle.BLURRED_COVER) return

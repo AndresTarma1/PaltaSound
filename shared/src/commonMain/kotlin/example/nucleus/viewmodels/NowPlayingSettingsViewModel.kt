@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.LyricsAnimationStyle
+import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.data.repository.NowPlayingDesign
 import example.nucleus.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +53,15 @@ class NowPlayingSettingsViewModel(
     val nowPlayingAutoHide: StateFlow<Boolean> = preferencesRepository.nowPlayingAutoHide
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val nowPlayingCoverSize: StateFlow<NowPlayingCoverSize> = preferencesRepository.nowPlayingCoverSize
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingCoverSize.MEDIUM)
+
+    val nowPlayingCoverShadow: StateFlow<Boolean> = preferencesRepository.nowPlayingCoverShadow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val nowPlayingCoverReflection: StateFlow<Boolean> = preferencesRepository.nowPlayingCoverReflection
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun setHighResCoverArt(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setHighResCoverArt(enabled) }
     }
@@ -90,6 +100,18 @@ class NowPlayingSettingsViewModel(
 
     fun setNowPlayingAutoHide(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setNowPlayingAutoHide(enabled) }
+    }
+
+    fun setNowPlayingCoverSize(size: NowPlayingCoverSize) {
+        viewModelScope.launch { preferencesRepository.setNowPlayingCoverSize(size) }
+    }
+
+    fun setNowPlayingCoverShadow(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNowPlayingCoverShadow(enabled) }
+    }
+
+    fun setNowPlayingCoverReflection(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNowPlayingCoverReflection(enabled) }
     }
 
     fun setNowPlayingDesign(design: NowPlayingDesign) {

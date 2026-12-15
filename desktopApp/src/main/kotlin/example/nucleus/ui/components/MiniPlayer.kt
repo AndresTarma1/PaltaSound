@@ -95,6 +95,8 @@ import example.nucleus.ui.components.player.PlayerVolumeControl
 import example.nucleus.ui.components.player.LikeToggle
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalChromeSurface
+import example.nucleus.ui.themes.LocalHighContrast
+import example.nucleus.ui.themes.LocalReduceTransparency
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -153,6 +155,8 @@ fun MiniPlayer(
     val surfaceShape = RectangleShape
     val dockedGlassShape = RoundedCornerShape(0.dp)
     val colorScheme = MaterialTheme.colorScheme
+    val forceSolid = LocalReduceTransparency.current || LocalHighContrast.current
+    val effectiveBackgroundStyle = if (forceSolid) MiniPlayerBackgroundStyle.SOLID else backgroundStyle
 
     val playerContent: @Composable () -> Unit = {
         if (compactFloating) {
@@ -245,7 +249,7 @@ fun MiniPlayer(
                                 Modifier
                             }
                         }
-                        backgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null -> {
+                        effectiveBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null -> {
                             val style = HazeMaterials.ultraThin(
                                 containerColor = colorScheme.surfaceContainer,
                             )
@@ -254,7 +258,7 @@ fun MiniPlayer(
                                 style = style,
                             )
                         }
-                        backgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT -> {
+                        effectiveBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT -> {
                             Modifier.background(
                                 Brush.verticalGradient(
                                     colors = listOf(
@@ -286,7 +290,7 @@ fun MiniPlayer(
                     },
                 ),
         ) {
-            if (backgroundStyle == MiniPlayerBackgroundStyle.COVER && !liquidGlass) {
+            if (effectiveBackgroundStyle == MiniPlayerBackgroundStyle.COVER && !liquidGlass) {
                 // Cacheado por canción + radio 42.dp -> 20.dp (~4x menos costo)
                 // y decode a 96px: el blur lo tapa todo.
                 key(song.thumbnailUrl) {
@@ -354,7 +358,7 @@ fun MiniPlayer(
                                     Modifier
                                 }
                             }
-                            backgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null -> {
+                            effectiveBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null -> {
                                 val style = HazeMaterials.ultraThin(
                                     containerColor = colorScheme.surfaceContainer,
                                 )
@@ -363,7 +367,7 @@ fun MiniPlayer(
                                     style = style,
                                 )
                             }
-                            backgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT -> {
+                            effectiveBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT -> {
                                 Modifier.background(
                                     Brush.verticalGradient(
                                         colors = listOf(
@@ -378,7 +382,7 @@ fun MiniPlayer(
                     }
                 ),
         ) {
-            if (backgroundStyle == MiniPlayerBackgroundStyle.COVER && !isOnNowPlaying && !bgTransparent && !liquidGlass) {
+            if (effectiveBackgroundStyle == MiniPlayerBackgroundStyle.COVER && !isOnNowPlaying && !bgTransparent && !liquidGlass) {
                 // Cacheado por canción + radio 32.dp -> 18.dp (~3x menos costo).
                 key(song.thumbnailUrl) {
                     MusicPlayerImage(
@@ -428,7 +432,7 @@ fun MiniPlayer(
             }
         }
     } else {
-        val useHazeBar = backgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null && !liquidGlass && !isOnNowPlaying && !bgTransparent
+        val useHazeBar = effectiveBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null && !liquidGlass && !isOnNowPlaying && !bgTransparent
         val useGlassBar = liquidGlass && !isOnNowPlaying && !bgTransparent
         Surface(
             modifier = modifier

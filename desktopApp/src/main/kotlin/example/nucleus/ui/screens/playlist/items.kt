@@ -79,7 +79,9 @@ import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.helpers.rememberSongLikedState
 import example.nucleus.ui.screens.shared.formatDuration
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.ui.themes.LocalMiniPlayerInset
+import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
@@ -103,10 +105,13 @@ inline fun ListItem(
     isActive: Boolean = false,
     isAvailable: Boolean = true,
 ) {
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    val rowHeight = if (compact) 60.dp else ListItemHeight
+    val rowHorizontalPadding = if (compact) 6.dp else 8.dp
     val rowShape = AppShapes.medium
     val rowModifier = modifier
-        .height(ListItemHeight)
-        .padding(horizontal = 8.dp)
+        .height(rowHeight)
+        .padding(horizontal = rowHorizontalPadding)
         .clip(rowShape)
         .then(
             when {
@@ -126,7 +131,7 @@ inline fun ListItem(
         modifier = rowModifier,
     ) {
         Box(
-            modifier = Modifier.padding(6.dp),
+            modifier = Modifier.padding(if (compact) 4.dp else 6.dp),
             contentAlignment = Alignment.Center
         ) {
             thumbnailContent()
@@ -379,6 +384,10 @@ internal fun SongListItem(
     val showDownloadIndicator = downloadState != null && downloadState !is DownloadState.Cancelled
     val playerViewModel = LocalPlayerViewModel.current
     val liked = rememberSongLikedState(song.id, playerViewModel)
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    val thumbSize = if (compact) 46.dp else ListThumbnailSize
+    val thumbCorner = if (compact) 10.dp else ThumbnailCornerRadius
+    val albumIndexWidth = if (compact) 32.dp else 36.dp
 
     var isHovered by remember { mutableStateOf(false) }
     var showContextMenu by remember { mutableStateOf(false) }
@@ -427,14 +436,14 @@ internal fun SongListItem(
                     },
                     thumbnailContent = {
                         Box(
-                            modifier = Modifier.width(ListThumbnailSize)
+                            modifier = Modifier.width(thumbSize)
                                 .pointerHoverIcon(PointerIcon.Hand)
                                 .clickable { onPlay() },
                             contentAlignment = Alignment.Center
                         ) {
 
                             if (albumIndex != null) {
-                                Box(modifier = Modifier.width(36.dp), contentAlignment = Alignment.Center) {
+                                Box(modifier = Modifier.width(albumIndexWidth), contentAlignment = Alignment.Center) {
                                     if (isHovered) {
                                         Icon(
                                             Icons.Default.PlayArrow,
@@ -452,7 +461,7 @@ internal fun SongListItem(
                             } else {
                                 Box(
                                     modifier = Modifier
-                                        .size(ListThumbnailSize)
+                                        .size(thumbSize)
                                 ) {
                                     MusicPlayerImage(
                                         url = song.thumbnail,
@@ -460,7 +469,7 @@ internal fun SongListItem(
                                         modifier = Modifier.matchParentSize(),
                                         contentScale = ContentScale.Crop,
                                         isLowRes = true,
-                                        shape = RoundedCornerShape(ThumbnailCornerRadius),
+                                        shape = RoundedCornerShape(thumbCorner),
                                         placeholderType = PlaceholderType.SONG,
                                         iconSize = 24.dp,
                                     )
@@ -469,7 +478,7 @@ internal fun SongListItem(
                                             .matchParentSize()
                                             .background(
                                                 Color.Black.copy(alpha = if (isHovered) 0.4f else 0f),
-                                                shape = RoundedCornerShape(ThumbnailCornerRadius)
+                                                shape = RoundedCornerShape(thumbCorner)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {

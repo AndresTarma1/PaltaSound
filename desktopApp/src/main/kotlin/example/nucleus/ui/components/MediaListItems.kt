@@ -80,7 +80,9 @@ import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.ui.themes.LocalDimens
+import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.ui.utils.circleAwareShape
@@ -129,7 +131,10 @@ fun YoutubeListItem(
         else -> RoundedCornerShape(dimens.itemCorner - 2.dp)
     }
 
-    val imageSize = 56.dp
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    val imageSize = if (compact) 48.dp else 56.dp
+    val rowHorizontalPadding = if (compact) 6.dp else 8.dp
+    val rowVerticalPadding = if (compact) 1.dp else 2.dp
 
     var showMenu by remember { mutableStateOf(false) }
     var isHovered by remember { mutableStateOf(false) }
@@ -163,7 +168,7 @@ fun YoutubeListItem(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding)
             // State layer de hover + cursor de mano, sin el feedback de escala: la fila se
             // "inflaba" al pasar el ratón y era lo único que sobraba.
             .desktopInteractiveSurface(shape = rowShape, showHandCursor = true, scaleOnHover = false)

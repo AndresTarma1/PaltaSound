@@ -80,6 +80,10 @@ fun AppearanceSettingsGroup() {
     val scale by viewModel.uiScale.collectAsState()
     val animations by viewModel.animationsEnabled.collectAsState()
     val horizontalScrollMode by viewModel.horizontalScrollMode.collectAsState()
+    val tintIntensity by viewModel.tintIntensity.collectAsState()
+    val uiDensity by viewModel.uiDensity.collectAsState()
+    val railAutoHide by viewModel.navigationRailAutoHide.collectAsState()
+    val railTranslucent by viewModel.navigationRailTranslucent.collectAsState()
 
 
     var showThemeDropdown by remember { mutableStateOf(false) }
@@ -87,6 +91,8 @@ fun AppearanceSettingsGroup() {
     var showLayoutDropdown by remember { mutableStateOf(false) }
     var showCornerStyleDropdown by remember { mutableStateOf(false) }
     var showHorizontalScrollDropdown by remember { mutableStateOf(false) }
+    var showTintIntensityDropdown by remember { mutableStateOf(false) }
+    var showUiDensityDropdown by remember { mutableStateOf(false) }
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
         title = {
@@ -137,7 +143,7 @@ fun AppearanceSettingsGroup() {
             } else {
                 themePalette.displayName()
             },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 6),
             options = ThemePalette.entries.map { it to it.displayName() },
             isSelected = { it == themePalette },
             onSelect = { viewModel.setThemePalette(it) },
@@ -148,7 +154,7 @@ fun AppearanceSettingsGroup() {
             label = stringResource(Res.string.palette_style),
             icon = Icons.Rounded.Style,
             currentValue = themePaletteStyle.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 6),
             options = ThemePaletteStyle.entries.map { it to it.displayName() },
             isSelected = { it == themePaletteStyle },
             onSelect = { viewModel.setThemePaletteStyle(it) },
@@ -159,7 +165,7 @@ fun AppearanceSettingsGroup() {
         CustomColorRow(
             currentSeed = customSeed,
             fallbackColor = Color(themePalette.primary),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 6),
             enabled = !systemAccentColorEnabled,
             onOpen = { showCustomColor = true },
         )
@@ -170,7 +176,7 @@ fun AppearanceSettingsGroup() {
             SettingsSwitch(
                 icon = { Icon(Icons.Rounded.ColorLens, null) },
                 title = { Text(stringResource(Res.string.dynamic_colors)) },
-                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 6),
                 // Conserva la tarjeta al deshabilitarse: el color disabled nativo
                 // se confunde con el fondo y la fila parece transparente.
                 colors = if (dynamicRowEnabled) colors else colors.copy(
@@ -190,11 +196,22 @@ fun AppearanceSettingsGroup() {
             icon = { Icon(Icons.Rounded.Palette, null) },
             title = { Text(stringResource(Res.string.system_accent_color)) },
             subtitle = { Text(stringResource(Res.string.system_accent_color_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 6),
             colors = colors,
             state = systemAccentColorEnabled,
             enabled = systemAccentSupported,
             onCheckedChange = { viewModel.setUseSystemAccentColor(it) }
+        )
+        DropdownSelector(
+            label = stringResource(Res.string.tint_intensity),
+            icon = Icons.Rounded.Colorize,
+            currentValue = tintIntensity.displayName(),
+            expanded = showTintIntensityDropdown,
+            onExpandedChange = { showTintIntensityDropdown = it },
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 5, count = 6),
+            options = TintIntensity.entries.map { it to it.displayName() },
+            isSelected = { it == tintIntensity },
+            onSelect = { viewModel.setTintIntensity(it); showTintIntensityDropdown = false },
         )
     }
     SettingsGroup(
@@ -212,7 +229,7 @@ fun AppearanceSettingsGroup() {
             currentValue = layoutMode.displayName(),
             expanded = showLayoutDropdown,
             onExpandedChange = { showLayoutDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             options = listOf(LayoutMode.ATTACHED, LayoutMode.SQUARE).map { it to it.displayName() },
             isSelected = { it == layoutMode },
             onSelect = { viewModel.setLayoutMode(it); showLayoutDropdown = false },
@@ -223,7 +240,7 @@ fun AppearanceSettingsGroup() {
             currentValue = cornerStyle.displayName(),
             expanded = showCornerStyleDropdown,
             onExpandedChange = { showCornerStyleDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             options = CornerStyle.entries.map { it to it.displayName() },
             isSelected = { it == cornerStyle },
             onSelect = { viewModel.setCornerStyle(it); showCornerStyleDropdown = false },
@@ -234,10 +251,21 @@ fun AppearanceSettingsGroup() {
             currentValue = horizontalScrollMode.displayName(),
             expanded = showHorizontalScrollDropdown,
             onExpandedChange = { showHorizontalScrollDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             options = HorizontalScrollMode.entries.map { it to it.displayName() },
             isSelected = { it == horizontalScrollMode },
             onSelect = { viewModel.setHorizontalScrollMode(it); showHorizontalScrollDropdown = false },
+        )
+        DropdownSelector(
+            label = stringResource(Res.string.ui_density),
+            icon = Icons.Rounded.DensitySmall,
+            currentValue = uiDensity.displayName(),
+            expanded = showUiDensityDropdown,
+            onExpandedChange = { showUiDensityDropdown = it },
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            options = UiDensity.entries.map { it to it.displayName() },
+            isSelected = { it == uiDensity },
+            onSelect = { viewModel.setUiDensity(it); showUiDensityDropdown = false },
         )
     }
     SettingsGroup(
@@ -303,7 +331,54 @@ fun AppearanceSettingsGroup() {
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Label, null) },
+            title = { Text(stringResource(Res.string.settings_rail_labels)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            colors = colors,
+            state = themeConfig.layout.navigationRailAlwaysShowLabel,
+            onCheckedChange = { enabled ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailAlwaysShowLabel = enabled))
+                    }
+                }
+            },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.CheckCircle, null) },
+            title = { Text(stringResource(Res.string.settings_rail_indicator)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            colors = colors,
+            state = themeConfig.layout.navigationRailShowIndicator,
+            onCheckedChange = { enabled ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailShowIndicator = enabled))
+                    }
+                }
+            },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.VisibilityOff, null) },
+            title = { Text(stringResource(Res.string.settings_rail_autohide)) },
+            subtitle = { Text(stringResource(Res.string.settings_rail_autohide_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+            colors = colors,
+            state = railAutoHide,
+            onCheckedChange = { viewModel.setNavigationRailAutoHide(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.BlurOn, null) },
+            title = { Text(stringResource(Res.string.settings_rail_translucent)) },
+            subtitle = { Text(stringResource(Res.string.settings_rail_translucent_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            colors = colors,
+            state = railTranslucent,
+            onCheckedChange = { viewModel.setNavigationRailTranslucent(it) },
+        )
     }
+    HomeCustomizationSettingsGroup()
     SettingsGroup(
         title = {
             Text(

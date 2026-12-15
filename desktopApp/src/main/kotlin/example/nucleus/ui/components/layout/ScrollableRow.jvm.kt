@@ -7,12 +7,16 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,9 +49,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.HorizontalScrollMode
 import example.nucleus.generated.resources.Res
@@ -208,10 +214,17 @@ private fun HorizontalScrollButton(
     val animationsEnabled = LocalAnimationsEnabled.current
     val interaction = remember { MutableInteractionSource() }
     val isButtonHovered by interaction.collectIsHoveredAsState()
+    val isButtonPressed by interaction.collectIsPressedAsState()
+    val isButtonFocused by interaction.collectIsFocusedAsState()
     val hoverAlpha by animateFloatAsState(
         targetValue = if (isButtonHovered && enabled) 1f else 0f,
         animationSpec = if (animationsEnabled) expressiveFadeTween() else androidx.compose.animation.core.snap(),
         label = "scrollButtonHover",
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (isButtonPressed && enabled) 0.94f else 1f,
+        animationSpec = if (animationsEnabled) expressiveFadeTween() else androidx.compose.animation.core.snap(),
+        label = "scrollButtonPress",
     )
 
     AnimatedVisibility(
@@ -227,8 +240,24 @@ private fun HorizontalScrollButton(
                 .then(
                     if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
                 )
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .then(
+                    if (isButtonFocused && enabled) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(percent = 50))
+                    } else Modifier
+                )
                 .hoverable(interaction, enabled = enabled)
-                .clickable(enabled = enabled, onClick = onClick),
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .focusable(enabled = enabled, interactionSource = interaction),
             shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onSurface,

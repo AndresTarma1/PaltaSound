@@ -2,11 +2,19 @@
 
 package example.nucleus.ui.components.player
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
@@ -17,10 +25,19 @@ fun CoverArt(
     url: String?,
     title: String,
     modifier: Modifier = Modifier,
+    showShadow: Boolean = false,
 ) {
 
     Surface(
-        modifier = modifier.aspectRatio(1f),
+        modifier = modifier
+            .aspectRatio(1f)
+            .then(
+                if (showShadow) {
+                    Modifier.shadow(elevation = 18.dp, shape = AppShapes.small, clip = false)
+                } else {
+                    Modifier
+                },
+            ),
         shape = AppShapes.small,
         tonalElevation = 3.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -33,5 +50,63 @@ fun CoverArt(
             placeholderType = PlaceholderType.SONG,
             contentScale = ContentScale.Crop,
         )
+    }
+}
+
+/**
+ * Carátula grande de Now Playing con decoración opcional: sombra y un reflejo
+ * invertido y difuminado debajo. La sombra/reflejo no forman parte del elemento
+ * compartido; el shared bounds sigue en la carátula real.
+ */
+@Composable
+fun NowPlayingCover(
+    url: String?,
+    title: String,
+    coverSize: Dp,
+    modifier: Modifier = Modifier,
+    showShadow: Boolean = false,
+    showReflection: Boolean = false,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        CoverArt(
+            url = url,
+            title = title,
+            modifier = modifier,
+            showShadow = showShadow,
+        )
+        if (showReflection) {
+            Spacer(Modifier.height(2.dp))
+            Box(
+                modifier = Modifier
+                    .width(coverSize * 0.86f)
+                    .height(coverSize * 0.22f)
+                    .clipToBounds(),
+            ) {
+                MusicPlayerImage(
+                    url = url,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleY = -1f
+                            alpha = 0.26f
+                        },
+                    placeholderType = PlaceholderType.SONG,
+                    contentScale = ContentScale.Crop,
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.background,
+                                ),
+                            ),
+                        ),
+                )
+            }
+        }
     }
 }

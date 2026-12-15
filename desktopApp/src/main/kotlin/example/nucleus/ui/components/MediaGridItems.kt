@@ -80,7 +80,9 @@ import example.nucleus.ui.helpers.contextMenuArea
 import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.ui.themes.LocalDimens
+import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.ui.utils.circleAwareShape
@@ -151,10 +153,11 @@ fun YouTubeGridItem(
     modifier: Modifier = Modifier,
 ) {
     val isArtist = item is ArtistItem
-    val cardHeight = 180.dp
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    val cardHeight = if (compact) 156.dp else 180.dp
     val aspectRatio = item.thumbnailAspectRatio()
     val cardWidth = cardHeight * aspectRatio
-    val contentPadding = 10.dp
+    val contentPadding = if (compact) 7.dp else 10.dp
 
     // Fuente propia para la pulsacion: las tarjetas de rejilla no tenian feedback de
     // hover/press de escritorio (escala suave), solo el salto de opacidad del scrim.
@@ -314,7 +317,7 @@ fun YouTubeGridItem(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.mediaItemTitle,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -377,6 +380,8 @@ fun MediaGridItem(
         albumId != null -> Modifier.albumCoverElement(albumId)
         else -> Modifier
     }
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    val cardPadding = if (compact) 6.dp else 8.dp
     val isCircle = isCircleLikeShape(shape)
     val alignment = if (isCircle) Alignment.CenterHorizontally else Alignment.Start
     val textAlign = if (isCircle) TextAlign.Center else TextAlign.Start
@@ -415,7 +420,7 @@ fun MediaGridItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .padding(8.dp),
+                .padding(cardPadding),
             horizontalAlignment = alignment
         ) {
             BoxForContainerContextMenuItem(
@@ -514,11 +519,11 @@ fun MediaGridItem(
                 onRemoveFromLibrary = if (isRemovable) onRemove else null,
                 onExport = onExport,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(if (compact) 7.dp else 10.dp))
             Text(
                 title,
                 style = MaterialTheme.typography.mediaItemTitle,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = textAlign

@@ -12,7 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import example.nucleus.data.repository.MotionProfile
 import example.nucleus.utils.LocalAnimationsEnabled
+import kotlin.math.roundToInt
 
 /**
  * Single source of UI motion for PaltaSound (Material 3 Expressive on desktop).
@@ -39,12 +44,35 @@ import example.nucleus.utils.LocalAnimationsEnabled
 val expressiveEasing: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 
 /**
+ * Perfil de movimiento activo, publicado por AppTheme. Los helpers de motion
+ * leen este estado para escalar duraciones/rigidez sin tocar cada componente.
+ */
+object MotionRuntime {
+    var profile: MotionProfile by mutableStateOf(MotionProfile.BALANCED)
+}
+
+private fun durationScale(): Float = when (MotionRuntime.profile) {
+    MotionProfile.FLUID -> 1.25f
+    MotionProfile.BALANCED -> 1f
+    MotionProfile.INSTANT -> 0f
+}
+
+private fun scaledDuration(baseMs: Int): Int =
+    (baseMs * durationScale()).roundToInt().coerceAtLeast(0)
+
+private fun scaledStiffness(base: Float): Float = when (MotionRuntime.profile) {
+    MotionProfile.FLUID -> base * 0.78f
+    MotionProfile.BALANCED -> base
+    MotionProfile.INSTANT -> 100_000f
+}
+
+/**
  * Soft layout spring — critically damped (no overshoot).
  * Prefer for expand/collapse and large chrome moves when a spring feel is desired.
  */
 fun <T> expressiveSpring(): SpringSpec<T> = spring(
     dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = 380f,
+    stiffness = scaledStiffness(380f),
 )
 
 /**
@@ -52,7 +80,7 @@ fun <T> expressiveSpring(): SpringSpec<T> = spring(
  */
 fun <T> interactionSpring(): SpringSpec<T> = spring(
     dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessHigh,
+    stiffness = scaledStiffness(Spring.StiffnessHigh),
 )
 
 /**
@@ -60,7 +88,7 @@ fun <T> interactionSpring(): SpringSpec<T> = spring(
  */
 fun <T> contentSpring(): SpringSpec<T> = spring(
     dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessMediumLow,
+    stiffness = scaledStiffness(Spring.StiffnessMediumLow),
 )
 
 /** Duración corta para fundidos que acompañan al motion (240ms). */
@@ -73,14 +101,14 @@ const val expressiveColorDuration = 300
 const val expressiveLayoutDuration = 320
 
 fun expressiveFadeTween(): FiniteAnimationSpec<Float> =
-    tween(durationMillis = expressiveFadeDuration, easing = expressiveEasing)
+    tween(durationMillis = scaledDuration(expressiveFadeDuration), easing = expressiveEasing)
 
 fun <T> expressiveTween(
     durationMillis: Int = expressiveFadeDuration,
     delayMillis: Int = 0,
     easing: Easing = expressiveEasing,
 ): FiniteAnimationSpec<T> = tween(
-    durationMillis = durationMillis,
+    durationMillis = scaledDuration(durationMillis),
     delayMillis = delayMillis,
     easing = easing,
 )

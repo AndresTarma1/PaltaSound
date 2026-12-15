@@ -7,6 +7,9 @@ import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.HorizontalScrollMode
 import example.nucleus.data.repository.LayoutMode
+import example.nucleus.data.repository.MotionProfile
+import example.nucleus.data.repository.TintIntensity
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.ThemePalette
@@ -33,6 +36,27 @@ class AppearanceSettingsViewModel(
 
     val horizontalScrollMode: StateFlow<HorizontalScrollMode> = preferencesRepository.horizontalScrollMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HorizontalScrollMode.SCROLLBAR)
+
+    val motionProfile: StateFlow<MotionProfile> = preferencesRepository.motionProfile
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MotionProfile.BALANCED)
+
+    val reduceTransparency: StateFlow<Boolean> = preferencesRepository.reduceTransparency
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val highContrast: StateFlow<Boolean> = preferencesRepository.highContrast
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val tintIntensity: StateFlow<TintIntensity> = preferencesRepository.tintIntensity
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TintIntensity.FULL)
+
+    val uiDensity: StateFlow<UiDensity> = preferencesRepository.uiDensity
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiDensity.COMFORTABLE)
+
+    val navigationRailAutoHide: StateFlow<Boolean> = preferencesRepository.navigationRailAutoHide
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val navigationRailTranslucent: StateFlow<Boolean> = preferencesRepository.navigationRailTranslucent
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
 
     val navigationRailStyle: StateFlow<NavigationRailStyle> = preferencesRepository.navigationRailStyle
@@ -97,6 +121,34 @@ class AppearanceSettingsViewModel(
 
     fun setHorizontalScrollMode(mode: HorizontalScrollMode) {
         viewModelScope.launch { preferencesRepository.setHorizontalScrollMode(mode) }
+    }
+
+    fun setMotionProfile(profile: MotionProfile) {
+        viewModelScope.launch { preferencesRepository.setMotionProfile(profile) }
+    }
+
+    fun setReduceTransparency(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setReduceTransparency(enabled) }
+    }
+
+    fun setHighContrast(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setHighContrast(enabled) }
+    }
+
+    fun setTintIntensity(intensity: TintIntensity) {
+        viewModelScope.launch { preferencesRepository.setTintIntensity(intensity) }
+    }
+
+    fun setUiDensity(density: UiDensity) {
+        viewModelScope.launch { preferencesRepository.setUiDensity(density) }
+    }
+
+    fun setNavigationRailAutoHide(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNavigationRailAutoHide(enabled) }
+    }
+
+    fun setNavigationRailTranslucent(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNavigationRailTranslucent(enabled) }
     }
 
     val cornerStyle: StateFlow<CornerStyle> = preferencesRepository.cornerStyle

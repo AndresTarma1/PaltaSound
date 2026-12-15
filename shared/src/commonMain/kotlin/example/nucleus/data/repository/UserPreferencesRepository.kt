@@ -220,6 +220,39 @@ enum class HorizontalScrollMode {
     BUTTONS,
 }
 
+/** Ritmo del movimiento de la interfaz. */
+enum class MotionProfile {
+    /** Un poco más pausado y fluido; ideal para transiciones amplias. */
+    FLUID,
+    /** Ritmo actual de la app. */
+    BALANCED,
+    /** Sin animaciones: todo cambia de golpe. */
+    INSTANT,
+}
+
+/** Cuánto tiñe la paleta al resto de superficies fuera de acciones/selección. */
+enum class TintIntensity {
+    FULL,
+    BALANCED,
+    MINIMAL,
+}
+
+/** Densidad general de filas, tarjetas y rejillas. */
+enum class UiDensity {
+    COMFORTABLE,
+    COMPACT,
+}
+
+/** Tamaño de la carátula grande de Now Playing. */
+enum class NowPlayingCoverSize {
+    SMALL,
+    MEDIUM,
+    LARGE,
+}
+
+/** Clave fija de la sección de canciones recientes en Inicio. */
+const val HOME_RECENT_SECTION_KEY = "__recent__"
+
 enum class BackgroundStyle {
     GRADIENT, BLURRED_COVER, SOLID_COLOR
 }
@@ -319,6 +352,19 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val BLUR_EFFECT_ENABLED = booleanPreferencesKey("blur_effect_enabled")
+        val REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
+        val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+        val TINT_INTENSITY = stringPreferencesKey("tint_intensity")
+        val MOTION_PROFILE = stringPreferencesKey("motion_profile")
+        val UI_DENSITY = stringPreferencesKey("ui_density")
+        val RAIL_AUTO_HIDE = booleanPreferencesKey("rail_auto_hide")
+        val RAIL_TRANSLUCENT = booleanPreferencesKey("rail_translucent")
+        val NOW_PLAYING_COVER_SIZE = stringPreferencesKey("now_playing_cover_size")
+        val NOW_PLAYING_COVER_SHADOW = booleanPreferencesKey("now_playing_cover_shadow")
+        val NOW_PLAYING_COVER_REFLECTION = booleanPreferencesKey("now_playing_cover_reflection")
+        val HOME_HIDDEN_SECTIONS = stringPreferencesKey("home_hidden_sections")
+        val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
+        val HOME_KNOWN_SECTIONS = stringPreferencesKey("home_known_sections")
         val LIQUID_GLASS_BLUR = floatPreferencesKey("liquid_glass_blur")
         val LIQUID_GLASS_BASE_ALPHA = floatPreferencesKey("liquid_glass_base_alpha")
         val LIQUID_GLASS_SPECULAR = floatPreferencesKey("liquid_glass_specular")
@@ -787,6 +833,114 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setBlurEffectEnabled(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.BLUR_EFFECT_ENABLED] = enabled }
+    }
+
+    /** Fuerza superficies sólidas y desactiva blur/cristal. */
+    val reduceTransparency: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.REDUCE_TRANSPARENCY] ?: false }
+
+    suspend fun setReduceTransparency(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.REDUCE_TRANSPARENCY] = enabled }
+    }
+
+    /** Refuerza bordes, contraste de texto secundario y superficies sólidas. */
+    val highContrast: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIGH_CONTRAST] ?: false }
+
+    suspend fun setHighContrast(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.HIGH_CONTRAST] = enabled }
+    }
+
+    val tintIntensity: Flow<TintIntensity> = dataStore.data.map { pref ->
+        val name = pref[PreferencesKeys.TINT_INTENSITY] ?: TintIntensity.FULL.name
+        try { TintIntensity.valueOf(name) } catch (_: Exception) { TintIntensity.FULL }
+    }
+
+    suspend fun setTintIntensity(intensity: TintIntensity) {
+        dataStore.edit { it[PreferencesKeys.TINT_INTENSITY] = intensity.name }
+    }
+
+    val motionProfile: Flow<MotionProfile> = dataStore.data.map { pref ->
+        val name = pref[PreferencesKeys.MOTION_PROFILE] ?: MotionProfile.BALANCED.name
+        try { MotionProfile.valueOf(name) } catch (_: Exception) { MotionProfile.BALANCED }
+    }
+
+    suspend fun setMotionProfile(profile: MotionProfile) {
+        dataStore.edit { it[PreferencesKeys.MOTION_PROFILE] = profile.name }
+    }
+
+    val uiDensity: Flow<UiDensity> = dataStore.data.map { pref ->
+        val name = pref[PreferencesKeys.UI_DENSITY] ?: UiDensity.COMFORTABLE.name
+        try { UiDensity.valueOf(name) } catch (_: Exception) { UiDensity.COMFORTABLE }
+    }
+
+    suspend fun setUiDensity(density: UiDensity) {
+        dataStore.edit { it[PreferencesKeys.UI_DENSITY] = density.name }
+    }
+
+    val navigationRailAutoHide: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.RAIL_AUTO_HIDE] ?: false }
+
+    suspend fun setNavigationRailAutoHide(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.RAIL_AUTO_HIDE] = enabled }
+    }
+
+    val navigationRailTranslucent: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.RAIL_TRANSLUCENT] ?: true }
+
+    suspend fun setNavigationRailTranslucent(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.RAIL_TRANSLUCENT] = enabled }
+    }
+
+    val nowPlayingCoverSize: Flow<NowPlayingCoverSize> = dataStore.data.map { pref ->
+        val name = pref[PreferencesKeys.NOW_PLAYING_COVER_SIZE] ?: NowPlayingCoverSize.MEDIUM.name
+        try { NowPlayingCoverSize.valueOf(name) } catch (_: Exception) { NowPlayingCoverSize.MEDIUM }
+    }
+
+    suspend fun setNowPlayingCoverSize(size: NowPlayingCoverSize) {
+        dataStore.edit { it[PreferencesKeys.NOW_PLAYING_COVER_SIZE] = size.name }
+    }
+
+    val nowPlayingCoverShadow: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.NOW_PLAYING_COVER_SHADOW] ?: false }
+
+    suspend fun setNowPlayingCoverShadow(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.NOW_PLAYING_COVER_SHADOW] = enabled }
+    }
+
+    val nowPlayingCoverReflection: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.NOW_PLAYING_COVER_REFLECTION] ?: false }
+
+    suspend fun setNowPlayingCoverReflection(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.NOW_PLAYING_COVER_REFLECTION] = enabled }
+    }
+
+    private fun decodeList(raw: String?): List<String> =
+        raw?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+
+    private fun encodeList(values: Collection<String>): String =
+        values.map { it.trim() }.filter { it.isNotEmpty() }.distinct().joinToString("\n")
+
+    /** Secciones de Inicio que el usuario ocultó (títulos o HOME_RECENT_SECTION_KEY). */
+    val homeHiddenSections: Flow<Set<String>> = dataStore.data.map { decodeList(it[PreferencesKeys.HOME_HIDDEN_SECTIONS]).toSet() }
+
+    suspend fun setHomeHiddenSections(sections: Set<String>) {
+        dataStore.edit { it[PreferencesKeys.HOME_HIDDEN_SECTIONS] = encodeList(sections) }
+    }
+
+    /** Orden personalizado de las secciones de Inicio. Vacío = orden original. */
+    val homeSectionOrder: Flow<List<String>> = dataStore.data.map { decodeList(it[PreferencesKeys.HOME_SECTION_ORDER]) }
+
+    suspend fun setHomeSectionOrder(sections: List<String>) {
+        dataStore.edit { it[PreferencesKeys.HOME_SECTION_ORDER] = encodeList(sections) }
+    }
+
+    /** Títulos de secciones de Inicio que ya se han visto, para poder configurarlas desde Ajustes. */
+    val homeKnownSections: Flow<List<String>> = dataStore.data.map { decodeList(it[PreferencesKeys.HOME_KNOWN_SECTIONS]) }
+
+    /** Añade títulos nuevos sin duplicar ni escribir si no hay cambios. */
+    suspend fun rememberHomeSections(titles: List<String>) {
+        val clean = titles.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (clean.isEmpty()) return
+        dataStore.edit { prefs ->
+            val current = decodeList(prefs[PreferencesKeys.HOME_KNOWN_SECTIONS])
+            val merged = (current + clean).distinct()
+            if (merged != current) prefs[PreferencesKeys.HOME_KNOWN_SECTIONS] = encodeList(merged)
+        }
     }
 
     /**

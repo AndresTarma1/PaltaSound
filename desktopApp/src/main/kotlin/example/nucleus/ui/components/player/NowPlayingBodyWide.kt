@@ -19,10 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
+import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.themes.expressiveLayoutTween
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
 import org.jetbrains.jewel.foundation.modifier.onHover
 
@@ -42,6 +44,10 @@ internal fun NowPlayingWideBody(
     val hasPanel = selectedTab.hasPanel
     // Transición de layout con una sola fracción: la columna izquierda se desliza
     val animationsEnabled = LocalAnimationsEnabled.current
+    val prefs = LocalUserPreferences.current
+    val coverSizePref by remember(prefs) { prefs.nowPlayingCoverSize }.collectAsState(NowPlayingCoverSize.MEDIUM)
+    val coverShadow by remember(prefs) { prefs.nowPlayingCoverShadow }.collectAsState(false)
+    val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
     val splitSpec: FiniteAnimationSpec<Float> = if (animationsEnabled) {
         expressiveLayoutTween()
     } else {
@@ -84,11 +90,23 @@ internal fun NowPlayingWideBody(
                 contentAlignment = Alignment.Center,
             ) {
                 // La carátula cede espacio a los metadatos para no desbordar la columna
-                val coverDimension = minOf(
+                val coverScale = when (coverSizePref) {
+                    NowPlayingCoverSize.SMALL -> 0.82f
+                    NowPlayingCoverSize.MEDIUM -> 1f
+                    NowPlayingCoverSize.LARGE -> 1.15f
+                }
+                val reflectionReserve = if (coverReflection) 44.dp else 0.dp
+                val baseCover = minOf(
                     maxWidth * 0.8f,
                     maxHeight - 170.dp,
                     360.dp,
                 ).coerceAtLeast(96.dp)
+                val maxCover = minOf(
+                    maxWidth * 0.86f,
+                    (maxHeight - 170.dp - reflectionReserve).coerceAtLeast(96.dp),
+                    if (coverSizePref == NowPlayingCoverSize.LARGE) 430.dp else 360.dp,
+                ).coerceAtLeast(96.dp)
+                val coverDimension = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
 
                 // Animacion de escala al estar en reposo
                 val coverRest = minOf(
@@ -103,15 +121,18 @@ internal fun NowPlayingWideBody(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    CoverArt(
+                    NowPlayingCover(
                         url = song.thumbnailUrl,
                         title = song.title,
+                        coverSize = coverDimension,
                         modifier = Modifier
                             // Shared ANTES del tamaño (guía oficial), para que los
                             // bounds del morph sean los reales del elemento.
                             .heroCoverElement(song.id, sharedTransitionScope, animatedVisibilityScope, debugTag = "np-wide")
                             .size(coverDimension)
                             .autoHideCoverGrow(autoHide, coverRestScale),
+                        showShadow = coverShadow,
+                        showReflection = coverReflection,
                     )
 
                     NowPlayingSongDetails(

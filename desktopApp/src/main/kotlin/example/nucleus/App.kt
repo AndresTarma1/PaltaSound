@@ -80,6 +80,7 @@ import example.nucleus.data.repository.CrashReport
 import example.nucleus.data.repository.CrashReportRepository
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.ThemeMode
+import example.nucleus.data.repository.MotionProfile
 import example.nucleus.data.repository.ThemeConfigRepository
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.data.repository.YouTubeRegion
@@ -322,9 +323,15 @@ fun NucleusApplicationScope.App(
     val youtubeRegion by remember(userPreferences) { userPreferences.youtubeRegion }.collectAsState(
         YouTubeRegion.SYSTEM
     )
-    val animationsEnabled by remember(userPreferences) { userPreferences.animationsEnabled }.collectAsState(
+    val animationsEnabledPref by remember(userPreferences) { userPreferences.animationsEnabled }.collectAsState(
         true
     )
+    val motionProfile by remember(userPreferences) { userPreferences.motionProfile }.collectAsState(
+        MotionProfile.BALANCED
+    )
+    val animationsEnabled = animationsEnabledPref && motionProfile != MotionProfile.INSTANT
+    val reduceTransparency by remember(userPreferences) { userPreferences.reduceTransparency }.collectAsState(false)
+    val highContrast by remember(userPreferences) { userPreferences.highContrast }.collectAsState(false)
 
 //    val youtubePlayerService: YouTubePlayerService = koinInject()
 //    val youtubeWatchViewModel: YouTubeWatchViewModel = koinInject()
@@ -365,13 +372,15 @@ fun NucleusApplicationScope.App(
     val configUiScale = themeConfig.typography.uiScale.coerceIn(0.7f, 2f)
     val configTextScale = themeConfig.typography.textScale.coerceIn(0.85f, 1.3f)
     val backgroundAppStyle by userPreferences.appBackgroundStyle.collectAsState(BackgroundStyle.SOLID_COLOR)
+    val forceSolidBackground = reduceTransparency || highContrast
+    val effectiveBackgroundStyle = if (forceSolidBackground) BackgroundStyle.SOLID_COLOR else backgroundAppStyle
     val liquidGlassEnabled by userPreferences.liquidGlassEnabled.collectAsState(
         initial = startedWithLiquidGlass
     )
 
     // Solo funciona el cambiar entre glass o no cuando la app se reinicia en modo glass
     val effectiveLiquidGlass = startedWithLiquidGlass &&
-            liquidGlassEnabled && backgroundAppStyle == BackgroundStyle.SOLID_COLOR
+            liquidGlassEnabled && effectiveBackgroundStyle == BackgroundStyle.SOLID_COLOR && !forceSolidBackground
 
     // Ajustes del material (sliders de Ajustes → preview en vivo).
     val glassBlur by userPreferences.liquidGlassBlur.collectAsState(16f)
@@ -419,6 +428,13 @@ fun NucleusApplicationScope.App(
             userPreferences.liquidGlassEnabled,
             userPreferences.blurEffectEnabled,
             userPreferences.animationsEnabled,
+            userPreferences.motionProfile,
+            userPreferences.reduceTransparency,
+            userPreferences.highContrast,
+            userPreferences.tintIntensity,
+            userPreferences.uiDensity,
+            userPreferences.navigationRailAutoHide,
+            userPreferences.navigationRailTranslucent,
             userPreferences.appMode,
             userPreferences.titleBarCenter,
         ).forEach { it.first() }
@@ -611,7 +627,7 @@ fun NucleusApplicationScope.App(
 
                         BackgroundStyle(
                             imageUrl = playerUiState.currentSong?.thumbnailUrl,
-                            backgroundStyle = backgroundAppStyle,
+                            backgroundStyle = effectiveBackgroundStyle,
                             modifier = Modifier.hazeSource(appContentHazeState),
                             backgroundModifier = Modifier
                                 .hazeSource(railHazeState)

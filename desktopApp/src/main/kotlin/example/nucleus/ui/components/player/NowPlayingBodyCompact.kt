@@ -30,12 +30,14 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
 import example.nucleus.generated.resources.Res
+import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.expressiveLayoutTween
 import example.nucleus.ui.themes.expressiveTween
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
@@ -55,6 +57,10 @@ internal fun NowPlayingCompactBody(
 ) {
     val hasPanel = selectedTab.hasPanel
     val animationsEnabled = LocalAnimationsEnabled.current
+    val prefs = LocalUserPreferences.current
+    val coverSizePref by remember(prefs) { prefs.nowPlayingCoverSize }.collectAsState(NowPlayingCoverSize.MEDIUM)
+    val coverShadow by remember(prefs) { prefs.nowPlayingCoverShadow }.collectAsState(false)
+    val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
 
     // Layout vertical tipo móvil: el contenido scrolleable (letra, cola) manda y ocupa
     // todo el espacio; el chrome se ancla abajo.
@@ -112,22 +118,37 @@ internal fun NowPlayingCompactBody(
                 } else {
                     // Vista de portada en vertical: carátula grande arriba, metadatos debajo.
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val coverSize = minOf(maxWidth * 0.86f, maxHeight - 132.dp, 320.dp)
+                    val coverScale = when (coverSizePref) {
+                        NowPlayingCoverSize.SMALL -> 0.82f
+                        NowPlayingCoverSize.MEDIUM -> 1f
+                        NowPlayingCoverSize.LARGE -> 1.15f
+                    }
+                    val reflectionReserve = if (coverReflection) 44.dp else 0.dp
+                    val baseCover = minOf(maxWidth * 0.86f, maxHeight - 132.dp, 320.dp)
                         .coerceAtLeast(96.dp)
+                    val maxCover = minOf(
+                        maxWidth * 0.9f,
+                        (maxHeight - 132.dp - reflectionReserve).coerceAtLeast(96.dp),
+                        if (coverSizePref == NowPlayingCoverSize.LARGE) 380.dp else 320.dp,
+                    ).coerceAtLeast(96.dp)
+                    val coverSize = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        CoverArt(
+                        NowPlayingCover(
                             url = song.thumbnailUrl,
                             title = song.title,
+                            coverSize = coverSize,
                             modifier = Modifier
                                 // Shared ANTES del tamaño (guía oficial), para que
                                 // los bounds del morph sean los reales del elemento.
                                 .heroCoverElement(song.id, sharedTransitionScope, animatedVisibilityScope, debugTag = "np-compact")
                                 .size(coverSize)
                                 .autoHideCoverGrow(autoHide, restScale = 1.1f),
+                            showShadow = coverShadow,
+                            showReflection = coverReflection,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         NowPlayingSongDetails(

@@ -37,11 +37,15 @@ import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.data.repository.HOME_RECENT_SECTION_KEY
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.ui.themes.LocalContentEndInset
 import example.nucleus.ui.themes.LocalContentStartInset
+import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlayerViewModel
+import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.HomeState
 import example.nucleus.viewmodels.HomeUiEvent
 import example.nucleus.viewmodels.HomeViewModel
@@ -128,6 +132,16 @@ fun HomeScreen(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private sealed interface HomeEntry {
+    val key: String
+    data object Recent : HomeEntry {
+        override val key: String = HOME_RECENT_SECTION_KEY
+    }
+    data class SectionEntry(val section: HomePage.Section) : HomeEntry {
+        override val key: String get() = section.title
+    }
+}
+
 @Composable
 fun HomeScreenContent(
     modifier: Modifier = Modifier,
@@ -142,6 +156,26 @@ fun HomeScreenContent(
     playerViewModel: PlayerViewModel,
 ) {
     val listState = rememberLazyListState()
+    val prefs = LocalUserPreferences.current
+    val hiddenSections by remember(prefs) { prefs.homeHiddenSections }.collectAsState(emptySet())
+    val sectionOrder by remember(prefs) { prefs.homeSectionOrder }.collectAsState(emptyList())
+    LaunchedEffect(page.sections) {
+        prefs.rememberHomeSections(page.sections.map { it.title })
+    }
+    val orderedEntries = remember(page.sections, recentSongs.isNotEmpty(), hiddenSections, sectionOrder) {
+        val base = buildList {
+            if (recentSongs.isNotEmpty()) add(HomeEntry.Recent)
+            addAll(page.sections.map { HomeEntry.SectionEntry(it) })
+        }.filterNot { it.key in hiddenSections }
+        if (sectionOrder.isEmpty()) {
+            base
+        } else {
+            val orderIndex = sectionOrder.withIndex().associate { (index, key) -> key to index }
+            base.withIndex()
+                .sortedWith(compareBy({ orderIndex[it.value.key] ?: Int.MAX_VALUE }, { it.index }))
+                .map { it.value }
+        }
+    }
 
     LaunchedEffect(listState, page.sections.size, page.continuation, isLoadingMore) {
         snapshotFlow {
@@ -180,27 +214,27 @@ fun HomeScreenContent(
                 }
             }
 
-            if (recentSongs.isNotEmpty()) {
-                item {
-                    QuickPicksSection(
+            itemsIndexed(
+                orderedEntries,
+                // Continuation pages may contain shelves with the same title as an
+                // earlier page. The title alone is not a stable unique key.
+                key = { index, entry -> when (entry) {
+                    HomeEntry.Recent -> "recent"
+                    is HomeEntry.SectionEntry -> "$index:${entry.section.title}"
+                } },
+            ) { _, entry ->
+                when (entry) {
+                    HomeEntry.Recent -> QuickPicksSection(
                         songs = recentSongs,
                         playerViewModel = playerViewModel,
                         onNavigate = onNavigate,
                     )
+                    is HomeEntry.SectionEntry -> HomeSectionRow(
+                        section = entry.section,
+                        onNavigate = onNavigate,
+                        playerViewModel = playerViewModel,
+                    )
                 }
-            }
-
-            itemsIndexed(
-                page.sections,
-                // Continuation pages may contain shelves with the same title as an
-                // earlier page. The title alone is not a stable unique key.
-                key = { index, section -> "$index:${section.title}" }) { _, section ->
-                HomeSectionRow(
-                    section = section,
-                    onNavigate = onNavigate,
-                    playerViewModel = playerViewModel,
-                )
-
             }
 
             item {
@@ -245,15 +279,16 @@ private fun ChipFilterRow(
     val lazyListState = rememberLazyListState()
     val startInset = LocalContentStartInset.current
     val endInset = LocalContentEndInset.current
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
     Column {
         HorizontalScrollableRow(
-            modifier = Modifier.padding(vertical = 8.dp).padding(end = endInset),
+            modifier = Modifier.padding(vertical = if (compact) 4.dp else 8.dp).padding(end = endInset),
             state = lazyListState,
             contentPadding = PaddingValues(
                 start = AppScreenContentHorizontal + startInset,
                 end = AppScreenContentHorizontal,
             ),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
         ) {
             items(chips.size) { index ->
                 val chip = chips[index]
@@ -297,10 +332,11 @@ private fun HomeSectionRow(
 ) {
     val startInset = LocalContentStartInset.current
     val endInset = LocalContentEndInset.current
-    Column(modifier = Modifier.padding(vertical = 12.dp)) {
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    Column(modifier = Modifier.padding(vertical = if (compact) 8.dp else 12.dp)) {
         SectionHeaderRow(
             title = section.title,
-            modifier = Modifier.padding(start = startInset, end = endInset, bottom = 6.dp),
+            modifier = Modifier.padding(start = startInset, end = endInset, bottom = if (compact) 4.dp else 6.dp),
         )
 
         val rows = section.numItemsPerColumn ?: 1
@@ -313,12 +349,12 @@ private fun HomeSectionRow(
                 contentPadding = PaddingValues(
                     start = AppScreenContentHorizontal + startInset,
                     end = AppScreenContentHorizontal,
-                    top = 4.dp,
-                    bottom = 4.dp,
+                    top = if (compact) 2.dp else 4.dp,
+                    bottom = if (compact) 2.dp else 4.dp,
                 ),
-                columnWidth = 320.dp,
-                rowSpacing = 8.dp,
-                columnSpacing = 12.dp,
+                columnWidth = if (compact) 292.dp else 320.dp,
+                rowSpacing = if (compact) 6.dp else 8.dp,
+                columnSpacing = if (compact) 8.dp else 12.dp,
                 itemKey = { it.id },
             ) { item ->
                 SectionListItem(
@@ -335,10 +371,10 @@ private fun HomeSectionRow(
                 contentPadding = PaddingValues(
                     start = AppScreenContentHorizontal + startInset,
                     end = AppScreenContentHorizontal,
-                    top = 4.dp,
-                    bottom = 4.dp,
+                    top = if (compact) 2.dp else 4.dp,
+                    bottom = if (compact) 2.dp else 4.dp,
                 ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
             ) {
                 items(
                     count = section.items.size,
@@ -376,17 +412,18 @@ private fun QuickPicksSection(
     onNavigate: ((ScreenConfig) -> Unit)? = null,
 ) {
     val rowCount = 2
-    val itemHeight = 64.dp
-    val rowSpacing = 8.dp
-    val columnWidth = 320.dp
+    val compact = LocalUiDensity.current == UiDensity.COMPACT
+    val itemHeight = if (compact) 54.dp else 64.dp
+    val rowSpacing = if (compact) 6.dp else 8.dp
+    val columnWidth = if (compact) 292.dp else 320.dp
     val startInset = LocalContentStartInset.current
     val endInset = LocalContentEndInset.current
 
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = if (compact) 8.dp else 12.dp)) {
         SectionHeaderRow(
             title = stringResource(Res.string.recently_played),
             icon = Icons.Default.History,
-            modifier = Modifier.padding(start = startInset, end = endInset, bottom = 4.dp),
+            modifier = Modifier.padding(start = startInset, end = endInset, bottom = if (compact) 2.dp else 4.dp),
         )
         HorizontalGridLikeRow(
             items = songs,
@@ -395,12 +432,12 @@ private fun QuickPicksSection(
             contentPadding = PaddingValues(
                 start = AppScreenContentHorizontal + startInset,
                 end = AppScreenContentHorizontal,
-                top = 8.dp,
-                bottom = 8.dp,
+                top = if (compact) 6.dp else 8.dp,
+                bottom = if (compact) 6.dp else 8.dp,
             ),
             columnWidth = columnWidth,
             rowSpacing = rowSpacing,
-            columnSpacing = 12.dp,
+            columnSpacing = if (compact) 8.dp else 12.dp,
             itemKey = { it.id },
         ) { song ->
 

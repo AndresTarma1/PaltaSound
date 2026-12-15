@@ -22,8 +22,11 @@ import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.LayoutMode
+import example.nucleus.data.repository.MotionProfile
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.ThemeMode
+import example.nucleus.data.repository.TintIntensity
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.UserPreferencesRepository
@@ -72,6 +75,15 @@ object AppBackdropHolder {
 
 val LocalAppBackdrop = compositionLocalOf { AppBackdropHolder.state }
 val LocalIsSolidBackground = staticCompositionLocalOf { true }
+
+/** Densidad general de la interfaz (filas, tarjetas y rejillas). */
+val LocalUiDensity = staticCompositionLocalOf { UiDensity.COMFORTABLE }
+
+/** Modo de alto contraste activo. */
+val LocalHighContrast = staticCompositionLocalOf { false }
+
+/** Modo de transparencia reducida activo (fuerza superficies sólidas). */
+val LocalReduceTransparency = staticCompositionLocalOf { false }
 
 /** Config efectiva del tema: la de [AppTheme] (modelo o construida desde las preferencias legacy). */
 val LocalThemeConfig = compositionLocalOf { ThemeConfig.Defaults }
@@ -214,8 +226,14 @@ fun AppTheme(
     val cornerStyle by userPreferences.cornerStyle.collectAsState(CornerStyle.SOFT)
     val selectedFont by userPreferences.selectedFont.collectAsState("")
     val animationsEnabled by userPreferences.animationsEnabled.collectAsState(true)
+    val motionProfile by userPreferences.motionProfile.collectAsState(MotionProfile.BALANCED)
+    val reduceTransparency by userPreferences.reduceTransparency.collectAsState(false)
+    val highContrast by userPreferences.highContrast.collectAsState(false)
+    val tintIntensity by userPreferences.tintIntensity.collectAsState(TintIntensity.FULL)
+    val uiDensity by userPreferences.uiDensity.collectAsState(UiDensity.COMFORTABLE)
     val legacyUiScale by userPreferences.uiScale.collectAsState(1f)
     val railStyle by userPreferences.navigationRailStyle.collectAsState(NavigationRailStyle.DEFAULT)
+    SideEffect { MotionRuntime.profile = motionProfile }
 
     // Puente ThemeConfig: con config manda el modelo; sin el, el efectivo se construye
     // desde los flujos legacy para conservar exactamente el comportamiento actual.
@@ -259,7 +277,7 @@ fun AppTheme(
     val effCornerStyle = effectiveConfig.layout.cornerStyle
     val effBackgroundStyle = effectiveConfig.surface.appBackground
     val effFontName = effectiveConfig.typography.fontFamilyName
-    val effAnimationsEnabled = effectiveConfig.motion.animationsEnabled
+    val effAnimationsEnabled = effectiveConfig.motion.animationsEnabled && motionProfile != MotionProfile.INSTANT
     val effUiScale = effectiveConfig.typography.uiScale.coerceIn(0.7f, 2f)
     val effTextScale = effectiveConfig.typography.textScale.coerceIn(0.85f, 1.3f)
 
@@ -308,8 +326,11 @@ fun AppTheme(
     )
 
     val baseScheme = dynamicThemeState.colorScheme
-    val colorScheme = remember(baseScheme, isDarkTheme, effDarkLevel, seeds.first) {
-        if (isDarkTheme) baseScheme.darkened(effDarkLevel, seeds.first) else baseScheme
+    val colorScheme = remember(baseScheme, isDarkTheme, effDarkLevel, seeds.first, tintIntensity, highContrast) {
+        var scheme = if (isDarkTheme) baseScheme.darkened(effDarkLevel, seeds.first) else baseScheme
+        scheme = scheme.applyTintIntensity(tintIntensity)
+        if (highContrast) scheme = scheme.highContrast()
+        scheme
     }
 
     // Bloom del fondo: crossfade del background entre el scheme anterior y el
@@ -360,12 +381,17 @@ fun AppTheme(
         motionScheme = if (effAnimationsEnabled) MotionScheme.expressive() else InstantMotionScheme,
     ) {
         val backdrop = LocalAppBackdrop.current
+        val forceSolidSurface = reduceTransparency || highContrast
         CompositionLocalProvider(
             LocalAnimatedBackground provides animatedBackground,
             LocalDimens provides dimensFor(effLayoutMode),
             LocalLayoutMode provides effLayoutMode,
-            LocalIsSolidBackground provides (effBackgroundStyle == BackgroundStyle.SOLID_COLOR && !backdrop.active),
+            LocalUiDensity provides uiDensity,
+            LocalHighContrast provides highContrast,
+            LocalReduceTransparency provides reduceTransparency,
+            LocalIsSolidBackground provides (forceSolidSurface || (effBackgroundStyle == BackgroundStyle.SOLID_COLOR && !backdrop.active)),
             LocalChromeSurface provides when {
+                forceSolidSurface -> colorScheme.surfaceContainer
                 effDarkLevel == DarkLevel.BLACK || effBackgroundStyle != BackgroundStyle.SOLID_COLOR -> Color.Transparent
                 backdrop.active -> colorScheme.surfaceContainer.copy(
                     alpha = backdrop.scrollFraction.coerceIn(0f, 1f),
@@ -412,6 +438,43 @@ private fun ColorScheme.darkened(level: DarkLevel, accent: Color): ColorScheme =
         )
     }
 }
+
+private fun Color.desaturated(amount: Float): Color {
+    val gray = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+    fun mix(c: Float) = c + (gray - c) * amount
+    return Color(mix(red), mix(green), mix(blue), alpha)
+}
+
+/** Neutraliza superficies cuando el usuario pide que la paleta solo tiña controles. */
+private fun ColorScheme.applyTintIntensity(intensity: TintIntensity): ColorScheme {
+    if (intensity == TintIntensity.FULL) return this
+    val amount = if (intensity == TintIntensity.BALANCED) 0.55f else 0.95f
+    return copy(
+        tertiary = tertiary.desaturated(amount),
+        onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer.desaturated(amount),
+        onTertiaryContainer = onTertiaryContainer,
+        background = background.desaturated(amount),
+        surface = surface.desaturated(amount),
+        surfaceVariant = surfaceVariant.desaturated(amount),
+        surfaceDim = surfaceDim.desaturated(amount),
+        surfaceBright = surfaceBright.desaturated(amount),
+        surfaceContainerLowest = surfaceContainerLowest.desaturated(amount),
+        surfaceContainerLow = surfaceContainerLow.desaturated(amount),
+        surfaceContainer = surfaceContainer.desaturated(amount),
+        surfaceContainerHigh = surfaceContainerHigh.desaturated(amount),
+        surfaceContainerHighest = surfaceContainerHighest.desaturated(amount),
+        surfaceTint = surfaceTint.desaturated(amount),
+        inverseSurface = inverseSurface.desaturated(amount),
+    )
+}
+
+/** Refuerza bordes y texto secundario para accesibilidad. */
+private fun ColorScheme.highContrast(): ColorScheme = copy(
+    onSurfaceVariant = onSurface,
+    outline = onSurface,
+    outlineVariant = onSurface.copy(alpha = 0.55f),
+)
 
 private fun ThemePaletteStyle.toMaterial(): PaletteStyle = when (this) {
     ThemePaletteStyle.TONAL_SPOT -> PaletteStyle.TonalSpot

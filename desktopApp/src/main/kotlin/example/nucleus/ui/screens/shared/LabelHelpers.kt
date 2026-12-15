@@ -15,6 +15,10 @@ import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.data.repository.MiniPlayerStyle
+import example.nucleus.data.repository.MotionProfile
+import example.nucleus.data.repository.NowPlayingCoverSize
+import example.nucleus.data.repository.TintIntensity
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.ThemeMode
@@ -84,6 +88,33 @@ fun LayoutMode.displayName(): String = when (this) {
 fun HorizontalScrollMode.displayName(): String = when (this) {
     HorizontalScrollMode.SCROLLBAR -> stringResource(Res.string.horizontal_scroll_mode_scrollbar)
     HorizontalScrollMode.BUTTONS -> stringResource(Res.string.horizontal_scroll_mode_buttons)
+}
+
+@Composable
+fun MotionProfile.displayName(): String = when (this) {
+    MotionProfile.FLUID -> stringResource(Res.string.motion_profile_fluid)
+    MotionProfile.BALANCED -> stringResource(Res.string.motion_profile_balanced)
+    MotionProfile.INSTANT -> stringResource(Res.string.motion_profile_instant)
+}
+
+@Composable
+fun TintIntensity.displayName(): String = when (this) {
+    TintIntensity.FULL -> stringResource(Res.string.tint_intensity_full)
+    TintIntensity.BALANCED -> stringResource(Res.string.tint_intensity_balanced)
+    TintIntensity.MINIMAL -> stringResource(Res.string.tint_intensity_minimal)
+}
+
+@Composable
+fun UiDensity.displayName(): String = when (this) {
+    UiDensity.COMFORTABLE -> stringResource(Res.string.ui_density_comfortable)
+    UiDensity.COMPACT -> stringResource(Res.string.ui_density_compact)
+}
+
+@Composable
+fun NowPlayingCoverSize.displayName(): String = when (this) {
+    NowPlayingCoverSize.SMALL -> stringResource(Res.string.now_playing_cover_size_small)
+    NowPlayingCoverSize.MEDIUM -> stringResource(Res.string.now_playing_cover_size_medium)
+    NowPlayingCoverSize.LARGE -> stringResource(Res.string.now_playing_cover_size_large)
 }
 
 @Composable

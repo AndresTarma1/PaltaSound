@@ -8,6 +8,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -21,7 +23,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +45,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -187,9 +192,15 @@ fun NavigationDesktop(
     val appBgStyle by userPreferences.appBackgroundStyle.collectAsState(
         initialThemeConfig.surface.appBackground
     )
-    val effectiveLiquidGlass = canToggleLiquidGlassLive &&
-            liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR
     val blurEffectEnabled by userPreferences.blurEffectEnabled.collectAsState(true)
+    val railAutoHide by userPreferences.navigationRailAutoHide.collectAsState(false)
+    val railTranslucent by userPreferences.navigationRailTranslucent.collectAsState(true)
+    val reduceTransparency by userPreferences.reduceTransparency.collectAsState(false)
+    val highContrast by userPreferences.highContrast.collectAsState(false)
+    val forceSolid = reduceTransparency || highContrast
+    val effectiveRailTranslucent = railTranslucent && !forceSolid
+    val effectiveLiquidGlass = canToggleLiquidGlassLive &&
+            liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR && !forceSolid
 
     val playerState by playerViewModel.uiState.collectAsState()
     var isQueueVisible by remember { mutableStateOf(false) }
@@ -211,7 +222,8 @@ fun NavigationDesktop(
     // Estado exclusivo del rail: fuente única = caja del contenido. Compartir
     // contentHazeState con la capa de fondo diluía la muestra a un color plano.
     val railContentHazeState = rememberHazeState()
-    val railHazeState = if (blurEffectEnabled) railContentHazeState else null
+    val effectiveBlurEnabled = blurEffectEnabled && !forceSolid
+    val railHazeState = if (effectiveBlurEnabled && effectiveRailTranslucent) railContentHazeState else null
 
     LaunchedEffect(appMode) {
         if (!musicChrome) { isQueueVisible = false; onListenTogetherPanelOpenChange(false) }
@@ -240,6 +252,14 @@ fun NavigationDesktop(
     // romper sus bordes.
     val railOverlay = !railHorizontal && !square
     var railWidthPx by remember { mutableStateOf(0) }
+    val railHoverInteraction = remember { MutableInteractionSource() }
+    val railHovered by railHoverInteraction.collectIsHoveredAsState()
+    val railAutoHidden = railAutoHide && railOverlay && !isOnNowPlaying && !railHovered
+    val railRevealFraction by animateFloatAsState(
+        targetValue = if (railAutoHidden) 0f else 1f,
+        animationSpec = if (animationsEnabled) expressiveLayoutTween() else snap(),
+        label = "railAutoHide",
+    )
     val railInsetDp = with(LocalDensity.current) {
         if (railOverlay && !isOnNowPlaying) railWidthPx.toDp() else 0.dp
     }
@@ -407,7 +427,7 @@ fun NavigationDesktop(
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
-                                        liquidGlass = effectiveLiquidGlass,
+                                        liquidGlass = effectiveLiquidGlass && effectiveRailTranslucent,
                                         hazeState = railHazeState,
                                     )
                                 }
@@ -426,7 +446,7 @@ fun NavigationDesktop(
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
-                                        liquidGlass = effectiveLiquidGlass,
+                                        liquidGlass = effectiveLiquidGlass && effectiveRailTranslucent,
                                         hazeState = railHazeState,
                                     )
                                 }
@@ -793,7 +813,14 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterStart)
                                         .fillMaxHeight()
-                                        .onSizeChanged { railWidthPx = it.width },
+                                        .onSizeChanged { railWidthPx = it.width }
+                                        .hoverable(railHoverInteraction)
+                                        .graphicsLayer {
+                                            if (railAutoHide && !isOnNowPlaying) {
+                                                alpha = railRevealFraction
+                                                translationX = -railWidthPx * (1f - railRevealFraction)
+                                            }
+                                        },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
@@ -802,7 +829,14 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
                                         .fillMaxHeight()
-                                        .onSizeChanged { railWidthPx = it.width },
+                                        .onSizeChanged { railWidthPx = it.width }
+                                        .hoverable(railHoverInteraction)
+                                        .graphicsLayer {
+                                            if (railAutoHide && !isOnNowPlaying) {
+                                                alpha = railRevealFraction
+                                                translationX = railWidthPx * (1f - railRevealFraction)
+                                            }
+                                        },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }

@@ -44,12 +44,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import example.nucleus.data.repository.UiDensity
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.SectionHeaderRow
 import example.nucleus.ui.components.glass.LocalProgressiveTopInset
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.screens.shared.SectionListItem
@@ -59,8 +62,10 @@ import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.ui.components.layout.appScrollContentPadding
 
-internal val LibraryGridMinCellWidth = 150.dp
-internal val LibraryGridSpacing = 12.dp
+internal val LibraryGridMinCellWidth: Dp @Composable get() =
+    if (LocalUiDensity.current == UiDensity.COMPACT) 126.dp else 150.dp
+internal val LibraryGridSpacing: Dp @Composable get() =
+    if (LocalUiDensity.current == UiDensity.COMPACT) 8.dp else 12.dp
 
 /**
  * Desplazamiento suave compartido de la Library: al filtrar, ordenar o
