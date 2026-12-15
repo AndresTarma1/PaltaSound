@@ -30,8 +30,10 @@ import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.filterVideoSongs
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -181,6 +183,7 @@ class LibraryViewModel(
 
     private val _ytmState = MutableStateFlow<YtmLibraryState>(YtmLibraryState.Idle)
     val ytmState: StateFlow<YtmLibraryState> = _ytmState.asStateFlow()
+    private var ytmLoadJob: Job? = null
     private var ytmLibraryRequested = false
 
     // ── Fusión local+remoto (barata) → filtrado+ordenado en LibraryPresentation ──
@@ -309,8 +312,18 @@ class LibraryViewModel(
     init {
         // La biblioteca remota se solicita solo cuando el usuario abre Library, no al arrancar.
         loginState?.onEach { isLoggedIn ->
-                if (isLoggedIn && ytmLibraryRequested) loadYtmLibrary()
-                else _ytmState.value = YtmLibraryState.Idle
+                if (isLoggedIn) {
+                    if (ytmLibraryRequested) loadYtmLibrary()
+                } else {
+                    // Logout: cancelar una carga en vuelo y vaciar el estado remoto.
+                    ytmLoadJob?.cancel()
+                    ytmLoadJob = null
+                    _isRefreshingYtm.value = false
+                    _ytmState.value = YtmLibraryState.Idle
+                    if (_sourceFilter.value == LibrarySourceFilter.YOUTUBE) {
+                        _sourceFilter.value = LibrarySourceFilter.ALL
+                    }
+                }
             }?.launchIn(viewModelScope)
     }
 
@@ -344,10 +357,16 @@ class LibraryViewModel(
      *  skeleton): se marca isRefreshingYtm y se sustituye al llegar.
      */
     fun loadYtmLibrary() {
+        if (loginState?.value != true) {
+            _ytmState.value = YtmLibraryState.Idle
+            _isRefreshingYtm.value = false
+            return
+        }
         val hadData = _ytmState.value is YtmLibraryState.Success
         if (hadData) _isRefreshingYtm.value = true
         else _ytmState.value = YtmLibraryState.Loading
-        viewModelScope.launch {
+        ytmLoadJob?.cancel()
+        ytmLoadJob = viewModelScope.launch {
             try {
                 // Playlists
                 val playlists = YouTube.library("FEmusic_liked_playlists")
@@ -365,6 +384,7 @@ class LibraryViewModel(
                 // Podcasts guardados
                 val ytmPodcasts = fetchSavedPodcasts()
 
+                if (loginState?.value != true) return@launch
                 _ytmState.value = YtmLibraryState.Success(
                     playlists = playlists,
                     likedSongs = emptyList(),
@@ -373,6 +393,8 @@ class LibraryViewModel(
                     podcasts = ytmPodcasts,
                 )
                 lastYtmRefreshEpoch = Clock.System.now().toEpochMilliseconds()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // Con datos en pantalla se conservan: el error no vacía la lista.
                 if (_ytmState.value is YtmLibraryState.Loading) {

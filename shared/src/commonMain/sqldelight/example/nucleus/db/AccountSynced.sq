@@ -1,0 +1,37 @@
+CREATE TABLE IF NOT EXISTS AccountSyncedAlbum (
+    browseId TEXT NOT NULL PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS AccountSyncedArtist (
+    id TEXT NOT NULL PRIMARY KEY
+);
+
+markAlbumSynced:
+INSERT OR IGNORE INTO AccountSyncedAlbum (browseId) VALUES (?);
+
+clearAlbumSynced:
+DELETE FROM AccountSyncedAlbum WHERE browseId = ?;
+
+isAlbumSynced:
+SELECT COUNT(*) > 0 FROM AccountSyncedAlbum WHERE browseId = ?;
+
+deleteSyncedAlbums:
+DELETE FROM SavedAlbum WHERE browseId IN (SELECT browseId FROM AccountSyncedAlbum);
+
+clearAllAlbumSynced:
+DELETE FROM AccountSyncedAlbum;
+
+markArtistSynced:
+INSERT OR IGNORE INTO AccountSyncedArtist (id) VALUES (?);
+
+clearArtistSynced:
+DELETE FROM AccountSyncedArtist WHERE id = ?;
+
+isArtistSynced:
+SELECT COUNT(*) > 0 FROM AccountSyncedArtist WHERE id = ?;
+
+deleteSyncedArtists:
+DELETE FROM SavedArtist WHERE id IN (SELECT id FROM AccountSyncedArtist);
+
+clearAllArtistSynced:
+DELETE FROM AccountSyncedArtist;

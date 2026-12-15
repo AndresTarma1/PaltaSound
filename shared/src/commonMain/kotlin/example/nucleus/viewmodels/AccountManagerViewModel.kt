@@ -152,6 +152,7 @@ class AccountManagerViewModel(
 
     fun logout() {
         AccountManager.clearCookie()
+        syncUtils.clearAccountCacheOnLogout()
         _cookieInput.value = ""
         _cookieWarnings.value = emptyList()
         _uiState.value = AccountState.NotLoggedIn
@@ -159,6 +160,7 @@ class AccountManagerViewModel(
 
     fun reset() {
         AccountManager.clearCookie()
+        syncUtils.clearAccountCacheOnLogout()
         _cookieInput.value = ""
         _cookieWarnings.value = emptyList()
         _uiState.value = AccountState.NotLoggedIn

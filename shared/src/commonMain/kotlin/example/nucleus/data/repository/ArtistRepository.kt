@@ -33,6 +33,24 @@ class ArtistRepository(private val database: MusicPlayerDatabase) {
             subscriberCount = subscriberCount,
             savedAt = System.currentTimeMillis()
         )
+        // Guardado explícito del usuario: overvive al logout.
+        database.accountSyncedQueries.clearArtistSynced(artist.id)
+    }
+
+    /** Upsert de un artista traído por el sync de la cuenta (se limpia al cerrar sesión). */
+    suspend fun saveAccountArtist(artist: ArtistItem) = withContext(Dispatchers.IO) {
+        val existing = database.savedArtistQueries.selectById(artist.id).executeAsOneOrNull()
+        val alreadySynced = database.accountSyncedQueries.isArtistSynced(artist.id).executeAsOne()
+        database.savedArtistQueries.insert(
+            id = artist.id,
+            title = artist.title,
+            thumbnail = artist.thumbnail,
+            subscriberCount = null,
+            savedAt = System.currentTimeMillis()
+        )
+        if (existing == null || alreadySynced) {
+            database.accountSyncedQueries.markArtistSynced(artist.id)
+        }
     }
 
     suspend fun removeArtist(id: String) = withContext(Dispatchers.IO) {

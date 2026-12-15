@@ -31,7 +31,10 @@ class AlbumRepository(private val database: MusicPlayerDatabase) {
         database.savedAlbumQueries.exists(browseId).executeAsOneOrNull() ?: false
     }
 
+    /** Upsert de un álbum traído por el sync de la cuenta (se limpia al cerrar sesión). */
     suspend fun saveAlbum(album: AlbumItem) = withContext(Dispatchers.IO) {
+        val existing = database.savedAlbumQueries.selectById(album.browseId).executeAsOneOrNull()
+        val alreadySynced = database.accountSyncedQueries.isAlbumSynced(album.browseId).executeAsOne()
         database.savedAlbumQueries.insert(
             browseId = album.browseId,
             playlistId = album.playlistId,
@@ -42,10 +45,15 @@ class AlbumRepository(private val database: MusicPlayerDatabase) {
             explicit = if (album.explicit) 1L else 0L,
             savedAt = System.currentTimeMillis()
         )
+        if (existing == null || alreadySynced) {
+            database.accountSyncedQueries.markAlbumSynced(album.browseId)
+        }
     }
 
     suspend fun saveAlbumWithSongs(album: AlbumItem, songs: List<SongItem>) = withContext(Dispatchers.IO) {
         database.transaction {
+            // Guardado explícito del usuario: deja de ser copia de cuenta y sobrevive al logout.
+            database.accountSyncedQueries.clearAlbumSynced(album.browseId)
             database.savedAlbumQueries.insert(
                 browseId = album.browseId,
                 playlistId = album.playlistId,

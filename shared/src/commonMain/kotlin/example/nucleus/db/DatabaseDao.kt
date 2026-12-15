@@ -106,28 +106,24 @@ class DatabaseDao(private val database: MusicPlayerDatabase) {
     suspend fun clearSearchHistory() = history.clearSearchHistory()
 
     /**
-     * Wipes account-scoped library data when switching YouTube accounts: bookmarked remote
-     * playlists (e.g. "Liked Music") and saved songs/albums/artists/podcasts. Keeps the user's local
-     * playlists, downloads and local play history.
+     * Limpia únicamente lo que pertenece a la cuenta de YouTube Music: caché remota
+     * de playlists, canciones/podcasts sincronizados desde la cuenta y copias de
+     * álbumes/artistas que vinieron del sync de la cuenta.
      *
-     * Bookmarked playlists actually live in TWO places: the `Playlist` table (populated by
-     * SyncUtils's pull) and `SavedPlaylist` (populated by the playlist screen's bookmark button —
-     * the normal way users save a playlist, e.g. "Liked Music"). Only wiping the former left a
-     * stale "Liked Music" from the previous account visible after switching, since its real entry
-     * lived in SavedPlaylist and was never cleared.
+     * NO borra los guardados locales del usuario: playlists públicas guardadas en
+     * SavedPlaylist (con sus canciones), álbumes/artistas guardados localmente,
+     * playlists locales (LOCAL_), descargas ni historial.
      */
     suspend fun clearAccountLibrary() = withContext(Dispatchers.IO) {
+        // Solo caché/copias de la cuenta. Se conservan SavedPlaylist (playlists
+        // públicas o locales guardadas con sus canciones), álbumes/artistas
+        // guardados localmente, playlists LOCAL_, descargas e historial.
         playlists.deleteRemotePlaylists()
-        val staleSavedPlaylistIds = database.savedPlaylistQueries.selectRemoteIds().executeAsList()
-        staleSavedPlaylistIds.forEach { id ->
-            database.playlistSongMapQueries.deletePlaylistSongMapsByPlaylist(id)
-        }
-        database.savedPlaylistQueries.deleteRemote()
+        database.accountSyncedQueries.deleteSyncedAlbums()
+        database.accountSyncedQueries.deleteSyncedArtists()
+        database.accountSyncedQueries.clearAllAlbumSynced()
+        database.accountSyncedQueries.clearAllArtistSynced()
         database.savedSongQueries.deleteAll()
-        database.savedAlbumQueries.deleteAll()
-        database.savedArtistQueries.deleteAll()
-        // Los podcasts tambien son datos de la cuenta: sin esto, al cambiar de cuenta
-        // seguirian apareciendo en la biblioteca los de la anterior.
         database.savedPodcastQueries.deleteAll()
     }
 

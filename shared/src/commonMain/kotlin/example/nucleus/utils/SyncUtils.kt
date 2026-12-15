@@ -1,5 +1,6 @@
 package example.nucleus.utils
 
+import example.nucleus.data.account.AccountManager
 import example.nucleus.data.repository.AlbumRepository
 import example.nucleus.data.repository.ArtistRepository
 import example.nucleus.data.repository.PlaylistRepository
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 
 sealed class SyncOperation {
@@ -68,6 +70,7 @@ class SyncUtils(
     init { startProcessingQueue() }
 
     private fun startProcessingQueue() {
+        if (processingJob?.isActive == true) return
         processingJob = syncScope.launch {
             for (operation in syncChannel) {
                 try {
@@ -99,15 +102,48 @@ class SyncUtils(
     fun syncAutoSyncPlaylists() { syncScope.launch { syncChannel.send(SyncOperation.AutoSyncPlaylists) } }
     fun cleanupDuplicatePlaylists() { syncScope.launch { syncChannel.send(SyncOperation.CleanupDuplicates) } }
 
+    /**
+     * Al cerrar sesión: detiene la sincronización en curso, vacía la caché de la
+     * cuenta y deja la cola lista para un próximo login. Las playlists locales
+     * (LOCAL_), las descargas y el historial se conservan.
+     */
+    fun clearAccountCacheOnLogout() {
+        syncScope.launch {
+            try {
+                val running = processingJob
+                processingJob = null
+                running?.cancel()
+                withTimeoutOrNull(2_000) { running?.join() }
+                while (syncChannel.tryReceive().isSuccess) {
+                    // Descartar operaciones que quedaron en cola antes del logout.
+                }
+                database.clearAccountLibrary()
+                _syncState.value = SyncState()
+                Napier.i("SyncUtils: caché de la cuenta limpiada tras cerrar sesión")
+            } catch (e: Exception) {
+                Napier.w("SyncUtils: no se pudo limpiar la caché de la cuenta: ${e.message}")
+            } finally {
+                startProcessingQueue()
+            }
+        }
+    }
+
     private suspend fun executeFullSync() {
+        if (!AccountManager.isLoggedIn) return
         updateState { copy(overallStatus = SyncStatus.Syncing, currentOperation = "Syncing full library") }
         try {
             executeLikedSongs()
+            if (!AccountManager.isLoggedIn) return
             executeLibrarySongs()
+            if (!AccountManager.isLoggedIn) return
             executeUploadedSongs()
+            if (!AccountManager.isLoggedIn) return
             executeLikedAlbums()
+            if (!AccountManager.isLoggedIn) return
             executeUploadedAlbums()
+            if (!AccountManager.isLoggedIn) return
             executeArtistsSubscriptions()
+            if (!AccountManager.isLoggedIn) return
             executeSavedPlaylists()
             updateState { copy(overallStatus = SyncStatus.Completed, currentOperation = "") }
         } catch (e: Exception) {
@@ -126,6 +162,7 @@ class SyncUtils(
         updateState { copy(currentOperation = "Syncing liked songs") }
         try {
             val remoteSongs = YouTube.playlist("LM").completed().getOrThrow().songs
+            if (!AccountManager.isLoggedIn) return@withContext
             val remoteIds = remoteSongs.map { it.id }.toSet()
 
             // Refleja los des-likes hechos desde el propio YouTube.
@@ -156,6 +193,7 @@ class SyncUtils(
         updateState { copy(currentOperation = "Syncing library songs") }
         try {
             val remoteSongs = YouTube.library("FEmusic_liked_videos").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
+            if (!AccountManager.isLoggedIn) return@withContext
             remoteSongs.forEach { song ->
                 songRepository.saveSong(song)
             }
@@ -168,6 +206,7 @@ class SyncUtils(
         updateState { copy(currentOperation = "Syncing uploaded songs") }
         try {
             val remoteSongs = YouTube.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
+            if (!AccountManager.isLoggedIn) return@withContext
             remoteSongs.forEach { song ->
                 songRepository.saveSong(song)
             }
@@ -180,6 +219,7 @@ class SyncUtils(
         updateState { copy(currentOperation = "Syncing liked albums") }
         try {
             val remoteAlbums = YouTube.library("FEmusic_liked_albums").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>().orEmpty()
+            if (!AccountManager.isLoggedIn) return@withContext
             remoteAlbums.forEach { album ->
                 albumRepository.saveAlbum(album)
             }
@@ -192,6 +232,7 @@ class SyncUtils(
         updateState { copy(currentOperation = "Syncing uploaded albums") }
         try {
             val remoteAlbums = YouTube.library("FEmusic_library_privately_owned_releases").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>().orEmpty()
+            if (!AccountManager.isLoggedIn) return@withContext
             remoteAlbums.forEach { album ->
                 albumRepository.saveAlbum(album)
             }
@@ -204,6 +245,7 @@ class SyncUtils(
         updateState { copy(currentOperation = "Syncing artists") }
         try {
             val remoteArtists = YouTube.library("FEmusic_library_corpus_artists").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.ArtistItem>().orEmpty()
+            if (!AccountManager.isLoggedIn) return@withContext
             val remoteIds = remoteArtists.map { it.id }.toSet()
 
             // Refleja las des-suscripciones hechas desde el propio YouTube: elimina artistas guardados
@@ -215,7 +257,7 @@ class SyncUtils(
                 .forEach { artistRepository.removeArtist(it) }
 
             remoteArtists.forEach { artist ->
-                artistRepository.saveArtist(artist)
+                artistRepository.saveAccountArtist(artist)
             }
         } catch (e: Exception) {
             Napier.e("Failed syncing artists", e)
@@ -234,6 +276,7 @@ class SyncUtils(
                 .filterNot { it.id == "LM" || it.id == "SE" || it.title.isBlank() }
                 .reversed()
 
+            if (!AccountManager.isLoggedIn) return@withContext
             val localPlaylists = database.playlistsByNameAsc().first()
 
             remotePlaylists.forEach { playlist ->
@@ -294,6 +337,7 @@ class SyncUtils(
                 delay(50.milliseconds)
             }
             if (token != null) return@withContext
+            if (!AccountManager.isLoggedIn) return@withContext
             // Guardar bajo el id con el que se abrió (puede diferir del browseId remoto,
             // p. ej. espejos de playlists locales): si no, la caché se parte en dos filas.
             playlistRepository.savePlaylistWithSongs(first.playlist.copy(id = playlistId), allSongs)
@@ -309,6 +353,7 @@ class SyncUtils(
      * vinculadas sincronizan (se excluyen con el toggle).
      */
     private suspend fun executeAutoSyncPlaylists() = withContext(Dispatchers.IO) {
+        if (!AccountManager.isLoggedIn) return@withContext
         updateState { copy(currentOperation = "Syncing auto-sync playlists") }
         try {
             database.allPlaylists().first()
@@ -332,6 +377,7 @@ class SyncUtils(
      */
     private suspend fun executeLikedPlaylistRefresh() {
         try {
+            if (!AccountManager.isLoggedIn) return
             if (!playlistRepository.isPlaylistSavedOnce("LM")) return
             updateState { copy(currentOperation = "Syncing liked songs playlist") }
             executeSinglePlaylist("LM", "LM")

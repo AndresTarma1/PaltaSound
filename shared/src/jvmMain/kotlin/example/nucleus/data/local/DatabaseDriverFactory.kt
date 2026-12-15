@@ -126,7 +126,30 @@ actual object DatabaseDriverFactory {
             """.trimIndent(),
             // Las letras ya no se persisten (viven solo en memoria durante la sesion, ver
             // PlayerViewModel). Esto borra lo que versiones anteriores dejaron en disco.
-            "DROP TABLE IF EXISTS Lyrics"
+            "DROP TABLE IF EXISTS Lyrics",
+            // Marcadores de copias traídas por el sync de la cuenta (para no borrar
+            // guardados locales al cerrar sesión).
+            """
+            CREATE TABLE IF NOT EXISTS AccountSyncedAlbum (
+                browseId TEXT NOT NULL PRIMARY KEY
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS AccountSyncedArtist (
+                id TEXT NOT NULL PRIMARY KEY
+            )
+            """.trimIndent(),
+            // Backfill de datos previos: los álbumes guardados solo por sync no tienen
+            // fila en Album; los artistas del sync se guardaban sin subscriberCount.
+            """
+            INSERT OR IGNORE INTO AccountSyncedAlbum (browseId)
+            SELECT browseId FROM SavedAlbum
+            WHERE browseId NOT IN (SELECT id FROM Album)
+            """.trimIndent(),
+            """
+            INSERT OR IGNORE INTO AccountSyncedArtist (id)
+            SELECT id FROM SavedArtist WHERE subscriberCount IS NULL
+            """.trimIndent()
         )
         for (sql in statements) {
             try {
