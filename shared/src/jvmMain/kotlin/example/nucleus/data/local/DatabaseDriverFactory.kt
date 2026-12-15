@@ -149,7 +149,28 @@ actual object DatabaseDriverFactory {
             """
             INSERT OR IGNORE INTO AccountSyncedArtist (id)
             SELECT id FROM SavedArtist WHERE subscriberCount IS NULL
-            """.trimIndent()
+            """.trimIndent(),
+            // Marcador de playlists privadas guardadas; se ocultan sin sesión.
+            """
+            CREATE TABLE IF NOT EXISTS PrivatePlaylist (
+                id TEXT NOT NULL PRIMARY KEY
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS SchemaFlags (
+                name TEXT NOT NULL PRIMARY KEY
+            )
+            """.trimIndent(),
+            // Migración única: playlists remotas guardadas con 0 canciones en caché
+            // (p. ej. privadas que nunca se pudieron cargar) se marcan como privadas.
+            """
+            INSERT OR IGNORE INTO PrivatePlaylist (id)
+            SELECT sp.id FROM SavedPlaylist sp
+            WHERE sp.id NOT LIKE 'LOCAL_%'
+              AND NOT EXISTS (SELECT 1 FROM PlaylistSongMap m WHERE m.playlistId = sp.id)
+              AND NOT EXISTS (SELECT 1 FROM SchemaFlags WHERE name = 'private_zero_saved_playlists_v1')
+            """.trimIndent(),
+            "INSERT OR IGNORE INTO SchemaFlags (name) VALUES ('private_zero_saved_playlists_v1')"
         )
         for (sql in statements) {
             try {

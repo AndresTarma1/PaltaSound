@@ -35,3 +35,19 @@ DELETE FROM SavedArtist WHERE id IN (SELECT id FROM AccountSyncedArtist);
 
 clearAllArtistSynced:
 DELETE FROM AccountSyncedArtist;
+
+CREATE TABLE IF NOT EXISTS PrivatePlaylist (
+    id TEXT NOT NULL PRIMARY KEY
+);
+
+markPrivatePlaylist:
+INSERT OR IGNORE INTO PrivatePlaylist (id) VALUES (?);
+
+clearPrivatePlaylist:
+DELETE FROM PrivatePlaylist WHERE id = ?;
+
+isPrivatePlaylist:
+SELECT COUNT(*) > 0 FROM PrivatePlaylist WHERE id = ?;
+
+selectPrivateIds:
+SELECT id FROM PrivatePlaylist;

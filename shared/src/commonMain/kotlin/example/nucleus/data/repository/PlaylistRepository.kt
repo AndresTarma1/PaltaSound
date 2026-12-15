@@ -127,6 +127,33 @@ class PlaylistRepository(
             .mapToOneOrNull(Dispatchers.IO)
             .map { it?.isAutoSync == 1L }
 
+    suspend fun isAutoSyncEnabled(playlistId: String): Boolean = withContext(Dispatchers.IO) {
+        database.playlistQueries.playlistById(playlistId).executeAsOneOrNull()?.isAutoSync == 1L
+    }
+
+    fun privatePlaylistIds(): Flow<Set<String>> =
+        database.accountSyncedQueries.selectPrivateIds()
+            .asFlow()
+            .mapToList(Dispatchers.IO)
+            .map { it.toSet() }
+
+    suspend fun isPlaylistPrivate(playlistId: String): Boolean = withContext(Dispatchers.IO) {
+        database.accountSyncedQueries.isPrivatePlaylist(playlistId).executeAsOne()
+    }
+
+    suspend fun recordPlaylistPrivacy(playlistId: String, privacy: String?) = withContext(Dispatchers.IO) {
+        updatePrivacyMarker(playlistId, privacy)
+    }
+
+    private fun updatePrivacyMarker(playlistId: String, privacy: String?) {
+        if (privacy == null) return
+        if (privacy.equals("PRIVATE", ignoreCase = true)) {
+            database.accountSyncedQueries.markPrivatePlaylist(playlistId)
+        } else {
+            database.accountSyncedQueries.clearPrivatePlaylist(playlistId)
+        }
+    }
+
     /**
      * Vincula una playlist local con su espejo remoto (creado por el mirror de ytm-sync).
      * A partir de aquí la fila cuenta como vinculada: el push va directo al remoto y el
@@ -259,11 +286,13 @@ class PlaylistRepository(
             thumbnail = playlist.thumbnail?.takeIf { it.isNotBlank() } ?: existing?.thumbnail,
             savedAt = System.currentTimeMillis()
         )
+        updatePrivacyMarker(playlist.id, playlist.privacy)
     }
 
     suspend fun removePlaylist(id: String) = withContext(Dispatchers.IO) {
         database.savedPlaylistQueries.delete(id)
         database.playlistSongMapQueries.deletePlaylistSongMapsByPlaylist(id)
+        database.accountSyncedQueries.clearPrivatePlaylist(id)
     }
 
     suspend fun savePlaylistWithSongs(playlist: PlaylistItem, songs: List<SongItem>) = withContext(Dispatchers.IO) {
@@ -281,6 +310,7 @@ class PlaylistRepository(
                 thumbnail = playlist.thumbnail?.takeIf { it.isNotBlank() } ?: existing?.thumbnail,
                 savedAt = System.currentTimeMillis()
             )
+            updatePrivacyMarker(playlist.id, playlist.privacy)
 
             database.playlistSongMapQueries.deletePlaylistSongMapsByPlaylist(playlist.id)
 

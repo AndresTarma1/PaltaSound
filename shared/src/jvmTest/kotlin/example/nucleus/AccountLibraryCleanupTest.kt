@@ -10,8 +10,10 @@ import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AccountLibraryCleanupTest {
     private val files = mutableListOf<File>()
@@ -130,8 +132,43 @@ class AccountLibraryCleanupTest {
         val (driver, _) = freshDb()
         driver.execute(null, "DROP TABLE AccountSyncedAlbum", 0)
         driver.execute(null, "DROP TABLE AccountSyncedArtist", 0)
+        driver.execute(null, "DROP TABLE PrivatePlaylist", 0)
         DatabaseDriverFactory.applyAdditiveSchema(driver)
         DatabaseDriverFactory.applyAdditiveSchema(driver)
+        driver.close()
+    }
+
+    @Test
+    fun `legacy zero-song saved playlists are marked private only once`() {
+        val (driver, db) = freshDb()
+        driver.execute(null, "DROP TABLE PrivatePlaylist", 0)
+        db.savedPlaylistQueries.insert(
+            id = "PL_empty_private",
+            title = "Sad Songs",
+            authorName = "brend soor",
+            authorId = null,
+            songCountText = "0 canciones",
+            thumbnail = null,
+            savedAt = 1L,
+        )
+        db.savedPlaylistQueries.insert(
+            id = "LOCAL_1",
+            title = "Local",
+            authorName = null,
+            authorId = null,
+            songCountText = "0 canciones",
+            thumbnail = null,
+            savedAt = 1L,
+        )
+
+        DatabaseDriverFactory.applyAdditiveSchema(driver)
+        assertTrue(db.accountSyncedQueries.isPrivatePlaylist("PL_empty_private").executeAsOne())
+        assertFalse(db.accountSyncedQueries.isPrivatePlaylist("LOCAL_1").executeAsOne())
+
+        // Si luego se vuelve pública/conocida, un arranque posterior no debe re-marcarla.
+        db.accountSyncedQueries.clearPrivatePlaylist("PL_empty_private")
+        DatabaseDriverFactory.applyAdditiveSchema(driver)
+        assertFalse(db.accountSyncedQueries.isPrivatePlaylist("PL_empty_private").executeAsOne())
         driver.close()
     }
 }

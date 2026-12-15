@@ -1006,6 +1006,15 @@ object YouTube {
                     ?: base?.musicEditablePlaylistDetailHeaderRenderer?.header?.musicResponsiveHeaderRenderer
 
             val editable = base?.musicEditablePlaylistDetailHeaderRenderer != null
+            val privacy: String? = when {
+                base?.musicEditablePlaylistDetailHeaderRenderer != null ->
+                    base?.musicEditablePlaylistDetailHeaderRenderer?.editHeader
+                        ?.musicPlaylistEditHeaderRenderer?.privacy ?: "PUBLIC"
+                base?.musicResponsiveHeaderRenderer != null -> "PUBLIC"
+                response.header?.musicDetailHeaderRenderer != null -> "PUBLIC"
+                response.header?.musicHeaderRenderer != null -> "PUBLIC"
+                else -> null
+            }
 
             val description: String? =
                 header?.description?.musicDescriptionShelfRenderer?.description?.runs?.joinToString("") { it.text }
@@ -1113,6 +1122,7 @@ object YouTube {
                         isEditable = editable,
                         description = description,
                         authorAvatarUrl = authorAvatarUrl,
+                        privacy = privacy,
                     ),
                 songs = run {
                     val twoColShelf =

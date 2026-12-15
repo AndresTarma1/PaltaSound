@@ -214,6 +214,10 @@ class PlaylistManagerViewModel(
             val cachedPlaylist = repository.getCachedPlaylistItem(playlistId)
 
             if (!force && cachedSongs != null && cachedPlaylist != null) {
+                if (repository.isPlaylistPrivate(playlistId) && !AccountManager.loginState.value) {
+                    _uiState.value = PlaylistState.Error("Esta playlist es privada. Inicia sesión para verla.")
+                    return@launch
+                }
                 log.info("Cargando playlist desde caché local: $playlistId (${cachedSongs.size} canciones)")
                 _songs.value = cachedSongs
                 _continuation.value = null
@@ -229,11 +233,12 @@ class PlaylistManagerViewModel(
                     isFromCache = true,
                     isSaved = saved,
                 )
-                // Stale-while-revalidate: la caché se muestra al instante, pero si la playlist
-                // está vinculada a una real de YouTube se refresca en segundo plano para que
-                // "guardar" no signifique "congelar". LM se refresca por su propio id.
+                // Stale-while-revalidate solo si la sincronización automática está activada.
+                // Con el toggle apagado se respeta la caché local y no se llama a YouTube al abrir.
                 val refreshId = if (playlistId == "LM") "LM" else repository.getBrowseId(playlistId)
-                if (refreshId != null) refreshFromNetwork(playlistId, refreshId)
+                if (refreshId != null && repository.isAutoSyncEnabled(playlistId)) {
+                    refreshFromNetwork(playlistId, refreshId)
+                }
                 return@launch
             }
 
@@ -243,17 +248,29 @@ class PlaylistManagerViewModel(
             if (!isActive) return@launch
             result
                 .onSuccess { page ->
-                    if(page.songs.isNotEmpty()){
-
+                    if (page.playlist.privacy.equals("PRIVATE", ignoreCase = true) &&
+                        !AccountManager.loginState.value
+                    ) {
+                        _uiState.value = PlaylistState.Error("Esta playlist es privada. Inicia sesión para verla.")
+                        return@onSuccess
+                    }
+                    // Una respuesta sin header ni canciones (p. ej. playlist privada sin sesión)
+                    // no debe dejar la pantalla en Loading para siempre.
+                    if (page.playlist.title.isBlank() && page.songs.isEmpty()) {
+                        _uiState.value = PlaylistState.Error(
+                            "No se pudo cargar la playlist. Puede ser privada o necesitar iniciar sesión."
+                        )
+                        return@onSuccess
+                    }
+                    repository.recordPlaylistPrivacy(playlistId, page.playlist.privacy)
                     _songs.value = page.songs
-                    _continuation.value = if (page.songsContinuation != null) page.songsContinuation else null
+                    _continuation.value = page.songsContinuation?.takeIf { it.isNotBlank() }
                     val saved = repository.isPlaylistSavedOnce(playlistId)
                     _uiState.value = PlaylistState.Success(
                         playlistPage = page,
                         isFromCache = false,
                         isSaved = saved,
                     )
-                    }
                 }
                 .onFailure {
                     _uiState.value = PlaylistState.Error(it.message ?: "Error desconocido")
@@ -496,7 +513,14 @@ class PlaylistManagerViewModel(
                             songs = allSongs
                         )
                         _lastSyncedAt.value = repository.getSavedAt(playlistId)
-                        updateSuccess { copy(isFromCache = false) }
+                        updateSuccess {
+                            copy(
+                                isFromCache = false,
+                                playlistPage = playlistPage.copy(
+                                    playlist = playlistPage.playlist.copy(privacy = page.playlist.privacy)
+                                ),
+                            )
+                        }
                         log.info("Playlist refrescada desde YouTube: $playlistId (${allSongs.size} canciones)")
                     }
                     .onFailure {

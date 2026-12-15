@@ -170,7 +170,14 @@ class LibraryViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    val savedPlaylists = playlistRepository.getSavedPlaylists().map { it.map(::savedPlaylistToPlaylistItem) }
+    val savedPlaylists = combine(
+        playlistRepository.getSavedPlaylists().map { it.map(::savedPlaylistToPlaylistItem) },
+        loginState ?: AccountManager.loginState,
+        playlistRepository.privatePlaylistIds(),
+    ) { list, loggedIn, privateIds ->
+        // Las playlists privadas guardadas solo se muestran con sesión iniciada.
+        if (loggedIn) list else list.filterNot { it.id in privateIds }
+    }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -608,8 +615,13 @@ class LibraryPlaylistsViewModel(
     private val playlistRepository: PlaylistRepository,
     private val userPreferences: UserPreferencesRepository,
 ) : ViewModel() {
-    val savedPlaylists = playlistRepository.getSavedPlaylists().map { it.map(::savedPlaylistToPlaylistItem) }
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val savedPlaylists = combine(
+        playlistRepository.getSavedPlaylists().map { it.map(::savedPlaylistToPlaylistItem) },
+        AccountManager.loginState,
+        playlistRepository.privatePlaylistIds(),
+    ) { list, loggedIn, privateIds ->
+        if (loggedIn) list else list.filterNot { it.id in privateIds }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val localPlaylists = savedPlaylists.map { playlists ->
         playlists.filter { it.id.startsWith("LOCAL_") }
