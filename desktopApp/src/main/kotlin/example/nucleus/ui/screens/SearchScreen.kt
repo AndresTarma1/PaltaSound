@@ -260,6 +260,7 @@ fun SearchScreen(
                 onMoodClick = { browseId, params -> actions.onNavigate(ScreenConfig.YouTubeBrowse(browseId, params)) },
                 onFilterChange = actions.onFilterChange,
                 onLoadMore = actions.onLoadMore,
+                onRetry = actions.onSearch,
                 topInset = topBarHeight,
             )
         }

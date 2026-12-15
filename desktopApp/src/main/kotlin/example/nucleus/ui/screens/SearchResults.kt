@@ -226,6 +226,7 @@ fun ResultsList(
     filter: YouTube.SearchFilter?,
     onFilterChange: (YouTube.SearchFilter?) -> Unit,
     onLoadMore: () -> Unit,
+    onRetry: () -> Unit = {},
     topInset: Dp = 0.dp,
 ) {
     val listState = rememberLazyListState()
@@ -294,9 +295,12 @@ fun ResultsList(
                 }
 
                 uiState is SearchState.Error -> {
-                    EmptyStateView(
+                    ExpressiveEmptyState(
                         icon = Icons.Default.ErrorOutline,
-                        message = stringResource(Res.string.something_went_wrong),
+                        title = stringResource(Res.string.something_went_wrong),
+                        subtitle = uiState.message.takeIf { it.isNotBlank() },
+                        actionLabel = stringResource(Res.string.retry),
+                        onAction = onRetry,
                     )
                 }
 

@@ -163,8 +163,10 @@ class SearchViewModel(
     }
 
     private var searchJob: Job? = null
+    private var continuationJob: Job? = null
     fun search() {
         searchJob?.cancel()
+        continuationJob?.cancel()
 
         if (_searchQuery.value.isBlank()) {
             _uiState.value = SearchState.Idle
@@ -206,19 +208,26 @@ class SearchViewModel(
         if (current.isLoadingMore) return
         if (current.continuation == null) return
 
-        viewModelScope.launch {
+        continuationJob?.cancel()
+        continuationJob = viewModelScope.launch {
             _uiState.value = current.copy(isLoadingMore = true)
 
             YouTube.searchContinuation(current.continuation)
                 .onSuccess { response ->
-                    _uiState.value = current.copy(
-                        items = (current.items + response.items).distinctBy { it.id },
+                    val latest = _uiState.value
+                    if (latest !is SearchState.Success || !latest.isLoadingMore) return@onSuccess
+                    _uiState.value = latest.copy(
+                        items = (latest.items + response.items).distinctBy { it.id },
                         continuation = response.continuation,
                         isLoadingMore = false
                     )
                 }
                 .onFailure {
                     Logger.getGlobal().warning("Failed to load continuation: ${it.message}")
+                    val latest = _uiState.value
+                    if (latest is SearchState.Success && latest.isLoadingMore) {
+                        _uiState.value = latest.copy(isLoadingMore = false)
+                    }
                 }
         }
     }

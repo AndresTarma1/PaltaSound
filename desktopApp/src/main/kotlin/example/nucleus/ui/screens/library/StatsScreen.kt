@@ -57,17 +57,26 @@ fun StatsScreen(onBack: () -> Unit) {
     var topAlbums by remember { mutableStateOf<List<TopAlbumEntry>>(emptyList()) }
     var topArtists by remember { mutableStateOf<List<TopArtistEntry>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(period) {
         isLoading = true
-        val now = System.currentTimeMillis()
-        val from = period.windowMs?.let { now - it } ?: 0L
-        totalTime = databaseDao.totalPlayTimeInRange(from, now)
-        uniqueSongs = databaseDao.uniqueSongCountInRange(from, now)
-        topSongs = databaseDao.topSongs(10)
-        topAlbums = databaseDao.topAlbums(10)
-        topArtists = databaseDao.topArtists(10)
-        isLoading = false
+        loadError = null
+        try {
+            val now = System.currentTimeMillis()
+            val from = period.windowMs?.let { now - it } ?: 0L
+            totalTime = databaseDao.totalPlayTimeInRange(from, now)
+            uniqueSongs = databaseDao.uniqueSongCountInRange(from, now)
+            topSongs = databaseDao.topSongs(10)
+            topAlbums = databaseDao.topAlbums(10)
+            topArtists = databaseDao.topArtists(10)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            loadError = e.message ?: "No se pudieron cargar las estadísticas"
+        } finally {
+            isLoading = false
+        }
     }
 
     Scaffold(
@@ -109,6 +118,16 @@ fun StatsScreen(onBack: () -> Unit) {
         ) {
             when {
                 isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                loadError != null -> Box(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = loadError.orEmpty(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 else -> {
                     val statsListState = rememberLazyListState()
                     Box(Modifier.fillMaxSize()) {

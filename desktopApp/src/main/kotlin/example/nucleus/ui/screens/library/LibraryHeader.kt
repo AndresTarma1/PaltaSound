@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -95,7 +96,9 @@ import example.nucleus.generated.resources.library_view_grid
 import example.nucleus.generated.resources.library_view_list
 import example.nucleus.generated.resources.sort_ascending
 import example.nucleus.generated.resources.sort_descending
+import example.nucleus.generated.resources.could_not_load_content
 import example.nucleus.generated.resources.refresh_ytm
+import example.nucleus.generated.resources.retry
 import example.nucleus.generated.resources.stats_title
 import example.nucleus.generated.resources.tab_albums
 import example.nucleus.generated.resources.tab_artists
@@ -108,6 +111,7 @@ import example.nucleus.ui.components.glass.GlassFilterChip
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.components.shimmerBackground
 import example.nucleus.ui.screens.shared.displayName
+import example.nucleus.ui.themes.AppShapes
 import example.nucleus.viewmodels.LibrarySortField
 import example.nucleus.viewmodels.LibraryTab
 import example.nucleus.viewmodels.LibrarySourceFilter
@@ -460,6 +464,53 @@ internal fun LibraryHeader(
                         )
                     }
 
+                }
+            }
+        }
+
+        // Si falló la carga de la biblioteca remota, avisar y ofrecer reintento
+        // en vez de dejar las pestañas como si estuvieran vacías.
+        (state.ytmState as? YtmLibraryState.Error)?.let { error ->
+            Surface(
+                onClick = actions.onRefreshYtm,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    .pointerHoverIcon(PointerIcon.Hand),
+                shape = AppShapes.large,
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(Res.string.could_not_load_content),
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        if (error.message.isNotBlank()) {
+                            Text(
+                                text = error.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
+                                maxLines = 2,
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(Res.string.retry),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
                 }
             }
         }
