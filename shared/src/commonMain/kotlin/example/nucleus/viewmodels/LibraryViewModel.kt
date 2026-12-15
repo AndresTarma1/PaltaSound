@@ -309,6 +309,11 @@ class LibraryViewModel(
     val sortedFilteredPodcasts = preparedLibrary.map { it.podcasts }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    private var lastYtmRefreshEpoch = 0L
+    private val _isRefreshingYtm = MutableStateFlow(false)
+    /** Refresco de fondo con datos en pantalla: no hay skeleton, solo revalida. */
+    val isRefreshingYtm: StateFlow<Boolean> = _isRefreshingYtm.asStateFlow()
+
     init {
         // La biblioteca remota se solicita solo cuando el usuario abre Library, no al arrancar.
         loginState?.onEach { isLoggedIn ->
@@ -326,11 +331,6 @@ class LibraryViewModel(
                 }
             }?.launchIn(viewModelScope)
     }
-
-    private var lastYtmRefreshEpoch = 0L
-    private val _isRefreshingYtm = MutableStateFlow(false)
-    /** Refresco de fondo con datos en pantalla: no hay skeleton, solo revalida. */
-    val isRefreshingYtm: StateFlow<Boolean> = _isRefreshingYtm.asStateFlow()
 
     private fun isYtmRefreshStale(now: Long = Clock.System.now().toEpochMilliseconds()) =
         now - lastYtmRefreshEpoch >= LIBRARY_REFRESH_TTL_MILLIS
