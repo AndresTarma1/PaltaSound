@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.CornerStyle
+import example.nucleus.data.repository.HorizontalScrollMode
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.data.repository.ThemeMode
@@ -29,6 +30,9 @@ class AppearanceSettingsViewModel(
 
     val layoutMode: StateFlow<LayoutMode> = preferencesRepository.layoutMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LayoutMode.ATTACHED)
+
+    val horizontalScrollMode: StateFlow<HorizontalScrollMode> = preferencesRepository.horizontalScrollMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HorizontalScrollMode.SCROLLBAR)
 
 
     val navigationRailStyle: StateFlow<NavigationRailStyle> = preferencesRepository.navigationRailStyle
@@ -89,6 +93,10 @@ class AppearanceSettingsViewModel(
 
     fun setLayoutMode(mode: LayoutMode) {
         viewModelScope.launch { preferencesRepository.setLayoutMode(mode) }
+    }
+
+    fun setHorizontalScrollMode(mode: HorizontalScrollMode) {
+        viewModelScope.launch { preferencesRepository.setHorizontalScrollMode(mode) }
     }
 
     val cornerStyle: StateFlow<CornerStyle> = preferencesRepository.cornerStyle

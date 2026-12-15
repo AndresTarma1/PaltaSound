@@ -8,6 +8,7 @@ import example.nucleus.data.repository.AppLocale
 import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.AudioQuality
 import example.nucleus.data.repository.DarkLevel
+import example.nucleus.data.repository.HorizontalScrollMode
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.LoudnessLevel
 import example.nucleus.data.repository.LyricsAnimationStyle
@@ -77,6 +78,12 @@ fun NavigationRailStyle.displayName(): String = when (this) {
 fun LayoutMode.displayName(): String = when (this) {
     LayoutMode.ATTACHED -> stringResource(Res.string.layout_attached)
     LayoutMode.SQUARE -> stringResource(Res.string.layout_square)
+}
+
+@Composable
+fun HorizontalScrollMode.displayName(): String = when (this) {
+    HorizontalScrollMode.SCROLLBAR -> stringResource(Res.string.horizontal_scroll_mode_scrollbar)
+    HorizontalScrollMode.BUTTONS -> stringResource(Res.string.horizontal_scroll_mode_buttons)
 }
 
 @Composable

@@ -79,12 +79,14 @@ fun AppearanceSettingsGroup() {
     val layout by viewModel.layoutMode.collectAsState()
     val scale by viewModel.uiScale.collectAsState()
     val animations by viewModel.animationsEnabled.collectAsState()
+    val horizontalScrollMode by viewModel.horizontalScrollMode.collectAsState()
 
 
     var showThemeDropdown by remember { mutableStateOf(false) }
     var showDarkLevelDropdown by remember { mutableStateOf(false) }
     var showLayoutDropdown by remember { mutableStateOf(false) }
     var showCornerStyleDropdown by remember { mutableStateOf(false) }
+    var showHorizontalScrollDropdown by remember { mutableStateOf(false) }
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
         title = {
@@ -210,7 +212,7 @@ fun AppearanceSettingsGroup() {
             currentValue = layoutMode.displayName(),
             expanded = showLayoutDropdown,
             onExpandedChange = { showLayoutDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             options = listOf(LayoutMode.ATTACHED, LayoutMode.SQUARE).map { it to it.displayName() },
             isSelected = { it == layoutMode },
             onSelect = { viewModel.setLayoutMode(it); showLayoutDropdown = false },
@@ -221,10 +223,21 @@ fun AppearanceSettingsGroup() {
             currentValue = cornerStyle.displayName(),
             expanded = showCornerStyleDropdown,
             onExpandedChange = { showCornerStyleDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             options = CornerStyle.entries.map { it to it.displayName() },
             isSelected = { it == cornerStyle },
             onSelect = { viewModel.setCornerStyle(it); showCornerStyleDropdown = false },
+        )
+        DropdownSelector(
+            label = stringResource(Res.string.horizontal_scroll_mode),
+            icon = Icons.Rounded.SwapHoriz,
+            currentValue = horizontalScrollMode.displayName(),
+            expanded = showHorizontalScrollDropdown,
+            onExpandedChange = { showHorizontalScrollDropdown = it },
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            options = HorizontalScrollMode.entries.map { it to it.displayName() },
+            isSelected = { it == horizontalScrollMode },
+            onSelect = { viewModel.setHorizontalScrollMode(it); showHorizontalScrollDropdown = false },
         )
     }
     SettingsGroup(

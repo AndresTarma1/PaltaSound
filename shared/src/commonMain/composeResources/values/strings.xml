@@ -966,6 +966,11 @@
     <string name="design_section_nowplaying">Now Playing</string>
     <string name="settings_sec_color">Color</string>
     <string name="settings_sec_layout_corners">Disposición y esquinas</string>
+    <string name="horizontal_scroll_mode">Scroll horizontal</string>
+    <string name="horizontal_scroll_mode_scrollbar">Barra de desplazamiento</string>
+    <string name="horizontal_scroll_mode_buttons">Botones laterales</string>
+    <string name="horizontal_scroll_previous">Desplazar a la izquierda</string>
+    <string name="horizontal_scroll_next">Desplazar a la derecha</string>
     <string name="settings_sec_glass_fine">Ajuste fino del cristal</string>
     <string name="settings_sec_quality">Calidad de audio</string>
     <string name="settings_sec_streaming">Streaming</string>

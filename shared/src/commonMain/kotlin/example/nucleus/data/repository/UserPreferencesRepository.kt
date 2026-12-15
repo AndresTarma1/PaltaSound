@@ -212,6 +212,14 @@ enum class LibraryViewMode {
     GRID, LIST
 }
 
+/** Cómo se desplazan las filas horizontales (Home, búsqueda, biblioteca, etc.). */
+enum class HorizontalScrollMode {
+    /** Barra de scroll horizontal bajo la fila (comportamiento clásico). */
+    SCROLLBAR,
+    /** Sin barra: botones laterales superpuestos que aparecen al hacer hover. */
+    BUTTONS,
+}
+
 enum class BackgroundStyle {
     GRADIENT, BLURRED_COVER, SOLID_COLOR
 }
@@ -249,6 +257,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val THEME_PALETTE_STYLE = stringPreferencesKey("theme_palette_style")
         val THEME_CUSTOM_SEED = intPreferencesKey("theme_custom_seed")
         val LIBRARY_VIEW_MODE = stringPreferencesKey("library_view_mode")
+        val HORIZONTAL_SCROLL_MODE = stringPreferencesKey("horizontal_scroll_mode")
         val LOCALE = stringPreferencesKey("locale")
         val YOUTUBE_REGION = stringPreferencesKey("youtube_region")
         val DARK_LEVEL = stringPreferencesKey("dark_level")
@@ -1063,6 +1072,15 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setLibraryViewMode(mode: LibraryViewMode) {
         dataStore.edit { it[PreferencesKeys.LIBRARY_VIEW_MODE] = mode.name }
+    }
+
+    val horizontalScrollMode: Flow<HorizontalScrollMode> = dataStore.data.map { pref ->
+        val name = pref[PreferencesKeys.HORIZONTAL_SCROLL_MODE] ?: HorizontalScrollMode.SCROLLBAR.name
+        try { HorizontalScrollMode.valueOf(name) } catch (_: Exception) { HorizontalScrollMode.SCROLLBAR }
+    }
+
+    suspend fun setHorizontalScrollMode(mode: HorizontalScrollMode) {
+        dataStore.edit { it[PreferencesKeys.HORIZONTAL_SCROLL_MODE] = mode.name }
     }
 
     suspend fun setThemeCustomSeed(argb: Int) {
