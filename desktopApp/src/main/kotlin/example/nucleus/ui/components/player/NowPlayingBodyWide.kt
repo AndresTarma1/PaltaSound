@@ -115,7 +115,9 @@ internal fun NowPlayingWideBody(
                     440.dp,
                 ).coerceAtLeast(coverDimension)
                 val coverRestScale = (coverRest / coverDimension).coerceAtMost(1.25f)
-                val coverLift = coverDimension * (coverRestScale - 1f) / 2f
+                val coverLift = (
+                    coverDimension / 2f + if (coverReflection) coverDimension * 0.22f + 2.dp else 0.dp
+                ) * (coverRestScale - 1f)
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -129,10 +131,11 @@ internal fun NowPlayingWideBody(
                             // Shared ANTES del tamaño (guía oficial), para que los
                             // bounds del morph sean los reales del elemento.
                             .heroCoverElement(song.id, sharedTransitionScope, animatedVisibilityScope, debugTag = "np-wide")
-                            .size(coverDimension)
-                            .autoHideCoverGrow(autoHide, coverRestScale),
+                            .size(coverDimension),
                         showShadow = coverShadow,
                         showReflection = coverReflection,
+                        autoHide = autoHide,
+                        restScale = coverRestScale,
                     )
 
                     NowPlayingSongDetails(

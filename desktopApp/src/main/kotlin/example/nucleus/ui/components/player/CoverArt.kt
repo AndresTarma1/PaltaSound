@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -59,15 +60,33 @@ fun CoverArt(
  * compartido; el shared bounds sigue en la carátula real.
  */
 @Composable
-fun NowPlayingCover(
+internal fun NowPlayingCover(
     url: String?,
     title: String,
     coverSize: Dp,
     modifier: Modifier = Modifier,
     showShadow: Boolean = false,
     showReflection: Boolean = false,
+    autoHide: NowPlayingAutoHide? = null,
+    restScale: Float = 1.1f,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val reflectionHeight = if (showReflection) 2.dp + coverSize * 0.22f else 0.dp
+    val totalHeight = coverSize + reflectionHeight
+    val pivotY = if (totalHeight.value > 0f) {
+        (coverSize.value / 2f / totalHeight.value).coerceIn(0f, 1f)
+    } else {
+        0.5f
+    }
+    Column(
+        modifier = Modifier.graphicsLayer {
+            val hidden = autoHide?.hidden?.value ?: 0f
+            val scale = 1f + (restScale - 1f) * hidden
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0.5f, pivotY)
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         CoverArt(
             url = url,
             title = title,
