@@ -99,6 +99,8 @@ class AccountLibraryCleanupTest {
             )
         }
         db.accountSyncedQueries.markArtistSynced("artist_sync")
+        db.accountSyncedQueries.markPrivatePlaylist("PL_public")
+        assertTrue(db.accountSyncedQueries.isPrivatePlaylist("PL_public").executeAsOne())
         // Caché de playlist remota (Playlist) vs playlist local.
         db.playlistQueries.insertPlaylist(
             id = "PL_cached", name = "Cache cuenta", browseId = "PL_cached",
@@ -124,6 +126,9 @@ class AccountLibraryCleanupTest {
         assertEquals(0L, db.savedPodcastQueries.selectAll().executeAsList().size.toLong())
         assertNull(db.playlistQueries.playlistById("PL_cached").executeAsOneOrNull())
         assertNotNull(db.playlistQueries.playlistById("LOCAL_1").executeAsOneOrNull())
+        // El marcador de privacidad no se borra al cerrar sesión: la playlist
+        // sigue guardada y se vuelve a mostrar al iniciar sesión de nuevo.
+        assertTrue(db.accountSyncedQueries.isPrivatePlaylist("PL_public").executeAsOne())
         driver.close()
     }
 

@@ -126,6 +126,7 @@ class AccountManagerViewModel(
 
             YouTube.accountInfo()
                 .onSuccess { info ->
+                    if (!AccountManager.isLoggedIn) return@onSuccess
                     _uiState.value = AccountState.LoggedIn(
                         accountInfo = info, isLoadingPlaylists = true
                     )
@@ -134,6 +135,7 @@ class AccountManagerViewModel(
                     triggerPostLoginSync()
                 }
                 .onFailure { error ->
+                    if (!AccountManager.isLoggedIn) return@onFailure
                     AccountManager.clearCookie()
                     _cookieInput.value = cookie
                     val msg = error.message ?: ""
@@ -186,6 +188,7 @@ class AccountManagerViewModel(
         viewModelScope.launch {
             YouTube.accountInfo()
                 .onSuccess { info ->
+                    if (!AccountManager.isLoggedIn) return@onSuccess
                     _uiState.value = AccountState.LoggedIn(
                         accountInfo = info,
                         isLoadingPlaylists = true
@@ -194,6 +197,7 @@ class AccountManagerViewModel(
                     loadPlaylists()
                 }
                 .onFailure { err ->
+                    if (!AccountManager.isLoggedIn) return@onFailure
                     val isAuthError = isAuthenticationError(err)
                     _uiState.value = if (isAuthError) {
                         AccountState.CookieExpired

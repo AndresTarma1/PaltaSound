@@ -66,6 +66,8 @@ class HomeViewModel(
         preferencesRepository?.offlineModeEnabled?.first() == true || !NetworkMonitor.isOnline()
 
     private var reconnectWatchJob: Job? = null
+    private var homeFetchJob: Job? = null
+    private var loadMoreJob: Job? = null
 
     /** Reintenta automáticamente [fetchHome] cuando se restablece la conectividad, para que el banner de sin conexión desaparezca solo. */
     private fun watchForReconnect(params: String?) {
@@ -203,7 +205,10 @@ class HomeViewModel(
 
     private fun fetchHome(params: String?) {
         reconnectWatchJob?.cancel()
-        viewModelScope.launch {
+        homeFetchJob?.cancel()
+        loadMoreJob?.cancel()
+        val sessionAtStart = isLoggedIn()
+        homeFetchJob = viewModelScope.launch {
             if (isEffectivelyOffline()) {
                 // Sin sesión y sin red: el Home local (más escuchadas) si hay datos.
                 val local = if (isLoggedIn()) emptyList() else buildLocalSections()
@@ -219,6 +224,9 @@ class HomeViewModel(
                 return@launch
             }
             val pageResult = YouTube.home(params = params)
+            // Si la sesión cambió mientras cargaba, otra recarga ya está en curso:
+            // no publicar datos de la cuenta anterior.
+            if (sessionAtStart != isLoggedIn()) return@launch
             val page = pageResult.getOrNull()
             if (page != null) {
                 // Sin sesión, las secciones locales van delante de las públicas.
@@ -242,10 +250,13 @@ class HomeViewModel(
         val continuation = current.page.continuation?.takeIf { it.isNotBlank() } ?: return
 
         _uiState.value = current.copy(isLoadingMore = true)
+        val sessionAtStart = isLoggedIn()
 
-        viewModelScope.launch {
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
             YouTube.home(continuation = continuation)
                 .onSuccess { newPage ->
+                    if (sessionAtStart != isLoggedIn()) return@onSuccess
                     Napier.d(
                         "Home continuation loaded: sections=${newPage.sections.size}, " +
                             "nextContinuation=${newPage.continuation != null}"
