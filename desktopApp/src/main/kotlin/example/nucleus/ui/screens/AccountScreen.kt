@@ -53,6 +53,8 @@ import example.nucleus.ui.helpers.desktopInteractiveSurface
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.screens.shared.CollectionHeroIconButton
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.expressiveTween
@@ -159,6 +161,10 @@ fun AccountScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                modifier = Modifier.padding(
+                    start = LocalContentStartInset.current,
+                    end = LocalContentEndInset.current,
+                ),
                 title = {
                     Text(
                         stringResource(Res.string.account_title),

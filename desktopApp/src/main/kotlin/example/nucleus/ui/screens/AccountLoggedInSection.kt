@@ -81,23 +81,25 @@ fun LoggedInSection(
 ) {
     val scrollState = rememberScrollState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
+    AppVerticalScrollPane(
+        state = scrollState,
+        contentPadding = appScrollContentPadding(
+            top = 8.dp,
+            bottom = 24.dp,
+        ),
     ) {
-        AccountProfileHeader(accountInfo = state.accountInfo)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AccountProfileHeader(accountInfo = state.accountInfo)
 
-        Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
-        PlaylistsSection(
-            playlists = state.playlists,
-            isLoading = state.isLoadingPlaylists,
-            onRefresh = onRefresh,
-            onNavigate = onNavigate
-        )
-
-        Spacer(Modifier.height(24.dp))
+            PlaylistsSection(
+                playlists = state.playlists,
+                isLoading = state.isLoadingPlaylists,
+                onRefresh = onRefresh,
+                onNavigate = onNavigate
+            )
+        }
     }
 }
 

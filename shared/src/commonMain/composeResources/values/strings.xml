@@ -334,7 +334,12 @@
     <string name="account_cookie_expired">Cookies caducadas — renueva la sesión</string>
     <string name="account_not_logged_in">Sin iniciar sesión</string>
     <string name="login_title">Iniciar sesión</string>
-    <string name="login_description">Conecta tu cuenta de YouTube Music pegando el token de Metrolist</string>
+    <string name="login_description">Conecta tu cuenta de YouTube Music para sincronizar tu biblioteca, playlists y favoritos.</string>
+    <string name="login_browser_open">Abrir navegador</string>
+    <string name="login_browser_unavailable">No se encontró Edge ni Chrome instalados.</string>
+    <string name="login_browser_import_hint">¿Ya iniciaste sesión en tu navegador? Importa las cookies directamente.</string>
+    <string name="login_paste_title">Pegar desde Metrolist</string>
+    <string name="login_paste_description">Copia el token de YouTube Music desde Metrolist y pégalo aquí.</string>
     <string name="need_metrolist">Para conectarte necesitas Metrolist</string>
     <string name="step1">Descarga Metrolist (metrolist.cc)</string>
     <string name="step2">Ábrelo e inicia sesión con tu cuenta de Google en YouTube Music</string>

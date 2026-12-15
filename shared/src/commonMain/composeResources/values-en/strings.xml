@@ -326,7 +326,12 @@
     <string name="account_cookie_expired">Cookies expired — renew your session</string>
     <string name="account_not_logged_in">Not signed in</string>
     <string name="login_title">Sign in</string>
-    <string name="login_description">Connect your YouTube Music account by pasting your Metrolist token</string>
+    <string name="login_description">Connect your YouTube Music account to sync your library, playlists and favorites.</string>
+    <string name="login_browser_open">Open browser</string>
+    <string name="login_browser_unavailable">No compatible browser found (Edge or Chrome).</string>
+    <string name="login_browser_import_hint">Already signed in in your browser? Import the cookies directly.</string>
+    <string name="login_paste_title">Paste from Metrolist</string>
+    <string name="login_paste_description">Copy the YouTube Music token from Metrolist and paste it here.</string>
     <string name="need_metrolist">You need Metrolist to connect</string>
     <string name="step1">Download Metrolist (metrolist.cc)</string>
     <string name="step2">Open it and sign in with your Google account on YouTube Music</string>
