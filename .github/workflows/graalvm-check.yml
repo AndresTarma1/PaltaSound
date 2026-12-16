@@ -91,7 +91,7 @@ jobs:
           rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
           curl -fL -o /tmp/rustypipe.zip \
             "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
-          unzip -o /tmp/rustypipe.zip -d /tmp/rustypipe
+          python -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
           find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} "mpv-resources/windows/rustypipe-botguard.exe" \;
           ls -lh "mpv-resources/windows/rustypipe-botguard.exe"
 

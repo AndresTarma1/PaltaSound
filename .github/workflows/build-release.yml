@@ -121,7 +121,7 @@ jobs:
           mkdir -p /tmp/rustypipe
           if [[ "${{ matrix.rustypipe_url }}" == *.zip ]]; then
             curl -fL -o /tmp/rustypipe.zip "${{ matrix.rustypipe_url }}"
-            unzip -o /tmp/rustypipe.zip -d /tmp/rustypipe
+            "${{ matrix.python_cmd }}" -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
             ls -R /tmp/rustypipe | head -30
             find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} "${{ matrix.rustypipe_bin }}" \;
           else
