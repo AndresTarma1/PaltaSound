@@ -261,16 +261,12 @@ nucleus.application {
     }
 
     // ── GraalVM Native Image ──────────────────────────────────────────
-    // Segunda forma de instalación (Windows): binario nativo CON QuickJS (único motor;
-    // GraalJS/Truffle ya no está en el proyecto). graalvm-check.yml validó que el nativo
-    // compila y resuelve con el motor incluido (QuickJS trae sus propios metadatos
-    // GraalVM que Nucleus fusiona), así que ya no se pasa `-PjsEngines=false`.
-    // La primera forma de instalación, la distribución JVM (Nsis/Deb/Rpm, con motores),
-    // no cambia.
-    // Si graalvm-check.yml valida el nativo CON motores, se puede retirar el flag aquí
-    // y en build-release.yml para que el 0.8.3 (o el siguiente tag) ya lleve cipher web.
-    // Nucleus genera los metadatos de reflexión/recursos/JNI automáticamente (5 niveles) y descarga GraalVM CE.
-    // Tareas: packageGraalvmNative, runGraalvmNative, runWithNativeAgent.
+    // Binario nativo CON QuickJS (único motor; GraalJS/Truffle ya no está en el proyecto).
+    // Nucleus genera los metadatos de reflexión/recursos/JNI automáticamente (5 niveles) y
+    // descarga GraalVM CE. Windows usa packageGraalvmNsis; Linux, packageGraalvmDeb/Rpm.
+    // graalvm-check.yml valida Windows y Linux con createGraalvmNativeDistributable.
+    // Tareas: packageGraalvmNative, createGraalvmNativeDistributable, runGraalvmNative,
+    // runWithNativeAgent.
     graalvm {
         isEnabled = true
         imageName = "paltasound"
@@ -283,25 +279,53 @@ nucleus.application {
         maxHeapSize = "320m"
     }
 
-    // Los recursos Windows de runtime a veces no se propagan desde appResources al app-image
-    // GraalVM (especialmente en un checkout limpio). Se copian explícitamente antes de empaquetar.
-    val windowsRuntimeResources = rootProject.file("mpv-resources/windows")
+    // Los recursos de runtime a veces no se propagan desde appResources al app-image
+    // GraalVM (especialmente en un checkout limpio). Se copian explícitamente antes de
+    // empaquetar; cada host registra solo los suyos para no mezclar DLLs con .so.
     val graalvmOutputDir = layout.buildDirectory.dir("compose/binaries/main/graalvm-app/PaltaSound")
-    tasks.register<Copy>("copyWindowsRuntimeResourcesGraalvm") {
-        description = "Copiamos el runtime de windows necesario para un perfecto funcionamiento en GraalVM"
-        from(windowsRuntimeResources) {
-            include("libmpv-2.dll", "yt-dlp.exe", "rustypipe-botguard.exe")
+    val hostOsName = System.getProperty("os.name").lowercase()
+    if (hostOsName.contains("windows")) {
+        val windowsRuntimeResources = rootProject.file("mpv-resources/windows")
+        tasks.register<Copy>("copyWindowsRuntimeResourcesGraalvm") {
+            description = "Copiamos el runtime de Windows necesario para GraalVM"
+            from(windowsRuntimeResources) {
+                include("libmpv-2.dll", "yt-dlp.exe", "rustypipe-botguard.exe")
+            }
+            into(graalvmOutputDir)
         }
-        into(graalvmOutputDir)
+        tasks.matching { it.name == "packageGraalvmNative" }.configureEach {
+            finalizedBy("copyWindowsRuntimeResourcesGraalvm")
+        }
+        tasks.matching { it.name.startsWith("packageGraalvm") && it.name.contains("Distribution") }.configureEach {
+            dependsOn("copyWindowsRuntimeResourcesGraalvm")
+        }
+        tasks.matching { it.name == "packageGraalvmMsi" || it.name == "packageGraalvmNsis" }.configureEach {
+            dependsOn("copyWindowsRuntimeResourcesGraalvm")
+        }
     }
-    tasks.matching { it.name == "packageGraalvmNative" }.configureEach {
-        finalizedBy("copyWindowsRuntimeResourcesGraalvm")
-    }
-    tasks.matching { it.name.startsWith("packageGraalvm") && it.name.contains("Distribution") }.configureEach {
-        dependsOn("copyWindowsRuntimeResourcesGraalvm")
-    }
-    tasks.matching { it.name == "packageGraalvmMsi" || it.name == "packageGraalvmNsis" }.configureEach {
-        dependsOn("copyWindowsRuntimeResourcesGraalvm")
+    if (hostOsName.contains("linux")) {
+        tasks.register<Copy>("copyLinuxRuntimeResourcesGraalvm") {
+            description = "Copia el sidecar BotGuard de Linux al app-image GraalVM"
+            from(rootProject.file("mpv-resources/linux")) {
+                include("rustypipe-botguard")
+            }
+            into(graalvmOutputDir)
+            doLast {
+                val botguard = graalvmOutputDir.get().asFile.resolve("rustypipe-botguard")
+                if (botguard.exists() && !botguard.setExecutable(true, false)) {
+                    logger.warn("No se pudo marcar ejecutable ${botguard.absolutePath}")
+                }
+            }
+        }
+        tasks.matching { it.name == "packageGraalvmNative" }.configureEach {
+            finalizedBy("copyLinuxRuntimeResourcesGraalvm")
+        }
+        tasks.matching { it.name.startsWith("packageGraalvm") && it.name.contains("Distribution") }.configureEach {
+            dependsOn("copyLinuxRuntimeResourcesGraalvm")
+        }
+        tasks.matching { it.name == "packageGraalvmDeb" || it.name == "packageGraalvmRpm" }.configureEach {
+            dependsOn("copyLinuxRuntimeResourcesGraalvm")
+        }
     }
 
 }

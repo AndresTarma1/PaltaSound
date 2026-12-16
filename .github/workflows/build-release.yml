@@ -24,8 +24,12 @@ name: Build & Release
 #     resuelven formato "nsis"), asi que un latest.yml con el JVM haria que el nativo
 #     migrase de variante al actualizarse. La app instalada en JVM lo detecta y ofrece
 #     abrir la release.
-#   - Linux: distribución JVM (packageDistributionForCurrentOS) CON runtimes JS, que es
-#     lo que trae el flag por defecto. El native-image falla en runners de GitHub (memoria).
+#   - Linux GraalVM nativo (.deb/.rpm, CON QuickJS) con packageGraalvmDeb/packageGraalvmRpm.
+#     Es la variante que se auto-actualiza: latest-linux.yml solo lista a ella.
+#     Igual que en Windows, el JVM y el nativo comparten basename; el JVM se renombra
+#     a *-jvm.deb/*-jvm.rpm y se publica como descarga manual.
+#   - Linux JVM (packageDistributionForCurrentOS, CON runtimes JS), como descarga manual.
+#     Ambos nativos se validan antes del tag con graalvm-check.yml (Windows + Linux).
 
 on:
   push:
@@ -66,8 +70,9 @@ jobs:
             needs_yt_dlp: false
             python_cmd: python3
             gradle_tasks: ":desktopApp:packageDistributionForCurrentOS"
-            gradle_tasks_native: ""
-            merge_args: ""
+            gradle_tasks_native: ":desktopApp:packageGraalvmDeb :desktopApp:packageGraalvmRpm"
+            # latest-linux.yml solo lista a los nativos; el JVM se copia como asset suelto.
+            merge_args: "--exclude-manifest -jvm --exclude-manifest /deb/ --exclude-manifest /rpm/ --extra-copy **/deb/*.deb --extra-copy **/rpm/*.rpm"
             rustypipe_url: "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-unknown-linux-gnu.tar.xz"
             rustypipe_bin: "mpv-resources/linux/rustypipe-botguard"
     steps:
@@ -87,6 +92,20 @@ jobs:
 
       - name: Setup Gradle (cache)
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Linux GraalVM build prerequisites
+        if: matrix.dist_name == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential zlib1g-dev patchelf xvfb rpm fakeroot libarchive-tools \
+            libdbus-1-dev libglib2.0-dev libx11-dev libgtk-3-dev
+          if ! pgrep -x Xvfb >/dev/null 2>&1; then
+            Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
+          fi
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
       - name: Verify libmpv LFS asset
         if: matrix.needs_yt_dlp
@@ -140,14 +159,14 @@ jobs:
         run: |
           ./gradlew ${{ matrix.gradle_tasks }} --stacktrace
 
-      - name: Build GraalVM native installer (windows)
+      - name: Build GraalVM native installers (${{ matrix.dist_name }})
         if: matrix.gradle_tasks_native != ''
         shell: bash
         run: |
           ./gradlew ${{ matrix.gradle_tasks_native }} --stacktrace
 
       - name: Rename JVM NSIS to avoid basename collision
-        if: matrix.gradle_tasks_native != ''
+        if: matrix.dist_name == 'windows'
         shell: bash
         run: |
           # El NSIS JVM y el NSIS nativo salen con el MISMO basename (la plantilla
@@ -164,6 +183,24 @@ jobs:
             [ ! -f "$f.blockmap" ] || mv "$f.blockmap" "$new.blockmap"
           done
           ls desktopApp/build/compose/binaries/main/nsis/
+
+      - name: Rename JVM Linux installers to avoid basename collision
+        if: matrix.dist_name == 'linux'
+        shell: bash
+        run: |
+          set -eu
+          for f in desktopApp/build/compose/binaries/main/deb/*.deb; do
+            new="${f%.deb}-jvm.deb"
+            mv "$f" "$new"
+          done
+          for f in desktopApp/build/compose/binaries/main/rpm/*.rpm; do
+            new="${f%.rpm}-jvm.rpm"
+            mv "$f" "$new"
+          done
+          ls -la desktopApp/build/compose/binaries/main/deb
+          ls -la desktopApp/build/compose/binaries/main/rpm
+          ls -la desktopApp/build/compose/binaries/main/graalvm-deb 2>/dev/null || true
+          ls -la desktopApp/build/compose/binaries/main/graalvm-rpm 2>/dev/null || true
 
       - name: Verify GraalVM runtime resources
         if: matrix.needs_yt_dlp
@@ -195,7 +232,16 @@ jobs:
               exit 1
             fi
             ls -lh "$file"
-            # Linux binary should also be present in the JVM distribution resources if built, but we only verify Windows GraalVM here
+          else
+            for file in \
+              "desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound/rustypipe-botguard" \
+              "desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound/paltasound"; do
+              if [ ! -f "$file" ]; then
+                echo "::error::GraalVM app-image does not contain $file"
+                exit 1
+              fi
+              ls -lh "$file"
+            done
           fi
 
       - name: Stage installers and merge update YAMLs
@@ -239,36 +285,61 @@ jobs:
             *-nsis-jvm.exe) echo "::error::latest.yml referencia el instalador JVM"; exit 1 ;;
           esac
 
-      - name: Verify Linux package dependencies
+      - name: Verify Linux installers and dependencies
         if: matrix.dist_name == 'linux'
         shell: bash
         run: |
           set -eu
-          deb=$(ls dist/*.deb)
-          deps=$(dpkg-deb -f "$deb" Depends)
-          echo "deb Depends: $deps"
-          for token in libgtk-3-0 libnotify4 libnss3 libsecret-1-0 libmpv; do
-            echo "$deps" | grep -q "$token" || {
-              echo "::error::El .deb no declara la dependencia base $token"
+          ls -la dist/
+          [ "$(ls dist/*.deb | wc -l)" -eq 2 ] || {
+            echo "::error::se esperaban 2 .deb en dist/ (nativo + JVM)"
+            exit 1
+          }
+          [ "$(ls dist/*.rpm | wc -l)" -eq 2 ] || {
+            echo "::error::se esperaban 2 .rpm en dist/ (nativo + JVM)"
+            exit 1
+          }
+          if grep -q -- '-jvm' dist/latest-linux.yml; then
+            echo "::error::latest-linux.yml no debe referenciar los instaladores JVM"
+            exit 1
+          fi
+          for url in $(grep '^  - url: ' dist/latest-linux.yml | sed 's/^  - url: //'); do
+            echo "latest-linux.yml -> $url"
+            [ -f "dist/$url" ] || {
+              echo "::error::latest-linux.yml referencia '$url' pero no esta en dist/"
               exit 1
             }
+            case "$url" in
+              *-jvm*) echo "::error::latest-linux.yml referencia un instalador JVM"; exit 1 ;;
+            esac
           done
-          rpm=$(ls dist/*.rpm)
-          if command -v rpm >/dev/null 2>&1; then
-            reqs=$(rpm -qpR "$rpm")
-            echo "rpm Requires: $reqs"
-            for token in gtk3 libnotify nss libXScrnSaver; do
-              echo "$reqs" | grep -qi "$token" || {
-                echo "::error::El .rpm no declara la dependencia base $token"
+          for deb in dist/*.deb; do
+            deps=$(dpkg-deb -f "$deb" Depends)
+            echo "deb Depends ($deb): $deps"
+            for token in libgtk-3-0 libnotify4 libnss3 libsecret-1-0 libmpv; do
+              echo "$deps" | grep -q "$token" || {
+                echo "::error::El .deb $deb no declara la dependencia base $token"
                 exit 1
               }
             done
-            echo "$reqs" | grep -Eqi 'mpv-libs|libmpv' || {
-              echo "::error::El .rpm no declara dependencia de libmpv"
-              exit 1
-            }
+          done
+          if command -v rpm >/dev/null 2>&1; then
+            for rpm in dist/*.rpm; do
+              reqs=$(rpm -qpR "$rpm")
+              echo "rpm Requires ($rpm): $reqs"
+              for token in gtk3 libnotify nss libXScrnSaver; do
+                echo "$reqs" | grep -qi "$token" || {
+                  echo "::error::El .rpm $rpm no declara la dependencia base $token"
+                  exit 1
+                }
+              done
+              echo "$reqs" | grep -Eqi 'mpv-libs|libmpv' || {
+                echo "::error::El .rpm $rpm no declara dependencia de libmpv"
+                exit 1
+              }
+            done
           else
-            echo "rpm CLI no disponible; se omite la verificación del .rpm"
+            echo "rpm CLI no disponible; se omite la verificación de Requires de los .rpm"
           fi
 
       - name: Upload artifact

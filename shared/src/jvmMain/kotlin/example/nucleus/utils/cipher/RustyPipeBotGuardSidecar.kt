@@ -160,17 +160,30 @@ object RustyPipeBotGuardSidecar {
         val userDir = File(System.getProperty("user.dir"))
         val rootDir = userDir.parentFile ?: userDir
         val resProp = System.getProperty("compose.application.resources.dir")
+        val javaHomeDir = System.getProperty("java.home")?.let(::File)
         val isWindows = example.nucleus.platform.Platform.isWindows
         val exeName = EXE_NAME
         val candidates = buildList {
+            // GraalVM native: GraalVmInitializer fija java.home al directorio del ejecutable
+            // y Nucleus copia appResourcesRootDir junto al binario.
+            javaHomeDir?.let {
+                add(File(it, exeName))
+                add(File(it, "resources/$exeName"))
+                add(File(File(it, "resources"), exeName))
+                add(File(File(it, "resources/linux"), exeName))
+                add(File(it, "lib/app/resources/$exeName"))
+                add(File(File(it, "bin"), exeName))
+            }
             resProp?.let {
                 add(File(it, exeName))
                 add(File(File(it, "windows"), exeName))
                 add(File(File(it, "linux"), exeName))
             }
+            add(File(userDir, exeName))
             add(File(userDir, "resources/$exeName"))
             add(File(userDir, "mpv-resources/windows/$exeName"))
             add(File(userDir, "mpv-resources/linux/$exeName"))
+            add(File(rootDir, exeName))
             add(File(rootDir, "mpv-resources/windows/$exeName"))
             add(File(rootDir, "mpv-resources/linux/$exeName"))
             // Compat: si en Linux solo está el .exe en windows, permitirlo

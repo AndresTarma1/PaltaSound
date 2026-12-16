@@ -9,6 +9,12 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 - **Dependencias base en paquetes Linux**: 0.9.2 al declarar `libmpv` reemplazó las dependencias base de electron-builder; 0.9.3 conserva GTK, notificaciones, NSS, XSS, XTest, AT-SPI, XDG, UUID y libsecret en `.deb`, y sus equivalentes RPM (`gtk3`, `libnotify`, `nss`, `libXScrnSaver`, `xdg-utils`, `at-spi2-core`, Xtst/uuid) junto a `libmpv`.
 - **Versión 0.9.3**.
 
+### Compilación
+
+- **GraalVM nativo en Linux**: se habilitan `packageGraalvmDeb` y `packageGraalvmRpm`; los instaladores nativos `.deb`/`.rpm` pasan a ser la variante principal del release (`latest-linux.yml`) y el paquete JVM se publica como descarga manual `*-jvm.deb`/`*-jvm.rpm`. Se añade el sidecar `rustypipe-botguard` ejecutable y el postinst cubre también el layout nativo.
+- **Check GraalVM Windows + Linux**: `graalvm-check.yml` valida con `createGraalvmNativeDistributable` ambos sistemas (metadata, librerías GUI/Skiko, RPATH y layout) sin generar release.
+- **Versión 0.9.3**.
+
 ## [0.9.2] - 2026-12-15
 
 ### Corregido
