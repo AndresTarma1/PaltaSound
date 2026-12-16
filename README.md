@@ -131,7 +131,6 @@ Necesitas **JDK 21 o superior**. Se recomienda [JetBrains Runtime](https://githu
 | Persistencia | SQLDelight · DataStore |
 | Red | Ktor · OkHttp · cliente innertube |
 
-El cliente `innertube/` se mantiene como subtree adaptado desde [Metrolist](https://github.com/MetrolistGroup/Metrolist). Consulta la [guía de sincronización](docs/innertube-sync.md).
 
 ## Código abierto
 
