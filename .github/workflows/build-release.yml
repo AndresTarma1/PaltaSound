@@ -247,14 +247,22 @@ jobs:
           deb=$(ls dist/*.deb)
           deps=$(dpkg-deb -f "$deb" Depends)
           echo "deb Depends: $deps"
-          echo "$deps" | grep -Eq 'libmpv2|libmpv1' || {
-            echo "::error::El .deb no declara dependencia de libmpv"
-            exit 1
-          }
+          for token in libgtk-3-0 libnotify4 libnss3 libsecret-1-0 libmpv; do
+            echo "$deps" | grep -q "$token" || {
+              echo "::error::El .deb no declara la dependencia base $token"
+              exit 1
+            }
+          done
           rpm=$(ls dist/*.rpm)
           if command -v rpm >/dev/null 2>&1; then
             reqs=$(rpm -qpR "$rpm")
             echo "rpm Requires: $reqs"
+            for token in gtk3 libnotify nss libXScrnSaver; do
+              echo "$reqs" | grep -qi "$token" || {
+                echo "::error::El .rpm no declara la dependencia base $token"
+                exit 1
+              }
+            done
             echo "$reqs" | grep -Eqi 'mpv-libs|libmpv' || {
               echo "::error::El .rpm no declara dependencia de libmpv"
               exit 1

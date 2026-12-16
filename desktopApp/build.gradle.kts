@@ -225,8 +225,32 @@ nucleus.application {
             // libmpv se carga en runtime vía FFM (dlopen), por lo que el empaquetador no lo
             // detecta como dependencia automática. Debian/Ubuntu modernos traen libmpv2; los
             // anteriores, libmpv1. En RPM el paquete se llama mpv-libs (Fedora/RHEL) o libmpv2 (openSUSE).
-            debDepends = listOf("libmpv2 | libmpv1")
-            rpmRequires = listOf("(mpv-libs or libmpv2)")
+            // electron-builder reemplaza sus dependencias base si se declara depends explícitamente,
+            // así que conservamos las de escritorio (GTK, notificaciones, NSS, AT-SPI, secret...) y
+            // añadimos libmpv al final.
+            debDepends = listOf(
+                "libgtk-3-0",
+                "libnotify4",
+                "libnss3",
+                "libxss1",
+                "libxtst6",
+                "xdg-utils",
+                "libatspi2.0-0",
+                "libuuid1",
+                "libsecret-1-0",
+                "libmpv2 | libmpv1",
+            )
+            rpmRequires = listOf(
+                "gtk3",
+                "libnotify",
+                "nss",
+                "libXScrnSaver",
+                "xdg-utils",
+                "at-spi2-core",
+                "(libXtst or libXtst6)",
+                "(libuuid or libuuid1)",
+                "(mpv-libs or libmpv2)",
+            )
             // electron-builder pierde el bit +x de rustypipe-botguard al copiar recursos; el
             // postinst lo restaura (además la app tiene respaldo copiándolo a la caché).
             afterInstall.set(project.file("packaging/linux/after-install.sh"))
