@@ -110,7 +110,6 @@ fun AppearanceSettingsGroup() {
     )
     when (appearanceTab) {
         AppearanceTab.THEME_COLOR -> {
-            AppearancePreviewCard()
     SettingsGroup(
         title = {
             Text(

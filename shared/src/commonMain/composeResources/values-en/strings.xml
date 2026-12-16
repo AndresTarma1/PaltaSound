@@ -1050,10 +1050,6 @@
     <string name="now_playing_cover_shadow_subtitle">Adds depth to the artwork</string>
     <string name="now_playing_cover_reflection">Cover reflection</string>
     <string name="now_playing_cover_reflection_subtitle">Shows a faded reflection below</string>
-    <string name="settings_preview_title">Preview</string>
-    <string name="settings_preview_subtitle">Updates with your settings</string>
-    <string name="settings_preview_sample_song">Sample song</string>
-    <string name="settings_preview_sample_artist">Sample artist</string>
     <string name="settings_tab_theme_color">Theme &amp; color</string>
     <string name="settings_tab_layout">Layout</string>
     <string name="settings_tab_effects">Effects</string>

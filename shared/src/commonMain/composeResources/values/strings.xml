@@ -1056,10 +1056,6 @@
     <string name="now_playing_cover_shadow_subtitle">Añade profundidad a la portada</string>
     <string name="now_playing_cover_reflection">Reflejo de la carátula</string>
     <string name="now_playing_cover_reflection_subtitle">Muestra un reflejo difuminado debajo</string>
-    <string name="settings_preview_title">Vista previa</string>
-    <string name="settings_preview_subtitle">Se actualiza con tus ajustes</string>
-    <string name="settings_preview_sample_song">Canción de ejemplo</string>
-    <string name="settings_preview_sample_artist">Artista de ejemplo</string>
     <string name="settings_tab_theme_color">Tema y color</string>
     <string name="settings_tab_layout">Disposición</string>
     <string name="settings_tab_effects">Efectos</string>
