@@ -2,18 +2,16 @@ name: GraalVM native check
 
 # Puerta de calidad para el binario nativo, SIN publicar nada:
 #   - pull_request (solo rutas que afectan al nativo) -> valida que la imagen
-#     nativa compila antes de mergear.
-#   - workflow_dispatch -> validación manual. Úsalo sobre `main` justo antes de
-#     crear el tag vX.Y.Z (ej: v0.8.3): si esto está verde, el job nativo del
-#     release no te va a sorprender.
+#     nativa compila y se ensambla en Windows y Linux antes de mergear.
+#   - workflow_dispatch -> validación manual. Úsalo sobre `main` antes de
+#     crear un tag vX.Y.Z: si esto está verde, los jobs nativos del release
+#     no deberían sorprender.
 #
-# Compila SOLO el binario (`nativeImageCompile`), no el instalador: los fallos
-# de metadata/init salen en el image build, que es ~el 95% del problema, y es
-# más rápido que empaquetar NSIS. El instalador se sigue validando en los tags.
-# Se compila CON motores JS: GraalJS ya no existe en el proyecto (era el que
-# rompía el uber-jar con Truffle/module-path) y QuickJS trae sus propios
-# metadatos GraalVM que Nucleus fusiona. Desde que validó en verde, el release
-# también compila el nativo con motores (sin `-PjsEngines=false`).
+# Compila y arma el distributable nativo (`createGraalvmNativeDistributable`) en
+# cada OS, sin empaquetar instaladores ni crear release. Eso cubre el native-image
+# build, la metadata de reflexión/JNI/recursos, las librerías GUI/Skiko y el layout
+# del app-image (patchelf/RPATH/strip en Linux, DLLs en Windows). Los instaladores
+# (.deb/.rpm/NSIS) se validan en el workflow de release.
 
 on:
   pull_request:
@@ -39,30 +37,59 @@ concurrency:
 
 jobs:
   native-compile:
-    name: Native image (windows)
-    # Solo Windows: el native-image falla en runners de GitHub por memoria en
-    # Linux (ver cabecera de build-release.yml) y Windows es la variante que
-    # se publica como nativa.
-    runs-on: windows-latest
+    name: Native image (${{ matrix.dist_name }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            dist_name: windows
+            needs_yt_dlp: true
+            python_cmd: python
+            rustypipe_url: "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
+            rustypipe_bin: "mpv-resources/windows/rustypipe-botguard.exe"
+          - os: ubuntu-latest
+            dist_name: linux
+            needs_yt_dlp: false
+            python_cmd: python3
+            rustypipe_url: "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-unknown-linux-gnu.tar.xz"
+            rustypipe_bin: "mpv-resources/linux/rustypipe-botguard"
     steps:
-      - name: Checkout (con Git LFS para libmpv-2.dll)
+      - name: Checkout (con Git LFS para libmpv-2.dll en Windows)
         uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: ${{ matrix.dist_name == 'windows' }}
 
       - name: Setup JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
-          # Ver build-release.yml: sin esto se reutiliza el tool-cache del
-          # runner y te puedes quedar con un parche vulnerable (eMudhra).
+          # Sin esto, setup-java reutiliza el JDK del tool-cache del runner
+          # (en el 0.9.0 cogió el 25.0.4, anterior al parche eMudhra). Con esto
+          # siempre baja el último parche disponible.
 
       - name: Setup Gradle (cache)
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Install Linux native-image prerequisites
+        if: matrix.dist_name == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential zlib1g-dev patchelf xvfb rpm fakeroot libarchive-tools \
+            libdbus-1-dev libglib2.0-dev libx11-dev libgtk-3-dev
+          if ! pgrep -x Xvfb >/dev/null 2>&1; then
+            Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
+          fi
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
       - name: Verify libmpv LFS asset
+        if: matrix.dist_name == 'windows'
         shell: pwsh
         run: |
           $file = "mpv-resources/windows/libmpv-2.dll"
@@ -75,27 +102,55 @@ jobs:
           }
           Write-Host ("{0}: {1} bytes" -f $file, $size)
 
-      - name: Download latest yt-dlp (runtime del app-image)
+      - name: Download latest yt-dlp
+        if: matrix.needs_yt_dlp
         shell: bash
         run: |
           set -eux
           mkdir -p mpv-resources/windows
           curl -fL -o mpv-resources/windows/yt-dlp.exe \
             "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+          ls -lh mpv-resources/windows/
 
       - name: Download rustypipe-botguard
         shell: bash
         run: |
           set -eux
-          mkdir -p mpv-resources/windows
+          mkdir -p "$(dirname "${{ matrix.rustypipe_bin }}")"
           rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
-          curl -fL -o /tmp/rustypipe.zip \
-            "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
-          python -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
-          find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} "mpv-resources/windows/rustypipe-botguard.exe" \;
-          ls -lh "mpv-resources/windows/rustypipe-botguard.exe"
+          if [[ "${{ matrix.rustypipe_url }}" == *.zip ]]; then
+            curl -fL -o /tmp/rustypipe.zip "${{ matrix.rustypipe_url }}"
+            "${{ matrix.python_cmd }}" -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
+            ls -R /tmp/rustypipe | head -30
+            find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} "${{ matrix.rustypipe_bin }}" \;
+          else
+            curl -fL -o /tmp/rustypipe.tar.xz "${{ matrix.rustypipe_url }}"
+            tar -tf /tmp/rustypipe.tar.xz | head -20
+            tar -xf /tmp/rustypipe.tar.xz -C /tmp/rustypipe
+            ls -R /tmp/rustypipe | head -30
+            find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} "${{ matrix.rustypipe_bin }}" \;
+            chmod +x "${{ matrix.rustypipe_bin }}"
+          fi
+          ls -lh "${{ matrix.rustypipe_bin }}"
 
-      - name: Compile native image (con motores JS)
+      - name: Build GraalVM native distributable
         shell: bash
         run: |
-          ./gradlew :desktopApp:nativeImageCompile --stacktrace
+          ./gradlew :desktopApp:createGraalvmNativeDistributable --stacktrace
+
+      - name: Verify GraalVM app layout
+        shell: bash
+        run: |
+          set -eu
+          dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
+          ls -la "$dir" | head -50
+          if [ "${{ matrix.dist_name }}" = "windows" ]; then
+            for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
+              test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
+            done
+          else
+            test -x "$dir/paltasound" || { echo "::error::Falta el binario nativo o no es ejecutable"; exit 1; }
+            test -f "$dir/rustypipe-botguard" || { echo "::error::Falta rustypipe-botguard junto al binario"; exit 1; }
+            ls -la "$dir/lib" | head -30
+            ls "$dir"/lib/libskiko-linux-*.so >/dev/null || { echo "::error::Falta libskiko-linux-*.so en lib/"; exit 1; }
+          fi
