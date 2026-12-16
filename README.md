@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="shared/src/commonMain/composeResources/drawable/PaltaSound.png" alt="Icono de PaltaSound" width="88">
+<img src="shared/src/commonMain/composeResources/drawable/PaltaSound.png" alt="PaltaSound" width="96">
 
 # PaltaSound
 
-### Tu música merece su propio espacio.
+### La música se queda contigo.
 
-Una app de escritorio para explorar YouTube Music, escuchar sin distracciones y hacer tuya cada sesión.
+YouTube Music en una app de escritorio hecha para escuchar, descubrir y volver a tus canciones.
 
-[**Descargar para Windows**](../../releases) &nbsp;·&nbsp; [Ver capturas](#una-app-para-quedarte) &nbsp;·&nbsp; [Explorar el código](#construir-desde-el-código)
+[Descargar](../../releases) · [Ver la app](#la-app-en-pantalla) · [Instalar desde código](#construir-desde-el-código) · [Reportar un problema](../../issues)
 
 <br>
 
-![PaltaSound mostrando la pantalla de artista](docs/screenshots/artist-screen.png)
+<img src="docs/readme/02-buscar.png" alt="PaltaSound: búsqueda y exploración de música" width="100%">
 
-<sub>Una ventana, todo el universo de tu música.</sub>
+<sub>Una interfaz nativa que deja hablar a las carátulas.</sub>
 
 </div>
 
@@ -22,90 +22,126 @@ Una app de escritorio para explorar YouTube Music, escuchar sin distracciones y 
 
 <div align="center">
 
-**WINDOWS 10/11** &nbsp;·&nbsp; **LINUX ALPHA** &nbsp;·&nbsp; **CÓDIGO ABIERTO**
+**Windows 10/11** &nbsp; / &nbsp; **Linux alpha** &nbsp; / &nbsp; **Kotlin + Compose Multiplatform** &nbsp; / &nbsp; **GPL-3.0**
 
 </div>
 
-## Una app para quedarte
+## Música, de principio a fin
 
-PaltaSound lleva la experiencia musical a una ventana nativa. Busca lo que te gusta, descubre algo nuevo y sigue escuchando mientras haces otras cosas. La interfaz cambia de color con la portada que está sonando.
+Desde el primer descubrimiento hasta la última canción de la cola: PaltaSound reúne búsqueda, biblioteca, reproducción, letras y descargas en una sola ventana. El color de la experiencia puede adaptarse a la portada que escuchas, y los controles permanecen a mano mientras navegas.
+
+## La app en pantalla
+
+Capturas reales de PaltaSound en Windows. El contenido musical y el color del tema cambian con cada sesión.
+
+### 01 / Descubre
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/search.png" alt="Búsqueda de música y géneros"><br><b>Descubre sin perder el ritmo</b><br><sub>Canciones, artistas, álbumes y estados de ánimo en un mismo lugar.</sub></td>
-    <td width="50%"><img src="docs/screenshots/library.png" alt="Biblioteca musical"><br><b>Una biblioteca que se siente tuya</b><br><sub>Playlists, favoritos, artistas y descargas siempre a mano.</sub></td>
+    <td width="50%"><img src="docs/readme/01-inicio.png" alt="Inicio de PaltaSound"><br><b>Inicio</b><br><sub>Recomendaciones, escuchado recientemente y música para volver a poner.</sub></td>
+    <td width="50%"><img src="docs/readme/02-buscar.png" alt="Búsqueda de PaltaSound"><br><b>Buscar</b><br><sub>Novedades, canciones, artistas, álbumes y categorías para explorar.</sub></td>
   </tr>
 </table>
 
-### Dale play. Quédate en la música.
+### 02 / Hazla tuya
 
-![Reproductor de PaltaSound con letras sincronizadas](docs/screenshots/nowplaying-queue.png)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/03-biblioteca.png" alt="Biblioteca de PaltaSound"><br><b>Biblioteca</b><br><sub>Playlists, álbumes, favoritos y descargas en un mismo lugar.</sub></td>
+    <td width="50%"><img src="docs/readme/10-playlist.png" alt="Detalle de una playlist"><br><b>Playlists</b><br><sub>Tu selección, sus canciones y sus controles de reproducción.</sub></td>
+  </tr>
+</table>
 
-<div align="center"><sub>Portadas grandes, letras sincronizadas y una cola que puedes controlar.</sub></div>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/07-album.png" alt="Detalle de un álbum"><br><b>Álbumes</b><br><sub>Portada, lista de canciones y acceso directo a escuchar.</sub></td>
+    <td width="50%"><img src="docs/readme/09-artista.png" alt="Página de artista"><br><b>Artistas</b><br><sub>Una vista amplia para entrar en su música.</sub></td>
+  </tr>
+</table>
+
+### 03 / Dale play
+
+<img src="docs/readme/04-reproductor.png" alt="Reproductor expandido de PaltaSound" width="100%">
+
+<div align="center"><sub>La música al centro. Portada grande, controles claros y una interfaz que responde a lo que suena.</sub></div>
 
 <br>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/album-screen.png" alt="Vista de un álbum"><br><b>Álbumes para recorrer</b><br><sub>Del arte de portada a cada canción, sin salir de la app.</sub></td>
-    <td width="50%"><img src="docs/screenshots/playlist-screen.png" alt="Vista de una playlist"><br><b>Playlists a tu manera</b><br><sub>Organiza y vuelve a encontrar lo que quieres escuchar.</sub></td>
+    <td width="50%"><img src="docs/screenshots/06-lyrics.png" alt="Letras sincronizadas en PaltaSound"><br><b>Letras</b><br><sub>Sigue la canción línea por línea cuando hay letras disponibles.</sub></td>
+    <td width="50%"><img src="docs/readme/06-cola.png" alt="Cola de reproducción de PaltaSound"><br><b>Cola</b><br><sub>Mira lo que sigue y controla la sesión sin perder el contexto.</sub></td>
   </tr>
 </table>
 
-## Lo que hace especial a PaltaSound
+### 04 / A tu manera
 
-| | |
-|---|---|
-| **Audio nativo** | Reproducción con MPV y calidad de streaming configurable. |
-| **Letras que acompañan** | Letras sincronizadas con resaltado durante la reproducción. |
-| **A tu gusto** | Tema dinámico basado en la carátula, opciones de apariencia y ecualizador de cinco bandas. |
-| **Tu música, incluso sin conexión** | Descargas, caché y biblioteca local persistente. |
-| **Escuchar juntos** | Salas para compartir una sesión sincronizada con amigos. |
-| **Hecha para escritorio** | Integración con bandeja, controles multimedia y atajos globales. |
+<img src="docs/readme/08-ajustes.png" alt="Ajustes de apariencia de PaltaSound" width="100%">
 
-## Empieza a escuchar
+<div align="center"><sub>Apariencia, navegación, accesibilidad, audio y reproducción: ajusta la app a tu forma de escuchar.</sub></div>
 
-Descarga el instalador más reciente desde [Releases](../../releases). **Windows es la plataforma principal.** El instalador incluye las dependencias de reproducción necesarias.
+### 05 / Comparte la sesión
+
+<img src="docs/readme/11-escuchar-juntos.png" alt="Panel de Escuchar juntos con opciones para crear o unirse a una sala" width="100%">
+
+<div align="center"><sub>Crea una sala o únete con un código para escuchar en sincronía con tus amigos.</sub></div>
+
+## Lo esencial
+
+| Escuchar | Explorar | Personalizar |
+|:---|:---|:---|
+| Reproducción nativa con MPV | Búsqueda de canciones, álbumes y artistas | Temas y colores desde la carátula |
+| Letras sincronizadas | Biblioteca local y playlists | Modo oscuro, AMOLED y opciones de apariencia |
+| Descargas para escuchar sin conexión | Historial y recomendaciones | Ecualizador y calidad configurable |
+| Cola y controles multimedia | Escuchar juntos en salas sincronizadas | Atajos e integración con el escritorio |
+
+## Descargar
+
+Ve a la [página de versiones](../../releases) y descarga el instalador más reciente para **Windows**. Es la plataforma principal y el paquete incluye las dependencias de reproducción.
 
 > [!NOTE]
-> Linux está en fase **alpha**. Puede haber fallos de reproducción, empaquetado e integración con el escritorio.
+> Linux está en fase **alpha**. La reproducción, el empaquetado y algunas integraciones de escritorio aún pueden presentar fallos.
 
-En Linux, instala `mpv`, `libmpv` y `yt-dlp` con el gestor de paquetes de tu distribución. En Debian o Ubuntu:
+En Linux, instala `mpv`, `libmpv` y `yt-dlp` con el gestor de paquetes de tu distribución:
 
 ```bash
+# Debian / Ubuntu
 sudo apt install mpv libmpv2 yt-dlp
+
+# Fedora
+sudo dnf install mpv-libs yt-dlp
+
+# Arch
+sudo pacman -S mpv yt-dlp
 ```
 
-En Fedora: `sudo dnf install mpv-libs yt-dlp`. En Arch: `sudo pacman -S mpv yt-dlp`. El icono de bandeja puede requerir `libayatana-appindicator3` o `libappindicator3`.
+El icono de bandeja puede necesitar `libayatana-appindicator3` o `libappindicator3`.
 
 ## Construir desde el código
 
-Necesitas **JDK 21 o superior**. Recomendamos [JetBrains Runtime](https://github.com/JetBrains/JetBrainsRuntime).
+Necesitas **JDK 21 o superior**. Se recomienda [JetBrains Runtime](https://github.com/JetBrains/JetBrainsRuntime).
 
 ```bash
-# Ejecutar la app
 ./gradlew :desktopApp:run
-
-# Crear el paquete para el sistema actual
 ./gradlew :desktopApp:packageDistributionForCurrentOS
 ```
 
-| Área | Tecnología |
+| Componente | Tecnología |
 |---|---|
 | Interfaz | Kotlin · Compose Multiplatform · Material 3 |
 | Ventana | Nucleus / Tao |
 | Audio | MPV / libmpv |
-| Datos | SQLDelight · DataStore |
+| Persistencia | SQLDelight · DataStore |
 | Red | Ktor · OkHttp · cliente innertube |
 
 El cliente `innertube/` se mantiene como subtree adaptado desde [Metrolist](https://github.com/MetrolistGroup/Metrolist). Consulta la [guía de sincronización](docs/innertube-sync.md).
 
-## Un proyecto abierto
+## Código abierto
 
-PaltaSound está inspirado en [Metrolist](https://github.com/MetrolistGroup/Metrolist) y se distribuye bajo [GPL-3.0](LICENSE). Puedes [reportar un problema](../../issues), proponer una idea o enviar un pull request.
+PaltaSound es un proyecto [GPL-3.0](LICENSE) inspirado en [Metrolist](https://github.com/MetrolistGroup/Metrolist). Si encuentras un fallo o tienes una idea, abre un [issue](../../issues). Las contribuciones son bienvenidas.
 
 <div align="center">
 
-<sub>Hecho con Kotlin, Compose y mucho amor por la música.</sub>
+<sub>Hecho para quienes siempre tienen una canción sonando.</sub>
 
 </div>
