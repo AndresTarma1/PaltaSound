@@ -7,6 +7,8 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 ### Corregido
 
 - **Dependencias base en paquetes Linux**: 0.9.2 al declarar `libmpv` reemplazó las dependencias base de electron-builder; 0.9.3 conserva GTK, notificaciones, NSS, XSS, XTest, AT-SPI, XDG, UUID y libsecret en `.deb`, y sus equivalentes RPM (`gtk3`, `libnotify`, `nss`, `libXScrnSaver`, `xdg-utils`, `at-spi2-core`, Xtst/uuid) junto a `libmpv`.
+- **MiniPlayer flotante e integrado**: ahora respetan el inset lateral del rail superpuesto (`LocalContentStartInset`/`LocalContentEndInset`), alineándose con el contenido en lugar de quedar debajo del rail.
+- **MiniPlayer barra inferior en AMOLED**: la barra fija usa el chrome sólido del tema en vez de aplicar el fondo translúcido con Haze (`surfaceContainer`), por lo que respeta el negro puro del nivel Negro AMOLED.
 - **Versión 0.9.3**.
 
 ### Compilación

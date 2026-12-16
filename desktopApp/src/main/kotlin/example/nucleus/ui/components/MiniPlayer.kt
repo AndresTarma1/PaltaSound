@@ -432,7 +432,9 @@ fun MiniPlayer(
             }
         }
     } else {
-        val useHazeBar = effectiveBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && hazeState != null && !liquidGlass && !isOnNowPlaying && !bgTransparent
+        // La barra fija no tiene selector de fondo (solo aplica a flotante/integrado):
+        // usa el chrome sólido del tema. En AMOLED eso deja ver el fondo negro puro en
+        // vez de teñirla con surfaceContainer (#101010) mediante Haze.
         val useGlassBar = liquidGlass && !isOnNowPlaying && !bgTransparent
         Surface(
             modifier = modifier
@@ -453,17 +455,11 @@ fun MiniPlayer(
                         } else {
                             Modifier
                         }
-                    } else if (useHazeBar) {
-                        val style = HazeMaterials.ultraThin(containerColor = colorScheme.surfaceContainer)
-                        Modifier.hazeBlur(
-                            input = HazeInput.Sources(hazeState),
-                            style = style,
-                        )
                     } else Modifier
                 )
 
                 .height(dimens.miniPlayerHeight),
-            color = if (useHazeBar || useGlassBar) Color.Transparent else chromeSurface,
+            color = if (useGlassBar) Color.Transparent else chromeSurface,
             shape = surfaceShape,
             tonalElevation = 2.dp,
             shadowElevation = 0.dp,

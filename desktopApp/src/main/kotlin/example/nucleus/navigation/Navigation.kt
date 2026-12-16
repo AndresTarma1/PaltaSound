@@ -663,6 +663,13 @@ fun NavigationDesktop(
                                                             Modifier.fillMaxWidth()
                                                         },
                                                     )
+                                                    // El mini flotante/integrado vive dentro del área de
+                                                    // contenido: debe respetar el mismo inset lateral
+                                                    // que las pantallas cuando el rail está superpuesto.
+                                                    .padding(
+                                                        start = contentStartInset,
+                                                        end = contentEndInset,
+                                                    )
                                                     .align(
                                                         when (miniPlayerPosition) {
                                                             MiniPlayerPosition.TOP -> Alignment.TopCenter
