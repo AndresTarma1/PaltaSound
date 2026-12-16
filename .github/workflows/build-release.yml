@@ -239,6 +239,30 @@ jobs:
             *-nsis-jvm.exe) echo "::error::latest.yml referencia el instalador JVM"; exit 1 ;;
           esac
 
+      - name: Verify Linux package dependencies
+        if: matrix.dist_name == 'linux'
+        shell: bash
+        run: |
+          set -eu
+          deb=$(ls dist/*.deb)
+          deps=$(dpkg-deb -f "$deb" Depends)
+          echo "deb Depends: $deps"
+          echo "$deps" | grep -Eq 'libmpv2|libmpv1' || {
+            echo "::error::El .deb no declara dependencia de libmpv"
+            exit 1
+          }
+          rpm=$(ls dist/*.rpm)
+          if command -v rpm >/dev/null 2>&1; then
+            reqs=$(rpm -qpR "$rpm")
+            echo "rpm Requires: $reqs"
+            echo "$reqs" | grep -Eqi 'mpv-libs|libmpv' || {
+              echo "::error::El .rpm no declara dependencia de libmpv"
+              exit 1
+            }
+          else
+            echo "rpm CLI no disponible; se omite la verificación del .rpm"
+          fi
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

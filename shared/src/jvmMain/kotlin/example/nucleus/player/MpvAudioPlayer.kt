@@ -81,11 +81,16 @@ class MpvAudioPlayer {
      *
      * @throws Exception si la inicialización de mpv falla.
      */
+    val isInitialized: Boolean get() = handle != null
+
     fun init() {
         if (handle != null) return
+        var created: MemorySegment? = null
         try {
-            handle = MpvLib.mpv_create()
-            handle?.let {
+            val h = MpvLib.mpv_create() ?: error("mpv_create devolvió null")
+            created = h
+            handle = h
+            h.let {
                 // Siempre pasamos URLs de flujo directo completamente resueltas; no dejamos que mpv
                 // invoque yt-dlp (su fallback ytdl_hook lanza yt-dlp al fallar la apertura,
                 // añadiendo latencia/ruido).
@@ -107,7 +112,8 @@ class MpvAudioPlayer {
                 // sample-accurate tras seek en MPV (aterriza al inicio del segmento,
                 // segundos antes del destino). El default ya es correcto.
 
-                MpvLib.mpv_initialize(it)
+                val initRc = MpvLib.mpv_initialize(it)
+                if (initRc < 0) error("mpv_initialize falló (código $initRc)")
 
 // 3. Límites de memoria y control de búfer optimizado
                 MpvLib.mpv_set_property_string(it, "cache", "yes")
@@ -127,10 +133,12 @@ class MpvAudioPlayer {
             lastGapless?.let { enabled -> setGaplessAudio(enabled) }
             lastSpeed?.let { speed -> setSpeed(speed) }
         } catch (e: Throwable) {
+            created?.let { runCatching { MpvLib.mpv_terminate_destroy(it) } }
+            handle = null
             // ExceptionInInitializerError (MpvLib.<clinit> falló) es un Error, no Exception — hay que atrapar Throwable
             // para no dejar la app en estado crash y poder mostrar un diálogo amigable.
             val cause = (e as? ExceptionInInitializerError)?.cause ?: e
-            log.severe("MpvAudioPlayer init failed: ${cause.message} — verifica que libmpv-2.dll no esté corrupto/bloqueado y reinstala si hace falta")
+            log.severe("MpvAudioPlayer init failed: ${cause.message} — verifica que libmpv esté instalado y no esté corrupto")
             throw e
         }
     }

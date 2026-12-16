@@ -1,6 +1,7 @@
 package example.nucleus.player
 
 import example.nucleus.data.repository.UserPreferencesRepository
+import example.nucleus.platform.Platform
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +90,8 @@ class PlayerService(
         }
         if (!MpvLib.isAvailable) {
             val msg = MpvLib.getLoadError()?.message ?: "libmpv no disponible"
-            _mpvError.value = "No se pudo cargar libmpv-2.dll. $msg — Reinstala la aplicación y verifica tu antivirus."
+            val libName = if (Platform.isWindows) "libmpv-2.dll" else "libmpv (libmpv2 o libmpv1)"
+            _mpvError.value = "No se pudo cargar $libName. $msg — Reinstala la aplicación."
             log.severe("mpv init skipped: $msg")
             return
         }
@@ -150,11 +152,11 @@ class PlayerService(
      */
     fun play(url: String) {
         init()
-        if (isMpvDisabled || !MpvLib.isAvailable) {
+        if (isMpvDisabled || !MpvLib.isAvailable || !mpvPlayer.isInitialized) {
             _playbackState.value = PlaybackState.ERROR
             _position.value = 0L
             _duration.value = 0L
-            if (!MpvLib.isAvailable && _mpvError.value == null) {
+            if (_mpvError.value == null) {
                 _mpvError.value = "libmpv no disponible — reinstala la aplicación."
             }
             return

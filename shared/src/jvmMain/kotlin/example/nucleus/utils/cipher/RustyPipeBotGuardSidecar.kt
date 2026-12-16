@@ -1,6 +1,7 @@
 package example.nucleus.utils.cipher
 
 import example.nucleus.platform.AppPaths
+import example.nucleus.platform.Platform
 import example.nucleus.platform.findExecutableOnPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -178,10 +179,41 @@ object RustyPipeBotGuardSidecar {
                 add(File(rootDir, "mpv-resources/windows/rustypipe-botguard.exe"))
             }
         }
-        candidates.firstOrNull { it.exists() }?.let {
-            log.info("Using bundled rustypipe-botguard: ${it.absolutePath}")
-            return it.absolutePath
+        candidates.firstOrNull { it.isFile }?.let { candidate ->
+            val executable = ensureExecutable(candidate)
+            if (executable != null) {
+                log.info("Using bundled rustypipe-botguard: ${executable.absolutePath}")
+                return executable.absolutePath
+            }
         }
         return findExecutableOnPath(BIN_DIR)?.also { log.info("Using system rustypipe-botguard: $it") }
+    }
+
+    /**
+     * En Linux/macOS los empaquetadores pueden dejar el binario sin bit de ejecución (por ejemplo
+     * electron-builder copia los recursos con permisos por defecto). Si el binario incluido no se
+     * puede ejecutar, se copia una vez a la caché del usuario y se le da permiso de ejecución.
+     */
+    private fun ensureExecutable(candidate: File): File? {
+        if (Platform.isWindows || candidate.canExecute()) return candidate
+        return try {
+            val cacheDir = File(AppPaths.localRoot, "bin").apply { mkdirs() }
+            val cached = File(cacheDir, candidate.name)
+            if (cached.isFile && cached.length() == candidate.length() && cached.canExecute()) {
+                return cached
+            }
+            candidate.copyTo(cached, overwrite = true)
+            if (cached.setExecutable(true, false)) {
+                log.info("rustypipe-botguard sin permiso de ejecución en el paquete; copiado a ${cached.absolutePath}")
+                cached
+            } else {
+                log.warning("no se pudo marcar ejecutable ${cached.absolutePath}")
+                cached.delete()
+                null
+            }
+        } catch (e: Exception) {
+            log.warning("no se pudo preparar rustypipe-botguard ejecutable: ${e.message}")
+            null
+        }
     }
 }

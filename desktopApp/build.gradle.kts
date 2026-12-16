@@ -222,6 +222,14 @@ nucleus.application {
         linux {
             iconFile.set(project.file("src/icons/PaltaSound.png"))
             debMaintainer = "Andres Tarma <andrestormenta1@gmail.com>"
+            // libmpv se carga en runtime vía FFM (dlopen), por lo que el empaquetador no lo
+            // detecta como dependencia automática. Debian/Ubuntu modernos traen libmpv2; los
+            // anteriores, libmpv1. En RPM el paquete se llama mpv-libs (Fedora/RHEL) o libmpv2 (openSUSE).
+            debDepends = listOf("libmpv2 | libmpv1")
+            rpmRequires = listOf("(mpv-libs or libmpv2)")
+            // electron-builder pierde el bit +x de rustypipe-botguard al copiar recursos; el
+            // postinst lo restaura (además la app tiene respaldo copiándolo a la caché).
+            afterInstall.set(project.file("packaging/linux/after-install.sh"))
         }
 
         includeAllModules = true

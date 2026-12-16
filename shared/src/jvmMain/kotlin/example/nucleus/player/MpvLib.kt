@@ -88,15 +88,51 @@ object MpvLib {
 
     private fun ensureAvailable() {
         if (!isAvailable) {
+            val hint = if (Platform.isWindows) {
+                "verifica que libmpv-2.dll no esté corrupto/bloqueado, instala VC++ Redistributable y reinstala la aplicación"
+            } else {
+                "instala libmpv (libmpv2 o libmpv1) y verifica que libmpv.so.2/libmpv.so.1 sea legible"
+            }
             throw IllegalStateException(
-                "libmpv no disponible: ${loadError?.message ?: "desconocido"} — verifica que libmpv-2.dll no esté corrupto/bloqueado, instala VC++ Redistributable y reinstala la aplicación",
+                "libmpv no disponible: ${loadError?.message ?: "desconocido"} — $hint",
                 loadError
             )
         }
     }
 
+    /**
+     * libmpv 0.40 rechaza inicializarse (mpv_create devuelve null) si LC_NUMERIC no es "C".
+     * En Linux/macOS la JVM hereda el locale del escritorio (p. ej. es_ES.UTF-8 o en_US.UTF-8),
+     * así que forzamos solo la categoría numérica antes de crear el handle. Los formateos de
+     * la app siguen usando la API de Java, no el locale nativo.
+     */
+    private fun ensureCNumericLocale() {
+        if (Platform.isWindows) return
+        // glibc/Linux: LC_NUMERIC = 1; Darwin/BSD: LC_NUMERIC = 4.
+        val lcNumericCategory = if (Platform.isMac) 4 else 1
+        try {
+            val setLocale = linker.downcallHandle(
+                linker.defaultLookup().find("setlocale").orElseThrow {
+                    UnsatisfiedLinkError("setlocale symbol not found")
+                },
+                FunctionDescriptor.of(C_POINTER, C_INT, C_POINTER),
+            )
+            Arena.ofConfined().use { a ->
+                val result = setLocale.invokeWithArguments(lcNumericCategory, a.utf8("C")) as MemorySegment
+                if (result.address() != 0L) {
+                    log.info("MpvLib: LC_NUMERIC=C aplicado para libmpv")
+                } else {
+                    log.warning("MpvLib: setlocale(LC_NUMERIC, C) no aplicó ningún locale")
+                }
+            }
+        } catch (e: Throwable) {
+            log.warning("MpvLib: no se pudo forzar LC_NUMERIC=C: ${e.message}")
+        }
+    }
+
     init {
         try {
+            ensureCNumericLocale()
             val lookup = resolveLibrary()
             fun bind(name: String, descriptor: FunctionDescriptor): MethodHandle =
                 linker.downcallHandle(
@@ -150,7 +186,7 @@ object MpvLib {
         )
         } catch (e: Throwable) {
             loadError = e
-            log.severe("MpvLib: no se pudo inicializar libmpv: ${e.message} — verifica que libmpv-2.dll no esté corrupto/bloqueado y reinstala si hace falta")
+            log.severe("MpvLib: no se pudo inicializar libmpv: ${e.message}")
         }
     }
 
