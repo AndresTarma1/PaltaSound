@@ -14,6 +14,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
+private enum class AccessibilityTab {
+    MOTION,
+    CONTRAST,
+    TYPOGRAPHY,
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccessibilitySettingsGroup() {
@@ -26,7 +32,18 @@ fun AccessibilitySettingsGroup() {
     val uiScale by viewModel.uiScale.collectAsState()
     val selectedFont by viewModel.selectedFont.collectAsState()
 
-    SettingsGroup(
+    var tab by remember { mutableStateOf(AccessibilityTab.MOTION) }
+    SettingsTabBar(
+        tabs = listOf(
+            AccessibilityTab.MOTION to stringResource(Res.string.settings_tab_motion),
+            AccessibilityTab.CONTRAST to stringResource(Res.string.settings_tab_contrast),
+            AccessibilityTab.TYPOGRAPHY to stringResource(Res.string.settings_tab_typography),
+        ),
+        selected = tab,
+        onSelect = { tab = it },
+    )
+    when (tab) {
+        AccessibilityTab.MOTION -> SettingsGroup(
         title = { Text(stringResource(Res.string.appearance_motion), style = MaterialTheme.typography.titleMediumEmphasized) },
         colors = colors,
     ) {
@@ -51,7 +68,7 @@ fun AccessibilitySettingsGroup() {
         )
     }
 
-    SettingsGroup(
+        AccessibilityTab.CONTRAST -> SettingsGroup(
         title = { Text(stringResource(Res.string.settings_sec_materials_contrast), style = MaterialTheme.typography.titleMediumEmphasized) },
         colors = colors,
     ) {
@@ -75,7 +92,7 @@ fun AccessibilitySettingsGroup() {
         )
     }
 
-    SettingsGroup(
+        AccessibilityTab.TYPOGRAPHY -> SettingsGroup(
         title = { Text(stringResource(Res.string.appearance_typography), style = MaterialTheme.typography.titleMediumEmphasized) },
         colors = colors,
     ) {
@@ -94,6 +111,7 @@ fun AccessibilitySettingsGroup() {
             isSelected = { it == closestScale },
             onSelect = { viewModel.setUiScale(it) },
         )
+    }
     }
 }
 

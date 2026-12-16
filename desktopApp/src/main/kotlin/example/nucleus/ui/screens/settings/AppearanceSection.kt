@@ -50,6 +50,12 @@ import kotlin.math.roundToInt
 
 
 
+private enum class AppearanceTab {
+    THEME_COLOR,
+    LAYOUT,
+    EFFECTS,
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppearanceSettingsGroup() {
@@ -82,8 +88,6 @@ fun AppearanceSettingsGroup() {
     val horizontalScrollMode by viewModel.horizontalScrollMode.collectAsState()
     val tintIntensity by viewModel.tintIntensity.collectAsState()
     val uiDensity by viewModel.uiDensity.collectAsState()
-    val railAutoHide by viewModel.navigationRailAutoHide.collectAsState()
-    val railTranslucent by viewModel.navigationRailTranslucent.collectAsState()
 
 
     var showThemeDropdown by remember { mutableStateOf(false) }
@@ -94,6 +98,19 @@ fun AppearanceSettingsGroup() {
     var showTintIntensityDropdown by remember { mutableStateOf(false) }
     var showUiDensityDropdown by remember { mutableStateOf(false) }
     var showAppBackgroundDropdown by remember { mutableStateOf(false) }
+    var appearanceTab by remember { mutableStateOf(AppearanceTab.THEME_COLOR) }
+    SettingsTabBar(
+        tabs = listOf(
+            AppearanceTab.THEME_COLOR to stringResource(Res.string.settings_tab_theme_color),
+            AppearanceTab.LAYOUT to stringResource(Res.string.settings_tab_layout),
+            AppearanceTab.EFFECTS to stringResource(Res.string.settings_tab_effects),
+        ),
+        selected = appearanceTab,
+        onSelect = { appearanceTab = it },
+    )
+    when (appearanceTab) {
+        AppearanceTab.THEME_COLOR -> {
+            AppearancePreviewCard()
     SettingsGroup(
         title = {
             Text(
@@ -214,6 +231,8 @@ fun AppearanceSettingsGroup() {
             onSelect = { viewModel.setTintIntensity(it); showTintIntensityDropdown = false },
         )
     }
+        }
+        AppearanceTab.LAYOUT -> {
     SettingsGroup(
         title = {
             Text(
@@ -294,91 +313,8 @@ fun AppearanceSettingsGroup() {
             enabled = !liquidGlassEnabled,
         )
     }
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.navigation_rail),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        // Temporal: las posiciones del rail (fijo a la izquierda) y del
-        // miniplayer (fijo abajo) están ocultas; solo se elige el estilo.
-        val railStyleOptions = NavigationRailStyle.entries
-        Text(
-            stringResource(Res.string.navigation_rail_style),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-        )
-        VisualChoiceGrid(
-            count = railStyleOptions.size,
-            selectedIndex = railStyleOptions.indexOf(themeConfig.layout.navigationRailStyle),
-            onSelect = { index ->
-                shellScope.launch {
-                    themeConfigRepository.update { cfg ->
-                        cfg.copy(layout = cfg.layout.copy(navigationRailStyle = railStyleOptions[index]))
-                    }
-                }
-            },
-            label = { railStyleOptions[it].displayName() },
-        ) { RailStyleDiagram(railStyleOptions[it]) }
-        if (themeConfig.layout.navigationRailStyle == NavigationRailStyle.FAB) {
-            Text(
-                stringResource(Res.string.design_rail_fab_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.Label, null) },
-            title = { Text(stringResource(Res.string.settings_rail_labels)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-            colors = colors,
-            state = themeConfig.layout.navigationRailAlwaysShowLabel,
-            onCheckedChange = { enabled ->
-                shellScope.launch {
-                    themeConfigRepository.update { cfg ->
-                        cfg.copy(layout = cfg.layout.copy(navigationRailAlwaysShowLabel = enabled))
-                    }
-                }
-            },
-        )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.CheckCircle, null) },
-            title = { Text(stringResource(Res.string.settings_rail_indicator)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-            colors = colors,
-            state = themeConfig.layout.navigationRailShowIndicator,
-            onCheckedChange = { enabled ->
-                shellScope.launch {
-                    themeConfigRepository.update { cfg ->
-                        cfg.copy(layout = cfg.layout.copy(navigationRailShowIndicator = enabled))
-                    }
-                }
-            },
-        )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.VisibilityOff, null) },
-            title = { Text(stringResource(Res.string.settings_rail_autohide)) },
-            subtitle = { Text(stringResource(Res.string.settings_rail_autohide_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-            colors = colors,
-            state = railAutoHide,
-            onCheckedChange = { viewModel.setNavigationRailAutoHide(it) },
-        )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.BlurOn, null) },
-            title = { Text(stringResource(Res.string.settings_rail_translucent)) },
-            subtitle = { Text(stringResource(Res.string.settings_rail_translucent_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-            colors = colors,
-            state = railTranslucent,
-            onCheckedChange = { viewModel.setNavigationRailTranslucent(it) },
-        )
-    }
-    HomeCustomizationSettingsGroup()
+        AppearanceTab.EFFECTS -> {
     SettingsGroup(
         title = {
             Text(
@@ -426,8 +362,10 @@ fun AppearanceSettingsGroup() {
             onCheckedChange = { viewModel.setBlurEffectEnabled(it) }
         )
     }
-    if (liquidGlassEnabled) {
-        LiquidGlassSettings()
+        if (liquidGlassEnabled) {
+            LiquidGlassSettings()
+        }
+        }
     }
     if (showCustomColor) {
         val initial = if (customSeed != 0) Color(customSeed) else Color(themePalette.primary)

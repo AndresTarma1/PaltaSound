@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +61,11 @@ private enum class SettingsCategory(
         Res.string.section_appearance,
         Res.string.section_appearance_subtitle
     ),
+    NAVIGATION(
+        Icons.Rounded.Dashboard,
+        Res.string.settings_category_navigation,
+        Res.string.settings_category_navigation_subtitle
+    ),
     ACCESSIBILITY(
         Icons.Rounded.Accessibility,
         Res.string.section_accessibility,
@@ -81,7 +88,6 @@ private enum class SettingsCategory(
         Res.string.section_listen_together_subtitle
     ),
     SYSTEM(Icons.Rounded.Settings, Res.string.section_system, Res.string.section_system_subtitle),
-    STORAGE(Icons.Rounded.Storage, Res.string.section_storage, Res.string.section_storage_subtitle),
     ABOUT(Icons.Rounded.Info, Res.string.section_about, Res.string.section_about_subtitle),
 }
 
@@ -329,12 +335,15 @@ private fun SettingsSectionRow(
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(AppShapes.medium)
+                    .background(if (isSelected) colorScheme.primary.copy(alpha = 0.16f) else colorScheme.surfaceContainerHigh),
             ) {
                 Icon(
                     cat.icon, null,
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
+                    tint = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Spacer(Modifier.width(16.dp))
@@ -357,6 +366,45 @@ private fun SettingsSectionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCategoryHeader(category: SettingsCategory) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Surface(
+            shape = AppShapes.large,
+            color = scheme.primaryContainer,
+            contentColor = scheme.onPrimaryContainer,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                Icon(category.icon, null, modifier = Modifier.size(24.dp))
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                stringResource(category.titleRes),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                color = scheme.onSurface,
+            )
+            Text(
+                stringResource(category.descRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -423,10 +471,17 @@ private fun SettingsCategoryDetail(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                item(key = "settings_header") {
+                    SettingsCategoryHeader(category)
+                }
                 // Contenido desacoplado por categoría — solo se compone la activa
                 when (category) {
                     SettingsCategory.APPEARANCE -> item {
                         AppearanceSettingsGroup()
+                    }
+
+                    SettingsCategory.NAVIGATION -> item {
+                        NavigationSettingsGroup()
                     }
 
                     SettingsCategory.ACCESSIBILITY -> item {
@@ -434,55 +489,37 @@ private fun SettingsCategoryDetail(
                     }
 
                     SettingsCategory.AUDIO -> item {
-                        AudioSettingsGroup(onOpenEqualizer = { onDialog(SettingsDialog.EQUALIZER) })
+                        AudioSettingsGroupTabbed(onOpenEqualizer = { onDialog(SettingsDialog.EQUALIZER) })
                     }
 
-                    SettingsCategory.PLAYBACK -> {
-                        item {
-                            MiniPlayerSettingsGroup(onOpenSeekBarStyleDialog = {
-                                onDialog(
-                                    SettingsDialog.SEEK_BAR_STYLE
-                                )
-                            })
-                        }
-                        item { NowPlayingSettingsGroup() }
+                    SettingsCategory.PLAYBACK -> item {
+                        PlaybackSettingsGroup(
+                            onOpenSeekBarStyleDialog = { onDialog(SettingsDialog.SEEK_BAR_STYLE) },
+                        )
                     }
 
-                    SettingsCategory.LIBRARY -> {
-                        item {
-                            SyncSettingsGroup(onShowYtmSyncWarning = { onDialog(SettingsDialog.YTM_SYNC_WARNING) })
-                        }
-                        // La cuenta dejó de ser pestaña propia: se gestiona desde aquí.
-                        item {
-                            AccountSettingsGroup(
-                                onOpenAccount = { onNavigate(example.nucleus.navigation.ScreenConfig.Account) },
-                            )
-                        }
+                    SettingsCategory.LIBRARY -> item {
+                        LibrarySettingsGroup(
+                            onOpenAccount = { onNavigate(example.nucleus.navigation.ScreenConfig.Account) },
+                            onShowYtmSyncWarning = { onDialog(SettingsDialog.YTM_SYNC_WARNING) },
+                        )
                     }
 
                     SettingsCategory.LISTEN_TOGETHER -> item {
                         ListenTogetherSettingsGroup()
                     }
 
-                    SettingsCategory.SYSTEM -> {
-                        item { ApplicationSettingsGroup() }
-                        item {
-                            AdvancedSettingsGroup(
-                                onShowClearDownloadsDialog = { onDialog(SettingsDialog.CLEAR_DOWNLOADS) },
-                            )
-                        }
-                    }
-
-                    SettingsCategory.STORAGE -> item {
-                        StorageSettingsSection()
+                    SettingsCategory.SYSTEM -> item {
+                        SystemSettingsGroup(
+                            onShowClearDownloadsDialog = { onDialog(SettingsDialog.CLEAR_DOWNLOADS) },
+                        )
                     }
 
                     SettingsCategory.ABOUT -> {
-                        item { SupportSettingsGroup() }
                         item {
                             AboutCard()
-                            Spacer(Modifier.height(16.dp))
                         }
+                        item { SupportSettingsGroup() }
                     }
                 }
             }

@@ -26,7 +26,8 @@ import org.koin.compose.koinInject
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AudioSettingsGroup(
-    onOpenEqualizer: () -> Unit
+    onOpenEqualizer: () -> Unit,
+    showEqualizerOnly: Boolean = false,
 ) {
     val colors = LocalSettingsColors.current
     val viewModel: AudioSettingsViewModel = koinInject()
@@ -36,6 +37,7 @@ fun AudioSettingsGroup(
     val hideVideoSongs by viewModel.hideVideoSongs.collectAsState()
 
     var showAudioDropdown by remember { mutableStateOf(false) }
+    if (!showEqualizerOnly) {
     SettingsGroup(
         title = {
             Text(
@@ -104,6 +106,8 @@ fun AudioSettingsGroup(
             onCheckedChange = { viewModel.setHideVideoSongs(it) }
         )
     }
+    }
+    if (showEqualizerOnly) {
     SettingsGroup(
         title = {
             Text(
@@ -126,5 +130,6 @@ fun AudioSettingsGroup(
             subtitle = { Text(stringResource(Res.string.ten_bands)) },
             onClick = onOpenEqualizer
         )
+    }
     }
 }
