@@ -2,38 +2,67 @@
 
 Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [0.9.1] - 2026-11-16
+## [0.9.1] - 2026-12-15
 
 ### Añadido
 
-- **Tres diseños de MiniPlayer** (Expresivo/Compacto/Vinilo) independientes de la posición (barra/flotante/integrado), con selector con vista previa en Ajustes y persistencia (`MiniPlayerDesigns.kt:88`, `MiniPlayerSection.kt:151`).
-- **Orden global en Todos**: por nombre se entremezcla todo; por fecha se usa la fecha real de guardado y lo remoto sin fecha va al final en orden estable (`LibraryMixedTab.kt:330`, `LibraryViewModel.kt:215`).
-- **Selector de orden doble en Biblioteca**: campo + ascendente/descendente en grupo conectado con menú (`LibraryHeader.kt:129`).
-- **Búsqueda expansible en la misma fila** de Biblioteca, con animación y autofocus (`LibraryHeader.kt:393`).
-- **Animaciones de desplazamiento** en todas las listas de la biblioteca al filtrar/ordenar (`TabsCommon.kt:67`).
-- **Nuevo icono/logo de la app** (aguacate con audífonos) en ventana, bandeja, instalador y pantalla Acerca de (`App.kt:416`, `SettingsComponents.kt:365`).
-- **Insignia de explícito en álbumes**: se lee del encabezado y, si falta, de sus pistas.
-- **Ajustes con jerarquía tonal**: filas `surfaceContainerHigh`, panel de contenido `surfaceContainerLow`, previews sobre el fondo propio del MiniPlayer (`SettingsScreen.kt:308`).
+- **Sugerencias y Playlists relacionadas en PlaylistScreen**: secciones extra de YouTube al final de playlists propias/editables con sesión. Cada sugerencia usa `SongListItem` (portada, artistas, popup contextual, like y reproducción con su radio/cola) y cambia el botón `...` por un botón `+` para añadirla a la playlist actual; las relacionadas se muestran en carrusel con `SectionGridItem`. La carga sigue la cadena de continuaciones del `sectionList` sin mezclar la paginación de canciones.
+- **Transición compartida de portada** de playlist y álbum desde tarjetas/filas (grid, lista, biblioteca, búsqueda, cuenta y relacionadas) hasta la portada de `PlaylistScreen`/`AlbumScreen`, con `sharedBounds` + `ScaleToBounds` conectado al `SharedTransitionLayout` raíz. Las colecciones no cacheadas muestran una vista previa de la portada durante `Loading` para que el morph también funcione desde Home y búsqueda; se eliminó el bloqueo por extracción de paleta.
+- **Modo de scroll horizontal configurable** en Apariencia: barra clásica o botones laterales tipo píldora que aparecen al hacer hover sobre cualquier fila horizontal, se muestran/atenúan según haya contenido a cada lado y desplazan aproximadamente una página respetando reduced-motion.
+- **Personalización de escritorio**:
+  - **Perfiles de movimiento** Fluido / Equilibrado / Instantáneo conectados a las duraciones y rigidez globales, respetando el interruptor de animaciones/reduced-motion.
+  - **Reducir transparencia**: fuerza superficies sólidas y desactiva blur/Liquid Glass en fondo, rail, MiniPlayer y fondo ambiental de Now Playing.
+  - **Alto contraste**: bordes más marcados, texto secundario más legible y superficies sólidas.
+  - **Intensidad de tinte** Completa / Equilibrada / Solo controles para que la paleta no tiña por igual superficies y terciarios.
+  - **Densidad de interfaz** Cómoda / Compacta: afecta filas de canciones, listas, tarjetas grid, rejilla de Biblioteca y espaciados de Home.
+  - **Inicio configurable**: ocultar/mostrar y reordenar secciones (incluida Recientes) desde Apariencia → Inicio, con detección de secciones vistas y botón de restablecer.
+  - **Rail personalizable**: mostrar etiquetas, mostrar indicador de selección, auto-ocultar con revelado al acercar el cursor al borde y rail translúcido independiente del contenido.
+  - **Now Playing**: tamaño de carátula Pequeña / Mediana / Grande, sombra y reflejo difuminado bajo la carátula; el reflejo se escala junto a la carátula cuando el chrome se oculta.
+- **Inicio con secciones locales sin sesión**: “Tus más escuchadas” y relacionadas con la más escuchada cuando no hay cuenta o no hay red.
+- **Panel de información de canción rediseñado** con portada hero, tarjetas y pestaña de información junto a Cover/Letras/Cola.
+- **Cuenta con login expresivo en dos columnas** y respeto de los insets del rail.
+- **Búsqueda y exploración**: categorías de Explore como tarjetas con portada tintada, resumen en filas lazy y nuevo resultado destacado.
+- **Rail lateral superpuesto con blur/Haze** sobre el contenido, con insets automáticos en pantallas, cabeceras y skeletons, y scrollbars despejadas del carril.
+- **Tres diseños de MiniPlayer** (Expresivo/Compacto/Vinilo) independientes de la posición (barra/flotante/integrado), con selector con vista previa en Ajustes y persistencia.
+- **Orden global en Todos**, selector de orden doble (campo + dirección) en Biblioteca, búsqueda expansible en la misma fila y animaciones de desplazamiento al filtrar/ordenar.
+- **Nuevo icono minimalista de la app** aplicado de forma coherente en ventana, bandeja del sistema, instalador Windows/Linux y tarjeta Acerca de; los SVG de conceptos de prueba no se añaden al repositorio.
+- **Insignia de explícito en álbumes** leída del encabezado o de sus pistas.
 
 ### Cambiado
 
-- **Banner del Artist**: texto y botones adaptados al fondo (legible en modo claro) sin tocar el fundido, play solo-icono circular, suscribirse en outline (`ArtistScreen.kt:307`).
-- **Canciones de Biblioteca con el diseño cuadriculado de Home**: play central + menú de 3 puntos al hover (`SongsTab.kt:75`).
-- **Cabecera de Biblioteca responsive**: los controles deslizan en vez de solaparse al encoger.
-- **Tarjeta Acerca de**: muestra el logo de la app en vez del icono genérico.
-- **Navegación con back real**: A → B → A apila (antes reordenaba); cambiar de pestaña conserva Home como base (`RootComponent.kt:47`).
-- **Perfil de memoria experimental**: heap 384m, G1 con GC periódico a 30s (`desktopApp/build.gradle.kts:128`).
-- **Versión 0.9.1** (`AppViewModel.kt:71`).
+- **Ajustes reorganizados y más visuales**:
+  - Nueva categoría **Navegación** que agrupa rail e Inicio; **Almacenamiento** pasa a ser pestaña de **Sistema**.
+  - Pestañas compactas con `FlexBox` + `ToggleButton` (se ajustan al texto, envuelven y no ocupan todo el ancho) para dividir categorías largas: Apariencia (Tema y color / Disposición / Efectos), Navegación (Navegación / Inicio), Accesibilidad (Movimiento / Contraste / Tipografía), Audio (Calidad y streaming / Ecualizador), Reproducción (Mini reproductor / Now Playing), Biblioteca (Sincronización / Cuenta) y Sistema (Aplicación / Avanzado / Almacenamiento).
+  - Cabecera visual por categoría, iconos con contenedor y resaltado primario en la barra lateral, subtítulos actualizados y Acerca de abre con la tarjeta de la app.
+  - Se eliminó la tarjeta de vista previa de Apariencia para dejar la sección más limpia.
+- **Tarjetas grid con títulos a dos líneas** para reducir truncados en Home y Biblioteca; hover de filas de canciones unificado.
+- **Menús unificados** con `AppMenu`/`AppMenuGroup` (fondos únicos, grupos conectados y menú de cuenta agrupado) y jerarquía tonal coherente en Ajustes.
+- **Almacenamiento**: confirmación al vaciar la caché de imágenes y límites mínimos de caché configurables.
+- **Banner del Artist** legible en claro/oscuro, play circular solo-icono y suscribirse en outline.
+- **Canciones de Biblioteca con diseño cuadriculado de Home**, cabecera responsive y controles deslizantes.
+- **Navegación con back real** (A → B → A apila; cambiar de pestaña conserva Home como base).
+- **Sesión, sincronización y privacidad más estrictas**: playlist privadas ocultas sin sesión, auto-sync por playlist respetado al abrir, cancelación consistente, respuestas viejas de auth/Home ignoradas tras logout y modelo de privacidad centralizado.
+- **Logout limpia solo datos de cuenta** (caché/sync remoto) sin borrar playlists locales, guardados locales ni descargas; migraciones para `PrivatePlaylist` y `AccountSynced*`.
+- **Biblioteca unificada local + YouTube Music** con filtro de origen y espejos de playlists ocultos sin duplicados.
+- **Perfil de memoria experimental**: heap 384m, G1 con GC periódico a 30s.
+- **Versión 0.9.1**.
 
 ### Corregido
 
-- Buscar sin resultados dejaba la pantalla vacía sin forma de salir salvo reiniciar: el empty state conserva pestañas y búsqueda.
-- La búsqueda de la biblioteca ignoraba parte del contenido visible: ahora filtra todo lo que se muestra.
-- `RoundedCornerShape(50)` interpretado como píxeles en pills y botones: ahora `50.dp`.
-- Placeholders grises fijos que rompían el modo oscuro: ahora tonos del tema.
-- Diálogo de error de audio sin traducir.
-- `!!` con riesgo de NPE en navegación, sincronización y tokens; errores antes tragados ahora se registran.
-- Firmas `.SF/.DSA` fusionadas en el uber-jar que rompían `nativeImage` (`desktopApp/build.gradle.kts:119`).
+- **Cola de reproducción**: `QueueList` dejó de heredar el inset del rail (`LocalContentStartInset`) que duplicaba un padding enorme a la izquierda dentro del panel acoplado.
+- **Reflejo de carátula en Now Playing**: carátula y reflejo se escalan juntos con pivote en el centro de la carátula; los metadatos compensan el alto extra para que no se solapen al ocultarse el chrome.
+- **Estados de búsqueda/biblioteca/stats**: paginación con cancelación de respuestas viejas, reintentos y estados de error en lugar de spinners/scroll infinitos; banner de error remoto con reintento; Stats con `try/finally`.
+- **Playlists privadas** ya no se quedan cargando para siempre sin sesión y **auto-sync apagado** no dispara llamadas al abrir.
+- **Sincronización incompleta nunca borra datos locales** (playlists, canciones ni descargas); respuestas obsoletas de login/Home no pisan la sesión nueva.
+- Buscar sin resultados ya no deja la pantalla vacía sin salida; la búsqueda de biblioteca filtra todo el contenido visible.
+- `RoundedCornerShape(50)` interpretado como píxeles en pills/botones → `50.dp`; placeholders grises fijos que rompían modo oscuro → tonos del tema.
+- Diálogo de error de audio traducido; `!!` con riesgo de NPE en navegación, sync y tokens; firmas `.SF/.DSA` fusionadas en el uber-jar que rompían `nativeImage`.
+- Guardar un podcast no aparecía en Biblioteca o fallaba en silencio; el diálogo “Añadir a playlist” ya solo ofrece destinos editables y “Me gusta” hace like real; guardar una playlist remota con continuación conserva la caché bajo el id abierto.
+
+### Compilación
+
+- **CI**: `graalvm-check.yml` valida `nativeImageCompile` y el release de Windows genera instalador **GraalVM nativo** (NSIS, con QuickJS) además del JVM; `latest.yml` apunta al nativo y el JVM se publica como descarga manual.
+- El workflow de release de GitHub Actions compila la imagen GraalVM nativa y empaqueta el instalador NSIS nativo en Windows; `graalvm-check.yml` valida `nativeImageCompile` en CI.
 
 ## [0.9.0] - 2026-10-27
 
