@@ -12,7 +12,7 @@ YouTube Music en una app de escritorio hecha para escuchar, descubrir y volver a
 
 <br>
 
-<img src="docs/readme/02-buscar.png" alt="PaltaSound: búsqueda y exploración de música" width="100%">
+<img src="docs/readme/01-inicio.png" alt="PaltaSound: inicio y recomendaciones musicales" width="100%">
 
 <sub>Una interfaz nativa que deja hablar a las carátulas.</sub>
 
@@ -36,12 +36,9 @@ Capturas reales de PaltaSound en Windows. El contenido musical y el color del te
 
 ### 01 / Descubre
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/readme/01-inicio.png" alt="Inicio de PaltaSound"><br><b>Inicio</b><br><sub>Recomendaciones, escuchado recientemente y música para volver a poner.</sub></td>
-    <td width="50%"><img src="docs/readme/02-buscar.png" alt="Búsqueda de PaltaSound"><br><b>Buscar</b><br><sub>Novedades, canciones, artistas, álbumes y categorías para explorar.</sub></td>
-  </tr>
-</table>
+<img src="docs/readme/05-resultados.png" alt="Resultados de búsqueda en PaltaSound para tu tu" width="100%">
+
+<div align="center"><sub><b>Resultados</b> · Una búsqueda lleva del resultado destacado a canciones, videos y más.</sub></div>
 
 ### 02 / Hazla tuya
 
@@ -69,7 +66,7 @@ Capturas reales de PaltaSound en Windows. El contenido musical y el color del te
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/06-lyrics.png" alt="Letras sincronizadas en PaltaSound"><br><b>Letras</b><br><sub>Sigue la canción línea por línea cuando hay letras disponibles.</sub></td>
+    <td width="50%"><img src="docs/readme/05-letras.png" alt="Letras sincronizadas en PaltaSound"><br><b>Letras</b><br><sub>Sigue la canción línea por línea cuando hay letras disponibles.</sub></td>
     <td width="50%"><img src="docs/readme/06-cola.png" alt="Cola de reproducción de PaltaSound"><br><b>Cola</b><br><sub>Mira lo que sigue y controla la sesión sin perder el contexto.</sub></td>
   </tr>
 </table>
