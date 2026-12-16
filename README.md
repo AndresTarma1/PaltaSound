@@ -1,157 +1,111 @@
 <div align="center">
-  <img src="shared/src/commonMain/composeResources/drawable/PaltaSound.png" alt="Logo de PaltaSound" width="120" height="120">
 
-  <sub><i>Indeciso. (Puede cambiar con el tiempo)</i></sub>
+<img src="shared/src/commonMain/composeResources/drawable/PaltaSound.png" alt="Icono de PaltaSound" width="88">
 
-  # PaltaSound
+# PaltaSound
 
-  **Un reproductor de música de escritorio para YouTube Music — Windows (y Linux en _alpha_).**
+### Tu música merece su propio espacio.
 
-  Streaming en alta calidad, letras sincronizadas y escucha compartida — en una interfaz limpia con temas que se adaptan a cada carátula.
+Una app de escritorio para explorar YouTube Music, escuchar sin distracciones y hacer tuya cada sesión.
 
-  **100 % código abierto (GPL-3.0)**, inspirado en [Metrolist](https://github.com/MetrolistGroup/Metrolist) y construido con la comunidad: sin cuentas, sin rastreo, sin servidores propios. Tus datos viven en tu máquina.
+[**Descargar para Windows**](../../releases) &nbsp;·&nbsp; [Ver capturas](#una-app-para-quedarte) &nbsp;·&nbsp; [Explorar el código](#construir-desde-el-código)
 
+<br>
 
+![PaltaSound mostrando la pantalla de artista](docs/screenshots/artist-screen.png)
 
-  ![Plataforma](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)
-  ![Plataforma](https://img.shields.io/badge/Linux-alpha-FCC624?logo=linux&logoColor=black)
-  ![UI](https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white)
-  ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-7F52FF?logo=kotlin&logoColor=white)
-  ![Versión](https://img.shields.io/badge/versión-0.9.1-orange)
-  ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
-
-  [Descargar](../../releases) · [Reportar un problema](../../issues)
-
-  <br>
-
-  <img src="docs/screenshots/home.png" alt="Pantalla principal de PaltaSound" width="90%">
+<sub>Una ventana, todo el universo de tu música.</sub>
 
 </div>
 
 ---
 
-## ✨ Qué hace
-
-- 🎧 **Streaming de YouTube Music** — canciones, álbumes y playlists, con audio nativo vía MPV (calidad máxima configurable, sin depender del reproductor embebido del navegador).
-- 🎤 **Letras sincronizadas** — estilo karaoke, con resaltado palabra por palabra que sigue la canción en tiempo real (LrcLib · KuGou · Unison · BetterLyrics · Portato).
-- 👥 **Escuchar juntos** — crea una sala y reproduce en sincronía con tus amigos en tiempo real, sin importar dónde estén.
-- 🎨 **Tema dinámico** — los colores de la interfaz se extraen de la carátula de cada canción; con modo AMOLED, tema oscuro atenuado (DIM) y diseño en islas o compacto.
-- 🔎 **Búsqueda e historial** — con biblioteca local persistente (playlists, "Me gusta", suscripciones a artistas) sincronizada de forma bidireccional con tu cuenta de YouTube Music.
-- ⬇️ **Descargas y caché** — guarda canciones para escuchar sin conexión o sin gastar datos.
-- ⌨️ **Integración de escritorio** — controles desde la miniatura de la barra de tareas, bandeja del sistema, tecla multimedia global (SMTC) y un overlay estilo Steam activable con atajo global.
-- 🎚️ **Ecualizador de 5 bandas**, velocidad de reproducción ajustable y control fino de volumen/calidad de streaming.
-
----
-
-## 📸 Capturas
-
 <div align="center">
 
-<!-- Hero: artist screen (la más visual) -->
-<img src="docs/screenshots/artist-screen.png" alt="Pantalla de artista" width="1000%">
-<sub><b>Artista</b> · discografía, sencillos y shuffle play</sub>
+**WINDOWS 10/11** &nbsp;·&nbsp; **LINUX ALPHA** &nbsp;·&nbsp; **CÓDIGO ABIERTO**
 
-<img src="docs/screenshots/nowplaying-queue.png" alt="Now Playing">
-<br><sub><b>Now Playing</b> · letras y cola de reproducción</sub>
+</div>
 
-<br><br>
+## Una app para quedarte
+
+PaltaSound lleva la experiencia musical a una ventana nativa. Busca lo que te gusta, descubre algo nuevo y sigue escuchando mientras haces otras cosas. La interfaz cambia de color con la portada que está sonando.
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/home.png" alt="Inicio"><br><sub><b>Inicio</b> · recomendaciones y recientes</sub></td>
-    <td width="33%"><img src="docs/screenshots/album-screen.png" alt="Álbum"><br><sub><b>Álbum</b> · tracklist con carátula</sub></td>
-  </tr>
-  <tr>
-    <td width="33%"><img src="docs/screenshots/search.png" alt="Búsqueda"><br><sub><b>Búsqueda</b> · géneros y novedades</sub></td>
-    <td width="33%"><img src="docs/screenshots/library.png" alt="Biblioteca"><br><sub><b>Biblioteca</b> · álbumes, artistas y playlists</sub></td>
-    <td width="33%"><img src="docs/screenshots/playlist-screen.png" alt="Playlist"><br><sub><b>Playlist</b> · reproducción y gestión</sub></td>
+    <td width="50%"><img src="docs/screenshots/search.png" alt="Búsqueda de música y géneros"><br><b>Descubre sin perder el ritmo</b><br><sub>Canciones, artistas, álbumes y estados de ánimo en un mismo lugar.</sub></td>
+    <td width="50%"><img src="docs/screenshots/library.png" alt="Biblioteca musical"><br><b>Una biblioteca que se siente tuya</b><br><sub>Playlists, favoritos, artistas y descargas siempre a mano.</sub></td>
   </tr>
 </table>
 
-</div>
+### Dale play. Quédate en la música.
 
----
+![Reproductor de PaltaSound con letras sincronizadas](docs/screenshots/nowplaying-queue.png)
 
-## 🚀 Empezar
+<div align="center"><sub>Portadas grandes, letras sincronizadas y una cola que puedes controlar.</sub></div>
 
-### Descargar (recomendado)
+<br>
 
-Descarga el instalador más reciente (`.msi` o `.exe`) desde la [página de releases](../../releases). El instalador te deja elegir la carpeta de instalación.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/album-screen.png" alt="Vista de un álbum"><br><b>Álbumes para recorrer</b><br><sub>Del arte de portada a cada canción, sin salir de la app.</sub></td>
+    <td width="50%"><img src="docs/screenshots/playlist-screen.png" alt="Vista de una playlist"><br><b>Playlists a tu manera</b><br><sub>Organiza y vuelve a encontrar lo que quieres escuchar.</sub></td>
+  </tr>
+</table>
 
-### Construir desde el código fuente
+## Lo que hace especial a PaltaSound
 
-Requisitos: **JDK 21+** (se recomienda el [JetBrains Runtime](https://github.com/JetBrains/JetBrainsRuntime)).
+| | |
+|---|---|
+| **Audio nativo** | Reproducción con MPV y calidad de streaming configurable. |
+| **Letras que acompañan** | Letras sincronizadas con resaltado durante la reproducción. |
+| **A tu gusto** | Tema dinámico basado en la carátula, opciones de apariencia y ecualizador de cinco bandas. |
+| **Tu música, incluso sin conexión** | Descargas, caché y biblioteca local persistente. |
+| **Escuchar juntos** | Salas para compartir una sesión sincronizada con amigos. |
+| **Hecha para escritorio** | Integración con bandeja, controles multimedia y atajos globales. |
+
+## Empieza a escuchar
+
+Descarga el instalador más reciente desde [Releases](../../releases). **Windows es la plataforma principal.** El instalador incluye las dependencias de reproducción necesarias.
+
+> [!NOTE]
+> Linux está en fase **alpha**. Puede haber fallos de reproducción, empaquetado e integración con el escritorio.
+
+En Linux, instala `mpv`, `libmpv` y `yt-dlp` con el gestor de paquetes de tu distribución. En Debian o Ubuntu:
 
 ```bash
-# Ejecutar en modo desarrollo
+sudo apt install mpv libmpv2 yt-dlp
+```
+
+En Fedora: `sudo dnf install mpv-libs yt-dlp`. En Arch: `sudo pacman -S mpv yt-dlp`. El icono de bandeja puede requerir `libayatana-appindicator3` o `libappindicator3`.
+
+## Construir desde el código
+
+Necesitas **JDK 21 o superior**. Recomendamos [JetBrains Runtime](https://github.com/JetBrains/JetBrainsRuntime).
+
+```bash
+# Ejecutar la app
 ./gradlew :desktopApp:run
 
-# Generar el instalador nativo del sistema actual
-#   Windows → .msi / .exe    ·    Linux → .deb / .rpm
+# Crear el paquete para el sistema actual
 ./gradlew :desktopApp:packageDistributionForCurrentOS
 ```
 
-**Windows**: libmpv y yt-dlp vienen incluidos, no hay que instalar nada más. Es la
-plataforma principal y la mejor soportada.
-
-> [!WARNING]
-> **Linux está en fase _alpha_.** El soporte es experimental y aún contiene diversos
-> errores (integración con la bandeja del sistema, teclas multimedia, empaquetado y
-> resolución de streams pueden fallar según la distro). Úsalo bajo tu propio riesgo y
-> reporta lo que encuentres en los [issues](../../issues).
-
-**Linux**: la app usa el **mpv** y **yt-dlp** del sistema (no se empaquetan, para evitar
-problemas de dependencias). Instálalos con tu gestor de paquetes:
-
-```bash
-# Debian / Ubuntu — libmpv2 is the actual client library PaltaSound links against;
-# the "mpv" package alone doesn't pull it in.
-sudo apt install mpv libmpv2 yt-dlp
-# Fedora
-sudo dnf install mpv-libs yt-dlp
-# Arch
-sudo pacman -S mpv yt-dlp
-```
-
-El indicador de la bandeja del sistema requiere `libayatana-appindicator3` (o
-`libappindicator3`) en la mayoría de distros.
-
----
-
-## 🛠️ Construido con
-
 | Área | Tecnología |
 |---|---|
-| UI | [Compose Multiplatform](https://www.jetbrains.com/lp/compose-multiplatform/) · Material 3 · [Jewel](https://github.com/JetBrains/jewel) (ventana decorada) |
-| Reproducción | [MPV](https://mpv.io/) vía JNA · [libmpv](https://github.com/mpv-player/mpv) |
-| Red / API | Ktor · OkHttp · [innertube](https://github.com/MetrolistGroup/Metrolist) (cliente de YouTube Music) |
-| Persistencia | SQLDelight · DataStore |
-| Arquitectura | Koin (DI) · Decompose (navegación) · Kotlin Coroutines |
-| Escritorio nativo | JNA (COM/Win32) · jnativehook (atajos globales) · SMTC |
-| Otros | Coil 3 (imágenes) · Napier (logging) · Protobuf/WebSockets (Escuchar juntos) |
+| Interfaz | Kotlin · Compose Multiplatform · Material 3 |
+| Ventana | Nucleus / Tao |
+| Audio | MPV / libmpv |
+| Datos | SQLDelight · DataStore |
+| Red | Ktor · OkHttp · cliente innertube |
 
-El cliente de YouTube Music (`innertube/`) se sincroniza como subtree desde [Metrolist](https://github.com/MetrolistGroup/Metrolist), adaptado para multiplataforma — ver [docs/innertube-sync.md](docs/innertube-sync.md) para el procedimiento de sincronización.
+El cliente `innertube/` se mantiene como subtree adaptado desde [Metrolist](https://github.com/MetrolistGroup/Metrolist). Consulta la [guía de sincronización](docs/innertube-sync.md).
 
----
+## Un proyecto abierto
 
-## 💚 Código abierto
-
-PaltaSound es software libre de principio a fin: cada línea de este repositorio (app, reproductor, sincronización, instaladores) se publica bajo **GPL-3.0**, sin telemetría ni cuentas obligatorias. Solo necesitas tu propia cuenta de YouTube Music; todo lo demás (biblioteca, descargas, ajustes) se guarda localmente en tu equipo.
-
-- 🐛 ¿Encontraste un error? Abre un [issue](../../issues) con los pasos para reproducirlo.
-- 💡 ¿Tienes una idea? Los [issues](../../issues) también sirven como foro de propuestas.
-- 🔧 ¿Quieres contribuir? Haz fork, crea una rama y manda tu PR — revisamos todo lo que llegue con tests o capturas cuando aplique.
-
-### Relación con Metrolist
-
-PaltaSound nace inspirado en [Metrolist](https://github.com/MetrolistGroup/Metrolist) (reproductor de YouTube Music para Android): comparte su cliente de API (`innertube/`, sincronizado como subtree) y la filosofía de app ligera centrada en la música. Todo lo demás es propio y de escritorio: ventana nativa con Tao (NucleusFramework), reproducción con MPV/libmpv, letras sincronizadas multi-fuente, escucha compartida en tiempo real, temas dinámicos por carátula, auto-actualización y empaquetado NSIS/DEB/RPM. Si te gusta este proyecto, pásate también por el original.
-
----
-
-## 📄 Licencia
-
-Distribuido bajo la licencia **GPL-3.0**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+PaltaSound está inspirado en [Metrolist](https://github.com/MetrolistGroup/Metrolist) y se distribuye bajo [GPL-3.0](LICENSE). Puedes [reportar un problema](../../issues), proponer una idea o enviar un pull request.
 
 <div align="center">
-<sub>Inspirado en <a href="https://github.com/MetrolistGroup/Metrolist">Metrolist</a> · hecho con Kotlin y Compose Multiplatform.</sub>
+
+<sub>Hecho con Kotlin, Compose y mucho amor por la música.</sub>
+
 </div>
