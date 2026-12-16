@@ -126,8 +126,11 @@ internal fun QueueList(
                     top = 4.dp,
                     bottom = 16.dp,
                     // El panel de cola es de alto completo; el bottom coincide
-                    // con el borde inferior de la ventana.
+                    // con el borde inferior de la ventana. No debe heredar el
+                    // inset del rail: dentro del panel acoplado duplicaba el
+                    // margen izquierdo.
                     includeMiniPlayerInset = false,
+                    includeRailInset = false,
                 ),
                 verticalArrangement = Arrangement.spacedBy(LocalDimens.current.sm),
             ) {
