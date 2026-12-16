@@ -200,7 +200,7 @@ nucleus.application {
         enableAotCache = findProperty("aotCache") != "false"
         appName = "PaltaSound"
         packageName = "PaltaSound"
-        packageVersion = "0.9.1"
+        packageVersion = "0.9.2"
         vendor = "Tarma"
         homepage = "https://github.com/AndresTarma1/PaltaSound"
 

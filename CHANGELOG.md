@@ -2,6 +2,15 @@
 
 Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.9.2] - 2026-12-15
+
+### Corregido
+
+- **Reproducción en Linux**: se fuerza `LC_NUMERIC=C` antes de inicializar `libmpv` (libmpv 0.40 devuelve `mpv_create() == null` con locales como `es_ES.UTF-8` o `en_US.UTF-8`). Se validan `mpv_create`/`mpv_initialize` y se muestra un error claro si el audio no puede inicializarse.
+- **Paquetes Linux**: los instaladores `.deb` y `.rpm` ahora declaran la dependencia de `libmpv` (`libmpv2 | libmpv1` en Debian/Ubuntu; `mpv-libs` o `libmpv2` en RPM).
+- **BotGuard en Linux**: `rustypipe-botguard` recupera el permiso de ejecución en el postinst del paquete; como respaldo, la app lo copia a la caché del usuario si el recurso empaquetado llega sin `+x`.
+- **Versión 0.9.2**.
+
 ## [0.9.1] - 2026-12-15
 
 ### Añadido
