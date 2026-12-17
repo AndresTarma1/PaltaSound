@@ -208,10 +208,10 @@ fun AdvancedSettingsGroup(
             ActionRow(
                 label = stringResource(Res.string.fullscreen_test_label),
                 icon = Icons.Filled.Fullscreen,
-                btnLabel = if (test.isFullscreen) {
-                    stringResource(Res.string.fullscreen_test_exit)
-                } else {
-                    stringResource(Res.string.fullscreen_test_enter)
+                btnLabel = when {
+                    test.isTransitioning -> "…"
+                    test.isFullscreen -> stringResource(Res.string.fullscreen_test_exit)
+                    else -> stringResource(Res.string.fullscreen_test_enter)
                 },
                 subtitle = stringResource(Res.string.fullscreen_test_subtitle),
                 segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),

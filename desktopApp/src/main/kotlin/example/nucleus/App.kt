@@ -5,6 +5,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -118,6 +121,7 @@ import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
 import example.nucleus.ui.components.glass.LocalLiquidGlassTuning
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.helpers.LocalWindowFullscreenTest
+import example.nucleus.ui.helpers.WindowFullscreenCurtain
 import example.nucleus.ui.helpers.WindowFullscreenTestState
 import example.nucleus.ui.themes.AppTheme
 import example.nucleus.ui.themes.LocalChromeSurface
@@ -218,21 +222,43 @@ fun NucleusApplicationScope.App(
     }
     var fullscreenRestoreSize by remember { mutableStateOf(windowState.size) }
     var fullscreenRestorePosition by remember { mutableStateOf(windowState.position) }
+    val fullscreenCoverAlpha = remember { Animatable(0f) }
+    var fullscreenToggleInProgress by remember { mutableStateOf(false) }
     val fullscreenTestState = WindowFullscreenTestState(
         isFullscreen = windowState.placement == WindowPlacement.Fullscreen,
+        isTransitioning = fullscreenToggleInProgress,
         onToggle = {
-            val current = windowState.placement
-            if (current == WindowPlacement.Fullscreen) {
-                windowState.placement = fullscreenRestorePlacement
-                if (fullscreenRestorePlacement == WindowPlacement.Floating) {
-                    windowState.size = fullscreenRestoreSize
-                    windowState.position = fullscreenRestorePosition
+            if (!fullscreenToggleInProgress) {
+                fullscreenToggleInProgress = true
+                scope.launch {
+                    // Fundido a fondo sólido para tapar el cambio nativo de ventana y
+                    // cualquier frame viejo mientras Tao/Compose aplican el nuevo layout.
+                    fullscreenCoverAlpha.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(140, easing = FastOutSlowInEasing),
+                    )
+                    val current = windowState.placement
+                    if (current == WindowPlacement.Fullscreen) {
+                        windowState.placement = fullscreenRestorePlacement
+                        if (fullscreenRestorePlacement == WindowPlacement.Floating) {
+                            windowState.size = fullscreenRestoreSize
+                            windowState.position = fullscreenRestorePosition
+                        }
+                    } else {
+                        fullscreenRestorePlacement = current
+                        fullscreenRestoreSize = windowState.size
+                        fullscreenRestorePosition = windowState.position
+                        windowState.placement = WindowPlacement.Fullscreen
+                    }
+                    // Dejar que se aplique el nuevo tamaño y se pinte debajo de la cortina.
+                    repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+                    kotlinx.coroutines.delay(60)
+                    fullscreenCoverAlpha.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    )
+                    fullscreenToggleInProgress = false
                 }
-            } else {
-                fullscreenRestorePlacement = current
-                fullscreenRestoreSize = windowState.size
-                fullscreenRestorePosition = windowState.position
-                windowState.placement = WindowPlacement.Fullscreen
             }
         },
     )
@@ -804,6 +830,7 @@ fun NucleusApplicationScope.App(
                                 }
                             }
                         }
+                        WindowFullscreenCurtain { fullscreenCoverAlpha.value }
                         }
                     }
                 }
