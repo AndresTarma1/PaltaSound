@@ -93,9 +93,11 @@ jobs:
         run: |
           set -eu
           dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
-          for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe skiko-windows-x64.dll; do
+          for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
             test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
           done
+          # Skiko va en bin/ en el app-image de Nucleus (no en la raiz).
+          test -f "$dir/skiko-windows-x64.dll" || test -f "$dir/bin/skiko-windows-x64.dll" || { echo "::error::Falta skiko-windows-x64.dll (raiz o bin/) en $dir"; exit 1; }
           grep -o -- "--enable-monitoring=[^\"]*" desktopApp/build/compose/tmp/main/graalvm/nativeCompile/native-image-args.txt || true
           grep -o -- "-R:MaxHeapSize=[^\"]*" desktopApp/build/compose/tmp/main/graalvm/nativeCompile/native-image-args.txt || true
           cat > "$dir/LEEME-testerApp.txt" <<'LEEME'
