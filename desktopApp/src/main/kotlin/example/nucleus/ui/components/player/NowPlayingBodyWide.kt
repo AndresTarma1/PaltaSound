@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -87,7 +89,8 @@ internal fun NowPlayingWideBody(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .zIndex(1f),
+                .zIndex(1f)
+                .onGloballyPositioned { coverGeometry.sideBounds = it.boundsInRoot() },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BoxWithConstraints(
@@ -131,10 +134,10 @@ internal fun NowPlayingWideBody(
                             .size(coverDimension),
                         showShadow = coverShadow,
                         showReflection = coverReflection,
-                        autoHide = if (hasPanel) null else autoHide,
+                        autoHide = autoHide,
                         canvasUrl = canvasUrl,
                         canvasPlaying = canvasPlaying,
-                        coverModifier = if (hasPanel) Modifier else Modifier.immersiveCover(autoHide, coverGeometry),
+                        coverModifier = Modifier.immersiveCover(autoHide, coverGeometry, constrainToSide = hasPanel),
                     )
 
                     NowPlayingSongDetails(

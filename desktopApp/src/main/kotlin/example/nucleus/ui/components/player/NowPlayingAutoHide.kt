@@ -213,6 +213,8 @@ internal fun Modifier.autoHideChrome(
 internal class ImmersiveCoverGeometry {
     var bodyBounds: Rect = Rect.Zero
     var coverBounds: Rect = Rect.Zero
+    /** Columna izquierda cuando hay panel (Letras/Cola) abierto. */
+    var sideBounds: Rect = Rect.Zero
 }
 
 /**
@@ -224,6 +226,7 @@ internal class ImmersiveCoverGeometry {
 internal fun Modifier.immersiveCover(
     autoHide: NowPlayingAutoHide,
     geometry: ImmersiveCoverGeometry,
+    constrainToSide: Boolean = false,
 ): Modifier = this
     .onGloballyPositioned { coordinates ->
         if (autoHide.hidden.value <= 0.001f) {
@@ -237,14 +240,18 @@ internal fun Modifier.immersiveCover(
         val body = geometry.bodyBounds
         val cover = geometry.coverBounds
         if (body.width <= 0f || body.height <= 0f || cover.width <= 0f) return@graphicsLayer
+        val horizontalRegion = if (constrainToSide && geometry.sideBounds.width > 0f) {
+            geometry.sideBounds
+        } else {
+            body
+        }
         val horizontalMargin = 32.dp.toPx()
-        val maxByWidth = (body.width - horizontalMargin).coerceAtLeast(1f)
+        val maxByWidth = (horizontalRegion.width - horizontalMargin).coerceAtLeast(1f)
         val targetSize = minOf(body.height * 0.65f, maxByWidth).coerceAtLeast(1f)
         val targetScale = (targetSize / cover.width).coerceAtLeast(1f)
-        val bodyCenter = body.center
         val coverCenter = cover.center
-        translationX = (bodyCenter.x - coverCenter.x) * hidden
-        translationY = (bodyCenter.y - coverCenter.y) * hidden
+        translationX = (horizontalRegion.center.x - coverCenter.x) * hidden
+        translationY = (body.center.y - coverCenter.y) * hidden
         val scale = 1f + (targetScale - 1f) * hidden
         scaleX = scale
         scaleY = scale
