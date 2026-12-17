@@ -332,8 +332,6 @@ fun ArtistBanner(
         artistPage.sections.any { s -> s.items.any { it is SongItem } }
     }
 
-    // Aumentamos la resolución a 1440 para que no se pixele en monitores grandes
-    val urlImage = upscaleThumbnailUrl(artistPage.artist.thumbnail, 1200)
 
     // Fuente del cristal de los botones: la propia foto (hermana-anterior de
     // los botones, patrón sibling). Refractan la portada de verdad.
@@ -370,12 +368,19 @@ fun ArtistBanner(
     // El fundido no se toca.
     val onBanner = if (surfaceColor.luminance() > 0.5f) Color.Black else Color.White
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(520.dp) // Permite que el contenedor crezca si es necesario
             .animateContentSize(if (LocalAnimationsEnabled.current) expressiveTween(expressiveFadeDuration) else snap()) // Suaviza el cambio de tamaño al expandir el texto
     ) {
+        // La miniatura es cuadrada y se pinta con ContentScale.Crop en un banner de
+        // ancho completo x 520dp: el bitmap debe cubrir el mayor de los lados en px
+        // reales. Tope 1200px (valor anterior) para no aumentar memoria si la ventana
+        // esta maximizada en pantallas grandes.
+        val bannerSizePx = with(LocalDensity.current) {
+            maxOf(maxWidth.toPx().toInt(), 520.dp.roundToPx())
+        }.coerceIn(384, 1200)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -383,16 +388,15 @@ fun ArtistBanner(
         ) {
             if (!backdrop.active) {
             MusicPlayerImage(
-                url = urlImage,
+                url = artistPage.artist.thumbnail,
                 contentDescription = artistPage.artist.title,
                 modifier = Modifier.fillMaxSize(),
                 shape = RectangleShape,
                 placeholderType = PlaceholderType.ARTIST,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                // La URL se pide a 1200px; sin override MusicPlayerImage decodifica a 384px y se ve borrosa
-                // al estirarse al banner (igual que hace Metrolist con AsyncImage + resize(1200, 1200)).
-                coilSizeOverride = 1200,
+                // Tamano calculado desde el banner real en pantalla (max 1200px).
+                coilSizeOverride = bannerSizePx,
             )
             }
         }
