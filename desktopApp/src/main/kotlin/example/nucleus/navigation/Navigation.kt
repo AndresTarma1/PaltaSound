@@ -622,13 +622,13 @@ fun NavigationDesktop(
                                                     // (hermano-anterior de sus overlays). Ver el comentario
                                                     // de miniPlayerHazeState arriba.
                                                     .then(
-                                                        if (miniPlayerHazeState != null) {
+                                                        if (miniPlayerHazeState != null && (effectiveLiquidGlass || fabMenuVisible)) {
                                                             Modifier.hazeSource(miniPlayerHazeState)
                                                         } else {
                                                             Modifier
                                                         },
                                                     )
-                                                    .hazeSource(railContentHazeState),
+                                                    .then(if (railHazeState != null) Modifier.hazeSource(railContentHazeState) else Modifier),
                                             ) {
                                                 Surface(
                                                     modifier = Modifier.fillMaxSize(),

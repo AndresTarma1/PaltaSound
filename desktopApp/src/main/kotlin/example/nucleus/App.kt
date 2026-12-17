@@ -98,6 +98,7 @@ import example.nucleus.generated.resources.ytm_sync_warning_confirm
 import example.nucleus.generated.resources.ytm_sync_warning_message
 import example.nucleus.generated.resources.ytm_sync_warning_title
 import example.nucleus.navigation.NavigationDesktop
+import example.nucleus.data.repository.NavigationRailStyle
 import example.nucleus.navigation.RootComponent
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.platform.Platform
@@ -382,6 +383,15 @@ fun NucleusApplicationScope.App(
     val effectiveLiquidGlass = startedWithLiquidGlass &&
             liquidGlassEnabled && effectiveBackgroundStyle == BackgroundStyle.SOLID_COLOR && !forceSolidBackground
 
+    // Fuentes Haze: solo se adjuntan si algun consumidor las va a usar (glass o
+    // blur de rail/FAB). Sin consumidor, Haze trackea el dano por frame en el
+    // hilo main igualmente (LayerDamageTracker en las muestras JFR).
+    val blurEffectEnabled by userPreferences.blurEffectEnabled.collectAsState(true)
+    val railTranslucent by userPreferences.navigationRailTranslucent.collectAsState(true)
+    val navigationRailStyle by userPreferences.navigationRailStyle.collectAsState(NavigationRailStyle.DEFAULT)
+    val hazeBlurActive = blurEffectEnabled && railTranslucent && !forceSolidBackground
+    val hazeContentActive = effectiveLiquidGlass || hazeBlurActive || navigationRailStyle == NavigationRailStyle.FAB
+
     // Ajustes del material (sliders de Ajustes → preview en vivo).
     val glassBlur by userPreferences.liquidGlassBlur.collectAsState(16f)
     val glassBaseAlpha by userPreferences.liquidGlassBaseAlpha.collectAsState(0.9f)
@@ -628,13 +638,13 @@ fun NucleusApplicationScope.App(
                         BackgroundStyle(
                             imageUrl = playerUiState.currentSong?.thumbnailUrl,
                             backgroundStyle = effectiveBackgroundStyle,
-                            modifier = Modifier.hazeSource(appContentHazeState),
+                            modifier = Modifier.then(if (effectiveLiquidGlass) Modifier.hazeSource(appContentHazeState) else Modifier),
                             backgroundModifier = Modifier
-                                .hazeSource(railHazeState)
-                                .hazeSource(contentHazeState),
+                                .then(if (hazeBlurActive || effectiveLiquidGlass) Modifier.hazeSource(railHazeState) else Modifier)
+                                .then(if (hazeContentActive) Modifier.hazeSource(contentHazeState) else Modifier),
                         ) {
                             AppHeroBackdropLayer(
-                                modifier = Modifier.hazeSource(contentHazeState),
+                                modifier = Modifier.then(if (hazeContentActive) Modifier.hazeSource(contentHazeState) else Modifier),
                             )
                             val titleBar: @Composable () -> Unit = {
                                 TitleBar(
