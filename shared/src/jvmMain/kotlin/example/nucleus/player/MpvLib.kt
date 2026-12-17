@@ -50,6 +50,9 @@ object MpvLib {
     const val MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME = 12
     const val MPV_RENDER_PARAM_D3D11_INIT_PARAMS = 21
     const val MPV_RENDER_PARAM_D3D11_FBO = 22
+    const val MPV_RENDER_PARAM_OPENGL_INIT_PARAMS = 2
+    const val MPV_RENDER_PARAM_OPENGL_FBO = 3
+    const val MPV_RENDER_PARAM_FLIP_Y = 4
     const val MPV_RENDER_UPDATE_FRAME = 1L
 
     private val log = Logger.getLogger("MpvLib")
@@ -70,6 +73,7 @@ object MpvLib {
     private var mpvSetOptionString: MethodHandle? = null
     private var mpvSetPropertyString: MethodHandle? = null
     private var mpvGetPropertyString: MethodHandle? = null
+    private var mpvGetProperty: MethodHandle? = null
     private var mpvFree: MethodHandle? = null
     private var mpvObserveProperty: MethodHandle? = null
     private var mpvWaitEvent: MethodHandle? = null
@@ -153,6 +157,7 @@ object MpvLib {
             FunctionDescriptor.of(C_INT, C_POINTER, C_POINTER, C_POINTER),
         )
         mpvGetPropertyString = bind("mpv_get_property_string", FunctionDescriptor.of(C_POINTER, C_POINTER, C_POINTER))
+        mpvGetProperty = bind("mpv_get_property", FunctionDescriptor.of(C_INT, C_POINTER, C_POINTER, C_INT, C_POINTER))
         mpvFree = bind("mpv_free", FunctionDescriptor.ofVoid(C_POINTER))
         mpvObserveProperty = bind(
             "mpv_observe_property",
@@ -355,6 +360,16 @@ object MpvLib {
         mpvFree!!.invokeWithArguments(data)
     }
 
+    /** Lee una propiedad entera de mpv (p. ej. width/height) sin asignar cadenas. */
+    fun mpv_get_property_int64(handle: MemorySegment, name: String): Long? {
+        ensureAvailable()
+        return Arena.ofConfined().use { a ->
+            val out = a.allocate(C_LONG)
+            val rc = mpvGetProperty!!.invokeWithArguments(handle, a.utf8(name), MPV_FORMAT_INT64, out) as Int
+            if (rc < 0) null else out.get(C_LONG, 0L)
+        }
+    }
+
     fun mpv_observe_property(handle: MemorySegment, replyUserdata: Long, name: String, format: Int): Int {
         ensureAvailable()
         return Arena.ofConfined().use { a ->
@@ -436,6 +451,63 @@ object MpvLib {
             val params = renderParams(
                 a,
                 MPV_RENDER_PARAM_D3D11_FBO to fbo,
+                MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME to block,
+            )
+            mpvRenderContextRender!!.invokeWithArguments(ctx, params) as Int
+        }
+    }
+
+    /**
+     * Creates the OpenGL/GLES render context backed by the window's Tao GPU context.
+     * Must be called with the surface GL context current (via withContextCurrent).
+     */
+    fun mpv_render_context_create_opengl(handle: MemorySegment, getProcAddress: MemorySegment): MemorySegment? {
+        ensureAvailable()
+        if (!renderApiAvailable) return null
+        return Arena.ofConfined().use { a ->
+            val out = a.allocate(C_POINTER)
+            val api = a.utf8("opengl")
+            val initParams = a.allocate(C_POINTER, 2)
+            initParams.set(C_POINTER, 0L, getProcAddress)
+            initParams.set(C_POINTER, C_POINTER.byteSize(), MemorySegment.NULL)
+            val params = renderParams(
+                a,
+                MPV_RENDER_PARAM_API_TYPE to api,
+                MPV_RENDER_PARAM_OPENGL_INIT_PARAMS to initParams,
+            )
+            val rc = mpvRenderContextCreate!!.invokeWithArguments(out, handle, params) as Int
+            if (rc < 0) {
+                log.warning("mpv_render_context_create OpenGL fallo (rc=$rc)")
+                null
+            } else {
+                val ctx = out.get(C_POINTER, 0L)
+                if (ctx.address() == 0L) null else MemorySegment.ofAddress(ctx.address())
+            }
+        }
+    }
+
+    /** Renders the current frame into the bound OpenGL [fbo] with the given target size. */
+    fun mpv_render_context_render_opengl(
+        ctx: MemorySegment,
+        fbo: Int,
+        width: Int,
+        height: Int,
+        flipY: Boolean = false,
+        blockForTargetTime: Boolean = false,
+    ): Int {
+        ensureAvailable()
+        return Arena.ofConfined().use { a ->
+            val fboStruct = a.allocate(16L)
+            fboStruct.set(C_INT, 0L, fbo)
+            fboStruct.set(C_INT, 4L, width)
+            fboStruct.set(C_INT, 8L, height)
+            fboStruct.set(C_INT, 12L, 0)
+            val flip = a.allocate(C_INT).also { it.set(C_INT, 0L, if (flipY) 1 else 0) }
+            val block = a.allocate(C_INT).also { it.set(C_INT, 0L, if (blockForTargetTime) 1 else 0) }
+            val params = renderParams(
+                a,
+                MPV_RENDER_PARAM_OPENGL_FBO to fboStruct,
+                MPV_RENDER_PARAM_FLIP_Y to flip,
                 MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME to block,
             )
             mpvRenderContextRender!!.invokeWithArguments(ctx, params) as Int

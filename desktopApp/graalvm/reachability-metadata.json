@@ -679,7 +679,28 @@
             { "returnType": "int", "parameterTypes": ["void*", "void*", "int", "int", "int"] },
             { "returnType": "jlong", "parameterTypes": ["void*"] },
             { "returnType": "int", "parameterTypes": ["int", "void*", "int", "int", "int"] },
-            { "returnType": "void*", "parameterTypes": ["void*", "int", "int", "void*"] }
+            { "returnType": "void*", "parameterTypes": ["void*", "int", "int", "void*"] },
+            { "returnType": "int", "parameterTypes": ["void*", "void*", "int", "void*"] },
+            { "returnType": "void*", "parameterTypes": ["void*"] },
+            { "returnType": "void", "parameterTypes": ["int"] },
+            { "returnType": "void", "parameterTypes": ["int", "void*"] },
+            { "returnType": "void", "parameterTypes": ["int", "int"] },
+            { "returnType": "void", "parameterTypes": ["int", "int", "int"] },
+            { "returnType": "void", "parameterTypes": ["int", "int", "int", "int"] },
+            { "returnType": "void", "parameterTypes": ["int", "int", "int", "int", "int"] },
+            { "returnType": "int", "parameterTypes": ["int"] },
+            { "returnType": "void", "parameterTypes": ["int", "int", "int", "int", "int", "int", "int", "int", "void*"] }
+        ],
+        "upcalls": [
+            { "returnType": "void*", "parameterTypes": ["void*", "void*"] }
+        ],
+        "directUpcalls": [
+            {
+                "class": "example.nucleus.ui.components.player.canvas.CanvasGlProcResolver",
+                "method": "resolve",
+                "returnType": "void*",
+                "parameterTypes": ["void*", "void*"]
+            }
         ]
     }
 }

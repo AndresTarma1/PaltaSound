@@ -20,6 +20,8 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.metrolist.innertube.models.MediaInfo
+import example.nucleus.canvas.CanvasMedia
+import example.nucleus.canvas.CanvasRepository
 import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
@@ -28,12 +30,14 @@ import example.nucleus.ui.components.EqualizerDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.themes.LocalMiniPlayerInset
+import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
+import org.koin.compose.koinInject
 
 /**
  * Diseño único, moderno y espacioso para la pantalla Now Playing de Melodist.
@@ -56,6 +60,19 @@ fun NowPlayingLayout(
     var showEqualizer by remember { mutableStateOf(false) }
     val preferencesRepo = LocalUserPreferences.current
     val equalizerBands by preferencesRepo.equalizerBands.collectAsState(initial = List(5) { 0f })
+    val canvasRepository: CanvasRepository = koinInject()
+    val canvasEnabled by remember(preferencesRepo) { preferencesRepo.canvasEnabled }.collectAsState(initial = false)
+    val animationsEnabled = LocalAnimationsEnabled.current
+    // Solo se resuelve con el ajuste Canvas activado y animaciones permitidas; si se apaga,
+    // se cancela la búsqueda y el vídeo se libera para volver a la carátula estática.
+    val canvasActive = canvasEnabled && animationsEnabled
+    val canvasMedia by produceState<CanvasMedia?>(initialValue = null, key1 = song.id, key2 = canvasActive) {
+        value = null
+        if (canvasActive) {
+            value = canvasRepository.resolve(song)
+        }
+    }
+    val canvasPlaying = state.playbackState == PlaybackState.PLAYING
 
     val initialBottomInset = LocalMiniPlayerInset.current
     val initialTopInset = LocalTitleBarOverlayInset.current
@@ -157,6 +174,8 @@ fun NowPlayingLayout(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
                     autoHide = autoHide,
+                    canvasUrl = canvasMedia?.url,
+                    canvasPlaying = canvasPlaying,
                 )
 
                 // Píldoras de pestañas flotando sobre el contenido.
@@ -250,6 +269,8 @@ private fun SpaciousNowPlayingBody(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
     autoHide: NowPlayingAutoHide,
+    canvasUrl: String?,
+    canvasPlaying: Boolean,
 ) {
     if (compact) {
         NowPlayingCompactBody(
@@ -263,6 +284,8 @@ private fun SpaciousNowPlayingBody(
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
             autoHide = autoHide,
+            canvasUrl = canvasUrl,
+            canvasPlaying = canvasPlaying,
         )
     } else {
         NowPlayingWideBody(
@@ -276,6 +299,8 @@ private fun SpaciousNowPlayingBody(
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
             autoHide = autoHide,
+            canvasUrl = canvasUrl,
+            canvasPlaying = canvasPlaying,
         )
     }
 }

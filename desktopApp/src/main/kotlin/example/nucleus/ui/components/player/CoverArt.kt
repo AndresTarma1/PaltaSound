@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import example.nucleus.ui.components.images.MusicPlayerImage
+import example.nucleus.ui.components.player.canvas.CanvasVideoSurface
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.themes.AppShapes
 
@@ -27,6 +28,8 @@ fun CoverArt(
     title: String,
     modifier: Modifier = Modifier,
     showShadow: Boolean = false,
+    canvasUrl: String? = null,
+    canvasPlaying: Boolean = false,
 ) {
 
     Surface(
@@ -43,14 +46,24 @@ fun CoverArt(
         tonalElevation = 3.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
-        MusicPlayerImage(
-            url = url,
-            contentDescription = title,
-            modifier = Modifier
-                .fillMaxSize(),
-            placeholderType = PlaceholderType.SONG,
-            contentScale = ContentScale.Crop,
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            MusicPlayerImage(
+                url = url,
+                contentDescription = title,
+                modifier = Modifier
+                    .fillMaxSize(),
+                placeholderType = PlaceholderType.SONG,
+                contentScale = ContentScale.Crop,
+            )
+            if (!canvasUrl.isNullOrBlank()) {
+                CanvasVideoSurface(
+                    url = canvasUrl,
+                    playing = canvasPlaying,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
     }
 }
 
@@ -69,6 +82,8 @@ internal fun NowPlayingCover(
     showReflection: Boolean = false,
     autoHide: NowPlayingAutoHide? = null,
     restScale: Float = 1.1f,
+    canvasUrl: String? = null,
+    canvasPlaying: Boolean = false,
 ) {
     val reflectionHeight = if (showReflection) 2.dp + coverSize * 0.22f else 0.dp
     val totalHeight = coverSize + reflectionHeight
@@ -92,6 +107,8 @@ internal fun NowPlayingCover(
             title = title,
             modifier = modifier,
             showShadow = showShadow,
+            canvasUrl = canvasUrl,
+            canvasPlaying = canvasPlaying,
         )
         if (showReflection) {
             Spacer(Modifier.height(2.dp))

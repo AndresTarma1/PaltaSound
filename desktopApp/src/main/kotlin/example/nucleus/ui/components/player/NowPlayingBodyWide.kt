@@ -40,6 +40,8 @@ internal fun NowPlayingWideBody(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
     autoHide: NowPlayingAutoHide,
+    canvasUrl: String?,
+    canvasPlaying: Boolean,
 ) {
     val hasPanel = selectedTab.hasPanel
     // Transición de layout con una sola fracción: la columna izquierda se desliza
@@ -136,6 +138,8 @@ internal fun NowPlayingWideBody(
                         showReflection = coverReflection,
                         autoHide = autoHide,
                         restScale = coverRestScale,
+                        canvasUrl = canvasUrl,
+                        canvasPlaying = canvasPlaying,
                     )
 
                     NowPlayingSongDetails(

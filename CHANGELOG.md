@@ -4,6 +4,11 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 
 ## [0.9.3] - 2026-12-15
 
+### Añadido
+
+- **Canvas animado en Now Playing (apagado por defecto)**: nuevo ajuste en Reproducción > Now Playing. Con el ajuste activado resuelve el Spotify Canvas de la canción (token anónimo del web player e índices públicos) con respaldo en las carátulas animadas de Apple Music, y reproduce el vídeo en bucle sobre la portada con una segunda instancia de `libmpv` solo-vídeo y una textura GL adoptada por Skia mediante `rememberTaoGpuRenderContext()`. El reproductor de audio no se toca; si no hay Canvas, falla la red o el ajuste está apagado, se queda la carátula estática. Incluye caché en memoria de resoluciones, validación de hosts y watchdog de 12 s sin primer frame.
+- **Versión 0.9.3**.
+
 ### Corregido
 
 - **Dependencias base en paquetes Linux**: 0.9.2 al declarar `libmpv` reemplazó las dependencias base de electron-builder; 0.9.3 conserva GTK, notificaciones, NSS, XSS, XTest, AT-SPI, XDG, UUID y libsecret en `.deb`, y sus equivalentes RPM (`gtk3`, `libnotify`, `nss`, `libXScrnSaver`, `xdg-utils`, `at-spi2-core`, Xtst/uuid) junto a `libmpv`.

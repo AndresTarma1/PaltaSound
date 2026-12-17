@@ -54,6 +54,8 @@ internal fun NowPlayingCompactBody(
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
     autoHide: NowPlayingAutoHide,
+    canvasUrl: String?,
+    canvasPlaying: Boolean,
 ) {
     val hasPanel = selectedTab.hasPanel
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -150,6 +152,8 @@ internal fun NowPlayingCompactBody(
                             showReflection = coverReflection,
                             autoHide = autoHide,
                             restScale = 1.1f,
+                            canvasUrl = canvasUrl,
+                            canvasPlaying = canvasPlaying,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         NowPlayingSongDetails(
