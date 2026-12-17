@@ -3,6 +3,7 @@ package example.nucleus.di
 import app.cash.sqldelight.db.SqlDriver
 import example.nucleus.data.account.AccountManager
 import example.nucleus.data.local.DatabaseDriverFactory
+import example.nucleus.canvas.CanvasRepository
 import example.nucleus.data.remote.ApiService
 import example.nucleus.data.repository.AlbumRepository
 import example.nucleus.data.repository.ArtistRepository
@@ -87,6 +88,7 @@ val appModule = module {
     single<WindowsMediaSession> { WindowsMediaSession() }
     single<DownloadService> { DownloadService(get(), get()) }
     single<QueueManager> { QueueManager() }
+    single { CanvasRepository() }
     single<AppViewModel> { AppViewModel() }
     // Cola de sincronización remota sin conexión (likes/suscripciones que fallaron al enviar sin conexión).
     single<PendingSyncQueue> { PendingSyncQueue(get()) }
