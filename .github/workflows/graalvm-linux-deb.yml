@@ -109,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           deb=$(ls dist-linux/*.deb | head -n1)
-          sudo apt-get install -y "$deb"
+          sudo apt-get install -y "$(realpath "$deb")"
           pkg=$(dpkg-deb -f "$deb" Package)
           echo "Installed package: $pkg"
           dpkg -L "$pkg" | tee dist-linux/installed-files.txt
