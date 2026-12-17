@@ -57,9 +57,10 @@ object NativeMemoryTrimmer {
     private val mallocTrim: MethodHandle? by lazy {
         if (!osName.contains("linux")) return@lazy null
         runCatching {
-            val lookup = SymbolLookup.libraryLookup("c", arena)
+            // defaultLookup(): en Linux libc vive en el proceso; libraryLookup("c") falla
+            // porque libc.so es un linker script y no una biblioteca ELF cargable.
             linker.downcallHandle(
-                lookup.find("malloc_trim").orElseThrow(),
+                linker.defaultLookup().find("malloc_trim").orElseThrow(),
                 FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_LONG),
             )
         }.onFailure { Napier.w("[mem] malloc_trim unavailable: ${it.message}") }.getOrNull()
