@@ -148,7 +148,7 @@ internal fun NowPlayingWideBody(
                             .fillMaxWidth()
                             .widthIn(max = 440.dp)
                             .padding(horizontal = 8.dp)
-                            .then(if (hasPanel) Modifier else Modifier.autoHideChrome(autoHide, sink = 12.dp)),
+                            .autoHideChrome(autoHide, sink = 12.dp),
                     )
                 }
             }
