@@ -16,4 +16,7 @@ data class PlaylistPanelVideoRenderer(
     val unplayableText: Runs?,
     val menu: Menu?,
     val navigationEndpoint: NavigationEndpoint,
-)
+) {
+    val isLive: Boolean
+        get() = badges.hasLiveBadge
+}

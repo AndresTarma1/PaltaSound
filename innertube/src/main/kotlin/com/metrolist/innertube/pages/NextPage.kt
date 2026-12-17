@@ -60,8 +60,9 @@ object NextPage {
                     ?.runs
                     ?.firstOrNull()
                     ?.text
-                    ?.parseTime() ?: return null,
+                    ?.parseTime(),
             musicVideoType = renderer.navigationEndpoint.musicVideoType,
+            isLive = renderer.isLive,
             thumbnail =
                 renderer.thumbnail.thumbnails
                     .lastOrNull()

@@ -94,6 +94,9 @@ data class MusicResponsiveListItemRenderer(
                 ?.musicVideoType
                 ?: navigationEndpoint?.musicVideoType
 
+    val isLive: Boolean
+        get() = badges.hasLiveBadge
+
     val videoId: String?
         get() = playlistItemData?.videoId
             ?: flexColumns.firstOrNull()

@@ -136,6 +136,7 @@ data class ArtistPage(
                         ?.runs?.firstOrNull()
                         ?.text?.parseTime(),
                 musicVideoType = renderer.musicVideoType,
+                isLive = renderer.isLive,
                 thumbnail = renderer.thumbnail?.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                 explicit = renderer.badges?.find {
                     it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"
@@ -172,6 +173,7 @@ data class ArtistPage(
                             ?.takeIf { it.navigationEndpoint == null }
                             ?.text?.parseTime(),
                         musicVideoType = renderer.musicVideoType,
+                        isLive = renderer.isLive,
                         thumbnail = renderer.thumbnailRenderer.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                         explicit = renderer.subtitleBadges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"

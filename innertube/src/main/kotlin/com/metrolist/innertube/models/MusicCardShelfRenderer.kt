@@ -13,6 +13,9 @@ data class MusicCardShelfRenderer(
     val onTap: NavigationEndpoint,
     val subtitleBadges: List<Badges>?,
 ) {
+    val isLive: Boolean
+        get() = subtitleBadges.hasLiveBadge
+
     @Serializable
     data class Header(
         val musicCardShelfHeaderBasicRenderer: MusicCardShelfHeaderBasicRenderer,

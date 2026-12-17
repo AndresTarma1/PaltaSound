@@ -72,6 +72,7 @@ import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.player.LiveBadge
 import example.nucleus.ui.helpers.animateDesktopPressScale
 import example.nucleus.ui.helpers.CollectionKind
 import example.nucleus.ui.helpers.RegisterCollectionPreview
@@ -292,6 +293,15 @@ fun YouTubeGridItem(
                     )
                 }
 
+
+                if (item is SongItem && item.isLive) {
+                    LiveBadge(
+                        compact = true,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp),
+                    )
+                }
 
                 if (quickPlay != null) {
                     HoverCornerActionButton(

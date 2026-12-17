@@ -83,4 +83,7 @@ data class MusicTwoRowItemRenderer(
                 ?.playNavigationEndpoint
                 ?.musicVideoType
                 ?: navigationEndpoint.musicVideoType
+
+    val isLive: Boolean
+        get() = subtitleBadges.hasLiveBadge
 }

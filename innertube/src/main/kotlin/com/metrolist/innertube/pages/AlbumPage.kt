@@ -84,6 +84,7 @@ data class AlbumPage(
             val libraryTokens = PageHelper.extractLibraryTokensFromMenuItems(renderer.menu?.menuRenderer?.items)
 
             return SongItem(
+                isLive = renderer.isLive,
                 id = renderer.playlistItemData?.videoId
                     ?: renderer.navigationEndpoint?.watchEndpoint?.videoId
                     ?: renderer.overlay?.musicItemThumbnailOverlayRenderer
