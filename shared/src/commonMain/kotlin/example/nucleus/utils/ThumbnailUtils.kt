@@ -36,10 +36,20 @@ fun isWideThumbnail(url: String?) : Boolean{
 fun YTItem.thumbnailAspectRatio(): Float = if (isWideThumbnail()) 16f / 9f else 1f
 
 /**
+ * Las miniaturas de video de i.ytimg.com/img.ytimg.com (/vi/<id>/hqdefault.jpg) no
+ * admiten sufijos =wN-hN: devuelven 404. Hay que dejarlas tal cual.
+ */
+private fun String?.isYtImgVideoThumbnail(): Boolean {
+    val url = this ?: return false
+    return url.contains("i.ytimg.com/vi/") || url.contains("img.ytimg.com/vi/")
+}
+
+/**
  * Resizes a YouTube thumbnail URL by appending/replacing width and height parameters.
  */
 fun String?.resize(width: Int, height: Int): String? {
     if (this == null) return null
+    if (isYtImgVideoThumbnail()) return this
     // =s1200 (portadas de playlist): sustituir, no apilar sufijos (=s1200=w544... → 400).
     if (Regex("=s\\d+").containsMatchIn(this)) {
         return this.replaceFirst(Regex("=s\\d+"), "=s$width")
@@ -59,6 +69,7 @@ fun String?.resize(width: Int, height: Int): String? {
  */
 fun upscaleThumbnailUrl(url: String?, targetSize: Int): String? {
     if (url == null) return null
+    if (url.isYtImgVideoThumbnail()) return url
     return url
         .replace(Regex("w\\d+-h\\d+"), "w${targetSize}-h${targetSize}")
         .replace(Regex("=w\\d+-h\\d+"), "=w${targetSize}-h${targetSize}")
