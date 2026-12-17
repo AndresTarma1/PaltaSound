@@ -13,6 +13,12 @@ name: GraalVM diagnostics (testerApp)
 
 on:
   workflow_dispatch:
+  # Disparo principal: la API de workflow_dispatch exige el workflow en la
+  # rama por defecto (main); con tags se puede lanzar desde cualquier rama.
+  # Uso: git tag testerapp-1 && git push origin testerapp-1
+  push:
+    tags:
+      - "testerapp-*"
 
 permissions:
   contents: read
