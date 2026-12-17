@@ -237,8 +237,9 @@ internal fun Modifier.immersiveCover(
         val body = geometry.bodyBounds
         val cover = geometry.coverBounds
         if (body.width <= 0f || body.height <= 0f || cover.width <= 0f) return@graphicsLayer
-        val margin = 16.dp.toPx()
-        val targetSize = (minOf(body.width, body.height) - margin * 2f).coerceAtLeast(1f)
+        val horizontalMargin = 32.dp.toPx()
+        val maxByWidth = (body.width - horizontalMargin).coerceAtLeast(1f)
+        val targetSize = minOf(body.height * 0.65f, maxByWidth).coerceAtLeast(1f)
         val targetScale = (targetSize / cover.width).coerceAtLeast(1f)
         val bodyCenter = body.center
         val coverCenter = cover.center

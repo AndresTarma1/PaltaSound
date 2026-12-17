@@ -131,10 +131,10 @@ internal fun NowPlayingWideBody(
                             .size(coverDimension),
                         showShadow = coverShadow,
                         showReflection = coverReflection,
-                        autoHide = autoHide,
+                        autoHide = if (hasPanel) null else autoHide,
                         canvasUrl = canvasUrl,
                         canvasPlaying = canvasPlaying,
-                        coverModifier = Modifier.immersiveCover(autoHide, coverGeometry),
+                        coverModifier = if (hasPanel) Modifier else Modifier.immersiveCover(autoHide, coverGeometry),
                     )
 
                     NowPlayingSongDetails(
@@ -148,7 +148,7 @@ internal fun NowPlayingWideBody(
                             .fillMaxWidth()
                             .widthIn(max = 440.dp)
                             .padding(horizontal = 8.dp)
-                            .autoHideChrome(autoHide, sink = 12.dp),
+                            .then(if (hasPanel) Modifier else Modifier.autoHideChrome(autoHide, sink = 12.dp)),
                     )
                 }
             }
@@ -189,7 +189,7 @@ internal fun NowPlayingWideBody(
             modifier = Modifier
                 .weight(panelWeight)
                 .fillMaxHeight()
-                .graphicsLayer { alpha = splitFrac * (1f - autoHide.hidden.value) },
+                .graphicsLayer { alpha = splitFrac },
         ) {
             TransparentPanel(
                 modifier = Modifier.fillMaxSize(),
