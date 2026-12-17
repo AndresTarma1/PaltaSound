@@ -1,0 +1,191 @@
+name: GraalVM Linux .deb test
+
+# CI de prueba para el binario nativo GraalVM en Linux (formato .deb).
+# Compila packageGraalvmDeb, inspecciona e instala el paquete y ejecuta un
+# smoke test real bajo Xvfb. No publica releases ni actualizaciones:
+# solo sube un artefacto descargable "paltasound-linux-deb".
+#
+# Disparo manual (workflow_dispatch) o por tag:
+#   git tag graalvm-linux-1 && git push origin graalvm-linux-1
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "graalvm-linux-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: graalvm-linux-deb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    name: GraalVM native .deb (Linux x64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Linux prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential zlib1g-dev patchelf xvfb rpm fakeroot libarchive-tools \
+            libdbus-1-dev libglib2.0-dev libx11-dev libgtk-3-dev \
+            x11-utils libgl1 libegl1 libgl1-mesa-dri libglx-mesa0
+          # Dependencia de runtime del .deb (mpv via dlopen). En Ubuntu 24.04 es libmpv2.
+          sudo apt-get install -y libmpv2 || sudo apt-get install -y libmpv1
+
+      - name: Download rustypipe-botguard (Linux)
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/linux
+          rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
+          curl -fL -o /tmp/rustypipe.tar.xz "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-unknown-linux-gnu.tar.xz"
+          tar -xf /tmp/rustypipe.tar.xz -C /tmp/rustypipe
+          find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} mpv-resources/linux/rustypipe-botguard \;
+          chmod +x mpv-resources/linux/rustypipe-botguard
+          ls -lh mpv-resources/linux/rustypipe-botguard
+          file mpv-resources/linux/rustypipe-botguard || true
+
+      - name: Build GraalVM .deb
+        shell: bash
+        run: |
+          ./gradlew :desktopApp:packageGraalvmDeb --stacktrace
+
+      - name: Verify .deb package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-linux
+          deb=$(ls desktopApp/build/compose/binaries/main/graalvm-deb/*.deb | head -n1)
+          test -f "$deb" || { echo "::error::No se genero el .deb"; exit 1; }
+          cp "$deb" dist-linux/
+          echo "DEB=$deb"
+          dpkg-deb -I "$deb" | tee dist-linux/dpkg-info.txt
+          dpkg-deb -c "$deb" > dist-linux/dpkg-contents.txt
+          pkg=$(dpkg-deb -f "$deb" Package)
+          echo "PACKAGE=$pkg"
+          # Dependencia de libmpv declarada en el control del paquete
+          dpkg-deb -f "$deb" Depends | grep -Eq 'libmpv2|libmpv1' || {
+            echo "::error::El .deb no declara dependencia libmpv2/libmpv1"; exit 1;
+          }
+          # Contenido esperado: binario nativo, skiko, sidecar botguard ejecutable
+          grep -Eq '/paltasound$' dist-linux/dpkg-contents.txt || { echo "::error::Falta binario paltasound en el .deb"; exit 1; }
+          grep -Eq 'libskiko-linux-.*\.so' dist-linux/dpkg-contents.txt || { echo "::error::Falta libskiko en el .deb"; exit 1; }
+          grep -Eq 'rustypipe-botguard' dist-linux/dpkg-contents.txt || { echo "::error::Falta rustypipe-botguard en el .deb"; exit 1; }
+          # Extraccion para inspeccionar permisos/tipos sin instalar aun
+          rm -rf /tmp/debroot && mkdir -p /tmp/debroot
+          dpkg-deb -x "$deb" /tmp/debroot
+          bin=$(find /tmp/debroot -type f -name paltasound -perm -u+x | head -n1)
+          test -n "$bin" || { echo "::error::paltasound no es ejecutable dentro del .deb"; exit 1; }
+          file "$bin" | tee -a dist-linux/dpkg-info.txt
+          file "$bin" | grep -q 'ELF 64-bit' || { echo "::error::paltasound no es ELF 64-bit"; exit 1; }
+          guard=$(find /tmp/debroot -type f -name rustypipe-botguard | head -n1)
+          test -n "$guard" && test -x "$guard" || { echo "::error::rustypipe-botguard no esta o no es ejecutable"; exit 1; }
+
+      - name: Install .deb and smoke test under Xvfb
+        shell: bash
+        run: |
+          set -euo pipefail
+          deb=$(ls dist-linux/*.deb | head -n1)
+          sudo apt-get install -y "$deb"
+          pkg=$(dpkg-deb -f "$deb" Package)
+          echo "Installed package: $pkg"
+          dpkg -L "$pkg" | tee dist-linux/installed-files.txt
+          BIN=$(dpkg -L "$pkg" | grep -E '/paltasound$' | head -n1)
+          if [ -z "$BIN" ]; then
+            BIN=$(find /opt /usr/lib /usr/bin -maxdepth 5 -type f -name paltasound -perm -u+x 2>/dev/null | head -n1)
+          fi
+          test -n "$BIN" || { echo "::error::No se encontro el binario instalado"; exit 1; }
+          echo "BIN=$BIN"
+          file "$BIN" | tee -a dist-linux/dpkg-info.txt
+          # Comprobar dependencias dinamicas resueltas
+          if ldd "$BIN" | grep -q 'not found'; then
+            ldd "$BIN" | grep 'not found' | tee -a dist-linux/dpkg-info.txt
+            echo "::error::Librerias dinamicas sin resolver"; exit 1
+          fi
+          # Sidecar y skiko presentes en la instalacion
+          find "$(dirname "$BIN")" -maxdepth 3 -name 'rustypipe-botguard' -type f -perm -u+x | grep -q . || {
+            echo "::error::Falta rustypipe-botguard ejecutable junto al binario instalado"; exit 1;
+          }
+          find "$(dirname "$BIN")" -maxdepth 3 -name 'libskiko-linux-*.so' | grep -q . || {
+            echo "::error::Falta libskiko-linux-*.so junto al binario instalado"; exit 1;
+          }
+          # Verificar libmpv disponible en el entorno de test (dlopen en runtime)
+          ldconfig -p | grep -Eq 'libmpv\.so' || { echo "::error::libmpv no disponible en el entorno de test"; exit 1; }
+
+          export BIN
+          xvfb-run -a -s "-screen 0 1280x800x24 -ac +extension GLX +render -noreset" bash -c '
+            set -uo pipefail
+            export LIBGL_ALWAYS_SOFTWARE=1
+            cd "$(dirname "$BIN")"
+            "$BIN" > /tmp/paltasound.out 2> /tmp/paltasound.err &
+            APP_PID=$!
+            WARMED=0
+            for i in $(seq 1 30); do
+              if ! kill -0 "$APP_PID" 2>/dev/null; then
+                echo "::error::La app salio antes de 30s"
+                break
+              fi
+              if grep -q "Cipher solver precalentado" /tmp/paltasound.err 2>/dev/null; then
+                WARMED=1
+                break
+              fi
+              sleep 1
+            done
+            sleep 2
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "APP_EXITED_EARLY"
+              cat /tmp/paltasound.err
+              exit 1
+            fi
+            xwininfo -root -tree > /tmp/xwininfo.txt 2>&1 || true
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+            echo "WARMED=$WARMED"
+            exit 0
+          ' | tee /tmp/smoke-result.txt
+          cp /tmp/smoke-result.txt dist-linux/
+          cp /tmp/paltasound.out dist-linux/smoke-stdout.log 2>/dev/null || true
+          cp /tmp/paltasound.err dist-linux/smoke-stderr.log 2>/dev/null || true
+          cp /tmp/xwininfo.txt dist-linux/xwininfo.txt 2>/dev/null || true
+          grep -q 'WARMED=1' dist-linux/smoke-result.txt || {
+            echo "::error::Cipher solver no se precalento en 30s (QuickJS/red)";
+            tail -80 dist-linux/smoke-stderr.log 2>/dev/null || true;
+            exit 1;
+          }
+          if grep -E 'Unhandled exception|Uncaught exception|UnsatisfiedLinkError|NoClassDefFoundError|APP_EXITED_EARLY' dist-linux/smoke-stderr.log dist-linux/smoke-result.txt 2>/dev/null; then
+            echo "::error::Errores fatales en el smoke test";
+            exit 1;
+          fi
+          grep -qi 'PaltaSound' dist-linux/xwininfo.txt || {
+            echo "::error::No aparecio la ventana de PaltaSound en Xvfb";
+            cat dist-linux/xwininfo.txt;
+            exit 1;
+          }
+          echo "Smoke test OK: proceso vivo, ventana creada y Cipher solver precalentado"
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paltasound-linux-deb
+          path: dist-linux
+          if-no-files-found: error
+          retention-days: 30
