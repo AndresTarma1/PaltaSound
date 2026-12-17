@@ -126,14 +126,6 @@ private object EarlySingleInstanceGuard {
 
 @OptIn(ExperimentalDecomposeApi::class, InternalComposeUiApi::class)
 fun main(args: Array<String>) {
-    // La variante JVM recibe este límite por jvmArgs (-Dkotlinx.coroutines.io.parallelism=16);
-    // en Native Image no hay .cfg de lanzador. Se fija antes de que Dispatchers.IO se
-    // inicialice (lee la propiedad de forma perezosa en su primer uso) para que su pool
-    // no crezca hasta 64 hilos.
-    if (System.getProperty("kotlinx.coroutines.io.parallelism") == null) {
-        System.setProperty("kotlinx.coroutines.io.parallelism", "16")
-    }
-
     EarlySingleInstanceGuard.acquireOrExit()
 
     // La distribución JVM recibe este límite por jvmArgs (16M), pero la Native Image no
