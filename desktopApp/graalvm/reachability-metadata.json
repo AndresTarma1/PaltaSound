@@ -667,6 +667,8 @@
     "foreign": {
         "downcalls": [
             { "returnType": "void*", "parameterTypes": [] },
+            { "returnType": "void*", "parameterTypes": ["int", "void*"] },
+            { "returnType": "int", "parameterTypes": ["jlong"] },
             { "returnType": "int", "parameterTypes": ["void*"] },
             { "returnType": "void", "parameterTypes": ["void*"] },
             { "returnType": "void*", "parameterTypes": ["void*", "void*"] },
