@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-class MpvAudioPlayer {
+class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
     private val log = Logger.getLogger("MpvAudioPlayer")
     private var handle: MemorySegment? = null
 
@@ -105,7 +105,12 @@ class MpvAudioPlayer {
                 // se bloquea esperando uno que nunca se abre, sin error aparente). En otros
                 // sistemas, dejar "ao" sin configurar: la autodetección de mpv
                 // (pipewire/pulse/alsa, o coreaudio en macOS) es más robusta que adivinar un backend.
-                if (Platform.isWindows) {
+                if (forceNullAudioOutput) {
+                    // Solo para el self-test de CI: no requiere dispositivo de audio
+                    // y mantiene el reloj real (untimed=no) para validar posicion.
+                    MpvLib.mpv_set_option_string(it, "ao", "null")
+                    MpvLib.mpv_set_option_string(it, "ao-null-untimed", "no")
+                } else if (Platform.isWindows) {
                     MpvLib.mpv_set_property_string(it, "ao", "wasapi")
                 }
                 // OJO: no fijar aqui "initial-audio-sync=no": desactiva el recorte

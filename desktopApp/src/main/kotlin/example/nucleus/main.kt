@@ -38,6 +38,7 @@ import example.nucleus.lifecycle.AppLifecycleManager
 import example.nucleus.logging.AppFileLogger
 import example.nucleus.navigation.RootComponent
 import example.nucleus.render.RendererBootstrap
+import example.nucleus.selftest.SelfTest
 import example.nucleus.ui.components.CoilSetup
 import example.nucleus.utils.OfflineModeController
 import example.nucleus.viewmodels.AppViewModel
@@ -180,6 +181,12 @@ fun main(args: Array<String>) {
     }
 
     koin.get<OfflineModeController>()
+
+    // Modo de autodiagnostico oculto para CI (no afecta al arranque normal).
+    if (SelfTest.isRequested(args)) {
+        val exitCode = runBlocking { SelfTest.run(koin) }
+        exitProcess(exitCode)
+    }
 
     val playerViewModel = PlatformCrashHandler.runSafely("Error creando PlayerViewModel") {
         koin.get<PlayerViewModel>()
