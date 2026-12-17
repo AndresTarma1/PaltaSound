@@ -12,8 +12,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -81,31 +81,18 @@ internal fun NowPlayingCover(
     showShadow: Boolean = false,
     showReflection: Boolean = false,
     autoHide: NowPlayingAutoHide? = null,
-    restScale: Float = 1.1f,
     canvasUrl: String? = null,
     canvasPlaying: Boolean = false,
+    coverModifier: Modifier = Modifier,
 ) {
-    val reflectionHeight = if (showReflection) 2.dp + coverSize * 0.22f else 0.dp
-    val totalHeight = coverSize + reflectionHeight
-    val pivotY = if (totalHeight.value > 0f) {
-        (coverSize.value / 2f / totalHeight.value).coerceIn(0f, 1f)
-    } else {
-        0.5f
-    }
     Column(
-        modifier = Modifier.graphicsLayer {
-            val hidden = autoHide?.hidden?.value ?: 0f
-            val scale = 1f + (restScale - 1f) * hidden
-            scaleX = scale
-            scaleY = scale
-            transformOrigin = TransformOrigin(0.5f, pivotY)
-        },
+        modifier = Modifier.zIndex(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CoverArt(
             url = url,
             title = title,
-            modifier = modifier,
+            modifier = modifier.then(coverModifier),
             showShadow = showShadow,
             canvasUrl = canvasUrl,
             canvasPlaying = canvasPlaying,
@@ -116,6 +103,7 @@ internal fun NowPlayingCover(
                 modifier = Modifier
                     .width(coverSize * 0.86f)
                     .height(coverSize * 0.22f)
+                    .graphicsLayer { alpha = 1f - (autoHide?.hidden?.value ?: 0f) }
                     .clipToBounds(),
             ) {
                 MusicPlayerImage(

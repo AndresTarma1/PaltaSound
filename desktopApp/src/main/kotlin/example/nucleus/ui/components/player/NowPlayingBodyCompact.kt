@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
 import example.nucleus.generated.resources.Res
@@ -56,6 +57,7 @@ internal fun NowPlayingCompactBody(
     autoHide: NowPlayingAutoHide,
     canvasUrl: String?,
     canvasPlaying: Boolean,
+    coverGeometry: ImmersiveCoverGeometry,
 ) {
     val hasPanel = selectedTab.hasPanel
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -66,6 +68,7 @@ internal fun NowPlayingCompactBody(
 
     // Layout vertical tipo móvil: el contenido scrolleable (letra, cola) manda y ocupa
     // todo el espacio; el chrome se ancla abajo.
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -74,7 +77,8 @@ internal fun NowPlayingCompactBody(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .zIndex(1f),
         ) {
             // Al cambiar de pestaña la portada se va hacia la izquierda con fade
             // y el panel entra desde la derecha (y viceversa al volver): la
@@ -151,9 +155,9 @@ internal fun NowPlayingCompactBody(
                             showShadow = coverShadow,
                             showReflection = coverReflection,
                             autoHide = autoHide,
-                            restScale = 1.1f,
                             canvasUrl = canvasUrl,
                             canvasPlaying = canvasPlaying,
+                            coverModifier = Modifier.immersiveCover(autoHide, coverGeometry),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         NowPlayingSongDetails(
@@ -163,6 +167,7 @@ internal fun NowPlayingCompactBody(
                             onNavigate = onNavigate,
                             onCollapse = onCollapse,
                             compact = true,
+                            modifier = Modifier.autoHideChrome(autoHide, sink = 12.dp),
                         )
                     }
                 }
@@ -258,5 +263,6 @@ internal fun NowPlayingCompactBody(
                 }
             }
         }
+    }
     }
 }

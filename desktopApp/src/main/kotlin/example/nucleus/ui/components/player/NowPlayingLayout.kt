@@ -18,6 +18,8 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.canvas.CanvasMedia
@@ -73,6 +75,7 @@ fun NowPlayingLayout(
         }
     }
     val canvasPlaying = state.playbackState == PlaybackState.PLAYING
+    val coverGeometry = remember { ImmersiveCoverGeometry() }
 
     val initialBottomInset = LocalMiniPlayerInset.current
     val initialTopInset = LocalTitleBarOverlayInset.current
@@ -117,10 +120,15 @@ fun NowPlayingLayout(
         // Fondo ambiental animado detras de toda  la base del tema con resplandores de la paleta a la deriva
         NowPlayingAmbientBackground(isPlaying = state.playbackState == PlaybackState.PLAYING)
 
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = topInset, bottom = bottomInset),
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coverGeometry.bodyBounds = it.boundsInRoot() },
         ) {
             // En compacto las pestañas no ocupan la barra: flotan sobre el contenido, de
             // modo que aquí solo queda el menú y el ecualizador.
@@ -176,6 +184,7 @@ fun NowPlayingLayout(
                     autoHide = autoHide,
                     canvasUrl = canvasMedia?.url,
                     canvasPlaying = canvasPlaying,
+                    coverGeometry = coverGeometry,
                 )
 
                 // Píldoras de pestañas flotando sobre el contenido.
@@ -221,6 +230,7 @@ fun NowPlayingLayout(
                     }
                 }
             }
+        }
         }
     }
 
@@ -271,6 +281,7 @@ private fun SpaciousNowPlayingBody(
     autoHide: NowPlayingAutoHide,
     canvasUrl: String?,
     canvasPlaying: Boolean,
+    coverGeometry: ImmersiveCoverGeometry,
 ) {
     if (compact) {
         NowPlayingCompactBody(
@@ -286,6 +297,7 @@ private fun SpaciousNowPlayingBody(
             autoHide = autoHide,
             canvasUrl = canvasUrl,
             canvasPlaying = canvasPlaying,
+            coverGeometry = coverGeometry,
         )
     } else {
         NowPlayingWideBody(
@@ -301,6 +313,7 @@ private fun SpaciousNowPlayingBody(
             autoHide = autoHide,
             canvasUrl = canvasUrl,
             canvasPlaying = canvasPlaying,
+            coverGeometry = coverGeometry,
         )
     }
 }

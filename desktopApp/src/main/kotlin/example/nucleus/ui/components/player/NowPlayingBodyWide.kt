@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
 import example.nucleus.data.repository.NowPlayingCoverSize
@@ -42,6 +43,7 @@ internal fun NowPlayingWideBody(
     autoHide: NowPlayingAutoHide,
     canvasUrl: String?,
     canvasPlaying: Boolean,
+    coverGeometry: ImmersiveCoverGeometry,
 ) {
     val hasPanel = selectedTab.hasPanel
     // Transición de layout con una sola fracción: la columna izquierda se desliza
@@ -66,6 +68,7 @@ internal fun NowPlayingWideBody(
     // Diseño de escritorio tipo Apple Music / Spotify:
     // izquierda = carátula + metadatos + progreso + transporte; derecha = panel de
     // letra/cola. Sin panel (vista de portada) la izquierda ocupa toda el ancho.
+    Box(modifier = Modifier.fillMaxSize()) {
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -76,19 +79,22 @@ internal fun NowPlayingWideBody(
     Row(
         modifier = Modifier
             .weight(leftWeight)
-            .fillMaxHeight(),
+            .fillMaxHeight()
+            .zIndex(1f),
         verticalAlignment = Alignment.Bottom,
     ) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .zIndex(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .weight(1f)
+                    .zIndex(1f),
                 contentAlignment = Alignment.Center,
             ) {
                 // La carátula cede espacio a los metadatos para no desbordar la columna
@@ -110,17 +116,6 @@ internal fun NowPlayingWideBody(
                 ).coerceAtLeast(96.dp)
                 val coverDimension = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
 
-                // Animacion de escala al estar en reposo
-                val coverRest = minOf(
-                    maxWidth * 0.92f,
-                    maxHeight - 96.dp,
-                    440.dp,
-                ).coerceAtLeast(coverDimension)
-                val coverRestScale = (coverRest / coverDimension).coerceAtMost(1.25f)
-                val coverLift = (
-                    coverDimension / 2f + if (coverReflection) coverDimension * 0.22f + 2.dp else 0.dp
-                ) * (coverRestScale - 1f)
-
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -137,9 +132,9 @@ internal fun NowPlayingWideBody(
                         showShadow = coverShadow,
                         showReflection = coverReflection,
                         autoHide = autoHide,
-                        restScale = coverRestScale,
                         canvasUrl = canvasUrl,
                         canvasPlaying = canvasPlaying,
+                        coverModifier = Modifier.immersiveCover(autoHide, coverGeometry),
                     )
 
                     NowPlayingSongDetails(
@@ -153,7 +148,7 @@ internal fun NowPlayingWideBody(
                             .fillMaxWidth()
                             .widthIn(max = 440.dp)
                             .padding(horizontal = 8.dp)
-                            .autoHideCoverLift(autoHide, coverLift),
+                            .autoHideChrome(autoHide, sink = 12.dp),
                     )
                 }
             }
@@ -194,7 +189,7 @@ internal fun NowPlayingWideBody(
             modifier = Modifier
                 .weight(panelWeight)
                 .fillMaxHeight()
-                .graphicsLayer { alpha = splitFrac },
+                .graphicsLayer { alpha = splitFrac * (1f - autoHide.hidden.value) },
         ) {
             TransparentPanel(
                 modifier = Modifier.fillMaxSize(),
@@ -216,6 +211,7 @@ internal fun NowPlayingWideBody(
                 }
             }
         }
+    }
     }
     }
 }

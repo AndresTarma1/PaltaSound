@@ -242,7 +242,7 @@ internal class CanvasMpvRenderer private constructor(
     }
 
     companion object {
-        private const val MAX_DIMENSION = 720
+        private const val MAX_DIMENSION = 1280
         private val log: Logger = Logger.getLogger("CanvasMpvRenderer")
 
         fun create(context: TaoOpenGlRenderContext, url: String): CanvasMpvRenderer? {

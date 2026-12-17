@@ -11,8 +11,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import example.nucleus.generated.resources.*
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.windows.HiddenCursor
@@ -200,26 +206,46 @@ internal fun Modifier.autoHideChrome(
     }
 
 /**
- * Re-escala la carátula solo en el compositor mientras el cromo se oculta (estilo Sonora,
- * fullscreen.rs:1082): el layout en Dp queda fijo y `graphicsLayer` crece el raster hasta
- * `restScale`, centrado. Cero reflow, y la capa solo se invalida al cambiar `hidden`.
+ * Geometría de layout (sin transformar) de la carátula y del área de Now Playing.
+ * Se guarda en un objeto normal: no necesita recomposición, solo la leen los
+ * modificadores de `graphicsLayer` cuando anima `hidden`.
  */
-internal fun Modifier.autoHideCoverGrow(
-    autoHide: NowPlayingAutoHide,
-    restScale: Float,
-): Modifier = graphicsLayer {
-    val scale = 1f + (restScale - 1f) * autoHide.hidden.value
-    scaleX = scale
-    scaleY = scale
+internal class ImmersiveCoverGeometry {
+    var bodyBounds: Rect = Rect.Zero
+    var coverBounds: Rect = Rect.Zero
 }
 
 /**
- * Empuja los metadatos lo que la carátula desborda al crecer (crece centrada: overflow/2
- * por lado) para que el hueco visual entre carátula y detalles no se cierre.
+ * Al ocultarse el cromo, mueve y agranda la carátula en el compositor hasta casi ocupar
+ * el área de Now Playing. El layout no cambia (cero reflow) y la carátula sigue siendo
+ * el mismo nodo: el Canvas/libmpv no se recrea. La geometría base solo se refresca con
+ * el cromo visible, cuando la capa todavía no está transformada.
  */
-internal fun Modifier.autoHideCoverLift(
+internal fun Modifier.immersiveCover(
     autoHide: NowPlayingAutoHide,
-    lift: Dp,
-): Modifier = graphicsLayer {
-    translationY = lift.toPx() * autoHide.hidden.value
-}
+    geometry: ImmersiveCoverGeometry,
+): Modifier = this
+    .onGloballyPositioned { coordinates ->
+        if (autoHide.hidden.value <= 0.001f) {
+            geometry.coverBounds = coordinates.boundsInRoot()
+        }
+    }
+    .zIndex(1f)
+    .graphicsLayer {
+        val hidden = autoHide.hidden.value
+        if (hidden <= 0f) return@graphicsLayer
+        val body = geometry.bodyBounds
+        val cover = geometry.coverBounds
+        if (body.width <= 0f || body.height <= 0f || cover.width <= 0f) return@graphicsLayer
+        val margin = 16.dp.toPx()
+        val targetSize = (minOf(body.width, body.height) - margin * 2f).coerceAtLeast(1f)
+        val targetScale = (targetSize / cover.width).coerceAtLeast(1f)
+        val bodyCenter = body.center
+        val coverCenter = cover.center
+        translationX = (bodyCenter.x - coverCenter.x) * hidden
+        translationY = (bodyCenter.y - coverCenter.y) * hidden
+        val scale = 1f + (targetScale - 1f) * hidden
+        scaleX = scale
+        scaleY = scale
+        transformOrigin = TransformOrigin(0.5f, 0.5f)
+    }

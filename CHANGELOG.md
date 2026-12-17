@@ -7,6 +7,7 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 ### Añadido
 
 - **Canvas animado en Now Playing (apagado por defecto)**: nuevo ajuste en Reproducción > Now Playing. Con el ajuste activado resuelve el Spotify Canvas de la canción (token anónimo del web player e índices públicos) con respaldo en las carátulas animadas de Apple Music, y reproduce el vídeo en bucle sobre la portada con una segunda instancia de `libmpv` solo-vídeo y una textura GL adoptada por Skia mediante `rememberTaoGpuRenderContext()`. El reproductor de audio no se toca; si no hay Canvas, falla la red o el ajuste está apagado, se queda la carátula estática. Incluye caché en memoria de resoluciones, validación de hosts y watchdog de 12 s sin primer frame.
+- **Now Playing inmersivo al ocultar el mouse**: cuando el auto-hide duerme el chrome, se desvanecen también título/metadatos, el panel derecho y los controles; la misma carátula/Canvas se centra y crece hasta casi toda la ventana (sin duplicar el renderer) y todo vuelve al mover el mouse. La textura del Canvas admite hasta 1280 px de lado mayor para mantenerse nítida en ese tamaño.
 - **Versión 0.9.3**.
 
 ### Corregido
