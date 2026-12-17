@@ -66,6 +66,10 @@ jobs:
 
       - name: Build GraalVM .deb
         shell: bash
+        env:
+          # Nucleus consulta la API de GitHub para resolver el toolchain GraalVM;
+          # sin token anonimo se agota el limite (60/h) y devuelve 403.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./gradlew :desktopApp:packageGraalvmDeb --stacktrace
 
