@@ -2,7 +2,6 @@ package example.nucleus.ui.components.background
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,14 +63,10 @@ fun AppHeroBackdropLayer(modifier: Modifier = Modifier) {
             listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent),
         )
     }
-    BoxWithConstraints(
+    Box(
         modifier = modifier.fillMaxWidth()
             .height(ARTIST_BANNER_HEIGHT_DP.dp),
     ) {
-        // Mismo calculo que el banner del artista: lado mayor en px reales, tope 1200.
-        val bannerSizePx = with(LocalDensity.current) {
-            maxOf(maxWidth.toPx().toInt(), ARTIST_BANNER_HEIGHT_DP.dp.roundToPx())
-        }.coerceIn(384, 1200)
         Box(
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 // La foto y sus gradientes suben juntos con el scroll.
@@ -86,7 +81,7 @@ fun AppHeroBackdropLayer(modifier: Modifier = Modifier) {
                 placeholderType = PlaceholderType.ARTIST,
                 contentScale = ContentScale.Crop,
                 alignment = androidx.compose.ui.Alignment.TopCenter,
-                coilSizeOverride = bannerSizePx,
+                coilSizeOverride = 1200,
             )
             Box(modifier = Modifier.fillMaxSize().background(verticalBrush))
             Box(modifier = Modifier.fillMaxSize().background(horizontalBrush))
