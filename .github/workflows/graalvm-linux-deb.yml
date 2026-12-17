@@ -1,9 +1,10 @@
-name: GraalVM Linux .deb test
+name: GraalVM Linux packages test (.deb/.rpm)
 
-# CI de prueba para el binario nativo GraalVM en Linux (formato .deb).
-# Compila packageGraalvmDeb, inspecciona e instala el paquete y ejecuta un
+# CI de prueba para el binario nativo GraalVM en Linux (.deb y .rpm).
+# Compila packageGraalvmDeb y packageGraalvmRpm, inspecciona ambos paquetes,
+# instala el .deb en Ubuntu y el .rpm en un Fedora contenedor, y ejecuta un
 # smoke test real bajo Xvfb. No publica releases ni actualizaciones:
-# solo sube un artefacto descargable "paltasound-linux-deb".
+# solo sube un artefacto descargable "paltasound-linux-packages".
 #
 # Disparo manual (workflow_dispatch) o por tag:
 #   git tag graalvm-linux-1 && git push origin graalvm-linux-1
@@ -22,8 +23,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deb:
-    name: GraalVM native .deb (Linux x64)
+  packages:
+    name: GraalVM native .deb/.rpm (Linux x64)
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -64,14 +65,14 @@ jobs:
           ls -lh mpv-resources/linux/rustypipe-botguard
           file mpv-resources/linux/rustypipe-botguard || true
 
-      - name: Build GraalVM .deb
+      - name: Build GraalVM .deb and .rpm
         shell: bash
         env:
           # Nucleus consulta la API de GitHub para resolver el toolchain GraalVM;
           # sin token anonimo se agota el limite (60/h) y devuelve 403.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew :desktopApp:packageGraalvmDeb --stacktrace
+          ./gradlew :desktopApp:packageGraalvmDeb :desktopApp:packageGraalvmRpm --stacktrace
 
       - name: Verify .deb package
         shell: bash
@@ -103,6 +104,32 @@ jobs:
           file "$bin" | grep -q 'ELF 64-bit' || { echo "::error::paltasound no es ELF 64-bit"; exit 1; }
           guard=$(find /tmp/debroot -type f -name rustypipe-botguard | head -n1)
           test -n "$guard" && test -x "$guard" || { echo "::error::rustypipe-botguard no esta o no es ejecutable"; exit 1; }
+
+      - name: Verify .rpm package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rpm=$(ls desktopApp/build/compose/binaries/main/graalvm-rpm/*.rpm | head -n1)
+          test -f "$rpm" || { echo "::error::No se genero el .rpm"; exit 1; }
+          cp "$rpm" dist-linux/
+          echo "RPM=$rpm"
+          rpm -qip "$rpm" | tee dist-linux/rpm-info.txt
+          rpm -qlvp "$rpm" > dist-linux/rpm-contents.txt
+          rpm -qp --requires "$rpm" | tee -a dist-linux/rpm-info.txt
+          # Dependencia de libmpv declarada en Requires
+          rpm -qp --requires "$rpm" | grep -Eq 'mpv-libs|libmpv2' || {
+            echo "::error::El .rpm no declara dependencia mpv-libs/libmpv2"; exit 1;
+          }
+          # Contenido esperado: binario nativo, skiko y sidecar ejecutables
+          grep -Eq '^-rwxr-xr-x.* /opt/paltasound/paltasound$' dist-linux/rpm-contents.txt || {
+            echo "::error::Falta binario paltasound ejecutable en el .rpm"; exit 1;
+          }
+          grep -Eq '/libskiko-linux-.*\.so$' dist-linux/rpm-contents.txt || {
+            echo "::error::Falta libskiko en el .rpm"; exit 1;
+          }
+          grep -Eq '^-rwxr-xr-x.* /opt/paltasound/rustypipe-botguard$' dist-linux/rpm-contents.txt || {
+            echo "::error::Falta rustypipe-botguard ejecutable en el .rpm"; exit 1;
+          }
 
       - name: Install .deb and smoke test under Xvfb
         shell: bash
@@ -190,10 +217,94 @@ jobs:
           }
           echo "Smoke test OK: proceso vivo, ventana creada y Cipher solver precalentado"
 
-      - name: Upload .deb artifact
+      - name: Install .rpm and smoke test in Fedora container under Xvfb
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > dist-linux/rpm-smoke.sh <<'EOF_RPM'
+          #!/bin/bash
+          set -uo pipefail
+          dnf install -y /work/paltasound-*.rpm \
+            xorg-x11-server-Xvfb xwininfo \
+            mesa-libGL mesa-libEGL mesa-dri-drivers libglvnd-egl libglvnd-glx \
+            > /work/rpm-dnf.log 2>&1
+          echo "DNF_EXIT=$?"
+          rpm -qa | grep -E '^(paltasound|mpv-libs|gtk3|nss|libnotify|at-spi2-core)-' | tee /work/rpm-installed.txt
+          useradd -m tester
+          BIN=/opt/paltasound/paltasound
+          test -x "$BIN" || { echo "::error::Falta /opt/paltasound/paltasound"; exit 1; }
+          ldd "$BIN" > /work/ldd-rpm.txt 2>&1
+          if grep -q 'not found' /work/ldd-rpm.txt; then
+            echo "::error::Librerias dinamicas sin resolver en .rpm"
+            grep 'not found' /work/ldd-rpm.txt
+            exit 1
+          fi
+          test -x /opt/paltasound/rustypipe-botguard || { echo "::error::rustypipe-botguard no ejecutable"; exit 1; }
+          test -f /opt/paltasound/lib/libskiko-linux-x64.so || { echo "::error::Falta libskiko en /opt/paltasound/lib"; exit 1; }
+          ldconfig -p | grep -Eq 'libmpv\.so' || { echo "::error::libmpv no disponible tras instalar el .rpm"; exit 1; }
+          Xvfb :99 -screen 0 1280x800x24 -ac +extension GLX +render -noreset > /work/xvfb-rpm.log 2>&1 &
+          XPID=$!
+          sleep 2
+          runuser -u tester -- env HOME=/home/tester DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 \
+            "$BIN" > /tmp/paltasound-rpm.out 2> /tmp/paltasound-rpm.err &
+          APP_PID=$!
+          WARMED=0
+          for i in $(seq 1 60); do
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "APP_EXITED_EARLY"
+              break
+            fi
+            if grep -q "Cipher solver precalentado" /tmp/paltasound-rpm.err 2>/dev/null; then
+              WARMED=1
+              break
+            fi
+            sleep 1
+          done
+          sleep 2
+          ALIVE=0
+          kill -0 "$APP_PID" 2>/dev/null && ALIVE=1
+          DISPLAY=:99 xwininfo -root -tree > /work/xwininfo-rpm.txt 2>&1 || true
+          kill "$APP_PID" 2>/dev/null || true
+          pkill -u tester -x paltasound 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
+          kill "$XPID" 2>/dev/null || true
+          cp /tmp/paltasound-rpm.out /work/smoke-stdout-rpm.log 2>/dev/null || true
+          cp /tmp/paltasound-rpm.err /work/smoke-stderr-rpm.log 2>/dev/null || true
+          echo "WARMED=$WARMED ALIVE=$ALIVE" | tee /work/smoke-result-rpm.txt
+          EOF_RPM
+          chmod -R a+rwX dist-linux
+          if ! docker run --rm -v "$PWD/dist-linux:/work" -w /work fedora:42 bash /work/rpm-smoke.sh; then
+            echo "::error::Fallo el script de instalacion/smoke del .rpm"
+            tail -60 dist-linux/rpm-dnf.log 2>/dev/null || true
+            tail -60 dist-linux/smoke-stderr-rpm.log 2>/dev/null || true
+            exit 1
+          fi
+          cat dist-linux/smoke-result-rpm.txt
+          grep -q 'WARMED=1' dist-linux/smoke-result-rpm.txt || {
+            echo "::error::RPM: Cipher solver no se precalento en 60s";
+            tail -80 dist-linux/smoke-stderr-rpm.log 2>/dev/null || cat dist-linux/rpm-dnf.log | tail -40 || true;
+            exit 1;
+          }
+          grep -q 'ALIVE=1' dist-linux/smoke-result-rpm.txt || {
+            echo "::error::RPM: La app salio antes de tiempo";
+            tail -80 dist-linux/smoke-stderr-rpm.log 2>/dev/null || true;
+            exit 1;
+          }
+          if grep -E 'Unhandled exception|Uncaught exception|UnsatisfiedLinkError|NoClassDefFoundError|APP_EXITED_EARLY' dist-linux/smoke-stderr-rpm.log dist-linux/smoke-result-rpm.txt 2>/dev/null; then
+            echo "::error::RPM: Errores fatales en el smoke test";
+            exit 1;
+          fi
+          grep -qi 'PaltaSound' dist-linux/xwininfo-rpm.txt || {
+            echo "::error::RPM: No aparecio la ventana de PaltaSound en Xvfb";
+            cat dist-linux/xwininfo-rpm.txt;
+            exit 1;
+          }
+          echo "Smoke test .rpm OK: instalado en Fedora, proceso vivo, ventana y Cipher solver precalentado"
+
+      - name: Upload packages artifact
         uses: actions/upload-artifact@v4
         with:
-          name: paltasound-linux-deb
+          name: paltasound-linux-packages
           path: dist-linux
           if-no-files-found: error
           retention-days: 30
