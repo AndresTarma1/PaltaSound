@@ -272,11 +272,10 @@ nucleus.application {
         imageName = "paltasound"
         buildArgs.add("--initialize-at-build-time=org.slf4j")
         buildArgs.add("-H:IncludeResources=thumbbar/.*")
-        // 320m: A/B en la Native Image ya construida mostró que -Xmx256m aguanta navegación,
-        // reproducción y cola sin OOM y ahorra ~45-65 MiB privados en estados cargados;
-        // 320m deja margen para pantallas pesadas aún no probadas. Es un techo por defecto
-        // (se puede sobrescribir con -Xmx al lanzar). Validar en CI antes de bajarlo más.
-        maxHeapSize = "320m"
+        // 256m: A/B en la Native Image mostró que -Xmx256m aguanta navegación, reproducción
+        // y cola sin OOM y ahorra ~45-65 MiB privados frente a 320m en estados cargados.
+        // Es un techo por defecto (se puede sobrescribir con -Xmx al lanzar).
+        maxHeapSize = "256m"
     }
 
     // Los recursos de runtime a veces no se propagan desde appResources al app-image

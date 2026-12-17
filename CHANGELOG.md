@@ -15,6 +15,7 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 
 - **GraalVM nativo en Linux**: se habilitan `packageGraalvmDeb` y `packageGraalvmRpm`; los instaladores nativos `.deb`/`.rpm` pasan a ser la variante principal del release (`latest-linux.yml`) y el paquete JVM se publica como descarga manual `*-jvm.deb`/`*-jvm.rpm`. Se añade el sidecar `rustypipe-botguard` ejecutable y el postinst cubre también el layout nativo.
 - **Check GraalVM Windows + Linux**: `graalvm-check.yml` valida con `createGraalvmNativeDistributable` ambos sistemas (metadata, librerías GUI/Skiko, RPATH y layout) sin generar release.
+- **GraalVM maxHeapSize**: reducido de `320m` a `256m` para el binario nativo, manteniendo margen para navegación/reproducción y reduciendo memoria privada en estados cargados.
 - **Versión 0.9.3**.
 
 ## [0.9.2] - 2026-12-15
