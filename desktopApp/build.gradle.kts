@@ -270,6 +270,13 @@ nucleus.application {
     graalvm {
         isEnabled = true
         imageName = "paltasound"
+        // Toolchain fijado para que todos los builds del CI (base y bloques de
+        // optimizacion) comparen con la misma version. El log del build registra
+        // "[graalvm] GraalVM Community Edition <version> ..." al resolverlo.
+        toolchain {
+            distribution = dev.nucleusframework.desktop.application.dsl.GraalvmDistribution.COMMUNITY
+            version = "25i6"
+        }
         buildArgs.add("--initialize-at-build-time=org.slf4j")
         buildArgs.add("-H:IncludeResources=thumbbar/.*")
         // 126m: según el log -XX:+PrintGC el pico observado fue ~90 MiB antes de GC y
