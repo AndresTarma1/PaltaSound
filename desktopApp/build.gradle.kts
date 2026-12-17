@@ -239,6 +239,8 @@ nucleus.application {
                 "libuuid1",
                 "libsecret-1-0",
                 "libmpv2 | libmpv1",
+                // rustypipe-botguard (sidecar BotGuard) enlaza dinamicamente OpenSSL 3.
+                "libssl3 | libssl3t64",
             )
             rpmRequires = listOf(
                 "gtk3",
@@ -250,6 +252,8 @@ nucleus.application {
                 "(libXtst or libXtst6)",
                 "(libuuid or libuuid1)",
                 "(mpv-libs or libmpv2)",
+                // rustypipe-botguard (sidecar BotGuard) enlaza dinamicamente OpenSSL 3.
+                "(openssl-libs or libopenssl3)",
             )
             // electron-builder pierde el bit +x de rustypipe-botguard al copiar recursos; el
             // postinst lo restaura (además la app tiene respaldo copiándolo a la caché).
