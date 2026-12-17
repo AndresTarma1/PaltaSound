@@ -93,6 +93,8 @@ import example.nucleus.ui.components.player.PlayerProgressRow
 import example.nucleus.ui.components.player.PlayerTransportRow
 import example.nucleus.ui.components.player.PlayerVolumeControl
 import example.nucleus.ui.components.player.LikeToggle
+import example.nucleus.ui.components.player.LiveBadge
+import example.nucleus.ui.components.player.LiveBadgeRed
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalDimens
@@ -132,8 +134,9 @@ internal fun MiniPlayerCompactRow(
 ) {
     val progress by playerViewModel.progressState.collectAsState()
     val isPlaying = state.playbackState == PlaybackState.PLAYING
+    val isLive = song.isLive
     val fraction =
-        if (progress.durationMs > 0) {
+        if (!isLive && progress.durationMs > 0) {
             (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f)
         } else {
             0f
@@ -154,25 +157,37 @@ internal fun MiniPlayerCompactRow(
                     val diameter = size.minDimension
                     val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
                     val arcSize = Size(diameter, diameter)
-                    drawArc(
-                        color = colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = stroke,
-                    )
-                    if (fraction > 0f) {
+                    if (isLive) {
                         drawArc(
-                            color = colorScheme.primary,
+                            color = LiveBadgeRed,
                             startAngle = -90f,
-                            sweepAngle = 360f * fraction,
+                            sweepAngle = 360f,
                             useCenter = false,
                             topLeft = topLeft,
                             size = arcSize,
                             style = stroke,
                         )
+                    } else {
+                        drawArc(
+                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = stroke,
+                        )
+                        if (fraction > 0f) {
+                            drawArc(
+                                color = colorScheme.primary,
+                                startAngle = -90f,
+                                sweepAngle = 360f * fraction,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = stroke,
+                            )
+                        }
                     }
                 },
             contentAlignment = Alignment.Center,
@@ -220,13 +235,20 @@ internal fun MiniPlayerCompactRow(
                 .pointerHoverIcon(PointerIcon.Hand),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.songTitle,
-                color = colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (song.isLive) LiveBadge(compact = true)
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.songTitle,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
             Text(
                 text = if (isError) {
                     state.error ?: stringResource(Res.string.mp_error)
@@ -407,13 +429,20 @@ internal fun MiniPlayerWideRow(
                         .padding(end = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 ) {
-                    Text(
-                        text = song.title,
-                        style = MaterialTheme.typography.songTitle,
-                        color = colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (song.isLive) LiveBadge(compact = true)
+                        Text(
+                            text = song.title,
+                            style = MaterialTheme.typography.songTitle,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                     Text(
                         text = if (isError) {
                             state.error ?: stringResource(Res.string.mp_error)

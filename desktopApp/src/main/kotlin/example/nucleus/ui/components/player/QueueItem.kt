@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.models.MediaMetadata
 import example.nucleus.ui.components.formatClock
+import example.nucleus.ui.components.player.LiveBadge
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.song.DownloadIndicator
@@ -344,7 +345,9 @@ fun QueueItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (song.duration > 0) {
+                if (song.isLive) {
+                    LiveBadge(compact = true)
+                } else if (song.duration > 0) {
                     Text(
                         text = formatClock(song.duration * 1000L),
                         style = MaterialTheme.typography.labelMedium.copy(

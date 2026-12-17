@@ -23,6 +23,7 @@ fun SongItem.toMediaMetadata(): MediaMetadata = MediaMetadata(
     explicit = explicit,
     setVideoId = setVideoId,
     musicVideoType = musicVideoType,
+    isLive = isLive || musicVideoType?.contains("LIVE", ignoreCase = true) == true,
     libraryAddToken = libraryAddToken,
     libraryRemoveToken = libraryRemoveToken,
 )

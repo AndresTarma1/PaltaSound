@@ -305,9 +305,10 @@ class PlayerViewModel(
         viewModelScope.launch {
             playerService.recoveryRequests.collect { resumeMs ->
                 val song = _uiState.value.currentSong ?: return@collect
-                Napier.w("Playback recovery requested for ${song.id} @${resumeMs}ms")
+                val liveResumeMs = if (song.isLive) 0L else resumeMs
+                Napier.w("Playback recovery requested for ${song.id} @${resumeMs}ms (live=${song.isLive})")
                 _playbackMessages.tryEmit("Reconectando…")
-                resolveAndPlay(song, resumePositionMs = resumeMs)
+                resolveAndPlay(song, resumePositionMs = liveResumeMs)
             }
         }
 
@@ -379,7 +380,7 @@ class PlayerViewModel(
                             // URL remota directa: el SMTC la descarga vía CreateFromUri(https://).
                             // Un archivo local (file://) es best-effort en SMTC de Windows y no carga.
                             thumbnailUrl = song.thumbnailUrl,
-                            durationMs = song.duration.toLong() * 1000L,
+                            durationMs = if (song.isLive) 0L else song.duration.toLong() * 1000L,
                         )
                     } else {
                         mediaSession.resetToIdle()
@@ -698,6 +699,7 @@ class PlayerViewModel(
     }
 
     fun seekTo(millis: Long) {
+        if (_uiState.value.currentSong?.isLive == true) return
         playerService.seekTo(millis)
         _seekEvents.tryEmit(millis)
     }
@@ -917,7 +919,7 @@ class PlayerViewModel(
         if (state.queueSession.order.isEmpty()) return
 
         // Estándar media player: >3s reinicia la pista actual; no re-resuelve stream.
-        if (_progressState.value.positionMs > 3000L) {
+        if (state.currentSong?.isLive != true && _progressState.value.positionMs > 3000L) {
             seekTo(0L)
             return
         }
@@ -1080,6 +1082,31 @@ class PlayerViewModel(
         }
     }
 
+    /** Marca la canción como directo en el estado actual y en la cola (lo confirma el player response). */
+    private fun markSongLive(songId: String) {
+        if (_uiState.value.currentSong?.id == songId) {
+            _progressState.update { it.copy(durationMs = 0L) }
+        }
+        _uiState.update { state ->
+            val current = state.currentSong
+            val currentNeeds = current?.id == songId && !current.isLive
+            val queueNeeds = state.queue.any { it.id == songId && !it.isLive }
+            val sessionNeeds = state.queueSession.items.any { it.id == songId && !it.isLive }
+            if (!currentNeeds && !queueNeeds && !sessionNeeds) return@update state
+            state.copy(
+                currentSong = if (currentNeeds) current.copy(isLive = true) else current,
+                queue = if (queueNeeds) state.queue.map { if (it.id == songId) it.copy(isLive = true) else it } else state.queue,
+                queueSession = if (sessionNeeds) {
+                    state.queueSession.copy(
+                        items = state.queueSession.items.map { if (it.id == songId) it.copy(isLive = true) else it },
+                    )
+                } else {
+                    state.queueSession
+                },
+            )
+        }
+    }
+
     /** Reintenta la reproducción de la canción actual (para una acción de "reintentar" en un error de reproducción). */
     fun retry() {
         val song = _uiState.value.currentSong ?: return
@@ -1117,17 +1144,18 @@ class PlayerViewModel(
         reconnectWatchJob?.cancel()
         playRequestId += 1
         val requestId = playRequestId
-        val resumeMs = resumePositionMs.coerceAtLeast(0L)
-        val isResume = resumeMs > 500L
+        val liveRequest = song.isLive
+        val resumeMs = if (liveRequest) 0L else resumePositionMs.coerceAtLeast(0L)
+        val isResume = !liveRequest && resumeMs > 500L
+        val fallbackDurationMs = if (liveRequest) 0L else song.duration.toLong() * 1000
 
         if (!isResume) {
-            _progressState.update { it.copy(positionMs = 0, durationMs = song.duration.toLong() * 1000) }
+            _progressState.update { it.copy(positionMs = 0, durationMs = fallbackDurationMs) }
         } else {
             _progressState.update {
                 it.copy(
                     positionMs = resumeMs,
-                    durationMs = it.durationMs.takeIf { d -> d > 0 }
-                        ?: song.duration.toLong() * 1000,
+                    durationMs = it.durationMs.takeIf { d -> d > 0 } ?: fallbackDurationMs,
                 )
             }
         }
@@ -1143,13 +1171,17 @@ class PlayerViewModel(
                 )
             }
             if (!isResume) {
-                _progressState.update { it.copy(positionMs = 0, durationMs = song.duration.toLong() * 1000) }
+                _progressState.update { it.copy(positionMs = 0, durationMs = fallbackDurationMs) }
             }
             playerService.stopAudioOnly()
 
             try {
-                val cachedFile = withContext(Dispatchers.IO) {
-                    DownloadService.getCachedFile(song.id)
+                val cachedFile = if (liveRequest) {
+                    null
+                } else {
+                    withContext(Dispatchers.IO) {
+                        DownloadService.getCachedFile(song.id)
+                    }
                 }
                 if (requestId != playRequestId) return@launch
 
@@ -1162,8 +1194,8 @@ class PlayerViewModel(
                     return@launch
                 }
 
-                fun startUrl(url: String) {
-                    if (isResume) playerService.playFrom(url, resumeMs) else playerService.play(url)
+                fun startUrl(url: String, live: Boolean = liveRequest) {
+                    if (isResume && !live) playerService.playFrom(url, resumeMs) else playerService.play(url, isLive = live)
                 }
 
                 // videostatsPlaybackUrl de la pista resuelta — se guarda para registrar la
@@ -1172,14 +1204,14 @@ class PlayerViewModel(
                 // reportar también las canciones reproducidas desde caché/offline.
                 val played: Boolean = when {
                     cachedFile != null -> {
-                        startUrl(cachedFile.absolutePath)
+                        startUrl(cachedFile.absolutePath, live = liveRequest)
                         true
                     }
                     YtDlpResolver.needsYtDlp(song.id) -> {
                         // Video conocido como problemático (todos los clientes en-proceso dan 403 en
                         // esta sesión): saltar directamente a yt-dlp en lugar de repetir el ciclo lento
                         // de resolución + fallo de mpv.
-                        playViaYtDlp(song, requestId, resumeMs)
+                        playViaYtDlp(song, requestId, resumeMs, live = liveRequest)
                     }
                     else -> {
                         val playbackData = try {
@@ -1197,6 +1229,9 @@ class PlayerViewModel(
                             ?.takeIf { it.isNotBlank() }
                             ?.let { trackingUrlCache[song.id] = it }
                         if (requestId != playRequestId) return@launch
+                        val playbackIsLive = playbackData?.isLive == true
+                        val isLivePlayback = playbackIsLive || liveRequest
+                        if (playbackIsLive) markSongLive(song.id)
                         if (playbackData != null) {
                             val requestedQuality = streamResolver.currentAudioQuality()
                             _uiState.update {
@@ -1209,18 +1244,26 @@ class PlayerViewModel(
                         }
 
                         if (!streamUrl.isNullOrEmpty()) {
-                            startUrl(streamUrl)
+                            startUrl(streamUrl, live = isLivePlayback)
                             // El stream resuelto puede pasar la validación HTTP pero dar 403 en mpv
                             // (por ejemplo, URLs con enforcement de Range rqh/spc). Si la
                             // reproducción no inicia realmente, probar SABR en-proceso antes de
-                            // recurrir a yt-dlp.
-                            val started = playerService.awaitPlaybackStarted()
+                            // recurrir a yt-dlp (en directo SABR no aplica: se va a yt-dlp live).
+                            val started = playerService.awaitPlaybackStarted(
+                                timeoutMs = if (isLivePlayback) 15_000 else 6000,
+                            )
                             if (started || requestId != playRequestId) {
                                 true
+                            } else if (isLivePlayback) {
+                                Napier.w("Live stream did not start for ${song.id}; trying yt-dlp live fallback")
+                                playViaYtDlp(song, requestId, resumePositionMs = 0L, live = true)
                             } else {
                                 Napier.w("Stream did not start for ${song.id}; trying SABR fallback")
                                 trySabrThenYtDlp(song, requestId, resumeMs)
                             }
+                        } else if (isLivePlayback) {
+                            Napier.w("No in-process live stream for ${song.id}; trying yt-dlp live fallback")
+                            playViaYtDlp(song, requestId, resumePositionMs = 0L, live = true)
                         } else {
                             Napier.w("No in-process stream for ${song.id}; trying SABR fallback")
                             trySabrThenYtDlp(song, requestId, resumeMs)
@@ -1364,6 +1407,7 @@ class PlayerViewModel(
         prefetchJob?.cancel()
         prefetchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
+                if (nextSong.isLive) return@launch
                 if (DownloadService.getCachedFile(nextSong.id) != null) return@launch
                 if (YtDlpResolver.needsYtDlp(nextSong.id)) {
                     // Marcada como exclusiva de yt-dlp: la reproducción real irá
@@ -1391,6 +1435,7 @@ class PlayerViewModel(
         song: MediaMetadata,
         requestId: Long,
         resumePositionMs: Long = 0L,
+        live: Boolean = false,
     ): Boolean {
         _uiState.update {
             it.copy(
@@ -1399,16 +1444,23 @@ class PlayerViewModel(
             )
         }
         val ytUrl = withContext(Dispatchers.IO) {
-            // resumePositionMs > 0 = recuperación de stall: la URL que falló es
-            // justo la cacheada, así que se invalida antes de re-resolver.
-            YtDlpResolver.resolveAudioUrl(
-                song.id,
-                streamResolver.currentAudioQuality(),
-                invalidate = resumePositionMs > 0L,
-            )
+            if (live) {
+                YtDlpResolver.resolveLiveAudioUrl(song.id)
+            } else {
+                // resumePositionMs > 0 = recuperación de stall: la URL que falló es
+                // justo la cacheada, así que se invalida antes de re-resolver.
+                YtDlpResolver.resolveAudioUrl(
+                    song.id,
+                    streamResolver.currentAudioQuality(),
+                    invalidate = resumePositionMs > 0L,
+                )
+            }
         }
         return requestId != playRequestId || if (ytUrl != null) {
-            if (resumePositionMs > 500L) {
+            if (live) {
+                markSongLive(song.id)
+                playerService.play(ytUrl, isLive = true)
+            } else if (resumePositionMs > 500L) {
                 playerService.playFrom(ytUrl, resumePositionMs)
             } else {
                 playerService.play(ytUrl)
@@ -1431,6 +1483,9 @@ class PlayerViewModel(
         requestId: Long,
         resumeMs: Long,
     ): Boolean {
+        if (song.isLive || _uiState.value.currentSong?.isLive == true) {
+            return playViaYtDlp(song, requestId, resumePositionMs = 0L, live = true)
+        }
         val sabrEnabled = userPreferences.sabrEnabled.first()
         val sabrUrl = if (sabrEnabled) {
             try {

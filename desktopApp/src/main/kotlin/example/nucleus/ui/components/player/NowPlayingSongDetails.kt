@@ -50,6 +50,13 @@ internal fun NowPlayingSongDetails(
         },
         modifier = modifier,
     ) {
+        if (song.isLive) {
+            LiveBadge(
+                modifier = Modifier.padding(bottom = if (compact) 8.dp else 12.dp),
+                compact = compact,
+            )
+        }
+
         state.queueSource?.let { source ->
             val label = when (source) {
                 is QueueSource.Album -> stringResource(Res.string.from_album, source.title)

@@ -20,4 +20,5 @@ data class PlaybackData(
     val streamExpiresInSeconds: Int,
     val clientName: String = "unknown",
     val clientAttempts: List<ClientAttempt> = emptyList(),
+    val isLive: Boolean = false,
 )

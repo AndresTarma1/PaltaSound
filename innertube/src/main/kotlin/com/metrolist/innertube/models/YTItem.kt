@@ -27,6 +27,7 @@ data class SongItem(
     val album: Album? = null,
     val duration: Int? = null,
     val musicVideoType: String? = null,
+    val isLive: Boolean = false,
     val chartPosition: Int? = null,
     val chartChange: String? = null,
     override val thumbnail: String,

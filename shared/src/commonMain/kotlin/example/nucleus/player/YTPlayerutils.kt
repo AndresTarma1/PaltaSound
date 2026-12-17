@@ -82,6 +82,7 @@ object YTPlayerutils {
         var streamUrl: String? = null
         var streamExpiresInSeconds: Int? = null
         var streamPlayerResponse: PlayerResponse? = null
+        var resolvedLive = false
         // Si un cliente web falla validate (403 del CDN con pot de snapshot envejecido),
         // se reintenta la cadena UNA vez con pot de streaming fresco (--no-snapshot).
         var refreshed = false
@@ -99,6 +100,7 @@ object YTPlayerutils {
             format = null
             streamUrl = null
             streamExpiresInSeconds = null
+            resolvedLive = false
 
             val client = if (clientIndex == -1) {
                 streamPlayerResponse = mainPlayerResponse
@@ -127,8 +129,14 @@ object YTPlayerutils {
             // Sin poToken, los clientes web (useWebPoTokens) dan error 403 en el CDN y cargarían
             // player.js para sig/n: se omite su resolución de stream. CON poToken válido pasan a
             // ser candidatos (formatos de solo-audio de alta calidad); WEB_REMIX sigue sirviendo
-            // como fuente de metadatos arriba.
-            if ((client ?: FallbackClients.mainClient).useWebPoTokens && poTokenResult == null) {
+            // como fuente de metadatos arriba. Excepción: si el response trae un manifiesto HLS/DASH
+            // de directo, se acepta aunque no haya PoToken (el manifiesto no usa URLs de formatos).
+            val webNeedsPoToken =
+                (client ?: FallbackClients.mainClient).useWebPoTokens && poTokenResult == null
+            val responseHasLiveManifest = streamPlayerResponse?.streamingData?.let { sd ->
+                !sd.hlsManifestUrl.isNullOrBlank() || !sd.dashManifestUrl.isNullOrBlank()
+            } == true
+            if (webNeedsPoToken && !responseHasLiveManifest) {
                 recordAttempt(
                     (client ?: FallbackClients.mainClient).clientName,
                     "omitido: sin PoToken",
@@ -145,13 +153,45 @@ object YTPlayerutils {
                 videoDetails = responseToUse.videoDetails ?: videoDetails
                 playbackTracking = responseToUse.playbackTracking ?: playbackTracking
                 Napier.d("Trying playback client $clientName for $videoId")
+                val liveClient = client ?: FallbackClients.mainClient
+                val livePot = poTokenResult?.streamingDataPoToken
+                val responseStreaming = responseToUse.streamingData
+                val declaredLive = responseToUse.videoDetails?.isLiveContent == true ||
+                    responseToUse.videoDetails?.isLive == true
+                val hlsManifest = responseStreaming?.hlsManifestUrl?.takeIf { it.isNotBlank() }
+                val liveManifest = hlsManifest
+                    ?: responseStreaming?.dashManifestUrl?.takeIf { it.isNotBlank() }
+                fun livePlayback(): PlaybackData {
+                    val manifestUrl = appendStreamingPot(liveManifest!!, liveClient, livePot)
+                    resolvedClientName = clientName
+                    recordAttempt(clientName, "resuelto (directo)")
+                    Napier.i("Resolved LIVE manifest for $videoId using client $clientName")
+                    return PlaybackData(
+                        audioConfig = audioConfig,
+                        videoDetails = videoDetails,
+                        playbackTracking = playbackTracking,
+                        format = liveFormat(manifestUrl, isHls = hlsManifest != null),
+                        streamUrl = manifestUrl,
+                        streamExpiresInSeconds = responseStreaming?.expiresInSeconds?.takeIf { it > 0 } ?: 21600,
+                        clientName = clientName,
+                        clientAttempts = clientAttempts.toList(),
+                        isLive = true,
+                    )
+                }
+                if (declaredLive && liveManifest != null) {
+                    return@runCatching livePlayback()
+                }
 
                 format = FormatSelector.findFormat(responseToUse, audioQuality)
                 if (format == null) {
+                    if (liveManifest != null) {
+                        return@runCatching livePlayback()
+                    }
                     recordAttempt(clientName, "sin formato de audio")
                     Napier.w("No audio format found for $videoId using client $clientName")
                     continue
                 }
+                resolvedLive = declaredLive
 
                 resolvedClientName = clientName
                 val cacheKey = "$videoId|${format.itag}|$clientName"
@@ -254,6 +294,7 @@ object YTPlayerutils {
                 streamExpiresInSeconds,
                 resolvedClientName,
                 clientAttempts.toList(),
+                isLive = resolvedLive,
             )
         }
 
@@ -343,4 +384,35 @@ object YTPlayerutils {
      */
     private suspend fun getSignatureTimestampOrNull(videoId: String): Int? =
         PlayerJsFetcher.getSignatureTimestamp()
+
+    private fun appendStreamingPot(url: String, client: YouTubeClient, poToken: String?): String {
+        if (poToken == null || !client.useWebPoTokens) return url
+        if (url.contains("pot=", ignoreCase = true)) return url
+        val separator = if (url.contains('?')) "&" else "?"
+        return url + separator + "pot=" + poToken.replace("=", "%3D")
+    }
+
+    private fun liveFormat(url: String, isHls: Boolean): PlayerResponse.StreamingData.Format =
+        PlayerResponse.StreamingData.Format(
+            itag = 0,
+            url = url,
+            mimeType = if (isHls) "application/vnd.apple.mpegurl" else "application/dash+xml",
+            bitrate = 0,
+            width = null,
+            height = null,
+            contentLength = null,
+            quality = "LIVE",
+            fps = null,
+            qualityLabel = "LIVE",
+            averageBitrate = null,
+            audioQuality = "LIVE",
+            approxDurationMs = null,
+            audioSampleRate = null,
+            audioChannels = null,
+            loudnessDb = null,
+            lastModified = null,
+            signatureCipher = null,
+            cipher = null,
+            audioTrack = null,
+        )
 }

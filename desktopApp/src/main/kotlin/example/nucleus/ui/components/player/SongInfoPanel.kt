@@ -103,7 +103,7 @@ fun SongInfoPanel(
 
         InfoCard {
             InfoRow(stringResource(Res.string.song_info_album), song.album?.title?.takeIf { it.isNotBlank() } ?: "—")
-            InfoRow(stringResource(Res.string.song_info_duration), formatClock(song.duration * 1000L))
+            InfoRow(stringResource(Res.string.song_info_duration), if (song.isLive) stringResource(Res.string.live_badge) else formatClock(song.duration * 1000L))
             InfoRow(
                 stringResource(Res.string.song_info_type),
                 stringResource(if (song.isVideoSong) Res.string.song_info_type_video else Res.string.song_info_type),

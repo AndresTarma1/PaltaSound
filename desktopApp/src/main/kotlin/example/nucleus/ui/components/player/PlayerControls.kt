@@ -269,6 +269,17 @@ fun PlayerProgressRow(
     val state by playerViewModel.uiState.collectAsState()
     val progressState by playerViewModel.progressState.collectAsState()
     val isPlaying = state.playbackState == PlaybackState.PLAYING
+    val isLive = state.currentSong?.isLive == true
+
+    if (isLive) {
+        Box(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp).height(28.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            LivePulseLine(modifier = Modifier.fillMaxWidth().height(3.dp))
+        }
+        return
+    }
 
     var localSliderValue by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }

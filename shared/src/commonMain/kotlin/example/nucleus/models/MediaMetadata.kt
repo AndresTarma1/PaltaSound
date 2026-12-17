@@ -22,6 +22,7 @@ data class MediaMetadata(
     val album: Album? = null,
     val setVideoId: String? = null,
     val musicVideoType: String? = null,
+    val isLive: Boolean = false,
     val explicit: Boolean = false,
     val liked: Boolean = false,
     @Transient

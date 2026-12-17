@@ -1058,6 +1058,7 @@
     <string name="now_playing_cover_reflection_subtitle">Muestra un reflejo difuminado debajo</string>
     <string name="now_playing_canvas">Canvas animado</string>
     <string name="now_playing_canvas_subtitle">Reproduce vídeos en bucle de la carátula en Now Playing (consume más RAM)</string>
+    <string name="live_badge">EN VIVO</string>
     <string name="settings_tab_theme_color">Tema y color</string>
     <string name="settings_tab_layout">Disposición</string>
     <string name="settings_tab_effects">Efectos</string>

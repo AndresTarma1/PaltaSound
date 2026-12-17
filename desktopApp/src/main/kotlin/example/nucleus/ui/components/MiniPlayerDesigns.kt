@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,6 +60,8 @@ import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.player.LiveBadge
+import example.nucleus.ui.components.player.LivePulseLine
 import example.nucleus.ui.components.player.heroCoverElement
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.PlayerViewModel
@@ -172,7 +175,8 @@ internal fun MiniPlayerFloatingCompactContent(
                     iconSize = 18.dp,
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (song.isLive) LiveBadge(compact = true)
                         Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         PButtonIcon(
                             onClick = onToggleLike,
@@ -210,7 +214,9 @@ internal fun MiniPlayerFloatingCompactContent(
                     PButtonIcon(onClick = onNext, imageVector = Icons.Rounded.SkipNext, contentDescription = null, contentTint = scheme.onSurface, size = 30.dp, iconSize = 20.dp)
                     PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = null, contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 28.dp, iconSize = 16.dp)
                 }
-                if (onSeek != null) {
+                if (song.isLive) {
+                    LivePulseLine(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(3.dp))
+                } else if (onSeek != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,

@@ -52,6 +52,10 @@ object YtDlpResolver {
         AudioQuality.HIGH -> "bestaudio/best"
     }
 
+    /** Un directo necesita un manifiesto HLS/DASH continuo, no un audio progresivo finito. */
+    private fun liveFormatSelector(): String =
+        "bestaudio[protocol^=m3u8]/best[protocol^=m3u8]/bestaudio/best"
+
     /**
      * Resuelve una URL de stream de audio directa para el ID de video dado.
      *
@@ -129,6 +133,43 @@ object YtDlpResolver {
         }
     }
 
+    /**
+     * Resuelve un directo vía yt-dlp. No usa caché porque los manifiestos HLS/DASH
+     * pueden expirar o cambiar de segmentos; cada reconexión debe resolver fresco.
+     */
+    suspend fun resolveLiveAudioUrl(videoId: String): String? = withContext(Dispatchers.IO) {
+        val exe = ytDlpPath ?: run {
+            log.warning("yt-dlp not found; cannot resolve live stream $videoId")
+            return@withContext null
+        }
+        val watchUrl = "https://www.youtube.com/watch?v=$videoId"
+        try {
+            log.info("yt-dlp live: resolving $videoId via $exe")
+            var url = runResolve(exe, watchUrl, videoId, AudioQuality.NORMAL, useCookies = false, live = true)
+            if (url == null) {
+                val cookies = cookiesFile()
+                if (cookies != null) {
+                    val visitorData = YouTube.visitorData
+                    val pot = visitorData?.let {
+                        runCatching { PoTokenManager.getWebClientPoToken(videoId, it) }.getOrNull()
+                    }
+                    url = runResolve(
+                        exe, watchUrl, videoId, AudioQuality.NORMAL,
+                        useCookies = true,
+                        poToken = pot?.streamingDataPoToken,
+                        visitorData = visitorData,
+                        live = true,
+                    )
+                }
+            }
+            if (url != null) log.info("yt-dlp live resolved $videoId (urlLen=${url.length})")
+            url
+        } catch (e: Exception) {
+            log.warning("yt-dlp live invocation failed for $videoId: ${e.message}")
+            null
+        }
+    }
+
     /** Ejecuta yt-dlp para audio; [useCookies] controla el segundo intento con sesión. */
     private fun runResolve(
         exe: String,
@@ -138,10 +179,11 @@ object YtDlpResolver {
         useCookies: Boolean,
         poToken: String? = null,
         visitorData: String? = null,
+        live: Boolean = false,
     ): String? {
         val args = buildList {
             add(exe); add("--no-warnings"); add("--no-playlist")
-            add("-f"); add(formatSelector(quality))
+            add("-f"); add(if (live) liveFormatSelector() else formatSelector(quality))
             if (useCookies) {
                 cookiesFile()?.let { add("--cookies"); add(it.absolutePath) }
             }

@@ -56,6 +56,8 @@ class PlayerService(
 
     @Volatile
     private var isTransitioning = false
+    @Volatile
+    private var isLiveStream = false
 
     @Volatile
     private var endNotified = false
@@ -150,8 +152,9 @@ class PlayerService(
     /**
      * Carga e inicia la reproducción de la URL de audio especificada.
      */
-    fun play(url: String) {
+    fun play(url: String, isLive: Boolean = false) {
         init()
+        isLiveStream = isLive
         if (isMpvDisabled || !MpvLib.isAvailable || !mpvPlayer.isInitialized) {
             _playbackState.value = PlaybackState.ERROR
             _position.value = 0L
@@ -181,9 +184,9 @@ class PlayerService(
     /**
      * Reanuda un stream re-resuelto en [seekMs] (anti-stall mid-track).
      */
-    fun playFrom(url: String, seekMs: Long) {
-        play(url)
-        if (seekMs > 500L) {
+    fun playFrom(url: String, seekMs: Long, isLive: Boolean = false) {
+        play(url, isLive)
+        if (!isLive && seekMs > 500L) {
             scope.launch {
                 val started = awaitPlaybackStarted(timeoutMs = 12_000)
                 if (started && hasMedia && userWantsPlay) {
@@ -230,6 +233,7 @@ class PlayerService(
         isTransitioning = false
         endNotified = false
         userWantsPlay = false
+        isLiveStream = false
         frozenTicks = 0
         lastPolledPos = -1L
         hasMedia = false
@@ -249,7 +253,7 @@ class PlayerService(
      * disparar al re-resolver se ignora.
      */
     fun seekTo(millis: Long) {
-        if (isMpvDisabled) return
+        if (isMpvDisabled || isLiveStream) return
         endNotified = false
         frozenTicks = 0
         val dur = _duration.value
@@ -331,7 +335,7 @@ class PlayerService(
                         (userWantsPlay && hasMedia && state != PlaybackState.ENDED)
 
                     if (shouldPoll) {
-                        _duration.value = mpvPlayer.getDuration()
+                        _duration.value = if (isLiveStream) 0L else mpvPlayer.getDuration()
                         val pos = mpvPlayer.getCurrentPosition()
                         _position.value = pos
 
