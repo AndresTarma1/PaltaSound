@@ -5,6 +5,7 @@ import example.nucleus.download.DownloadService
 import example.nucleus.overlay.GlobalHotkeyManager
 import example.nucleus.player.PlayerService
 import example.nucleus.player.WindowsMediaSession
+import example.nucleus.ui.components.CoilSetup
 import example.nucleus.utils.SyncUtils
 import example.nucleus.utils.cipher.PoTokenManager
 
@@ -30,6 +31,7 @@ class AppLifecycleManager(
         runCatching { downloadService.release() }
         runCatching { mediaSession.release() }
         runCatching { playerService.release() }
+        runCatching { CoilSetup.shutdown() }
         // Cierre acotado: resetear el PoTokenManager es rápido; si colgara igualmente, halt(0) está abajo.
         runCatching {
             kotlinx.coroutines.runBlocking {

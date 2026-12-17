@@ -51,6 +51,14 @@ object CoilSetup {
         runCatching { activeLoader?.memoryCache?.clear() }
     }
 
+    /**
+     * Cierra el ImageLoader (cancela peticiones y cierra la caché de disco) antes de un
+     * halt(0): evita dejar escrituras de la caché a medias (entradas truncadas).
+     */
+    fun shutdown() {
+        runCatching { activeLoader?.shutdown() }
+    }
+
     fun createImageLoader(
         context: PlatformContext,
         diskCacheMb: Long = 128L,
