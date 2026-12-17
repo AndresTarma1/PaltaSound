@@ -13,7 +13,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import example.nucleus.utils.LocalUserPreferences
@@ -90,25 +94,40 @@ fun MusicPlayerImage(
             coilSizeOverride ?: if (isListItem) 64 else if (effectiveLowRes) 128 else 384
         }
         val effectiveUrl = remember(url, coilSize) { upscaleThumbnailUrl(url, coilSize) }
+        // Si la entrada de la caché de disco está corrupta/truncada (descarga cortada),
+        // Coil falla al decodificarla para siempre. Un reintento con WRITE_ONLY ignora
+        // la lectura corrupta, vuelve a pedirla a red y reescribe la entrada.
+        var retryCount by remember(effectiveUrl) { mutableIntStateOf(0) }
 
-        AsyncImage(
-            model = ImageRequest.Builder(LocalPlatformContext.current)
-                .data(effectiveUrl)
-                // Crossfade solo fuera de listas: durante un scroll mantiene 2 bitmaps en RAM
-                // (pico de memoria). En items de lista se desactiva.
-                .crossfade(!isListItem)
-                .size(coilSize)
-                .build(),
-            contentDescription = contentDescription,
-            modifier = modifier
-                .clip(shape)
-                .clipToBounds()
-                .background(placeholderBg),
-            contentScale = contentScale,
-            alignment = alignment,
-            placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
-            error = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
-            onError = { onError?.invoke() },
-        )
+        key(effectiveUrl, retryCount) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalPlatformContext.current)
+                    .data(effectiveUrl)
+                    // Crossfade solo fuera de listas: durante un scroll mantiene 2 bitmaps en RAM
+                    // (pico de memoria). En items de lista se desactiva.
+                    .crossfade(!isListItem)
+                    .size(coilSize)
+                    .apply {
+                        if (retryCount > 0) diskCachePolicy(CachePolicy.WRITE_ONLY)
+                    }
+                    .build(),
+                contentDescription = contentDescription,
+                modifier = modifier
+                    .clip(shape)
+                    .clipToBounds()
+                    .background(placeholderBg),
+                contentScale = contentScale,
+                alignment = alignment,
+                placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
+                error = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHigh),
+                onError = {
+                    if (retryCount == 0) {
+                        retryCount = 1
+                    } else {
+                        onError?.invoke()
+                    }
+                },
+            )
+        }
     }
 }
