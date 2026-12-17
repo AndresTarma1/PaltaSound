@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.TextFields
@@ -50,6 +51,7 @@ fun NowPlayingSettingsGroup() {
     val coverSize by viewModel.nowPlayingCoverSize.collectAsState()
     val coverShadow by viewModel.nowPlayingCoverShadow.collectAsState()
     val coverReflection by viewModel.nowPlayingCoverReflection.collectAsState()
+    val canvasEnabled by viewModel.canvasEnabled.collectAsState()
 
     val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
     val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
@@ -100,7 +102,7 @@ fun NowPlayingSettingsGroup() {
             label = stringResource(Res.string.now_playing_cover_size),
             icon = Icons.Rounded.Image,
             currentValue = coverSize.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             options = NowPlayingCoverSize.entries.map { it to it.displayName() },
             isSelected = { it == coverSize },
             onSelect = { viewModel.setNowPlayingCoverSize(it) },
@@ -109,7 +111,7 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.HighQuality, null) },
             title = { Text(stringResource(Res.string.now_playing_cover_shadow)) },
             subtitle = { Text(stringResource(Res.string.now_playing_cover_shadow_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             colors = colors,
             state = coverShadow,
             onCheckedChange = { viewModel.setNowPlayingCoverShadow(it) },
@@ -118,10 +120,19 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.AutoAwesome, null) },
             title = { Text(stringResource(Res.string.now_playing_cover_reflection)) },
             subtitle = { Text(stringResource(Res.string.now_playing_cover_reflection_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             colors = colors,
             state = coverReflection,
             onCheckedChange = { viewModel.setNowPlayingCoverReflection(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Movie, null) },
+            title = { Text(stringResource(Res.string.now_playing_canvas)) },
+            subtitle = { Text(stringResource(Res.string.now_playing_canvas_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            colors = colors,
+            state = canvasEnabled,
+            onCheckedChange = { viewModel.setCanvasEnabled(it) },
         )
     }
     SettingsGroup(

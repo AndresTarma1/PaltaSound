@@ -62,6 +62,9 @@ class NowPlayingSettingsViewModel(
     val nowPlayingCoverReflection: StateFlow<Boolean> = preferencesRepository.nowPlayingCoverReflection
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val canvasEnabled: StateFlow<Boolean> = preferencesRepository.canvasEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun setHighResCoverArt(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setHighResCoverArt(enabled) }
     }
@@ -112,6 +115,10 @@ class NowPlayingSettingsViewModel(
 
     fun setNowPlayingCoverReflection(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setNowPlayingCoverReflection(enabled) }
+    }
+
+    fun setCanvasEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setCanvasEnabled(enabled) }
     }
 
     fun setNowPlayingDesign(design: NowPlayingDesign) {

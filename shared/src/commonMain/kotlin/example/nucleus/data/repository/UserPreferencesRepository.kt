@@ -362,6 +362,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val NOW_PLAYING_COVER_SIZE = stringPreferencesKey("now_playing_cover_size")
         val NOW_PLAYING_COVER_SHADOW = booleanPreferencesKey("now_playing_cover_shadow")
         val NOW_PLAYING_COVER_REFLECTION = booleanPreferencesKey("now_playing_cover_reflection")
+        val CANVAS_ENABLED = booleanPreferencesKey("canvas_enabled")
         val HOME_HIDDEN_SECTIONS = stringPreferencesKey("home_hidden_sections")
         val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
         val HOME_KNOWN_SECTIONS = stringPreferencesKey("home_known_sections")
@@ -907,6 +908,13 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setNowPlayingCoverReflection(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.NOW_PLAYING_COVER_REFLECTION] = enabled }
+    }
+
+    /** Canvas animado en Now Playing (vídeo en bucle sobre la carátula). Apagado por defecto. */
+    val canvasEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.CANVAS_ENABLED] ?: false }
+
+    suspend fun setCanvasEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.CANVAS_ENABLED] = enabled }
     }
 
     private fun decodeList(raw: String?): List<String> =
