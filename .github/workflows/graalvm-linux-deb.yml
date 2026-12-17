@@ -242,15 +242,18 @@ jobs:
           test -n "$BIN" || { echo "::error::No se encontro el binario instalado"; exit 1; }
           E2E_HOME=$(mktemp -d)
           chmod 777 "$E2E_HOME"
+          REPORT_DEB="$PWD/dist-linux/selftest-report-deb.txt"
           set +e
-          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24 -ac +extension GLX +render -noreset" \
-            env HOME="$E2E_HOME" XDG_DATA_HOME="$E2E_HOME/data" XDG_CACHE_HOME="$E2E_HOME/cache" \
-                LIBGL_ALWAYS_SOFTWARE=1 \
-                PALTASOUND_SELF_TEST=1 \
-                PALTASOUND_SELF_TEST_VIDEO_ID=dQw4w9WgXcQ \
-                PALTASOUND_SELF_TEST_REPORT="$PWD/dist-linux/selftest-report-deb.txt" \
-                "$BIN" --self-test \
-            > dist-linux/selftest-stdout-deb.log 2> dist-linux/selftest-stderr-deb.log
+          (
+            cd /tmp
+            timeout 300 xvfb-run -a -s "-screen 0 1280x800x24 -ac +extension GLX +render -noreset" \
+              env HOME="$E2E_HOME" XDG_DATA_HOME="$E2E_HOME/data" XDG_CACHE_HOME="$E2E_HOME/cache" \
+                  LIBGL_ALWAYS_SOFTWARE=1 \
+                  PALTASOUND_SELF_TEST=1 \
+                  PALTASOUND_SELF_TEST_VIDEO_ID=dQw4w9WgXcQ \
+                  PALTASOUND_SELF_TEST_REPORT="$REPORT_DEB" \
+                  "$BIN" --self-test
+          ) > dist-linux/selftest-stdout-deb.log 2> dist-linux/selftest-stderr-deb.log
           SELFTEST_EXIT=$?
           set -e
           echo "SELFTEST_EXIT_DEB=$SELFTEST_EXIT" | tee dist-linux/selftest-result-deb.txt
@@ -294,6 +297,19 @@ jobs:
           test -x /opt/paltasound/rustypipe-botguard || { echo "::error::rustypipe-botguard no ejecutable"; exit 1; }
           test -f /opt/paltasound/lib/libskiko-linux-x64.so || { echo "::error::Falta libskiko en /opt/paltasound/lib"; exit 1; }
           ldconfig -p | grep -Eq 'libmpv\.so' || { echo "::error::libmpv no disponible tras instalar el .rpm"; exit 1; }
+          ldd /opt/paltasound/rustypipe-botguard > /work/ldd-sidecar-rpm.txt 2>&1 || true
+          if grep -q 'not found' /work/ldd-sidecar-rpm.txt; then
+            echo "::error::rustypipe-botguard con librerias sin resolver en .rpm"
+            cat /work/ldd-sidecar-rpm.txt
+            exit 1
+          fi
+          chmod -R a+rX /opt/paltasound
+          runuser -u tester -- /opt/paltasound/rustypipe-botguard --version > /work/rustypipe-rpm.txt 2>&1 || {
+            echo "::error::rustypipe-botguard --version fallo en el contenedor Fedora"
+            cat /work/rustypipe-rpm.txt
+            exit 1
+          }
+          cat /work/rustypipe-rpm.txt
           Xvfb :99 -screen 0 1280x800x24 -ac +extension GLX +render -noreset > /work/xvfb-rpm.log 2>&1 &
           XPID=$!
           sleep 2
