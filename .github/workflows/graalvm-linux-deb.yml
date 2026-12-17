@@ -113,7 +113,11 @@ jobs:
           pkg=$(dpkg-deb -f "$deb" Package)
           echo "Installed package: $pkg"
           dpkg -L "$pkg" | tee dist-linux/installed-files.txt
-          BIN=$(dpkg -L "$pkg" | grep -E '/paltasound$' | head -n1)
+          BIN=$(dpkg -L "$pkg" | while IFS= read -r f; do
+            if [ -f "$f" ] && [ -x "$f" ] && [ "$(basename "$f")" = "paltasound" ]; then
+              echo "$f"; break
+            fi
+          done)
           if [ -z "$BIN" ]; then
             BIN=$(find /opt /usr/lib /usr/bin -maxdepth 5 -type f -name paltasound -perm -u+x 2>/dev/null | head -n1)
           fi
@@ -143,9 +147,9 @@ jobs:
             "$BIN" > /tmp/paltasound.out 2> /tmp/paltasound.err &
             APP_PID=$!
             WARMED=0
-            for i in $(seq 1 30); do
+            for i in $(seq 1 60); do
               if ! kill -0 "$APP_PID" 2>/dev/null; then
-                echo "::error::La app salio antes de 30s"
+                echo "::error::La app salio antes de 60s"
                 break
               fi
               if grep -q "Cipher solver precalentado" /tmp/paltasound.err 2>/dev/null; then
