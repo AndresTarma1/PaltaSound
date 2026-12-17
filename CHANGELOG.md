@@ -13,6 +13,7 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 ### Corregido
 
 - **Inset lateral del rail**: las listas de canciones de Álbum y Playlist en layout ancho ya no consumen dos veces el padding del rail (`AlbumSongList`/`PlaylistSongList` lo sumaban otra vez dentro de un `Row` que ya lo aplicaba). También se corrige la cabecera de carga de Library (Álbumes/Artistas/Playlists) y la barra superior de Estadísticas para respetar el inset del rail cuando está superpuesto.
+- **Contenido sin hueco del rail auto-oculto**: con el auto-ocultado del rail activo, su inset lateral anima a `0.dp` mientras está escondido para que contenido, scrollbars y mini player ocupen ese espacio y se desplacen al revelar el rail con hover.
 - **Dependencias base en paquetes Linux**: 0.9.2 al declarar `libmpv` reemplazó las dependencias base de electron-builder; 0.9.3 conserva GTK, notificaciones, NSS, XSS, XTest, AT-SPI, XDG, UUID y libsecret en `.deb`, y sus equivalentes RPM (`gtk3`, `libnotify`, `nss`, `libXScrnSaver`, `xdg-utils`, `at-spi2-core`, Xtst/uuid) junto a `libmpv`.
 - **MiniPlayer flotante e integrado**: ahora respetan el inset lateral del rail superpuesto (`LocalContentStartInset`/`LocalContentEndInset`), alineándose con el contenido en lugar de quedar debajo del rail.
 - **MiniPlayer barra inferior en AMOLED**: la barra fija usa el chrome sólido del tema en vez de aplicar el fondo translúcido con Haze (`surfaceContainer`), por lo que respeta el negro puro del nivel Negro AMOLED.

@@ -261,7 +261,15 @@ fun NavigationDesktop(
         label = "railAutoHide",
     )
     val railInsetDp = with(LocalDensity.current) {
-        if (railOverlay && !isOnNowPlaying) railWidthPx.toDp() else 0.dp
+        if (railOverlay && !isOnNowPlaying) {
+            val fullInset = railWidthPx.toDp()
+            // Con el auto-ocultado activo, el inset sigue al rail: 0.dp cuando está
+            // escondido y ancho completo al revelarse, para que el contenido ocupe
+            // el hueco liberado en vez de dejar una franja vacía.
+            if (railAutoHide) fullInset * railRevealFraction else fullInset
+        } else {
+            0.dp
+        }
     }
     val contentStartInset =
         if (railOverlay && railPosition == NavigationRailPosition.LEFT) railInsetDp else 0.dp
