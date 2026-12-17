@@ -75,7 +75,9 @@ internal class CanvasMpvRenderer private constructor(
                     fbo = framebufferId,
                     width = targetWidth,
                     height = targetHeight,
-                    flipY = false,
+                    // El FBO de mpv queda invertido verticalmente respecto al origen
+                    // BOTTOM_LEFT con el que Skia adopta la textura; FLIP_Y lo corrige.
+                    flipY = true,
                     blockForTargetTime = false,
                 )
             } finally {
