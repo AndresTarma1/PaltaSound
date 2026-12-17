@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** Periodo de las estadísticas (en ms), como Metrolist (1s/1m/3m/6m/1y/all). */
@@ -82,6 +84,10 @@ fun StatsScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                modifier = Modifier.padding(
+                    start = LocalContentStartInset.current,
+                    end = LocalContentEndInset.current,
+                ),
                 title = {
                     Text(
                         stringResource(Res.string.stats_title),

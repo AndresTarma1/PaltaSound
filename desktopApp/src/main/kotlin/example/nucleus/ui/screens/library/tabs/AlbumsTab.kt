@@ -43,7 +43,7 @@ fun AlbumsTab(
 ) {
     if (isLoadingYtm && ytmAlbums.isEmpty()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            header()
+            LibraryLoadingHeader(header)
             LibraryGridSkeleton(count = 8)
         }
         return

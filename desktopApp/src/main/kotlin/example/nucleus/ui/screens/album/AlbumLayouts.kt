@@ -423,6 +423,8 @@ private fun AlbumSongList(
             modifier = Modifier.fillMaxSize(),
             contentPadding = appScrollContentPadding(
                 bottom = if (selectedSongIds.isNotEmpty()) 72.dp else 24.dp,
+                // El Row padre de AlbumWideLayout ya consume railStart/railEnd.
+                includeRailInset = false,
             ),
         ) {
             itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->

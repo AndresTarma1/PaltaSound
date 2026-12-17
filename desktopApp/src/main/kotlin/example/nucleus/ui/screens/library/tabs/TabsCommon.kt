@@ -52,6 +52,8 @@ import example.nucleus.ui.components.SectionHeaderRow
 import example.nucleus.ui.components.glass.LocalProgressiveTopInset
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalContentEndInset
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
@@ -82,6 +84,26 @@ internal fun LazyItemScope.libraryAnimatedItem(): Modifier =
 
 internal fun LazyGridItemScope.libraryAnimatedItem(): Modifier =
     Modifier.animateItem(placementSpec = libraryPlacementSpec())
+
+/**
+ * Cabecera de Library en estados de carga: en las listas normales el header va
+ * dentro del LazyGrid/LazyColumn y hereda su contentPadding (20dp + rail inset).
+ * Cuando se compone fuera de la lista, replicamos ese mismo inset para no
+ * colocarlo debajo del rail superpuesto.
+ */
+@Composable
+internal fun LibraryLoadingHeader(header: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 20.dp + LocalContentStartInset.current,
+                end = 20.dp + LocalContentEndInset.current,
+            ),
+    ) {
+        header()
+    }
+}
 
 @Composable
 internal fun libraryGridContentPadding(includeMiniPlayerInset: Boolean = true): PaddingValues = appScrollContentPadding(

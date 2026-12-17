@@ -69,7 +69,7 @@ fun PlaylistsTab(
         // Carga unificada: la cabecera de la biblioteca sigue visible; no hay
         // una sección aparte de YouTube Music.
         Column(modifier = Modifier.fillMaxSize()) {
-            header()
+            LibraryLoadingHeader(header)
             LibraryGridSkeleton(count = 8)
         }
         return

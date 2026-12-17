@@ -365,6 +365,8 @@ private fun PlaylistSongList(
             modifier = Modifier.fillMaxSize(),
             contentPadding = appScrollContentPadding(
                 bottom = if (selectedSongIds.isNotEmpty()) 72.dp else 24.dp,
+                // El Row padre de PlaylistWideLayout ya consume railStart/railEnd.
+                includeRailInset = false,
             ),
         ) {
             itemsIndexed(
