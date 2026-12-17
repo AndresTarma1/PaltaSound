@@ -871,6 +871,10 @@
     <string name="selected">Seleccionado</string>
 
     <!-- Full screen player -->
+    <string name="fullscreen_test_label">Pantalla completa (prueba)</string>
+    <string name="fullscreen_test_subtitle">Experimental: alterna la ventana principal entre pantalla completa y su estado anterior. Solo para testing.</string>
+    <string name="fullscreen_test_enter">Probar</string>
+    <string name="fullscreen_test_exit">Salir</string>
     <string name="full_screen_player">Reproductor a pantalla completa</string>
     <string name="full_screen_player_subtitle">Oculta la barra de navegación y el mini reproductor al expandir Now Playing</string>
     <string name="section_accessibility">Accesibilidad</string>

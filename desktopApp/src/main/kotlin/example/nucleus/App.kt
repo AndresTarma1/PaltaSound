@@ -117,6 +117,8 @@ import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
 import example.nucleus.ui.components.glass.LocalLiquidGlassTuning
 import example.nucleus.ui.components.glass.LocalRailHaze
+import example.nucleus.ui.helpers.LocalWindowFullscreenTest
+import example.nucleus.ui.helpers.WindowFullscreenTestState
 import example.nucleus.ui.themes.AppTheme
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalAnimatedBackground
@@ -205,6 +207,35 @@ fun NucleusApplicationScope.App(
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Prueba experimental de pantalla completa: alterna la ventana principal y
+    // recuerda placement/tamaño/posición anteriores para restaurarlos al salir.
+    var fullscreenRestorePlacement by remember {
+        mutableStateOf(
+            windowState.placement.takeIf { it != WindowPlacement.Fullscreen }
+                ?: WindowPlacement.Floating,
+        )
+    }
+    var fullscreenRestoreSize by remember { mutableStateOf(windowState.size) }
+    var fullscreenRestorePosition by remember { mutableStateOf(windowState.position) }
+    val fullscreenTestState = WindowFullscreenTestState(
+        isFullscreen = windowState.placement == WindowPlacement.Fullscreen,
+        onToggle = {
+            val current = windowState.placement
+            if (current == WindowPlacement.Fullscreen) {
+                windowState.placement = fullscreenRestorePlacement
+                if (fullscreenRestorePlacement == WindowPlacement.Floating) {
+                    windowState.size = fullscreenRestoreSize
+                    windowState.position = fullscreenRestorePosition
+                }
+            } else {
+                fullscreenRestorePlacement = current
+                fullscreenRestoreSize = windowState.size
+                fullscreenRestorePosition = windowState.position
+                windowState.placement = WindowPlacement.Fullscreen
+            }
+        },
+    )
 
     var isVisible by remember { mutableStateOf(!startHidden) }
     val minimizeToTray by remember { userPreferences.minimizeToTray }.collectAsState(false)
@@ -486,6 +517,7 @@ fun NucleusApplicationScope.App(
                 LocalGlassHaze provides appContentHazeState,
                 LocalContentHaze provides contentHazeState,
                 LocalRailHaze provides railHazeState,
+                LocalWindowFullscreenTest provides fullscreenTestState,
             ) {
                 // Se va a deshabilitar para no depender de AWT o SWING de Java, para manejar la ventana con TAO de nucleus
                 val taskbarWidgetEnabled by remember(userPreferences) { userPreferences.taskbarWidgetEnabled }
@@ -541,6 +573,10 @@ fun NucleusApplicationScope.App(
                                     }
                                     event.key == Key.Escape && showSearchDialog -> {
                                         showSearchDialog = false
+                                        true
+                                    }
+                                    event.key == Key.Escape && fullscreenTestState.isFullscreen -> {
+                                        fullscreenTestState.onToggle()
                                         true
                                     }
                                     else -> false

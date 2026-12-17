@@ -1,6 +1,7 @@
 package example.nucleus.ui.screens.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
@@ -16,6 +17,7 @@ import example.nucleus.data.AppDirs
 import example.nucleus.logging.AppFileLogger
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.ui.helpers.LocalWindowFullscreenTest
 import example.nucleus.ui.screens.shared.openFolder
 import example.nucleus.viewmodels.AdvancedSettingsViewModel
 import example.nucleus.utils.cipher.CipherDeobfuscator
@@ -38,6 +40,7 @@ fun AdvancedSettingsGroup(
     val logToFile by viewModel.logToFile.collectAsState()
     val logVerbose by viewModel.logVerbose.collectAsState()
     val showSongInfoPanel by viewModel.showSongInfoPanel.collectAsState()
+    val fullscreenTest = LocalWindowFullscreenTest.current
     val scope = rememberCoroutineScope()
     var refreshingPlayerJs by remember { mutableStateOf(false) }
     var playerJsStatus by remember { mutableStateOf<String?>(null) }
@@ -167,7 +170,7 @@ fun AdvancedSettingsGroup(
                 else -> stringResource(Res.string.btn_recheck)
             },
             subtitle = playerJsStatus ?: stringResource(Res.string.player_js_checking),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             onClick = {
                 if (refreshingPlayerJs) return@ActionRow
                 scope.launch {
@@ -196,10 +199,24 @@ fun AdvancedSettingsGroup(
             icon = { Icon(Icons.Rounded.Info, null) },
             title = { Text(stringResource(Res.string.show_song_info_panel)) },
             subtitle = { Text(stringResource(Res.string.show_song_info_panel_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             colors = colors,
             state = showSongInfoPanel,
             onCheckedChange = { viewModel.setShowSongInfoPanel(it) }
         )
+        fullscreenTest?.let { test ->
+            ActionRow(
+                label = stringResource(Res.string.fullscreen_test_label),
+                icon = Icons.Filled.Fullscreen,
+                btnLabel = if (test.isFullscreen) {
+                    stringResource(Res.string.fullscreen_test_exit)
+                } else {
+                    stringResource(Res.string.fullscreen_test_enter)
+                },
+                subtitle = stringResource(Res.string.fullscreen_test_subtitle),
+                segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+                onClick = test.onToggle,
+            )
+        }
     }
 }

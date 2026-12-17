@@ -865,6 +865,10 @@
     <string name="spotify_not_configured">Spotify not configured. Check the .env file</string>
 
     <!-- Full screen player -->
+    <string name="fullscreen_test_label">Fullscreen (test)</string>
+    <string name="fullscreen_test_subtitle">Experimental: toggles the main window between fullscreen and its previous state. Testing only.</string>
+    <string name="fullscreen_test_enter">Test</string>
+    <string name="fullscreen_test_exit">Exit</string>
     <string name="full_screen_player">Fullscreen player</string>
     <string name="full_screen_player_subtitle">Hide the navigation rail and mini player when Now Playing is expanded</string>
     <string name="section_accessibility">Accessibility</string>
