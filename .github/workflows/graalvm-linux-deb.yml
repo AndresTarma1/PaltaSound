@@ -1,19 +1,22 @@
-name: GraalVM Linux packages test (.deb/.rpm)
+name: GraalVM packages E2E (.deb/.rpm/Windows)
 
-# CI de prueba para el binario nativo GraalVM en Linux (.deb y .rpm).
-# Compila packageGraalvmDeb y packageGraalvmRpm, inspecciona ambos paquetes,
-# instala el .deb en Ubuntu y el .rpm en un Fedora contenedor, y ejecuta un
-# smoke test real bajo Xvfb. No publica releases ni actualizaciones:
-# solo sube un artefacto descargable "paltasound-linux-packages".
+# CI de prueba end-to-end para el binario nativo GraalVM:
+#  - Linux: compila .deb y .rpm, verifica/instala ambos (Ubuntu y Fedora 42),
+#    smoke test de ventana + warmup y self-test (--self-test) de mpv, descarga,
+#    biblioteca y casos de error sobre el binario instalado.
+#  - Windows: compila el app-image GraalVM y ejecuta el mismo self-test.
+# No publica releases ni actualizaciones; sube un unico artefacto
+# "paltasound-linux-packages" (packages + reportes Linux).
 #
 # Disparo manual (workflow_dispatch) o por tag:
-#   git tag graalvm-linux-1 && git push origin graalvm-linux-1
+#   git tag graalvm-e2e-1 && git push origin graalvm-e2e-1
 
 on:
   workflow_dispatch:
   push:
     tags:
       - "graalvm-linux-*"
+      - "graalvm-e2e-*"
 
 permissions:
   contents: read
@@ -51,6 +54,14 @@ jobs:
             x11-utils libgl1 libegl1 libgl1-mesa-dri libglx-mesa0
           # Dependencia de runtime del .deb (mpv via dlopen). En Ubuntu 24.04 es libmpv2.
           sudo apt-get install -y libmpv2 || sudo apt-get install -y libmpv1
+
+      - name: Download latest yt-dlp (Linux host)
+        shell: bash
+        run: |
+          set -eux
+          sudo curl -fL -o /usr/local/bin/yt-dlp "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
+          sudo chmod +x /usr/local/bin/yt-dlp
+          yt-dlp --version
 
       - name: Download rustypipe-botguard (Linux)
         shell: bash
@@ -217,6 +228,46 @@ jobs:
           }
           echo "Smoke test OK: proceso vivo, ventana creada y Cipher solver precalentado"
 
+      - name: Self-test .deb under Xvfb
+        shell: bash
+        run: |
+          set -euo pipefail
+          deb=$(ls dist-linux/*.deb | head -n1)
+          pkg=$(dpkg-deb -f "$deb" Package)
+          BIN=$(dpkg -L "$pkg" | while IFS= read -r f; do
+            if [ -f "$f" ] && [ -x "$f" ] && [ "$(basename "$f")" = "paltasound" ]; then
+              echo "$f"; break
+            fi
+          done)
+          test -n "$BIN" || { echo "::error::No se encontro el binario instalado"; exit 1; }
+          E2E_HOME=$(mktemp -d)
+          chmod 777 "$E2E_HOME"
+          set +e
+          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24 -ac +extension GLX +render -noreset" \
+            env HOME="$E2E_HOME" XDG_DATA_HOME="$E2E_HOME/data" XDG_CACHE_HOME="$E2E_HOME/cache" \
+                LIBGL_ALWAYS_SOFTWARE=1 \
+                PALTASOUND_SELF_TEST=1 \
+                PALTASOUND_SELF_TEST_VIDEO_ID=dQw4w9WgXcQ \
+                PALTASOUND_SELF_TEST_REPORT="$PWD/dist-linux/selftest-report-deb.txt" \
+                "$BIN" --self-test \
+            > dist-linux/selftest-stdout-deb.log 2> dist-linux/selftest-stderr-deb.log
+          SELFTEST_EXIT=$?
+          set -e
+          echo "SELFTEST_EXIT_DEB=$SELFTEST_EXIT" | tee dist-linux/selftest-result-deb.txt
+          if [ -f dist-linux/selftest-report-deb.txt ]; then
+            cat dist-linux/selftest-report-deb.txt | tee -a dist-linux/selftest-result-deb.txt
+          else
+            echo "::error::Falta selftest-report-deb.txt"
+            echo "SELFTEST_REPORT_MISSING_DEB=true" >> dist-linux/selftest-result-deb.txt
+          fi
+          if [ "$SELFTEST_EXIT" -ne 0 ] || ! grep -q 'SELFTEST_RESULT failed=0' dist-linux/selftest-report-deb.txt 2>/dev/null; then
+            echo "::error::Self-test .deb fallo"
+            tail -80 dist-linux/selftest-stdout-deb.log 2>/dev/null || true
+            tail -80 dist-linux/selftest-stderr-deb.log 2>/dev/null || true
+            exit 1
+          fi
+          echo "Self-test .deb OK"
+
       - name: Install .rpm and smoke test in Fedora container under Xvfb
         shell: bash
         run: |
@@ -227,6 +278,7 @@ jobs:
           dnf install -y /work/paltasound-*.rpm \
             xorg-x11-server-Xvfb xwininfo \
             mesa-libGL mesa-libEGL mesa-dri-drivers libglvnd-egl libglvnd-glx \
+            yt-dlp \
             > /work/rpm-dnf.log 2>&1
           echo "DNF_EXIT=$?"
           rpm -qa | grep -E '^(paltasound|mpv-libs|gtk3|nss|libnotify|at-spi2-core)-' | tee /work/rpm-installed.txt
@@ -267,10 +319,21 @@ jobs:
           kill "$APP_PID" 2>/dev/null || true
           pkill -u tester -x paltasound 2>/dev/null || true
           wait "$APP_PID" 2>/dev/null || true
-          kill "$XPID" 2>/dev/null || true
           cp /tmp/paltasound-rpm.out /work/smoke-stdout-rpm.log 2>/dev/null || true
           cp /tmp/paltasound-rpm.err /work/smoke-stderr-rpm.log 2>/dev/null || true
           echo "WARMED=$WARMED ALIVE=$ALIVE" | tee /work/smoke-result-rpm.txt
+          mkdir -p /home/tester/e2e/data /home/tester/e2e/cache
+          chown -R tester:tester /home/tester/e2e
+          runuser -u tester -- env HOME=/home/tester \
+            XDG_DATA_HOME=/home/tester/e2e/data XDG_CACHE_HOME=/home/tester/e2e/cache \
+            DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 \
+            PALTASOUND_SELF_TEST=1 \
+            PALTASOUND_SELF_TEST_VIDEO_ID=dQw4w9WgXcQ \
+            PALTASOUND_SELF_TEST_REPORT=/work/selftest-report-rpm.txt \
+            "$BIN" --self-test > /work/selftest-stdout-rpm.log 2> /work/selftest-stderr-rpm.log
+          SELFTEST_EXIT=$?
+          echo "SELFTEST_EXIT_RPM=$SELFTEST_EXIT" | tee -a /work/smoke-result-rpm.txt
+          kill "$XPID" 2>/dev/null || true
           EOF_RPM
           chmod -R a+rwX dist-linux
           if ! docker run --rm -v "$PWD/dist-linux:/work" -w /work fedora:42 bash /work/rpm-smoke.sh; then
@@ -299,7 +362,25 @@ jobs:
             cat dist-linux/xwininfo-rpm.txt;
             exit 1;
           }
-          echo "Smoke test .rpm OK: instalado en Fedora, proceso vivo, ventana y Cipher solver precalentado"
+          grep -q 'SELFTEST_EXIT_RPM=0' dist-linux/smoke-result-rpm.txt || {
+            echo "::error::RPM: self-test termino con codigo distinto de 0";
+            cat dist-linux/smoke-result-rpm.txt;
+            tail -80 dist-linux/selftest-stdout-rpm.log 2>/dev/null || true;
+            tail -80 dist-linux/selftest-stderr-rpm.log 2>/dev/null || true;
+            exit 1;
+          }
+          grep -q 'SELFTEST_RESULT failed=0' dist-linux/selftest-report-rpm.txt 2>/dev/null || {
+            echo "::error::RPM: reporte de self-test ausente o con fallos";
+            cat dist-linux/selftest-report-rpm.txt 2>/dev/null || true;
+            tail -80 dist-linux/selftest-stdout-rpm.log 2>/dev/null || true;
+            tail -80 dist-linux/selftest-stderr-rpm.log 2>/dev/null || true;
+            exit 1;
+          }
+          if grep -E 'Unhandled exception|Uncaught exception|UnsatisfiedLinkError|NoClassDefFoundError' dist-linux/selftest-stderr-rpm.log 2>/dev/null; then
+            echo "::error::RPM: Errores fatales en el self-test";
+            exit 1;
+          fi
+          echo "Smoke + self-test .rpm OK: instalado en Fedora, ventana, warmup, mpv, descarga y biblioteca"
 
       - name: Upload packages artifact
         uses: actions/upload-artifact@v4
@@ -308,3 +389,126 @@ jobs:
           path: dist-linux
           if-no-files-found: error
           retention-days: 30
+
+  windows-appimage:
+    name: GraalVM native app-image self-test (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout (con Git LFS para libmpv-2.dll)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify libmpv LFS asset
+        shell: pwsh
+        run: |
+          $file = "mpv-resources/windows/libmpv-2.dll"
+          if (!(Test-Path -LiteralPath $file)) { throw "Missing $file after checkout" }
+          $size = (Get-Item -LiteralPath $file).Length
+          if ($size -lt 100000000) { throw "$file is only $size bytes; Git LFS pointer was not materialized" }
+          Write-Host ("{0}: {1} bytes" -f $file, $size)
+
+      - name: Download latest yt-dlp
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/windows
+          curl -fL -o mpv-resources/windows/yt-dlp.exe "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+          ls -lh mpv-resources/windows/yt-dlp.exe
+
+      - name: Download rustypipe-botguard
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/windows
+          rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
+          curl -fL -o /tmp/rustypipe.zip "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
+          python -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
+          find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} mpv-resources/windows/rustypipe-botguard.exe \;
+          ls -lh mpv-resources/windows/rustypipe-botguard.exe
+
+      - name: Build GraalVM Windows app-image
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :desktopApp:createGraalvmNativeDistributable --stacktrace
+
+      - name: Verify app-image layout
+        shell: bash
+        run: |
+          set -eu
+          dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
+          for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
+            test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
+          done
+          test -f "$dir/skiko-windows-x64.dll" || test -f "$dir/bin/skiko-windows-x64.dll" || { echo "::error::Falta skiko-windows-x64.dll en $dir"; exit 1; }
+          ls -lh "$dir" | head -40
+
+      - name: Run Windows app-image self-test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $PWD 'desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound'
+          $exe = Join-Path $dir 'paltasound.exe'
+          $tmp = Join-Path $env:RUNNER_TEMP 'palta-selftest-win'
+          Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force "$tmp\AppData\Roaming", "$tmp\AppData\Local" | Out-Null
+          $report = Join-Path $tmp 'selftest-report-win.txt'
+          $out = Join-Path $tmp 'selftest-stdout-win.log'
+          $err = Join-Path $tmp 'selftest-stderr-win.log'
+          $oldAppData = $env:APPDATA
+          $oldLocal = $env:LOCALAPPDATA
+          $code = $null
+          try {
+            $env:APPDATA = "$tmp\AppData\Roaming"
+            $env:LOCALAPPDATA = "$tmp\AppData\Local"
+            $env:PALTASOUND_SELF_TEST = '1'
+            $env:PALTASOUND_SELF_TEST_REPORT = $report
+            $env:PALTASOUND_SELF_TEST_VIDEO_ID = 'dQw4w9WgXcQ'
+            Push-Location $dir
+            try {
+              $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+              if (-not $p.WaitForExit(360000)) {
+                try { $p.Kill() } catch {}
+                throw 'Selftest timeout (360s)'
+              }
+              $p.Refresh()
+              $code = $p.ExitCode
+            } finally {
+              Pop-Location
+            }
+          } finally {
+            if ($null -ne $oldAppData) { $env:APPDATA = $oldAppData }
+            if ($null -ne $oldLocal) { $env:LOCALAPPDATA = $oldLocal }
+            Remove-Item Env:PALTASOUND_SELF_TEST -ErrorAction SilentlyContinue
+            Remove-Item Env:PALTASOUND_SELF_TEST_REPORT -ErrorAction SilentlyContinue
+            Remove-Item Env:PALTASOUND_SELF_TEST_VIDEO_ID -ErrorAction SilentlyContinue
+          }
+          Write-Host "SELFTEST_EXIT_WIN=$code"
+          if (Test-Path $out) { Get-Content $out | Select-Object -Last 80 | ForEach-Object { Write-Host $_ } }
+          if (Test-Path $report) {
+            Write-Host '--- SELFTEST REPORT (Windows) ---'
+            Get-Content $report | ForEach-Object { Write-Host $_ }
+          } else {
+            Write-Host '::error::Falta selftest-report-win.txt'
+          }
+          if ($code -ne 0) {
+            if (Test-Path $err) { Write-Host '--- stderr tail ---'; Get-Content $err | Select-Object -Last 120 | ForEach-Object { Write-Host $_ } }
+            throw "Self-test Windows fallo (exit=$code)"
+          }
+          if (-not (Test-Path $report)) { throw 'Self-test Windows sin reporte' }
+          if (-not (Select-String -Path $report -Pattern 'SELFTEST_RESULT failed=0' -Quiet)) {
+            throw 'Self-test Windows con fallos en el reporte'
+          }
+          Write-Host 'Self-test Windows app-image OK'
