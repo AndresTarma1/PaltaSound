@@ -288,6 +288,19 @@ nucleus.application {
         if (findProperty("graalDiagnostics") == "true") {
             buildArgs.add("--enable-monitoring=heapdump,jfr,nmt,jcmd")
         }
+        // La metadata de analisis estatico de Nucleus enumera nativos de todas las
+        // plataformas (sqlite, JNA, JFFI, JNativeHook, QuickJS, Skiko, Nucleus...).
+        // En Windows solo hacen falta los de x64; excluir el resto reduce el exe.
+        if (System.getProperty("os.name").lowercase().contains("windows")) {
+            buildArgs.add("-H:ExcludeResources=^com/github/kwhat/jnativehook/lib/(?!windows/x86_64/).*")
+            buildArgs.add("-H:ExcludeResources=^com/sun/jna/(?!win32-x86-64/).*")
+            buildArgs.add("-H:ExcludeResources=^jni/(?!windows_x64/libquickjs\\.dll$|x86_64-Windows/jffi-1\\.2\\.dll$).*")
+            buildArgs.add("-H:ExcludeResources=^libskiko-(linux|macos)-.*")
+            buildArgs.add("-H:ExcludeResources=^skiko-windows-arm64\\.dll$")
+            buildArgs.add("-H:ExcludeResources=^nucleus/native/(?!win32-x64/).*")
+            buildArgs.add("-H:ExcludeResources=^org/sqlite/native/(?!Windows/x86_64/).*")
+            buildArgs.add("-H:ExcludeResources=^win32-x86/libSMTCAdapter\\.dll$")
+        }
     }
 
     // Los recursos de runtime a veces no se propagan desde appResources al app-image
