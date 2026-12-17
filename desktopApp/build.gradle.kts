@@ -276,6 +276,11 @@ nucleus.application {
         // ~53 MiB de vivos tras un pico; 126m deja margen sin acercarse al techo.
         // Es un techo por defecto (se puede sobrescribir con -Xmx al lanzar).
         maxHeapSize = "126m"
+        // Diagnóstico en Windows (opt-in; no entra en release): habilita heapdump en caliente (jcmd), JFR local y NMT en el binario.
+        // Uso: ./gradlew :desktopApp:createGraalvmNativeDistributable -PgraalDiagnostics=true
+        if (findProperty("graalDiagnostics") == "true") {
+            buildArgs.add("--enable-monitoring=heapdump,jfr,nmt,jcmd")
+        }
     }
 
     // Los recursos de runtime a veces no se propagan desde appResources al app-image

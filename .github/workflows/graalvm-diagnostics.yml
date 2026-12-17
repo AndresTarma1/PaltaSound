@@ -1,0 +1,121 @@
+name: GraalVM diagnostics (testerApp)
+
+# Build de diagnostico para Windows (analisis de consumo de RAM):
+# mismo distributable nativo que graalvm-check.yml pero con
+# --enable-monitoring=heapdump,jfr,nmt,jcmd (opt-in -PgraalDiagnostics=true
+# en desktopApp/build.gradle.kts) para poder, ya en Windows:
+#   - heap dump en caliente con jcmd GC.heap_dump -> .hprof para Eclipse MAT
+#   - grabacion JFR local a fichero (-XX:StartFlightRecording)
+#   - NMT (memoria nativa por categoria) via eventos JFR
+# El resultado se publica como artefacto descargable "testerApp"
+# (app-image completo: paltasound.exe + DLLs + sidecars). NO es release:
+# lleva monitorizacion compilada y no debe publicarse como instalador.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: graalvm-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnostic:
+    name: GraalVM diagnostic build (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout (con Git LFS para libmpv-2.dll)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          # Sin esto, setup-java reutiliza el JDK del tool-cache del runner
+          # (en el 0.9.0 cogio el 25.0.4, anterior al parche eMudhra). Con esto
+          # siempre baja el ultimo parche disponible.
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify libmpv LFS asset
+        shell: pwsh
+        run: |
+          $file = "mpv-resources/windows/libmpv-2.dll"
+          if (!(Test-Path -LiteralPath $file)) {
+            throw "Missing $file after checkout"
+          }
+          $size = (Get-Item -LiteralPath $file).Length
+          if ($size -lt 100000000) {
+            throw "$file is only $size bytes; Git LFS pointer was not materialized"
+          }
+          Write-Host ("{0}: {1} bytes" -f $file, $size)
+
+      - name: Download latest yt-dlp
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/windows
+          curl -fL -o mpv-resources/windows/yt-dlp.exe \
+            "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+          ls -lh mpv-resources/windows/
+
+      - name: Download rustypipe-botguard
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/windows
+          rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
+          curl -fL -o /tmp/rustypipe.zip "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
+          python -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
+          find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} mpv-resources/windows/rustypipe-botguard.exe \;
+          ls -lh mpv-resources/windows/rustypipe-botguard.exe
+
+      - name: Build GraalVM diagnostic distributable
+        shell: bash
+        run: |
+          ./gradlew :desktopApp:createGraalvmNativeDistributable -PgraalDiagnostics=true --stacktrace
+
+      - name: Verify app layout + monitoring flag, and write LEEME
+        shell: bash
+        run: |
+          set -eu
+          dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
+          for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe skiko-windows-x64.dll; do
+            test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
+          done
+          grep -o -- "--enable-monitoring=[^\"]*" desktopApp/build/compose/tmp/main/graalvm/nativeCompile/native-image-args.txt || true
+          grep -o -- "-R:MaxHeapSize=[^\"]*" desktopApp/build/compose/tmp/main/graalvm/nativeCompile/native-image-args.txt || true
+          cat > "$dir/LEEME-testerApp.txt" <<'LEEME'
+          PaltaSound testerApp - build DIAGNOSTICO (no release)
+          ======================================================
+          Binario compilado con --enable-monitoring=heapdump,jfr,nmt,jcmd.
+
+          Uso (con el binario en ejecucion, desde un JDK 25):
+            jcmd <pid> VM.version
+            jcmd <pid> VM.native_memory summary
+            jcmd <pid> GC.heap_dump heap.hprof
+          Abrir heap.hprof en Eclipse MAT o VisualVM.
+
+          Alternativas sin jcmd:
+            paltasound.exe -XX:+DumpHeapAndExit            (solo heap inicial)
+            paltasound.exe -XX:+HeapDumpOnOutOfMemoryError (dump al agotar el heap)
+            paltasound.exe -XX:StartFlightRecording="filename=calibracion.jfr,dumponexit=true"
+            paltasound.exe -XX:+PrintGC
+            paltasound.exe -XX:+PrintFlagsFinal            (imprime flags y sigue arrancando)
+          LEEME
+          ls -lh "$dir" | head -50
+
+      - name: Upload testerApp artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: testerApp
+          path: desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound
+          if-no-files-found: error
+          retention-days: 30
