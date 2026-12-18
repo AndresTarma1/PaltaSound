@@ -139,14 +139,12 @@ internal fun NowPlayingCover(
     val videoSongId by remember(videoViewModel) {
         videoViewModel.state.map { it.songId }.distinctUntilChanged()
     }.collectAsState(initial = null)
-    val canUseVideo = videoSong != null &&
-        Platform.isWindows &&
-        videoSong.isVideoSong &&
-        !videoSong.isLive &&
-        songVideoEnabled
-    val embeddedActive = canUseVideo && embedded && videoSongId == videoSong?.id
+    val videoTarget = videoSong?.takeIf {
+        Platform.isWindows && it.isVideoSong && !it.isLive
+    }?.takeIf { songVideoEnabled }
+    val embeddedActive = videoTarget != null && embedded && videoSongId == videoTarget.id
     val coverVideoOverlay: (@Composable BoxScope.() -> Unit)? =
-        if (canUseVideo && videoSong != null) {
+        if (videoTarget != null) {
             {
                 NowPlayingVideoToggleButton(
                     showingVideo = embeddedActive,
@@ -154,7 +152,7 @@ internal fun NowPlayingCover(
                         if (embeddedActive) {
                             videoViewModel.closeEmbedded()
                         } else {
-                            videoViewModel.toggleEmbedded(videoSong)
+                            videoViewModel.toggleEmbedded(videoTarget)
                         }
                     },
                     modifier = Modifier
@@ -191,7 +189,7 @@ internal fun NowPlayingCover(
             },
             overlayContent = coverVideoOverlay,
         )
-        if (showReflection) {
+        if (showReflection && !embeddedActive) {
             Spacer(Modifier.height(2.dp))
             Box(
                 modifier = Modifier

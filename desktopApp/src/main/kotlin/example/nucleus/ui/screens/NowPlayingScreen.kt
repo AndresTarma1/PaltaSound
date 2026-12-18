@@ -21,6 +21,7 @@ import example.nucleus.ui.components.player.NowPlayingLayout
 import example.nucleus.ui.components.player.rememberedNowPlayingTab
 import example.nucleus.utils.requestGcAfterRelease
 import example.nucleus.viewmodels.PlayerViewModel
+import example.nucleus.viewmodels.RepeatMode
 import example.nucleus.viewmodels.SongVideoViewModel
 import org.koin.compose.koinInject
 
@@ -37,6 +38,25 @@ fun NowPlayingScreen(
     val currentSongMediaInfo by viewModel.currentMediaInfo.collectAsState()
     val currentSong = playerState.currentSong
     val songVideoViewModel: SongVideoViewModel = koinInject()
+    val nextSong = remember(playerState.queue, playerState.currentIndex, playerState.repeatMode) {
+        val queue = playerState.queue
+        val index = playerState.currentIndex
+        when {
+            index !in queue.indices -> null
+            playerState.repeatMode == RepeatMode.ONE -> null
+            index + 1 < queue.size -> queue[index + 1]
+            playerState.repeatMode == RepeatMode.ALL && queue.size > 1 -> queue.first()
+            else -> null
+        }
+    }
+
+    LaunchedEffect(currentSong?.id, nextSong?.id) {
+        if (currentSong != null) {
+            songVideoViewModel.prefetchNextSongVideo(nextSong)
+        } else {
+            songVideoViewModel.cancelPrefetch()
+        }
+    }
 
     // Al salir de Now Playing: liberar el vídeo integrado si seguía activo y
     // pedir un GC que devuelva al sistema los bitmaps/Composables ya soltados.
@@ -44,6 +64,7 @@ fun NowPlayingScreen(
     // GC todavía: se hará al cerrar el vídeo.
     DisposableEffect(songVideoViewModel) {
         onDispose {
+            songVideoViewModel.cancelPrefetch()
             if (songVideoViewModel.embedded.value) {
                 songVideoViewModel.closeEmbedded()
             } else if (!songVideoViewModel.sessionActive.value) {

@@ -36,6 +36,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Espera tras cambiar de canción antes de precargar el vídeo siguiente (evita saltos rápidos). */
+private const val PREFETCH_DEBOUNCE_MS = 650L
+
+/** Validez de una resolución precargada: las URLs de YouTube caducan con el tiempo. */
+private const val PREFETCH_TTL_MS = 10 * 60 * 1000L
+
+/** Entradas máximas de la caché de precarga (solo URLs/resolución, memoria mínima). */
+private const val MAX_PREFETCH_ENTRIES = 3
+
+private data class VideoPrefetch(
+    val songId: String,
+    val maxHeight: Int,
+    val resolved: ResolvedVideoPlayback,
+    val createdAtMs: Long,
+)
+
 data class SongVideoUiState(
     val songId: String? = null,
     val songTitle: String = "",
@@ -108,6 +124,9 @@ class SongVideoViewModel(
     private var audioPausedForVideo: Boolean = false
     private var forcedStartPositionMs: Long? = null
     private var startPausedAfterLoad: Boolean = false
+    private var prefetchJob: Job? = null
+    private var prefetchSongId: String? = null
+    private val prefetchCache = LinkedHashMap<String, VideoPrefetch>()
 
     @Volatile private var songVideoEnabled: Boolean = true
 
@@ -333,6 +352,89 @@ class SongVideoViewModel(
         _overlayDisposed.first { it }
     }
 
+    /**
+     * Precarga la resolución del vídeo de la próxima canción (si tiene) para que
+     * abrirlo después en la portada o en fullscreen sea casi instantáneo. Solo
+     * resuelve streams/URLs con la cadena de clientes de la app y guarda el
+     * resultado en una caché pequeña con TTL: no crea libmpv, textura D3D11,
+     * proxies ni descarga el vídeo, así que no retiene memoria nativa ni compite
+     * con la sesión actual. Pasar null cancela la precarga en curso.
+     */
+    fun prefetchNextSongVideo(nextSong: MediaMetadata?) {
+        val canPrefetch = nextSong != null &&
+            nextSong.isVideoSong &&
+            !nextSong.isLive &&
+            songVideoEnabled &&
+            Platform.isWindows
+        if (!canPrefetch) {
+            prefetchSongId = null
+            prefetchJob?.cancel()
+            prefetchJob = null
+            return
+        }
+        val targetId = nextSong.id
+        val targetKey = prefetchKey(targetId, _quality.value.maxHeight)
+        val cached = prefetchCache[targetKey]
+        if (cached != null) {
+            if (isPrefetchFresh(cached)) {
+                prefetchSongId = targetId
+                return
+            }
+            prefetchCache.remove(targetKey)
+        }
+        if (prefetchSongId == targetId && prefetchJob?.isActive == true) return
+        prefetchSongId = targetId
+        prefetchJob?.cancel()
+        prefetchJob = viewModelScope.launch {
+            delay(PREFETCH_DEBOUNCE_MS)
+            if (activeSong?.id == targetId && _sessionActive.value) return@launch
+            val maxHeight = _quality.value.maxHeight
+            val result = try {
+                YTPlayerutils.resolveVideoPlayback(targetId, maxHeight = maxHeight)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Napier.w("[SongVideo] precarga falló para " + targetId + ": " + t.message)
+                null
+            }
+            val resolved = result?.getOrNull() ?: return@launch
+            if (songVideoEnabled && _quality.value.maxHeight == maxHeight && resolved.videoUrl.isNotBlank()) {
+                val key = prefetchKey(targetId, maxHeight)
+                prefetchCache.remove(key)
+                prefetchCache[key] = VideoPrefetch(
+                    songId = targetId,
+                    maxHeight = maxHeight,
+                    resolved = resolved,
+                    createdAtMs = System.currentTimeMillis(),
+                )
+                while (prefetchCache.size > MAX_PREFETCH_ENTRIES) {
+                    val oldest = prefetchCache.entries.iterator().next()
+                    prefetchCache.remove(oldest.key)
+                }
+            }
+        }
+    }
+
+    /** Cancela la precarga en curso sin descartar lo ya cacheado. */
+    fun cancelPrefetch() {
+        prefetchSongId = null
+        prefetchJob?.cancel()
+        prefetchJob = null
+    }
+
+    private fun prefetchKey(songId: String, maxHeight: Int): String = songId + ":" + maxHeight
+
+    private fun isPrefetchFresh(prefetch: VideoPrefetch): Boolean =
+        System.currentTimeMillis() - prefetch.createdAtMs <= PREFETCH_TTL_MS
+
+    private fun takePrefetchedVideo(songId: String, maxHeight: Int): ResolvedVideoPlayback? {
+        val key = prefetchKey(songId, maxHeight)
+        val cached = prefetchCache[key] ?: return null
+        prefetchCache.remove(key)
+        if (!isPrefetchFresh(cached) || cached.resolved.videoUrl.isBlank()) return null
+        return cached.resolved
+    }
+
     fun toggleWindowMode() {
         val next = when (_windowMode.value) {
             SongVideoWindowMode.FULLSCREEN -> SongVideoWindowMode.MAXIMIZED
@@ -349,6 +451,7 @@ class SongVideoViewModel(
 
         val song = activeSong ?: return
         if (!isPresented || _state.value.loading || _state.value.error != null) return
+        prefetchCache.clear()
         val position = playerService.positionMs.value.takeIf { it > 0L } ?: _state.value.positionMs
         val wasPlaying = _state.value.isPlaying
         loadJob?.cancel()
@@ -548,6 +651,13 @@ class SongVideoViewModel(
             var sabrFiles: SabrLocalFiles? = null
             var pendingDash: YouTubeVideoSourceResolver.DashPlayback? = null
             try {
+                val cacheHeight = _quality.value.maxHeight
+                val prefetched = takePrefetchedVideo(song.id, cacheHeight)
+                if (prefetched != null) {
+                    Napier.d("[SongVideo] usando vídeo precargado para " + song.id)
+                    playResolvedVideo(song.toYouTubeVideo(), prefetched)
+                    return@launch
+                }
                 val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
                     .getOrDefault(true)
                 val maxHeight = _quality.value.maxHeight
@@ -825,6 +935,9 @@ class SongVideoViewModel(
         closeFallbackJob = null
         loadJob?.cancel()
         loadJob = null
+        prefetchJob?.cancel()
+        prefetchJob = null
+        prefetchCache.clear()
         activeSong = null
         _fullscreen.value = false
         _embedded.value = false

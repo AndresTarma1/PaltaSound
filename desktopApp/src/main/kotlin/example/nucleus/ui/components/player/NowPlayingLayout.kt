@@ -95,6 +95,8 @@ fun NowPlayingLayout(
     val songVideoEnabled by remember(preferencesRepo) { preferencesRepo.songVideoEnabled }
         .collectAsState(initial = true)
     val songVideoViewModel: SongVideoViewModel = koinInject()
+    val videoEmbedded by remember(songVideoViewModel) { songVideoViewModel.embedded }
+        .collectAsState(initial = false)
     val onOpenVideoFullscreen: (() -> Unit)? = if (
         Platform.isWindows && song.isVideoSong && !song.isLive && songVideoEnabled
     ) {
@@ -141,30 +143,48 @@ fun NowPlayingLayout(
                 }
                 val handled = when (event.key) {
                     Key.Spacebar -> {
-                        playerViewModel.togglePlayPause()
+                        if (videoEmbedded) songVideoViewModel.togglePlayPause()
+                        else playerViewModel.togglePlayPause()
                         true
                     }
                     Key.DirectionLeft -> {
-                        val progress = playerViewModel.progressState.value
-                        playerViewModel.seekTo((progress.positionMs - 5_000L).coerceAtLeast(0L))
+                        if (videoEmbedded) {
+                            songVideoViewModel.seekRelative(-5_000L)
+                        } else {
+                            val progress = playerViewModel.progressState.value
+                            playerViewModel.seekTo((progress.positionMs - 5_000L).coerceAtLeast(0L))
+                        }
                         true
                     }
                     Key.DirectionRight -> {
-                        val progress = playerViewModel.progressState.value
-                        val upper = if (progress.durationMs > 0L) progress.durationMs else Long.MAX_VALUE
-                        playerViewModel.seekTo((progress.positionMs + 5_000L).coerceAtMost(upper))
+                        if (videoEmbedded) {
+                            songVideoViewModel.seekRelative(5_000L)
+                        } else {
+                            val progress = playerViewModel.progressState.value
+                            val upper = if (progress.durationMs > 0L) progress.durationMs else Long.MAX_VALUE
+                            playerViewModel.seekTo((progress.positionMs + 5_000L).coerceAtMost(upper))
+                        }
                         true
                     }
                     Key.DirectionUp -> {
-                        playerViewModel.setVolume((playerViewModel.volume.value + 5).coerceIn(0, 100))
+                        if (videoEmbedded) {
+                            songVideoViewModel.nudgeVolume(5)
+                        } else {
+                            playerViewModel.setVolume((playerViewModel.volume.value + 5).coerceIn(0, 100))
+                        }
                         true
                     }
                     Key.DirectionDown -> {
-                        playerViewModel.setVolume((playerViewModel.volume.value - 5).coerceIn(0, 100))
+                        if (videoEmbedded) {
+                            songVideoViewModel.nudgeVolume(-5)
+                        } else {
+                            playerViewModel.setVolume((playerViewModel.volume.value - 5).coerceIn(0, 100))
+                        }
                         true
                     }
                     Key.M -> {
-                        playerViewModel.toggleMute()
+                        if (videoEmbedded) songVideoViewModel.toggleMute()
+                        else playerViewModel.toggleMute()
                         true
                     }
                     Key.L -> {
