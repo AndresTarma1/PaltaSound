@@ -51,6 +51,7 @@ fun NowPlayingSettingsGroup() {
     val highResCover by viewModel.highResCoverArt.collectAsState()
     val imagesEnabled by viewModel.imagesEnabled.collectAsState()
     val autoHideEnabled by viewModel.nowPlayingAutoHide.collectAsState()
+    val autoHideDelaySeconds by viewModel.nowPlayingAutoHideDelaySeconds.collectAsState()
     val coverSize by viewModel.nowPlayingCoverSize.collectAsState()
     val coverShadow by viewModel.nowPlayingCoverShadow.collectAsState()
     val coverReflection by viewModel.nowPlayingCoverReflection.collectAsState()
@@ -199,10 +200,20 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Visibility, null) },
             title = { Text(stringResource(Res.string.now_playing_auto_hide)) },
             subtitle = { Text(stringResource(Res.string.now_playing_auto_hide_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = autoHideEnabled,
             onCheckedChange = { viewModel.setNowPlayingAutoHide(it) }
+        )
+        SingleChoiceRow(
+            label = stringResource(Res.string.now_playing_auto_hide_delay),
+            icon = Icons.Rounded.Timer,
+            currentValue = autoHideDelaySeconds.toString() + " s",
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            options = listOf(1, 2, 3, 5).map { it to (it.toString() + " s") },
+            isSelected = { it == autoHideDelaySeconds },
+            onSelect = { viewModel.setNowPlayingAutoHideDelaySeconds(it) },
+            enabled = autoHideEnabled,
         )
     }
     SettingsGroup(

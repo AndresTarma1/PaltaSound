@@ -2,6 +2,9 @@
 
 package example.nucleus.ui.components.player
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -21,6 +24,8 @@ import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.player.canvas.CanvasVideoSurface
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.expressiveEasing
+import example.nucleus.utils.LocalAnimationsEnabled
 
 @Composable
 fun CoverArt(
@@ -30,7 +35,9 @@ fun CoverArt(
     showShadow: Boolean = false,
     canvasUrl: String? = null,
     canvasPlaying: Boolean = false,
+    animateArtworkChange: Boolean = false,
 ) {
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     Surface(
         modifier = modifier
@@ -47,14 +54,35 @@ fun CoverArt(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            MusicPlayerImage(
-                url = url,
-                contentDescription = title,
-                modifier = Modifier
-                    .fillMaxSize(),
-                placeholderType = PlaceholderType.SONG,
-                contentScale = ContentScale.Crop,
-            )
+            if (animateArtworkChange) {
+                Crossfade(
+                    targetState = url,
+                    animationSpec = if (animationsEnabled) {
+                        tween(320, easing = expressiveEasing)
+                    } else {
+                        snap()
+                    },
+                    label = "cover_art_crossfade",
+                    modifier = Modifier.fillMaxSize(),
+                ) { targetUrl ->
+                    MusicPlayerImage(
+                        url = targetUrl,
+                        contentDescription = title,
+                        modifier = Modifier.fillMaxSize(),
+                        placeholderType = PlaceholderType.SONG,
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            } else {
+                MusicPlayerImage(
+                    url = url,
+                    contentDescription = title,
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    placeholderType = PlaceholderType.SONG,
+                    contentScale = ContentScale.Crop,
+                )
+            }
             if (!canvasUrl.isNullOrBlank()) {
                 CanvasVideoSurface(
                     url = canvasUrl,
@@ -96,6 +124,7 @@ internal fun NowPlayingCover(
             showShadow = showShadow,
             canvasUrl = canvasUrl,
             canvasPlaying = canvasPlaying,
+            animateArtworkChange = true,
         )
         if (showReflection) {
             Spacer(Modifier.height(2.dp))

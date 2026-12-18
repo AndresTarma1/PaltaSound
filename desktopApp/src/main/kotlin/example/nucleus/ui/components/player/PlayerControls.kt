@@ -7,8 +7,20 @@ import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.common.PButtonIconFilled
 import example.nucleus.ui.components.common.PButtonIconTonal
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -34,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -67,6 +80,7 @@ import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.helpers.onHover
 import example.nucleus.ui.helpers.pointerScrollToInt
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.viewmodels.PlayerViewModel
 import example.nucleus.viewmodels.RepeatMode
@@ -211,15 +225,29 @@ fun PlayerTransportRow(
                     contentColor = colorScheme.onPrimary,
                 ),
             ) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (isPlaying) {
-                        stringResource(Res.string.tray_pause)
-                    } else {
-                        stringResource(Res.string.tray_play)
+                val animationsEnabled = LocalAnimationsEnabled.current
+                AnimatedContent(
+                    targetState = isPlaying,
+                    transitionSpec = {
+                        if (animationsEnabled) {
+                            (fadeIn(tween(140)) + scaleIn(tween(180), initialScale = 0.65f))
+                                .togetherWith(fadeOut(tween(110)) + scaleOut(tween(140), targetScale = 0.65f))
+                        } else {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        }
                     },
-                    modifier = Modifier.size(30.dp),
-                )
+                    label = "play_pause_icon",
+                ) { playing ->
+                    Icon(
+                        imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (playing) {
+                            stringResource(Res.string.tray_pause)
+                        } else {
+                            stringResource(Res.string.tray_play)
+                        },
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
             }
         }
 
@@ -680,15 +708,42 @@ fun LikeToggle(
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    PlayerIconToggle(
-        hazeState = hazeState,
-        glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
-        selected = liked,
-        onClick = onToggle,
-        imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-        contentDescription = stringResource(Res.string.mp_like),
-        modifier = modifier,
-        selectedContent = colorScheme.error,
-        unselectedContent = colorScheme.onSurfaceVariant,
-    )
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val pop = remember { Animatable(1f) }
+    var previousLiked by remember { mutableStateOf(liked) }
+    LaunchedEffect(liked) {
+        if (liked != previousLiked) {
+            previousLiked = liked
+            if (animationsEnabled) {
+                pop.snapTo(if (liked) 0.72f else 0.86f)
+                pop.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = 0.42f,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                )
+            } else {
+                pop.snapTo(1f)
+            }
+        }
+    }
+    Box(
+        modifier = modifier.graphicsLayer {
+            scaleX = pop.value
+            scaleY = pop.value
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        PlayerIconToggle(
+            hazeState = hazeState,
+            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+            selected = liked,
+            onClick = onToggle,
+            imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = stringResource(Res.string.mp_like),
+            selectedContent = colorScheme.error,
+            unselectedContent = colorScheme.onSurfaceVariant,
+        )
+    }
 }

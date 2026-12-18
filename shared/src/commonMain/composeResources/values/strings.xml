@@ -1063,6 +1063,7 @@
     <string name="now_playing_cover_reflection_subtitle">Muestra un reflejo difuminado debajo</string>
     <string name="now_playing_canvas">Canvas animado</string>
     <string name="now_playing_canvas_subtitle">Reproduce vídeos en bucle de la carátula en Now Playing (consume más RAM)</string>
+    <string name="now_playing_auto_hide_delay">Retardo de auto-ocultado</string>
     <string name="settings_sec_video">Vídeo</string>
     <string name="song_video_enabled">Reproducir vídeo de YouTube</string>
     <string name="song_video_enabled_subtitle">Busca y reproduce el vídeo en pantalla completa cuando la canción tiene vídeo</string>

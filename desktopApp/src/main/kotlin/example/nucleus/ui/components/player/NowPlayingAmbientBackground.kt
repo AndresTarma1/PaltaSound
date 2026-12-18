@@ -1,7 +1,9 @@
 package example.nucleus.ui.components.player
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -23,7 +25,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import example.nucleus.data.repository.BackgroundStyle
+import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.themes.LocalHighContrast
+import example.nucleus.ui.themes.expressiveEasing
 import example.nucleus.ui.themes.LocalReduceTransparency
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
@@ -76,6 +80,35 @@ fun NowPlayingAmbientBackground(
     val phases = if (animationsEnabled && isPlaying) ambientPhases() else Triple(0.5f, 0.5f, 0.5f)
     val (pa, pb, pc) = phases
 
+    // Si la paleta de la portada está lista, los orbes toman sus colores para que el
+    // ambiente cambie con cada canción (con crossfade si hay animaciones).
+    val artwork = LocalArtworkColors.current
+    val colorSpec = if (animationsEnabled) {
+        tween<Color>(durationMillis = 700, easing = expressiveEasing)
+    } else {
+        snap()
+    }
+    val orb1Color by animateColorAsState(
+        targetValue = if (artwork.resolved) artwork.vibrant else scheme.tertiary,
+        animationSpec = colorSpec,
+        label = "ambient_orb_1",
+    )
+    val orb2Color by animateColorAsState(
+        targetValue = if (artwork.resolved) artwork.dominant else scheme.primary,
+        animationSpec = colorSpec,
+        label = "ambient_orb_2",
+    )
+    val orb3Color by animateColorAsState(
+        targetValue = if (artwork.resolved) artwork.muted else scheme.secondary,
+        animationSpec = colorSpec,
+        label = "ambient_orb_3",
+    )
+    val orb4Color by animateColorAsState(
+        targetValue = if (artwork.resolved) artwork.vibrant else scheme.primary,
+        animationSpec = colorSpec,
+        label = "ambient_orb_4",
+    )
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val widthPx = with(density) { maxWidth.toPx() }
@@ -88,28 +121,28 @@ fun NowPlayingAmbientBackground(
         // composición de resplandores de la referencia. Diametros contenidos para que el
         // centro quede oscuro y el resplandor viva en los bordes.
         AmbientOrb(
-            color = scheme.tertiary,
+            color = orb1Color,
             alpha = glowAlpha,
             diameterPx = unit * 0.95f,
             centerX = widthPx * (0.08f + (pa - 0.5f) * 0.12f),
             centerY = heightPx * (0.10f + (pb - 0.5f) * 0.10f),
         )
         AmbientOrb(
-            color = scheme.primary,
+            color = orb2Color,
             alpha = glowAlpha * 0.85f,
             diameterPx = unit * 1.05f,
             centerX = widthPx * (0.88f + (pb - 0.5f) * 0.12f),
             centerY = heightPx * (0.32f + (pc - 0.5f) * 0.12f),
         )
         AmbientOrb(
-            color = scheme.secondary,
+            color = orb3Color,
             alpha = glowAlpha,
             diameterPx = unit * 0.9f,
             centerX = widthPx * (0.82f + (pc - 0.5f) * 0.12f),
             centerY = heightPx * (0.92f + (pa - 0.5f) * 0.10f),
         )
         AmbientOrb(
-            color = scheme.primary,
+            color = orb4Color,
             alpha = glowAlpha * 0.45f,
             diameterPx = unit * 0.75f,
             centerX = widthPx * (0.10f + (pc - 0.5f) * 0.10f),

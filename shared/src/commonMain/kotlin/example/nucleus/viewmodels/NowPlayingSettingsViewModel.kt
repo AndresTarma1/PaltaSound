@@ -52,6 +52,10 @@ class NowPlayingSettingsViewModel(
     val nowPlayingAutoHide: StateFlow<Boolean> = preferencesRepository.nowPlayingAutoHide
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val nowPlayingAutoHideDelaySeconds: StateFlow<Int> =
+        preferencesRepository.nowPlayingAutoHideDelaySeconds
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
+
     val nowPlayingCoverSize: StateFlow<NowPlayingCoverSize> = preferencesRepository.nowPlayingCoverSize
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingCoverSize.MEDIUM)
 
@@ -107,6 +111,10 @@ class NowPlayingSettingsViewModel(
 
     fun setNowPlayingAutoHide(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setNowPlayingAutoHide(enabled) }
+    }
+
+    fun setNowPlayingAutoHideDelaySeconds(seconds: Int) {
+        viewModelScope.launch { preferencesRepository.setNowPlayingAutoHideDelaySeconds(seconds) }
     }
 
     fun setNowPlayingCoverSize(size: NowPlayingCoverSize) {

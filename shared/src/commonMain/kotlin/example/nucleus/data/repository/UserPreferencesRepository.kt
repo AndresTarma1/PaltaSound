@@ -383,6 +383,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val NOW_PLAYING_COVER_SIZE = stringPreferencesKey("now_playing_cover_size")
         val NOW_PLAYING_COVER_SHADOW = booleanPreferencesKey("now_playing_cover_shadow")
         val NOW_PLAYING_COVER_REFLECTION = booleanPreferencesKey("now_playing_cover_reflection")
+        val NOW_PLAYING_AUTO_HIDE_DELAY_SECONDS = intPreferencesKey("now_playing_auto_hide_delay_seconds")
         val CANVAS_ENABLED = booleanPreferencesKey("canvas_enabled")
         val HOME_HIDDEN_SECTIONS = stringPreferencesKey("home_hidden_sections")
         val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
@@ -428,6 +429,17 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setNowPlayingAutoHide(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.NOW_PLAYING_AUTO_HIDE] = enabled }
+    }
+
+    /** Retardo (s) sin actividad del mouse antes de ocultar el chrome de Now Playing. */
+    val nowPlayingAutoHideDelaySeconds: Flow<Int> = dataStore.data.map {
+        (it[PreferencesKeys.NOW_PLAYING_AUTO_HIDE_DELAY_SECONDS] ?: 2).coerceIn(1, 10)
+    }
+
+    suspend fun setNowPlayingAutoHideDelaySeconds(seconds: Int) {
+        dataStore.edit {
+            it[PreferencesKeys.NOW_PLAYING_AUTO_HIDE_DELAY_SECONDS] = seconds.coerceIn(1, 10)
+        }
     }
 
     /** Widget del reproductor en la barra de tareas de Windows (SMTC). */

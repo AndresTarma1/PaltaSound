@@ -1057,6 +1057,7 @@
     <string name="now_playing_cover_reflection_subtitle">Shows a faded reflection below</string>
     <string name="now_playing_canvas">Animated Canvas</string>
     <string name="now_playing_canvas_subtitle">Plays looping cover videos in Now Playing (uses more RAM)</string>
+    <string name="now_playing_auto_hide_delay">Auto-hide delay</string>
     <string name="settings_sec_video">Video</string>
     <string name="song_video_enabled">Play YouTube video</string>
     <string name="song_video_enabled_subtitle">Searches and plays the video in fullscreen when the song has a video</string>

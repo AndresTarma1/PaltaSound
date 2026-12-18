@@ -21,13 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import example.nucleus.generated.resources.*
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.windows.HiddenCursor
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Espera (ms) sin actividad del puntero antes de que el cromo de Now Playing se oculte. */
-private const val AUTO_HIDE_REST_MS = 1_500L
+/** Espera por defecto (ms) sin actividad del puntero antes de ocultar el cromo. */
+private const val DEFAULT_AUTO_HIDE_REST_MS = 2_000L
 
 /**
  * Desplazamiento (px) a partir del cual se considera que el puntero se ha movido de
@@ -120,6 +121,12 @@ internal fun NowPlayingAutoHideDriver(
 ) {
     val scope = rememberCoroutineScope()
     val animationsEnabled = LocalAnimationsEnabled.current
+    val preferences = LocalUserPreferences.current
+    val autoHideDelaySeconds by remember(preferences) {
+        preferences.nowPlayingAutoHideDelaySeconds
+    }.collectAsState(initial = 2)
+    val autoHideRestMs = (autoHideDelaySeconds.coerceIn(1, 10) * 1000L)
+        .takeIf { it > 0L } ?: DEFAULT_AUTO_HIDE_REST_MS
 
     // Si Now Playing se cierra con el cromo hundido, el cursor se quedaria invisible en
     // el resto de la app. Se devuelve siempre al salir de la pantalla.
@@ -127,7 +134,7 @@ internal fun NowPlayingAutoHideDriver(
         onDispose { HiddenCursor.show() }
     }
 
-    LaunchedEffect(enabled, animationsEnabled) {
+    LaunchedEffect(enabled, animationsEnabled, autoHideRestMs) {
         var target = 0f
         // Ultima posicion real del raton en pantalla. Se guarda aqui, y no en la clase,
         // porque el cursor se recupera desde el propio motor.
@@ -153,7 +160,7 @@ internal fun NowPlayingAutoHideDriver(
             val idleMs = (System.nanoTime() - autoHide.lastActiveNanos) / 1_000_000
             val next =
                 if (enabled && autoHide.interacted && !autoHide.busy && !extraBusy() &&
-                    idleMs >= AUTO_HIDE_REST_MS
+                    idleMs >= autoHideRestMs
                 ) {
                     1f
                 } else {
