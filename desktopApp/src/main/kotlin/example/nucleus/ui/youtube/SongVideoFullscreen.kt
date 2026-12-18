@@ -4,9 +4,16 @@ package example.nucleus.ui.youtube
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
@@ -32,14 +42,19 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,6 +86,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.SeekBarStyle
+import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.song_video_error_title
@@ -80,6 +96,7 @@ import example.nucleus.generated.resources.song_video_next
 import example.nucleus.generated.resources.song_video_pause
 import example.nucleus.generated.resources.song_video_play
 import example.nucleus.generated.resources.song_video_previous
+import example.nucleus.generated.resources.song_video_quality
 import example.nucleus.generated.resources.song_video_retry
 import example.nucleus.generated.resources.song_video_window_mode_fullscreen
 import example.nucleus.generated.resources.song_video_window_mode_maximized
@@ -87,14 +104,23 @@ import example.nucleus.player.YouTubePlayerService
 import example.nucleus.ui.components.PlayerSeekBar
 import example.nucleus.ui.components.common.PButton
 import example.nucleus.ui.components.common.PButtonGlass
-import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.common.PButtonIconFilled
+import example.nucleus.ui.components.common.PButtonIconTonal
+import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.player.LiveBadge
 import example.nucleus.ui.components.player.PlayerVolumeVertical
 import example.nucleus.ui.components.player.heroCoverElement
+import example.nucleus.ui.screens.shared.displayName
+import example.nucleus.ui.screens.shared.shortLabel
+import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalDimens
+import example.nucleus.ui.themes.expressiveFadeTween
+import example.nucleus.ui.themes.expressiveLayoutTween
+import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.viewmodels.SongVideoViewModel
 import example.nucleus.windows.HiddenCursor
@@ -107,7 +133,7 @@ import org.jetbrains.compose.resources.stringResource
  * Comparte la escena de vídeo como elemento de transición con la portada de
  * Now Playing mediante [heroCoverElement] (misma clave y duración que el morph
  * MiniPlayer ↔ Now Playing), y reutiliza los controles existentes del
- * reproductor (PlayerSeekBar, PlayerVolumeVertical, PButtonIcon...).
+ * reproductor (PlayerSeekBar, PlayerVolumeVertical, PButtonIconTonal...).
  */
 @Composable
 fun SongVideoOverlay(
@@ -118,19 +144,23 @@ fun SongVideoOverlay(
 ) {
     val state by viewModel.state.collectAsState()
     val windowMode by viewModel.windowMode.collectAsState()
+    val quality by viewModel.quality.collectAsState()
     val texture by playerService.textureInfo.collectAsState()
     val textureFallback by playerService.textureFallback.collectAsState()
     val videoSize by playerService.videoSize.collectAsState()
     val textureActive = texture != null
     val hasError = state.error != null
+    val animationsEnabled = LocalAnimationsEnabled.current
     val playerViewModel = LocalPlayerViewModel.current
     val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
 
     var controlsVisible by remember { mutableStateOf(true) }
     var interactionTick by remember { mutableIntStateOf(0) }
     var interactionBusy by remember { mutableStateOf(false) }
+    var showQualityMenu by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
-    val chromeInteractive = controlsVisible || !state.isPlaying || state.loading || hasError || interactionBusy
+    val chromePinned = hasError || interactionBusy || showQualityMenu
+    val chromeInteractive = controlsVisible || chromePinned
     val focusRequester = remember { FocusRequester() }
 
     DisposableEffect(Unit) {
@@ -142,20 +172,21 @@ fun SongVideoOverlay(
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    LaunchedEffect(state.isPlaying, state.loading, hasError, interactionTick, interactionBusy) {
-        if (state.isPlaying && !state.loading && !hasError && !interactionBusy) {
+    // Auto-hide del chrome cuando el mouse deja de moverse: se ocultan la barra
+    // superior, el dock de controles y el cursor; cualquier movimiento los revive.
+    LaunchedEffect(hasError, interactionTick, interactionBusy, showQualityMenu, state.loading) {
+        if (chromePinned) {
             controlsVisible = true
-            delay(3_000)
-            controlsVisible = false
-        } else {
-            controlsVisible = true
+            return@LaunchedEffect
         }
+        controlsVisible = true
+        delay(3_000)
+        controlsVisible = false
     }
 
     // En el fallback HWND el vídeo se come los eventos de ratón; leer la
     // posición real del cursor mantiene el auto-hide funcionando en ambas rutas.
-    LaunchedEffect(state.isPlaying) {
-        if (!state.isPlaying) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         var last = HiddenCursor.cursorPosition()
         while (true) {
             delay(150)
@@ -169,22 +200,24 @@ fun SongVideoOverlay(
         }
     }
 
-    DisposableEffect(chromeInteractive, state.isPlaying) {
-        if (state.isPlaying && !chromeInteractive) HiddenCursor.hide() else HiddenCursor.show()
+    DisposableEffect(chromeInteractive, hasError) {
+        if (!chromeInteractive && !hasError) HiddenCursor.hide() else HiddenCursor.show()
         onDispose { HiddenCursor.show() }
     }
 
     val wake = { interactionTick++ }
     val songId = state.songId.orEmpty()
+    val qualityShortLabel = quality.shortLabel()
     val volumeBaseScheme = MaterialTheme.colorScheme
     val volumeScheme = remember(volumeBaseScheme) {
         volumeBaseScheme.copy(
             onSurfaceVariant = Color.White,
-            secondaryContainer = Color.White.copy(alpha = 0.18f),
+            secondaryContainer = Color.White.copy(alpha = 0.12f),
             onSecondaryContainer = Color.White,
             error = Color(0xFFFF8A80),
         )
     }
+    val dockColor = Color(0xFF141218).copy(alpha = 0.84f)
 
     fun togglePlay() {
         wake()
@@ -242,7 +275,6 @@ fun SongVideoOverlay(
                         modifier = Modifier.matchParentSize(),
                         contentScale = ContentScale.Fit,
                     )
-                    // Clic sobre el vídeo: play/pausa y despierta el chrome.
                     Box(
                         modifier = Modifier
                             .matchParentSize()
@@ -253,8 +285,6 @@ fun SongVideoOverlay(
                     )
                 }
 
-                // Portada de apoyo: sirve de elemento compartido mientras carga
-                // o mientras la textura D3D11 aún no tiene su primer frame.
                 if (state.loading || hasError || (!textureActive && !textureFallback)) {
                     MusicPlayerImage(
                         url = state.songThumbnailUrl,
@@ -270,7 +300,7 @@ fun SongVideoOverlay(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.45f)),
+                            .background(Color.Black.copy(alpha = 0.48f)),
                     )
                     Column(
                         modifier = Modifier
@@ -279,7 +309,10 @@ fun SongVideoOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        CircularProgressIndicator(color = Color.White)
+                        LoadingIndicator(
+                            modifier = Modifier.size(46.dp),
+                            color = Color.White,
+                        )
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = state.status ?: stringResource(Res.string.song_video_loading),
@@ -294,7 +327,7 @@ fun SongVideoOverlay(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.Black.copy(alpha = 0.62f)),
+                            .background(Color.Black.copy(alpha = 0.66f)),
                     )
                     Column(
                         modifier = Modifier
@@ -303,6 +336,13 @@ fun SongVideoOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             text = stringResource(Res.string.song_video_error_title),
                             color = Color.White,
@@ -333,19 +373,57 @@ fun SongVideoOverlay(
                 }
 
                 if (state.isBuffering && !state.loading && !hasError) {
-                    CircularProgressIndicator(
+                    LoadingIndicator(
+                        modifier = Modifier.align(Alignment.Center).size(44.dp),
                         color = Color.White,
-                        modifier = Modifier.align(Alignment.Center),
                     )
                 }
             }
         }
 
-        // Barra superior: título/artista, solo cuando el chrome está visible.
+        // Botón central expresivo cuando está pausado.
+        AnimatedVisibility(
+            visible = !state.isPlaying && !state.loading && !hasError && chromeInteractive,
+            enter = if (animationsEnabled) {
+                fadeIn(expressiveFadeTween()) + scaleIn(initialScale = 0.82f)
+            } else EnterTransition.None,
+            exit = if (animationsEnabled) {
+                fadeOut(expressiveFadeTween()) + scaleOut(targetScale = 0.82f)
+            } else ExitTransition.None,
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                shadowElevation = 10.dp,
+                modifier = Modifier
+                    .size(84.dp)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable { togglePlay() },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(Res.string.song_video_play),
+                        tint = Color.White,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+            }
+        }
+
+        // Barra superior expresiva: portada + título/artista.
         AnimatedVisibility(
             visible = chromeInteractive,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = if (animationsEnabled) {
+                fadeIn(expressiveFadeTween()) +
+                    slideInVertically(animationSpec = expressiveLayoutTween()) { -it / 3 }
+            } else EnterTransition.None,
+            exit = if (animationsEnabled) {
+                fadeOut(expressiveFadeTween()) +
+                    slideOutVertically(animationSpec = expressiveLayoutTween()) { -it / 3 }
+            } else ExitTransition.None,
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             Row(
@@ -353,12 +431,23 @@ fun SongVideoOverlay(
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
+                            colors = listOf(Color.Black.copy(alpha = 0.74f), Color.Transparent),
                         ),
                     )
-                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                MusicPlayerImage(
+                    url = state.songThumbnailUrl,
+                    contentDescription = state.songTitle,
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(LocalDimens.current.surfaceCorner)),
+                    placeholderType = PlaceholderType.SONG,
+                    contentScale = ContentScale.Crop,
+                    isLowRes = false,
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = state.songTitle,
@@ -382,214 +471,293 @@ fun SongVideoOverlay(
             }
         }
 
-        // Controles inferiores: barra fina de progreso + fila de acciones,
-        // inspirados en la barra de YouTube con los componentes de la app.
+        // Dock inferior flotante Material 3 Expressive: seek bar arriba y fila
+        // de acciones con play pill, transporte, volumen, tiempo, calidad y modo.
         AnimatedVisibility(
             visible = chromeInteractive,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = if (animationsEnabled) {
+                fadeIn(expressiveFadeTween()) +
+                    slideInVertically(animationSpec = expressiveLayoutTween()) { it / 3 }
+            } else EnterTransition.None,
+            exit = if (animationsEnabled) {
+                fadeOut(expressiveFadeTween()) +
+                    slideOutVertically(animationSpec = expressiveLayoutTween()) { it / 3 }
+            } else ExitTransition.None,
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)),
-                        ),
-                    )
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                contentAlignment = Alignment.BottomCenter,
             ) {
-                if (state.isLive) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LiveBadge()
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            text = formatClock(state.positionMs),
-                            color = Color.White.copy(alpha = 0.9f),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                } else {
-                    val duration = state.durationMs.coerceAtLeast(0L)
-                    val positionFraction = if (duration > 0L) {
-                        (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
-                    PlayerSeekBar(
-                        style = seekBarStyle,
-                        value = dragFraction ?: positionFraction,
-                        onValueChange = { dragFraction = it },
-                        onValueChangeFinished = {
-                            val fraction = dragFraction
-                            dragFraction = null
-                            if (fraction != null && duration > 0L) {
-                                viewModel.seekTo((fraction * duration.toFloat()).toLong())
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        isPlaying = state.isPlaying,
-                        enabled = duration > 0L && !state.loading && !hasError,
-                        activeColor = MaterialTheme.colorScheme.primary,
-                        inactiveColor = Color.White.copy(alpha = 0.28f),
-                        durationMs = duration,
-                    )
-                }
-
-                Row(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        .widthIn(max = 1000.dp),
+                    shape = AppShapes.extraLarge,
+                    color = dockColor,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    shadowElevation = 14.dp,
                 ) {
-                    PButtonIconFilled(
-                        glass = PButtonGlass.Off,
-                        hazeState = null,
-                        onClick = { togglePlay() },
+                    Column(
                         modifier = Modifier
-                            .size(width = 56.dp, height = 44.dp)
-                            .pointerHoverIcon(PointerIcon.Hand),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
-                        Icon(
-                            imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = stringResource(
-                                if (state.isPlaying) Res.string.song_video_pause else Res.string.song_video_play,
-                            ),
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-
-                    PButtonIcon(
-                        glass = PButtonGlass.Off,
-                        hazeState = null,
-                        onClick = {
-                            wake()
-                            viewModel.skipPrevious()
-                        },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .pointerHoverIcon(PointerIcon.Hand),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = Color.White,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SkipPrevious,
-                            contentDescription = stringResource(Res.string.song_video_previous),
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-
-                    PButtonIcon(
-                        glass = PButtonGlass.Off,
-                        hazeState = null,
-                        onClick = {
-                            wake()
-                            viewModel.skipNext()
-                        },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .pointerHoverIcon(PointerIcon.Hand),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = Color.White,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SkipNext,
-                            contentDescription = stringResource(Res.string.song_video_next),
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
-
-                    // Volumen compartido con el reproductor principal (mismo
-                    // PlayerVolumeVertical del MiniPlayer/Now Playing).
-                    CompositionLocalProvider(LocalContentColor provides Color.White) {
-                        MaterialTheme(colorScheme = volumeScheme) {
-                            PlayerVolumeVertical(
-                                trackHeight = 88.dp,
-                                onBusyChange = { interactionBusy = it },
-                                liquidGlass = false,
-                                hazeState = null,
+                        if (state.isLive) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(26.dp)
+                                    .padding(horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                LiveBadge()
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = formatClock(state.positionMs),
+                                    color = Color.White.copy(alpha = 0.9f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        } else {
+                            val duration = state.durationMs.coerceAtLeast(0L)
+                            val positionFraction = if (duration > 0L) {
+                                (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            PlayerSeekBar(
+                                style = seekBarStyle,
+                                value = dragFraction ?: positionFraction,
+                                onValueChange = { dragFraction = it },
+                                onValueChangeFinished = {
+                                    val fraction = dragFraction
+                                    dragFraction = null
+                                    if (fraction != null && duration > 0L) {
+                                        viewModel.seekTo((fraction * duration.toFloat()).toLong())
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                isPlaying = state.isPlaying,
+                                enabled = duration > 0L && !state.loading && !hasError,
+                                activeColor = MaterialTheme.colorScheme.primary,
+                                inactiveColor = Color.White.copy(alpha = 0.26f),
+                                durationMs = duration,
                             )
                         }
-                    }
 
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "${formatClock(state.positionMs)} / ${formatClock(state.durationMs)}",
-                        color = Color.White.copy(alpha = 0.92f),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                    )
+                        Spacer(Modifier.height(2.dp))
 
-                    Spacer(Modifier.weight(1f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            PButtonIconFilled(
+                                glass = PButtonGlass.Off,
+                                hazeState = null,
+                                onClick = { togglePlay() },
+                                modifier = Modifier
+                                    .size(width = 60.dp, height = 48.dp)
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    contentDescription = stringResource(
+                                        if (state.isPlaying) Res.string.song_video_pause else Res.string.song_video_play,
+                                    ),
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
 
-                    PButtonIcon(
-                        glass = PButtonGlass.Off,
-                        hazeState = null,
-                        onClick = {
-                            wake()
-                            viewModel.toggleWindowMode()
-                        },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .pointerHoverIcon(PointerIcon.Hand),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = Color.White,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = if (windowMode == SongVideoWindowMode.FULLSCREEN) {
-                                Icons.Filled.FullscreenExit
-                            } else {
-                                Icons.Filled.Fullscreen
-                            },
-                            contentDescription = stringResource(
-                                if (windowMode == SongVideoWindowMode.FULLSCREEN) {
-                                    Res.string.song_video_window_mode_maximized
-                                } else {
-                                    Res.string.song_video_window_mode_fullscreen
+                            PButtonIconTonal(
+                                glass = PButtonGlass.Off,
+                                hazeState = null,
+                                onClick = {
+                                    wake()
+                                    viewModel.skipPrevious()
                                 },
-                            ),
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = Color.White.copy(alpha = 0.09f),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.SkipPrevious,
+                                    contentDescription = stringResource(Res.string.song_video_previous),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
 
-                    PButtonIcon(
-                        glass = PButtonGlass.Off,
-                        hazeState = null,
-                        onClick = { viewModel.closeFullscreen() },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .pointerHoverIcon(PointerIcon.Hand),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = Color.White,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.KeyboardArrowDown,
-                            contentDescription = stringResource(Res.string.song_video_exit_video),
-                            tint = Color.White,
-                            modifier = Modifier.size(28.dp),
-                        )
+                            PButtonIconTonal(
+                                glass = PButtonGlass.Off,
+                                hazeState = null,
+                                onClick = {
+                                    wake()
+                                    viewModel.skipNext()
+                                },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = Color.White.copy(alpha = 0.09f),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.SkipNext,
+                                    contentDescription = stringResource(Res.string.song_video_next),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+
+                            CompositionLocalProvider(LocalContentColor provides Color.White) {
+                                MaterialTheme(colorScheme = volumeScheme) {
+                                    PlayerVolumeVertical(
+                                        trackHeight = 88.dp,
+                                        onBusyChange = { interactionBusy = it },
+                                        liquidGlass = false,
+                                        hazeState = null,
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.08f),
+                            ) {
+                                Text(
+                                    text = formatClock(state.positionMs) +
+                                        " / " + formatClock(state.durationMs),
+                                    color = Color.White.copy(alpha = 0.94f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
+
+                            Spacer(Modifier.weight(1f))
+
+                            Box {
+                                PButtonText(
+                                    glass = PButtonGlass.Off,
+                                    hazeState = null,
+                                    onClick = {
+                                        wake()
+                                        showQualityMenu = true
+                                    },
+                                    modifier = Modifier
+                                        .height(40.dp)
+                                        .pointerHoverIcon(PointerIcon.Hand),
+                                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Settings,
+                                        contentDescription = stringResource(Res.string.song_video_quality),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = qualityShortLabel,
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                    )
+                                }
+                                AppMenu(
+                                    expanded = showQualityMenu,
+                                    onDismissRequest = { showQualityMenu = false },
+                                    grouped = false,
+                                ) {
+                                    SongVideoQuality.entries.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    option.displayName(),
+                                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                                )
+                                            },
+                                            onClick = {
+                                                wake()
+                                                viewModel.setQuality(option)
+                                                showQualityMenu = false
+                                            },
+                                            trailingIcon = {
+                                                if (option == quality) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+
+                            PButtonIconTonal(
+                                glass = PButtonGlass.Off,
+                                hazeState = null,
+                                onClick = {
+                                    wake()
+                                    viewModel.toggleWindowMode()
+                                },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = Color.White.copy(alpha = 0.09f),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = if (windowMode == SongVideoWindowMode.FULLSCREEN) {
+                                        Icons.Filled.FullscreenExit
+                                    } else {
+                                        Icons.Filled.Fullscreen
+                                    },
+                                    contentDescription = stringResource(
+                                        if (windowMode == SongVideoWindowMode.FULLSCREEN) {
+                                            Res.string.song_video_window_mode_maximized
+                                        } else {
+                                            Res.string.song_video_window_mode_fullscreen
+                                        },
+                                    ),
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+
+                            PButtonIconTonal(
+                                glass = PButtonGlass.Off,
+                                hazeState = null,
+                                onClick = { viewModel.closeFullscreen() },
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = Color.White.copy(alpha = 0.09f),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.KeyboardArrowDown,
+                                    contentDescription = stringResource(Res.string.song_video_exit_video),
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

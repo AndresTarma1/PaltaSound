@@ -26,12 +26,30 @@ import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.TitleBarCenterContent
 import example.nucleus.data.repository.SeekBarStyle
+import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.YouTubeRegion
 import example.nucleus.viewmodels.LibrarySortField
 import example.nucleus.viewmodels.LibrarySortOrder
 import example.nucleus.viewmodels.UpdateCheckState
 import example.nucleus.viewmodels.UpdateStatus
 import example.nucleus.viewmodels.LibrarySourceFilter
+
+@Composable
+fun SongVideoQuality.displayName(): String = when (this) {
+    SongVideoQuality.AUTO -> stringResource(Res.string.song_video_quality_auto)
+    SongVideoQuality.P1080 -> stringResource(Res.string.song_video_quality_1080p)
+    SongVideoQuality.P720 -> stringResource(Res.string.song_video_quality_720p)
+    SongVideoQuality.P480 -> stringResource(Res.string.song_video_quality_480p)
+    SongVideoQuality.P360 -> stringResource(Res.string.song_video_quality_360p)
+    SongVideoQuality.P240 -> stringResource(Res.string.song_video_quality_240p)
+    SongVideoQuality.P144 -> stringResource(Res.string.song_video_quality_144p)
+}
+
+@Composable
+fun SongVideoQuality.shortLabel(): String = when (this) {
+    SongVideoQuality.AUTO -> stringResource(Res.string.song_video_quality_auto_short)
+    else -> displayName()
+}
 
 @Composable
 fun AudioQuality.displayName(): String = when (this) {

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.TextFields
@@ -25,6 +26,7 @@ import org.koin.compose.koinInject
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.NowPlayingCoverSize
+import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import kotlin.math.roundToInt
 
@@ -55,6 +57,7 @@ fun NowPlayingSettingsGroup() {
     val canvasEnabled by viewModel.canvasEnabled.collectAsState()
     val songVideoEnabled by viewModel.songVideoEnabled.collectAsState()
     val songVideoWindowMode by viewModel.songVideoWindowMode.collectAsState()
+    val songVideoQuality by viewModel.songVideoQuality.collectAsState()
 
     val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
     val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
@@ -151,7 +154,7 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Fullscreen, null) },
             title = { Text(stringResource(Res.string.song_video_enabled)) },
             subtitle = { Text(stringResource(Res.string.song_video_enabled_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             colors = colors,
             state = songVideoEnabled,
             onCheckedChange = { viewModel.setSongVideoEnabled(it) },
@@ -165,13 +168,22 @@ fun NowPlayingSettingsGroup() {
                     SongVideoWindowMode.MAXIMIZED -> Res.string.song_video_window_mode_maximized
                 },
             ),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             options = listOf(
                 SongVideoWindowMode.FULLSCREEN to stringResource(Res.string.song_video_window_mode_fullscreen),
                 SongVideoWindowMode.MAXIMIZED to stringResource(Res.string.song_video_window_mode_maximized),
             ),
             isSelected = { it == songVideoWindowMode },
             onSelect = { viewModel.setSongVideoWindowMode(it) },
+        )
+        SingleChoiceRow(
+            label = stringResource(Res.string.song_video_quality),
+            icon = Icons.Rounded.HighQuality,
+            currentValue = songVideoQuality.displayName(),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            options = SongVideoQuality.entries.map { it to it.displayName() },
+            isSelected = { it == songVideoQuality },
+            onSelect = { viewModel.setSongVideoQuality(it) },
         )
     }
     SettingsGroup(

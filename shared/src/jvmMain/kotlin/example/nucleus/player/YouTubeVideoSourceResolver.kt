@@ -22,13 +22,18 @@ object YouTubeVideoSourceResolver {
      * con el perfil SegmentBase: prioriza H.264 (avc1) hasta 1080p y recurre
      * a cualquier MP4 disponible si no hay avc1.
      */
-    fun selectVideoStream(details: YouTubeVideoDetails): YouTubeDashStream? {
+    fun selectVideoStream(
+        details: YouTubeVideoDetails,
+        maxHeight: Int = 1080,
+    ): YouTubeDashStream? {
+        val limit = maxHeight.coerceAtLeast(144)
         val mp4Video = details.videoStreams
             .filter { it.height != null && it.mimeType.startsWith("video/mp4") }
-        val preferred = mp4Video.filter {
-            it.codecs?.startsWith("avc1", ignoreCase = true) == true &&
-                (it.height ?: 0) <= 1080
-        }.ifEmpty { mp4Video }
+        val underLimit = mp4Video.filter { (it.height ?: 0) <= limit }
+        val pool = underLimit.ifEmpty { mp4Video }
+        val preferred = pool.filter {
+            it.codecs?.startsWith("avc1", ignoreCase = true) == true
+        }.ifEmpty { pool }
         return preferred.maxWithOrNull(
             compareBy<YouTubeDashStream> { it.height ?: 0 }
                 .thenBy { it.bandwidth },
@@ -54,9 +59,12 @@ object YouTubeVideoSourceResolver {
      * audio. Devuelve también las URLs del proxy que hay que desregistrar al
      * terminar.
      */
-    fun buildDashPlayback(details: YouTubeVideoDetails): DashPlayback? {
+    fun buildDashPlayback(
+        details: YouTubeVideoDetails,
+        maxHeight: Int = 1080,
+    ): DashPlayback? {
         if (details.video.durationSeconds <= 0L) return null
-        val video = selectVideoStream(details) ?: return null
+        val video = selectVideoStream(details, maxHeight) ?: return null
         val audio = selectAudioStream(details) ?: return null
 
         return runCatching {

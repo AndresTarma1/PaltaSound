@@ -1082,6 +1082,15 @@
     <string name="song_video_window_mode">Modo de ventana</string>
     <string name="song_video_window_mode_fullscreen">Pantalla completa</string>
     <string name="song_video_window_mode_maximized">Maximizada</string>
+    <string name="song_video_quality">Calidad de vídeo</string>
+    <string name="song_video_quality_auto">Automática (hasta 1080p)</string>
+    <string name="song_video_quality_auto_short">Auto</string>
+    <string name="song_video_quality_1080p">1080p</string>
+    <string name="song_video_quality_720p">720p</string>
+    <string name="song_video_quality_480p">480p</string>
+    <string name="song_video_quality_360p">360p</string>
+    <string name="song_video_quality_240p">240p</string>
+    <string name="song_video_quality_144p">144p</string>
     <string name="live_badge">EN VIVO</string>
     <string name="settings_tab_theme_color">Tema y color</string>
     <string name="settings_tab_layout">Disposición</string>

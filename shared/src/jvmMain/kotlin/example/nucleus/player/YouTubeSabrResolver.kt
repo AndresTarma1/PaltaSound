@@ -49,10 +49,11 @@ object YouTubeSabrResolver {
 
     suspend fun download(
         videoId: String,
+        maxHeight: Int = 1080,
         onProgress: (String) -> Unit = {},
     ): SabrLocalFiles? = withContext(Dispatchers.IO) {
         try {
-            withTimeout(DOWNLOAD_TIMEOUT_MS) { downloadInternal(videoId, onProgress) }
+            withTimeout(DOWNLOAD_TIMEOUT_MS) { downloadInternal(videoId, maxHeight, onProgress) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -63,6 +64,7 @@ object YouTubeSabrResolver {
 
     private suspend fun downloadInternal(
         videoId: String,
+        maxHeight: Int,
         onProgress: (String) -> Unit,
     ): SabrLocalFiles? {
         onProgress("preparando sesión SABR")
@@ -95,7 +97,7 @@ object YouTubeSabrResolver {
             Napier.w("[YouTubeSABR] $videoId sin streamingData")
             return null
         }
-        val video = chooseVideo(streaming) ?: run {
+        val video = chooseVideo(streaming, maxHeight) ?: run {
             Napier.w("[YouTubeSABR] $videoId sin formato de vídeo SABR")
             return null
         }
@@ -212,13 +214,15 @@ object YouTubeSabrResolver {
 
     private fun chooseVideo(
         streaming: XPlayerResponse.StreamingData,
+        maxHeight: Int,
     ): XPlayerResponse.StreamingData.Format? {
+        val limit = maxHeight.coerceAtLeast(144)
         val candidates = streaming.adaptiveFormats
             .filter { it.mimeType.startsWith("video/mp4") && it.height != null }
-        val avc = candidates.filter {
-            it.mimeType.contains("avc1", ignoreCase = true) && (it.height ?: 0) <= 1080
-        }
-        return (avc.ifEmpty { candidates }).maxWithOrNull(
+        val underLimit = candidates.filter { (it.height ?: 0) <= limit }
+        val pool = underLimit.ifEmpty { candidates }
+        val avc = pool.filter { it.mimeType.contains("avc1", ignoreCase = true) }
+        return (avc.ifEmpty { pool }).maxWithOrNull(
             compareBy({ it.height ?: 0 }, { it.bitrate }),
         )
     }

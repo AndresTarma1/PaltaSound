@@ -249,6 +249,17 @@ enum class SongVideoWindowMode {
     MAXIMIZED,
 }
 
+/** Calidad máxima del vídeo de una canción (AUTO = hasta 1080p, como YouTube Music). */
+enum class SongVideoQuality(val maxHeight: Int) {
+    AUTO(1080),
+    P1080(1080),
+    P720(720),
+    P480(480),
+    P360(360),
+    P240(240),
+    P144(144),
+}
+
 /** Tamaño de la carátula grande de Now Playing. */
 enum class NowPlayingCoverSize {
     SMALL,
@@ -359,6 +370,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
         val SONG_VIDEO_ENABLED = booleanPreferencesKey("song_video_enabled")
         val SONG_VIDEO_WINDOW_MODE = stringPreferencesKey("song_video_window_mode")
+        val SONG_VIDEO_QUALITY = stringPreferencesKey("song_video_quality")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val BLUR_EFFECT_ENABLED = booleanPreferencesKey("blur_effect_enabled")
         val REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
@@ -855,6 +867,20 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSongVideoWindowMode(mode: SongVideoWindowMode) {
         dataStore.edit { it[PreferencesKeys.SONG_VIDEO_WINDOW_MODE] = mode.name }
+    }
+
+    /** Resolución máxima del vídeo de la canción (Automática o 1080p..144p). */
+    val songVideoQuality: Flow<SongVideoQuality> = dataStore.data.map { prefs ->
+        val name = prefs[PreferencesKeys.SONG_VIDEO_QUALITY]
+        try {
+            SongVideoQuality.valueOf(name ?: SongVideoQuality.AUTO.name)
+        } catch (_: Exception) {
+            SongVideoQuality.AUTO
+        }
+    }
+
+    suspend fun setSongVideoQuality(quality: SongVideoQuality) {
+        dataStore.edit { it[PreferencesKeys.SONG_VIDEO_QUALITY] = quality.name }
     }
 
     /** Efecto Liquid Glass (Haze Glass, BETA) en mini reproductor, barra y botones. Default off. */

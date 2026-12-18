@@ -57,6 +57,21 @@ class YouTubeVideoSourceResolverTest {
     }
 
     @Test
+    fun respectsRequestedMaxHeight() {
+        val details = YouTubeVideoDetails(
+            video = video(),
+            videoStreams = listOf(
+                stream("1080avc", "video/mp4", "avc1.640028", height = 1080, bandwidth = 4_000_000),
+                stream("720avc", "video/mp4", "avc1.4d401f", height = 720, bandwidth = 2_000_000),
+                stream("480avc", "video/mp4", "avc1.4d401e", height = 480, bandwidth = 1_000_000),
+            ),
+        )
+        assertEquals("1080avc", YouTubeVideoSourceResolver.selectVideoStream(details)?.url)
+        assertEquals("720avc", YouTubeVideoSourceResolver.selectVideoStream(details, 720)?.url)
+        assertEquals("480avc", YouTubeVideoSourceResolver.selectVideoStream(details, 480)?.url)
+    }
+
+    @Test
     fun fallsBackToBestMp4WhenNoAvcExists() {
         val details = YouTubeVideoDetails(
             video = video(),

@@ -6,6 +6,7 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.data.repository.NowPlayingDesign
+import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import example.nucleus.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -69,6 +70,9 @@ class NowPlayingSettingsViewModel(
     val songVideoWindowMode: StateFlow<SongVideoWindowMode> = preferencesRepository.songVideoWindowMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SongVideoWindowMode.FULLSCREEN)
 
+    val songVideoQuality: StateFlow<SongVideoQuality> = preferencesRepository.songVideoQuality
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SongVideoQuality.AUTO)
+
     fun setHighResCoverArt(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setHighResCoverArt(enabled) }
     }
@@ -127,6 +131,10 @@ class NowPlayingSettingsViewModel(
 
     fun setSongVideoWindowMode(mode: SongVideoWindowMode) {
         viewModelScope.launch { preferencesRepository.setSongVideoWindowMode(mode) }
+    }
+
+    fun setSongVideoQuality(quality: SongVideoQuality) {
+        viewModelScope.launch { preferencesRepository.setSongVideoQuality(quality) }
     }
 
     fun setNowPlayingDesign(design: NowPlayingDesign) {

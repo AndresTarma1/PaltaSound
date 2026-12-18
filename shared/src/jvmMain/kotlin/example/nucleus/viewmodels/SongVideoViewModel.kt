@@ -1,6 +1,7 @@
 package example.nucleus.viewmodels
 
 import androidx.lifecycle.viewModelScope
+import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.models.MediaMetadata
@@ -75,6 +76,9 @@ class SongVideoViewModel(
     private val _windowMode = MutableStateFlow(SongVideoWindowMode.FULLSCREEN)
     val windowMode: StateFlow<SongVideoWindowMode> = _windowMode.asStateFlow()
 
+    private val _quality = MutableStateFlow(SongVideoQuality.AUTO)
+    val quality: StateFlow<SongVideoQuality> = _quality.asStateFlow()
+
     /** True mientras hay una sesión de vídeo (incluida su animación de salida). */
     private val _sessionActive = MutableStateFlow(false)
     val sessionActive: StateFlow<Boolean> = _sessionActive.asStateFlow()
@@ -87,6 +91,9 @@ class SongVideoViewModel(
     private var pendingResumeAudio: Boolean = false
     private var pendingSeekAudio: Boolean = true
     private var volumeBeforeMute: Int = 100
+    private var audioPausedForVideo: Boolean = false
+    private var forcedStartPositionMs: Long? = null
+    private var startPausedAfterLoad: Boolean = false
 
     @Volatile private var songVideoEnabled: Boolean = true
 
@@ -156,6 +163,11 @@ class SongVideoViewModel(
                 _windowMode.value = mode
             }
         }
+        viewModelScope.launch {
+            userPreferences.songVideoQuality.collect { quality ->
+                _quality.value = quality
+            }
+        }
         // El volumen del vídeo es el mismo que el del reproductor principal:
         // PlayerVolumeVertical/hotkeys/espejo de estado comparten una sola fuente.
         viewModelScope.launch {
@@ -169,7 +181,11 @@ class SongVideoViewModel(
         }
     }
 
-    /** Abre el overlay de vídeo fullscreen para [song] y pausa la música. */
+    /**
+     * Abre el overlay de vídeo fullscreen para [song]. La música sigue sonando
+     * mientras se busca/resuelve el vídeo y solo se pausa cuando la reproducción
+     * del vídeo va a comenzar de verdad (sincronizando la posición con el audio).
+     */
     fun openFullscreen(song: MediaMetadata) {
         if (!songVideoEnabled || !Platform.isWindows || song.isLive) return
         if (_fullscreen.value && activeSong?.id == song.id) return
@@ -177,17 +193,14 @@ class SongVideoViewModel(
             finalizeClose(resumeAudio = false, seekAudio = false)
         }
 
-        val playbackState = musicPlayer.uiState.value.playbackState
-        resumeAudioOnExit = playbackState == PlaybackState.PLAYING ||
-            playbackState == PlaybackState.BUFFERING ||
-            playbackState == PlaybackState.LOADING
-        startPositionMs = musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
-
         val startVolume = musicPlayer.volume.value.coerceIn(0, 100)
         volumeBeforeMute = startVolume.takeIf { it > 0 } ?: 100
-        musicPlayer.pauseForExternalPlayback()
 
         activeSong = song
+        audioPausedForVideo = false
+        forcedStartPositionMs = null
+        startPausedAfterLoad = false
+        resumeAudioOnExit = false
         pendingResumeAudio = false
         pendingSeekAudio = true
         closeFallbackJob?.cancel()
@@ -207,7 +220,7 @@ class SongVideoViewModel(
             isMuted = startVolume == 0,
         )
         playerService.setVolume(startVolume)
-        startLoad(song, startPositionMs)
+        startLoad(song)
     }
 
     /** Pide salir del vídeo: el overlay anima la salida y luego se limpia todo. */
@@ -238,13 +251,50 @@ class SongVideoViewModel(
         viewModelScope.launch { userPreferences.setSongVideoWindowMode(next) }
     }
 
+    fun setQuality(quality: SongVideoQuality) {
+        if (_quality.value == quality) return
+        _quality.value = quality
+        viewModelScope.launch { userPreferences.setSongVideoQuality(quality) }
+
+        val song = activeSong ?: return
+        if (!_fullscreen.value || _state.value.loading || _state.value.error != null) return
+        val position = playerService.positionMs.value.takeIf { it > 0L } ?: _state.value.positionMs
+        val wasPlaying = _state.value.isPlaying
+        loadJob?.cancel()
+        loadJob = null
+        playerService.dispose()
+        forcedStartPositionMs = position
+        startPausedAfterLoad = !wasPlaying
+        _state.update {
+            it.copy(
+                loading = true,
+                status = "Cambiando calidad…",
+                isPlaying = false,
+                isBuffering = false,
+                positionMs = position,
+            )
+        }
+        startLoad(song)
+    }
+
     fun retry() {
         val song = activeSong ?: return
         if (!_fullscreen.value) return
         loadJob?.cancel()
         loadJob = null
         playerService.dispose()
-        musicPlayer.pauseForExternalPlayback()
+        if (audioPausedForVideo) {
+            if (resumeAudioOnExit && musicPlayer.uiState.value.playbackState != PlaybackState.PLAYING) {
+                // Reanudar la música mientras se vuelve a buscar el vídeo.
+                musicPlayer.resume()
+                audioPausedForVideo = false
+                forcedStartPositionMs = null
+            } else {
+                forcedStartPositionMs = startPositionMs
+            }
+        } else {
+            forcedStartPositionMs = null
+        }
         _state.update {
             it.copy(
                 loading = true,
@@ -252,10 +302,10 @@ class SongVideoViewModel(
                 error = null,
                 isPlaying = false,
                 isBuffering = false,
-                positionMs = 0L,
+                positionMs = if (audioPausedForVideo) startPositionMs else it.positionMs,
             )
         }
-        startLoad(song, startPositionMs)
+        startLoad(song)
     }
 
     fun togglePlayPause() {
@@ -362,10 +412,31 @@ class SongVideoViewModel(
         pendingResumeAudio = false
         pendingSeekAudio = true
         resumeAudioOnExit = false
+        audioPausedForVideo = false
+        forcedStartPositionMs = null
+        startPausedAfterLoad = false
         _sessionActive.value = false
     }
 
-    private fun startLoad(song: MediaMetadata, positionMs: Long) {
+    /** Pausa la música justo cuando el vídeo ya está listo y sincroniza la posición. */
+    private fun pauseAudioForVideo(): Long {
+        if (!audioPausedForVideo) {
+            val playbackState = musicPlayer.uiState.value.playbackState
+            resumeAudioOnExit = playbackState == PlaybackState.PLAYING ||
+                playbackState == PlaybackState.BUFFERING ||
+                playbackState == PlaybackState.LOADING
+            audioPausedForVideo = true
+            musicPlayer.pauseForExternalPlayback()
+        }
+        val forced = forcedStartPositionMs
+        forcedStartPositionMs = null
+        val position = forced
+            ?: musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
+        startPositionMs = position
+        return position
+    }
+
+    private fun startLoad(song: MediaMetadata) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             var sabrFiles: SabrLocalFiles? = null
@@ -373,15 +444,16 @@ class SongVideoViewModel(
             try {
                 val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
                     .getOrDefault(true)
+                val maxHeight = _quality.value.maxHeight
 
                 // 1) Misma cadena de clientes/PoToken/cookies que el audio de la app.
                 //    Es la ruta principal para canciones cuya versión de YouTube no
                 //    responde a VISIONOS/NewPipe o necesita la sesión del usuario.
                 _state.update { it.copy(status = "Buscando vídeo…") }
-                val directClientVideo = tryResolveVideoPlayback(song.id)
+                val directClientVideo = tryResolveVideoPlayback(song.id, maxHeight)
                 ensureActive()
                 if (directClientVideo != null) {
-                    playResolvedVideo(song.toYouTubeVideo(), directClientVideo, positionMs)
+                    playResolvedVideo(song.toYouTubeVideo(), directClientVideo)
                     return@launch
                 }
 
@@ -391,19 +463,20 @@ class SongVideoViewModel(
                 if (details != null) {
                     val durationMs = details.video.durationSeconds * 1000L
                     if (durationMs > 0L) _state.update { it.copy(durationMs = durationMs) }
-                    val dash = YouTubeVideoSourceResolver.buildDashPlayback(details)
+                    val dash = YouTubeVideoSourceResolver.buildDashPlayback(details, maxHeight)
                     if (dash != null) {
                         pendingDash = dash
                         _state.update { it.copy(status = "Cargando vídeo…") }
                         revealSurface()
                         ensureActive()
+                        val startPos = pauseAudioForVideo()
                         playerService.playManifest(
                             dash.manifestUrl,
                             dash.cleanupUrls,
-                            startPositionMs = positionMs,
+                            startPositionMs = startPos,
                         )
                         pendingDash = null
-                        finishLoad(positionMs)
+                        finishLoad(startPos)
                         return@launch
                     }
                 }
@@ -411,7 +484,7 @@ class SongVideoViewModel(
                 // 3) Descarga completa SABR.
                 if (sabrEnabled) {
                     _state.update { it.copy(status = "Preparando SABR…") }
-                    sabrFiles = YouTubeSabrResolver.download(song.id) { step ->
+                    sabrFiles = YouTubeSabrResolver.download(song.id, maxHeight = maxHeight) { step ->
                         _state.update { it.copy(status = step) }
                     }
                     val files = sabrFiles
@@ -419,32 +492,34 @@ class SongVideoViewModel(
                         ensureActive()
                         revealSurface()
                         ensureActive()
-                        playerService.playSabrFiles(files, startPositionMs = positionMs)
+                        val startPos = pauseAudioForVideo()
+                        playerService.playSabrFiles(files, startPositionMs = startPos)
                         sabrFiles = null
-                        finishLoad(positionMs)
+                        finishLoad(startPos)
                         return@launch
                     }
                 }
 
                 // 4) Si el vídeo exacto no está disponible, buscar otro vídeo
                 //    de la misma canción por título/artista en YouTube.
-                val alternative = findAlternativeVideo(song)
+                val alternative = findAlternativeVideo(song, maxHeight)
                 ensureActive()
                 if (alternative != null) {
-                    playResolvedVideo(alternative.first, alternative.second, positionMs)
+                    playResolvedVideo(alternative.first, alternative.second)
                     return@launch
                 }
 
                 // 5) yt-dlp como último recurso.
                 _state.update { it.copy(status = "Resolviendo con yt-dlp…") }
-                val streams = tryResolveYtDlpVideo(song.id)
+                val streams = tryResolveYtDlpVideo(song.id, maxHeight)
                 ensureActive()
                 if (streams != null) {
                     val video = details?.video ?: song.toYouTubeVideo()
                     revealSurface()
                     ensureActive()
-                    playerService.playVideo(video, streams, startPositionMs = positionMs)
-                    finishLoad(positionMs)
+                    val startPos = pauseAudioForVideo()
+                    playerService.playVideo(video, streams, startPositionMs = startPos)
+                    finishLoad(startPos)
                     return@launch
                 }
 
@@ -476,10 +551,10 @@ class SongVideoViewModel(
     private suspend fun playResolvedVideo(
         video: YouTubeVideo,
         resolved: ResolvedVideoPlayback,
-        positionMs: Long,
     ) {
         _state.update { it.copy(status = "Cargando vídeo…") }
         revealSurface()
+        val startPos = pauseAudioForVideo()
         playerService.playVideo(
             video = video,
             streams = YtDlpResolver.ResolvedVideoStreams(
@@ -487,13 +562,16 @@ class SongVideoViewModel(
                 audioUrl = resolved.audioUrl,
                 muxed = resolved.muxed,
             ),
-            startPositionMs = positionMs,
+            startPositionMs = startPos,
         )
-        finishLoad(positionMs)
+        finishLoad(startPos)
     }
 
-    private suspend fun tryResolveVideoPlayback(videoId: String): ResolvedVideoPlayback? {
-        val result = YTPlayerutils.resolveVideoPlayback(videoId)
+    private suspend fun tryResolveVideoPlayback(
+        videoId: String,
+        maxHeight: Int,
+    ): ResolvedVideoPlayback? {
+        val result = YTPlayerutils.resolveVideoPlayback(videoId, maxHeight = maxHeight)
         val error = result.exceptionOrNull()
         if (error is CancellationException) throw error
         if (error != null) {
@@ -512,8 +590,11 @@ class SongVideoViewModel(
         return result.getOrNull()
     }
 
-    private suspend fun tryResolveYtDlpVideo(videoId: String): YtDlpResolver.ResolvedVideoStreams? {
-        val result = runCatching { YtDlpResolver.resolveVideoUrls(videoId) }
+    private suspend fun tryResolveYtDlpVideo(
+        videoId: String,
+        maxHeight: Int,
+    ): YtDlpResolver.ResolvedVideoStreams? {
+        val result = runCatching { YtDlpResolver.resolveVideoUrls(videoId, maxHeight = maxHeight) }
         val error = result.exceptionOrNull()
         if (error is CancellationException) throw error
         if (error != null) {
@@ -524,6 +605,7 @@ class SongVideoViewModel(
 
     private suspend fun findAlternativeVideo(
         song: MediaMetadata,
+        maxHeight: Int,
     ): Pair<YouTubeVideo, ResolvedVideoPlayback>? {
         val query = buildString {
             append(song.title)
@@ -551,7 +633,7 @@ class SongVideoViewModel(
         for (candidate in candidates) {
             if (!currentCoroutineContext().isActive) return null
             _state.update { it.copy(status = "Probando vídeo alternativo…") }
-            val resolved = tryResolveVideoPlayback(candidate.id) ?: continue
+            val resolved = tryResolveVideoPlayback(candidate.id, maxHeight) ?: continue
             Napier.i(
                 "[SongVideo] vídeo alternativo " + candidate.id +
                     " para " + song.id + " (" + candidate.title + ")",
@@ -611,12 +693,15 @@ class SongVideoViewModel(
     }
 
     private fun finishLoad(positionMs: Long) {
+        val pauseAfterLoad = startPausedAfterLoad
+        startPausedAfterLoad = false
+        if (pauseAfterLoad) playerService.pause()
         _state.update {
             it.copy(
                 loading = false,
                 status = null,
-                isPlaying = playerService.isPlaying.value,
-                isBuffering = playerService.isBuffering.value,
+                isPlaying = if (pauseAfterLoad) false else playerService.isPlaying.value,
+                isBuffering = if (pauseAfterLoad) false else playerService.isBuffering.value,
                 positionMs = positionMs.coerceAtLeast(0L),
             )
         }
