@@ -141,7 +141,6 @@ internal fun NowPlayingWideBody(
                     )
 
                     NowPlayingSongDetails(
-                        state = state,
                         song = song,
                         textAlign = TextAlign.Center,
                         onNavigate = onNavigate,

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -57,14 +58,18 @@ import example.nucleus.lyrics.LyricLine
 import example.nucleus.lyrics.Romanizer
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.lyrics_instrumental
+import example.nucleus.generated.resources.lyrics_line_copied
 import example.nucleus.generated.resources.lyrics_provider_credit
 import example.nucleus.generated.resources.lyrics_sync_jump
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.expressiveTween
 import example.nucleus.ui.themes.uiTween
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalSnackbarHostState
+import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.utils.LocalUserPreferences
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -226,8 +231,13 @@ fun SyncedLyricsView(
     modifier: Modifier = Modifier,
     textAlign: Boolean = true, // true = alineado al inicio (estilo Spotify/Metrolist), false = centrado
     provider: String? = null, // fuente de las letras, acreditada al final de la lista
+    isPlaying: Boolean = false,
 ) {
     val userPreferences = LocalUserPreferences.current
+    val clipboardManager = LocalClipboardManager.current
+    val snackbarHostState = LocalSnackbarHostState.current
+    val snackbarScope = LocalSnackbarScope.current
+    val lineCopiedMessage = stringResource(Res.string.lyrics_line_copied)
     // Multiplicadores, no sp absolutos. Los valores por defecto son los mismos que devuelve el
     // repositorio: el fallback solo se ve un frame, pero si se desincroniza con el default real
     // la letra aparece a un tamaño que el usuario nunca eligio.
@@ -269,6 +279,7 @@ fun SyncedLyricsView(
     }
 
     // Estado para saber si el usuario hizo scroll manual y se alejó del renglón activo
+    val latestActiveIndex by rememberUpdatedState(activeIndex)
     var userScrolledAway by remember { mutableStateOf(false) }
 
     // Si el usuario hace scroll manual y la línea activa sale del viewport, activamos el botón de resincronización
@@ -395,6 +406,21 @@ fun SyncedLyricsView(
                 if (!userScrolledAway) scrollToLine(activeIndex, cascade = true)
             }
 
+            // Si el usuario navegó lejos y dejó de desplazarse unos segundos mientras
+            // suena música, la vista vuelve sola a la línea activa.
+            LaunchedEffect(userScrolledAway, isPlaying) {
+                if (!userScrolledAway || !isPlaying) return@LaunchedEffect
+                while (true) {
+                    delay(5_000)
+                    if (!listState.isScrollInProgress) break
+                }
+                val target = latestActiveIndex
+                if (target >= 0 && lines.isNotEmpty()) {
+                    userScrolledAway = false
+                    scrollToLine(target, cascade = true)
+                }
+            }
+
             // Columna acotada y centrada, con el tope en `reach` en vez de un dp fijo. Los 648.dp
             // que habia aqui eran el `REACH` de Sonora congelado en el tamano base (27 x 24 = 648):
             // al hacer la letra dependente de la ventana, un tope fijo se queda corto en las grandes
@@ -455,6 +481,12 @@ fun SyncedLyricsView(
                             onClick = {
                                 userScrolledAway = false
                                 onSeek(line.timeMs)
+                            },
+                            onDoubleClick = {
+                                clipboardManager.setText(AnnotatedString(line.text))
+                                snackbarScope.launch {
+                                    snackbarHostState.showSnackbar(lineCopiedMessage)
+                                }
                             },
                         )
                     }

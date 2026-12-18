@@ -161,7 +161,6 @@ internal fun NowPlayingCompactBody(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         NowPlayingSongDetails(
-                            state = state,
                             song = song,
                             textAlign = TextAlign.Center,
                             onNavigate = onNavigate,
@@ -222,7 +221,6 @@ internal fun NowPlayingCompactBody(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     NowPlayingSongDetails(
-                        state = state,
                         song = song,
                         textAlign = TextAlign.Start,
                         onNavigate = onNavigate,

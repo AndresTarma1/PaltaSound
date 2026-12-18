@@ -7,8 +7,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -71,7 +73,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun LyricLineRow(
     line: LyricLine,
@@ -91,6 +93,7 @@ fun LyricLineRow(
     /** Desfase de la cascada en px. Se lee en la capa, nunca en la composición. */
     lagOffsetPx: () -> Float = { 0f },
     onClick: () -> Unit,
+    onDoubleClick: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -199,9 +202,10 @@ fun LyricLineRow(
     // lea limpia sobre el fondo, sin contenedores.
     val baseModifier = Modifier
         .fillMaxWidth()
-        .clickable(
+        .combinedClickable(
             interactionSource = interactionSource,
             indication = null,
+            onDoubleClick = onDoubleClick,
             onClick = onClick,
         )
         .pointerHoverIcon(PointerIcon.Hand)

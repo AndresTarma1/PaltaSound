@@ -501,6 +501,7 @@
     <string name="tab_lyrics">Letras</string>
     <string name="tab_cover">Portada</string>
     <string name="lyrics_sync_jump">Sincronizar</string>
+    <string name="lyrics_line_copied">Letra copiada al portapapeles</string>
     <string name="lyrics_instrumental">Instrumental</string>
     <string name="lyrics_provider_credit">Letra por %1$s</string>
     <string name="tab_queue">Cola</string>

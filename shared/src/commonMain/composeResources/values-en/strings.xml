@@ -493,6 +493,7 @@
     <string name="tab_lyrics">Lyrics</string>
     <string name="tab_cover">Cover</string>
     <string name="lyrics_sync_jump">Sync</string>
+    <string name="lyrics_line_copied">Line copied to clipboard</string>
     <string name="lyrics_instrumental">Instrumental</string>
     <string name="lyrics_provider_credit">Lyrics by %1$s</string>
     <string name="tab_queue">Queue</string>

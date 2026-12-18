@@ -30,6 +30,7 @@ import example.nucleus.generated.resources.lyrics_not_found
 import example.nucleus.generated.resources.lyrics_not_found_retry
 import example.nucleus.generated.resources.lyrics_provider_credit
 import example.nucleus.generated.resources.lyrics_retry
+import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.themes.AppShapes
@@ -91,6 +92,7 @@ fun LyricsContent(
                 modifier = Modifier.fillMaxSize(),
                 textAlign = textAlign == TextAlign.Start,
                 provider = providerCredit,
+                isPlaying = uiState.playbackState == PlaybackState.PLAYING,
             )
         }
         loading -> {

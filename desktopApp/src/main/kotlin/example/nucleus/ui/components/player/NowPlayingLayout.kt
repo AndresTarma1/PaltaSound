@@ -6,6 +6,7 @@ import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -14,6 +15,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -34,6 +45,7 @@ import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
@@ -104,9 +116,81 @@ fun NowPlayingLayout(
         extraBusy = { showMenu || showEqualizer },
     )
 
+    val playerViewModel = LocalPlayerViewModel.current
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        // El foco raíz recibe los atajos aunque no se haya pulsado nada: Espacio
+        // play/pausa, flechas ±5 s / volumen, M silencio, L letras, Q cola y V vídeo.
+        runCatching { focusRequester.requestFocus() }
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown ||
+                    event.isCtrlPressed || event.isAltPressed || event.isMetaPressed
+                ) {
+                    return@onPreviewKeyEvent false
+                }
+                val handled = when (event.key) {
+                    Key.Spacebar -> {
+                        playerViewModel.togglePlayPause()
+                        true
+                    }
+                    Key.DirectionLeft -> {
+                        val progress = playerViewModel.progressState.value
+                        playerViewModel.seekTo((progress.positionMs - 5_000L).coerceAtLeast(0L))
+                        true
+                    }
+                    Key.DirectionRight -> {
+                        val progress = playerViewModel.progressState.value
+                        val upper = if (progress.durationMs > 0L) progress.durationMs else Long.MAX_VALUE
+                        playerViewModel.seekTo((progress.positionMs + 5_000L).coerceAtMost(upper))
+                        true
+                    }
+                    Key.DirectionUp -> {
+                        playerViewModel.setVolume((playerViewModel.volume.value + 5).coerceIn(0, 100))
+                        true
+                    }
+                    Key.DirectionDown -> {
+                        playerViewModel.setVolume((playerViewModel.volume.value - 5).coerceIn(0, 100))
+                        true
+                    }
+                    Key.M -> {
+                        playerViewModel.toggleMute()
+                        true
+                    }
+                    Key.L -> {
+                        onTabSelected(
+                            if (selectedTab == NowPlayingTab.LYRICS) NowPlayingTab.COVER else NowPlayingTab.LYRICS,
+                        )
+                        true
+                    }
+                    Key.Q -> {
+                        onTabSelected(
+                            if (selectedTab == NowPlayingTab.QUEUE) NowPlayingTab.COVER else NowPlayingTab.QUEUE,
+                        )
+                        true
+                    }
+                    Key.V -> {
+                        val openVideo = onOpenVideoFullscreen
+                        if (openVideo != null) {
+                            openVideo()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    else -> false
+                }
+                if (handled) {
+                    autoHide.wakeFromIntent()
+                }
+                handled
+            }
             .onPointerEvent(PointerEventType.Move) { event ->
                 event.changes.firstOrNull()?.let { autoHide.onPointerMoved(it.position) }
             }
