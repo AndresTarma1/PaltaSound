@@ -189,8 +189,9 @@
     <string name="now_playing_background">Player background style</string>
     <string name="show_images">Show images</string>
     <string name="show_images_subtitle">Display cover images</string>
-    <string name="crossfade">Gapless between tracks</string>
-    <string name="crossfade_subtitle">The next track starts seamlessly with no silent gap when the previous one ends</string>
+    <string name="crossfade">Crossfade between tracks</string>
+    <string name="crossfade_subtitle">The next track fades in over the last seconds of the previous one</string>
+    <string name="crossfade_duration">Crossfade duration</string>
     <string name="seek_bar_style">Progress bar style</string>
     <string name="seek_bar_style_subtitle">Choose how the player bar looks</string>
     <string name="seek_bar_style_title">Bar style</string>

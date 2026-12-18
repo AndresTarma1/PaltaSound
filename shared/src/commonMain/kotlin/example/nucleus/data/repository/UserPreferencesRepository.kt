@@ -275,6 +275,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val USE_SYSTEM_ACCENT_COLOR = booleanPreferencesKey("use_system_accent_color")
         val HIGH_RES_COVER = booleanPreferencesKey("high_res_cover")
         val CROSSFADE = booleanPreferencesKey("crossfade")
+        val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration_seconds")
         val CACHE_IMAGES = booleanPreferencesKey("cache_images")
         val IMAGES_ENABLED = booleanPreferencesKey("images_enabled")
         val MINIMIZE_TO_TRAY = booleanPreferencesKey("minimize_to_tray")
@@ -1006,10 +1007,12 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     /** Usa el color de acento del sistema operativo (Windows/macOS/Linux) como seed del tema. */
     val useSystemAccentColor: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.USE_SYSTEM_ACCENT_COLOR] ?: false }
     val highResCoverArt: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIGH_RES_COVER] ?: true }
-    // Gapless por defecto: sin esta preferencia, mpv cerraba el dispositivo de audio
-    // entre pistas y se oia un hueco de silencio (el toggle se llama Crossfade en
-    // Ajustes, pero con un solo nucleo no hay fundido real: es gapless, no crossfade).
+    // Fundido cruzado real entre pistas (dos decks de mpv solapados). Si está apagado,
+    // se conserva el comportamiento gapless/configurable anterior.
     val crossfadeEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.CROSSFADE] ?: true }
+    val crossfadeDurationSeconds: Flow<Int> = dataStore.data.map {
+        (it[PreferencesKeys.CROSSFADE_DURATION] ?: 6).coerceIn(5, 10)
+    }
 
     val titleBarCenter: Flow<TitleBarCenterContent> = dataStore.data.map { pref ->
         val name = pref[PreferencesKeys.TITLE_BAR_CENTER] ?: TitleBarCenterContent.NOW_PLAYING.name
@@ -1138,6 +1141,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setCrossfadeEnabled(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.CROSSFADE] = enabled }
+    }
+
+    suspend fun setCrossfadeDurationSeconds(seconds: Int) {
+        dataStore.edit { it[PreferencesKeys.CROSSFADE_DURATION] = seconds.coerceIn(5, 10) }
     }
 
     suspend fun setCacheImages(enabled: Boolean) {

@@ -47,6 +47,7 @@ fun NowPlayingSettingsGroup() {
     val highResCover by viewModel.highResCoverArt.collectAsState()
     val imagesEnabled by viewModel.imagesEnabled.collectAsState()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsState()
+    val crossfadeDurationSeconds by viewModel.crossfadeDurationSeconds.collectAsState()
     val autoHideEnabled by viewModel.nowPlayingAutoHide.collectAsState()
     val coverSize by viewModel.nowPlayingCoverSize.collectAsState()
     val coverShadow by viewModel.nowPlayingCoverShadow.collectAsState()
@@ -148,10 +149,20 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Shuffle, null) },
             title = { Text(stringResource(Res.string.crossfade)) },
             subtitle = { Text(stringResource(Res.string.crossfade_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = crossfadeEnabled,
             onCheckedChange = { viewModel.setCrossfadeEnabled(it) }
+        )
+        SingleChoiceRow(
+            label = stringResource(Res.string.crossfade_duration),
+            icon = Icons.Rounded.Timer,
+            currentValue = "$crossfadeDurationSeconds s",
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            options = (5..10).map { it to "$it s" },
+            isSelected = { it == crossfadeDurationSeconds },
+            onSelect = { viewModel.setCrossfadeDurationSeconds(it) },
+            enabled = crossfadeEnabled,
         )
     }
     SettingsGroup(

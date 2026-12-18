@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.logging.Logger
 import kotlin.time.Duration.Companion.milliseconds
 
-class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
+class MpvAudioPlayer(
+    private val forceNullAudioOutput: Boolean = false,
+    private val cacheSeconds: Int = 45,
+    private val demuxerMaxBytes: Long = 52_428_800L,
+) {
     private val log = Logger.getLogger("MpvAudioPlayer")
     private var handle: MemorySegment? = null
 
@@ -35,6 +39,14 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
     /** True tras el primer PLAYBACK_RESTART de la carga actual (permite distinguir error mid-stream). */
     @Volatile
     private var playbackEverStarted = false
+
+    /** En [prepareUri] la carga se considera lista con FILE_LOADED aunque mpv siga pausado. */
+    @Volatile
+    private var completeLoadOnFileLoaded = false
+
+    /** True mientras el archivo actual se cargó pausado a propósito (deck de crossfade). */
+    @Volatile
+    private var launchedPaused = false
 
     // Se emite cuando la pista actual termina naturalmente (mpv END_FILE con razón EOF).
     private val _ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -123,8 +135,8 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
 // 3. Límites de memoria y control de búfer optimizado
                 MpvLib.mpv_set_property_string(it, "cache", "yes")
                 // Margen generoso: redes flojas / googlevideo a mitad de pista sin stall eterno.
-                MpvLib.mpv_set_property_string(it, "cache-secs", "45")
-                MpvLib.mpv_set_property_string(it, "demuxer-max-bytes", "52428800") // 50 MiB
+                MpvLib.mpv_set_property_string(it, "cache-secs", cacheSeconds.coerceAtLeast(1).toString())
+                MpvLib.mpv_set_property_string(it, "demuxer-max-bytes", demuxerMaxBytes.coerceAtLeast(1L).toString())
                 MpvLib.mpv_set_property_string(it, "demuxer-max-back-bytes", "10485760") // 10 MiB
                 MpvLib.mpv_set_property_string(it, "cache-pause", "yes")
                 MpvLib.mpv_set_property_string(it, "cache-pause-initial", "yes")
@@ -173,11 +185,21 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
 
                     MpvLib.MPV_EVENT_PLAYBACK_RESTART -> {
                         // El nuevo archivo se está decodificando/reproduciendo (también se dispara
-                        // después de búsquedas — inofensivo).
-                        playbackEverStarted = true
+                        // después de búsquedas — inofensivo). Si está pausado (deck preparado para
+                        // crossfade) no debe reportarse como reproduciendo.
+                        if (!launchedPaused) {
+                            playbackEverStarted = true
+                            _isPlaying.value = true
+                        }
                         _isBuffering.value = false
-                        _isPlaying.value = true
                         loadResult.takeIf { !it.isCompleted }?.complete(true)
+                    }
+
+                    MpvLib.MPV_EVENT_FILE_LOADED -> {
+                        if (completeLoadOnFileLoaded) {
+                            completeLoadOnFileLoaded = false
+                            loadResult.takeIf { !it.isCompleted }?.complete(true)
+                        }
                     }
 
                     MpvLib.MPV_EVENT_END_FILE -> {
@@ -229,6 +251,8 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
             loadResult.takeIf { !it.isCompleted }?.complete(false)
             loadResult = CompletableDeferred()
             playbackEverStarted = false
+            completeLoadOnFileLoaded = false
+            launchedPaused = false
             // Hasta que el nuevo archivo realmente inicie, reportar que no se reproduce para que la
             // UI se mantenga en LOADING en lugar de cambiar a PLAYING con el estado residual de la
             // pista anterior.
@@ -238,8 +262,36 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
                 withContext(Dispatchers.IO) {
                     MpvLib.mpv_set_property_string(h, "user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0")
                     MpvLib.mpv_set_property_string(h, "referrer", "https://music.youtube.com")
-                    MpvLib.mpv_command(h, arrayOf("loadfile", uri, "replace", null))
+                    // Despausar antes del loadfile evita que PLAYBACK_RESTART llegue con pause=yes
+                    // (race con el setter posterior) y se pierda el estado de reproducción.
                     MpvLib.mpv_set_property_string(h, "pause", "no")
+                    MpvLib.mpv_command(h, arrayOf("loadfile", uri, "replace", null))
+                }
+            }
+        }
+    }
+
+    /**
+     * Carga [uri] en pausa y en silencio para usarla como siguiente pista de un crossfade.
+     * [awaitPlaybackStarted] devuelve true en cuanto el archivo está listo (FILE_LOADED).
+     */
+    fun prepareUri(uri: String) {
+        handle?.let { h ->
+            openUriJob?.cancel()
+            loadResult.takeIf { !it.isCompleted }?.complete(false)
+            loadResult = CompletableDeferred()
+            playbackEverStarted = false
+            completeLoadOnFileLoaded = true
+            launchedPaused = true
+            _isPlaying.value = false
+            _isBuffering.value = false
+            openUriJob = scope.launch {
+                withContext(Dispatchers.IO) {
+                    MpvLib.mpv_set_property_string(h, "user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0")
+                    MpvLib.mpv_set_property_string(h, "referrer", "https://music.youtube.com")
+                    MpvLib.mpv_set_property_string(h, "pause", "yes")
+                    MpvLib.mpv_set_property_string(h, "volume", "0")
+                    MpvLib.mpv_command(h, arrayOf("loadfile", uri, "replace", null))
                 }
             }
         }
@@ -260,7 +312,11 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
      */
     fun play() {
         handle?.let {
+            launchedPaused = false
             MpvLib.mpv_set_property_string(it, "pause", "no")
+            // Un deck preparado en pausa no recibió PLAYBACK_RESTART con reproducción real;
+            // al reanudarlo ya cuenta como iniciado para el watchdog de buffering.
+            playbackEverStarted = true
             // El ticker / paused-for-cache afinarán PLAYING vs BUFFERING.
             if (!_isBuffering.value) {
                 _isPlaying.value = true
@@ -279,6 +335,9 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
     fun stop() {
         handle?.let {
             MpvLib.mpv_command(it, arrayOf("stop", null))
+            completeLoadOnFileLoaded = false
+            launchedPaused = false
+            loadResult.takeIf { !it.isCompleted }?.complete(false)
             _isPlaying.value = false
             _isBuffering.value = false
             playbackEverStarted = false
@@ -354,8 +413,9 @@ class MpvAudioPlayer(private val forceNullAudioOutput: Boolean = false) {
         }
         set(value) {
             handle?.let {
-                val vol = (value * 100).toInt().coerceIn(0, 100)
-                MpvLib.mpv_set_property_string(it, "volume", "$vol")
+                // Float con decimales: el ramp de crossfade necesita pasos suaves, no 1 % entero.
+                val vol = (value * 100f).coerceIn(0f, 100f)
+                MpvLib.mpv_set_property_string(it, "volume", vol.toString())
             }
         }
 

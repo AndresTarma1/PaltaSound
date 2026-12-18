@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.account.AccountManager
 import example.nucleus.data.remote.ApiService
+import example.nucleus.data.repository.AudioQuality
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.db.DatabaseDao
@@ -142,8 +143,33 @@ class PlayerViewModel(
     private var fetchMoreJob: Job? = null
     private var prefetchJob: Job? = null
     private var reconnectWatchJob: Job? = null
+    private var crossfadeWatchJob: Job? = null
+    private var crossfadePrepareJob: Job? = null
+    private var crossfadePrepareSongId: String? = null
+    @Volatile
+    private var crossfadePrepareFailedSongId: String? = null
+    @Volatile
+    private var crossfadePrepareFailedAtMs: Long = 0L
+    @Volatile
+    private var preparedCrossfade: PreparedCrossfade? = null
+    @Volatile
+    private var crossfadeEnabledPref: Boolean = true
+    @Volatile
+    private var crossfadeDurationMs: Long = 6_000L
     private var playRequestId = 0L
     private var currentQueue: Queue? = null
+
+    private data class CrossfadeSource(
+        val url: String,
+        val playbackData: PlaybackData?,
+        val quality: AudioQuality?,
+    )
+
+    private data class PreparedCrossfade(
+        val songId: String,
+        val playbackData: PlaybackData?,
+        val quality: AudioQuality?,
+    )
 
     /** Verdadero cuando el usuario activó el modo sin conexión, o una sonda de conectividad indica que estamos fuera de línea. */
     private suspend fun isEffectivelyOffline(): Boolean =
@@ -264,7 +290,19 @@ class PlayerViewModel(
 
         viewModelScope.launch {
             userPreferences.crossfadeEnabled.collect { enabled ->
+                crossfadeEnabledPref = enabled
                 playerService.setCrossfadeEnabled(enabled)
+                if (enabled) {
+                    startCrossfadeWatcher()
+                } else {
+                    cancelCrossfadePlan()
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferences.crossfadeDurationSeconds.collect { seconds ->
+                crossfadeDurationMs = seconds.coerceIn(5, 10) * 1000L
             }
         }
 
@@ -294,7 +332,10 @@ class PlayerViewModel(
 
                 when (state) {
                     PlaybackState.PLAYING -> consecutiveFailures = 0 // una pista realmente inició
-                    PlaybackState.ENDED -> onTrackEnded()
+                    PlaybackState.ENDED -> {
+                        cancelCrossfadePlan()
+                        onTrackEnded()
+                    }
                     PlaybackState.ERROR -> log.warning("Error de reproducción; el usuario puede reintentar manualmente")
                     else -> Unit
                 }
@@ -952,6 +993,7 @@ class PlayerViewModel(
     }
 
     fun stop() {
+        cancelCrossfadePlan()
         resolveJob?.cancel()
         playRequestId += 1
         playerService.stop()
@@ -1140,6 +1182,7 @@ class PlayerViewModel(
      * @param resumePositionMs si > 0, reanuda cerca de esa posición tras re-resolver (stall mid-track).
      */
     private fun resolveAndPlay(song: MediaMetadata, resumePositionMs: Long = 0L) {
+        cancelCrossfadePlan()
         resolveJob?.cancel()
         reconnectWatchJob?.cancel()
         playRequestId += 1
@@ -1282,6 +1325,7 @@ class PlayerViewModel(
                 }
 
                 prefetchNext()
+                if (!liveRequest) startCrossfadeWatcher()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1390,6 +1434,212 @@ class PlayerViewModel(
                 retry()
             }
         }
+    }
+
+    /** Cancela el plan de crossfade en curso y descarta la pista precargada. */
+    private fun cancelCrossfadePlan() {
+        crossfadeWatchJob?.cancel()
+        crossfadeWatchJob = null
+        crossfadePrepareJob?.cancel()
+        crossfadePrepareJob = null
+        crossfadePrepareSongId = null
+        crossfadePrepareFailedSongId = null
+        crossfadePrepareFailedAtMs = 0L
+        preparedCrossfade = null
+        playerService.discardPreparedCrossfade()
+    }
+
+    private fun isCrossfadeTargetStillValid(currentId: String, nextId: String): Boolean {
+        val s = _uiState.value
+        if (s.currentSong?.id != currentId) return false
+        val idx = PlayerQueueCoordinator.nextIndex(s) ?: return false
+        val ns = s.queueSession.order.getOrNull(idx)?.let(s.queueSession.items::getOrNull) ?: return false
+        return ns.id == nextId
+    }
+
+    /** Resuelve y precarga la siguiente pista cuando falta poco para el final. */
+    private fun startCrossfadeWatcher() {
+        crossfadeWatchJob?.cancel()
+        crossfadePrepareJob?.cancel()
+        crossfadePrepareJob = null
+        crossfadePrepareSongId = null
+        crossfadePrepareFailedSongId = null
+        crossfadePrepareFailedAtMs = 0L
+        preparedCrossfade = null
+        if (_uiState.value.currentSong == null) return
+        crossfadeWatchJob = viewModelScope.launch {
+            while (isActive) {
+                delay(120L)
+                val state = _uiState.value
+                val currentSong = state.currentSong ?: break
+                if (listenTogetherGuestMode || currentSong.isLive || !crossfadeEnabledPref) continue
+                if (playerService.playbackState.value != PlaybackState.PLAYING) continue
+                val durationMs = playerService.duration.value
+                if (durationMs <= 500L) continue
+                val remainingMs = durationMs - playerService.position.value
+                val nextIndex = PlayerQueueCoordinator.nextIndex(state) ?: continue
+                val nextSong = state.queueSession.order.getOrNull(nextIndex)
+                    ?.let(state.queueSession.items::getOrNull) ?: continue
+                if (nextSong.isLive) continue
+
+                // Si cambió la siguiente pista (shuffle, playNext, cola nueva), invalidar lo preparado.
+                if (crossfadePrepareSongId != null && crossfadePrepareSongId != nextSong.id) {
+                    crossfadePrepareJob?.cancel()
+                    crossfadePrepareJob = null
+                    crossfadePrepareSongId = null
+                    crossfadePrepareFailedSongId = null
+                    crossfadePrepareFailedAtMs = 0L
+                    if (preparedCrossfade?.songId != nextSong.id) {
+                        preparedCrossfade = null
+                        playerService.discardPreparedCrossfade()
+                    }
+                }
+                if (preparedCrossfade != null && preparedCrossfade?.songId != nextSong.id) {
+                    preparedCrossfade = null
+                    playerService.discardPreparedCrossfade()
+                }
+
+                val fadeMs = minOf(crossfadeDurationMs, (durationMs / 2).coerceAtLeast(1_000L))
+                if (fadeMs < 800L) continue
+                val prepareWindowMs = fadeMs + 12_000L
+                val prepareFailedRecently = crossfadePrepareFailedSongId == nextSong.id &&
+                    System.currentTimeMillis() - crossfadePrepareFailedAtMs < 5_000L
+                if (remainingMs in 1L..prepareWindowMs &&
+                    preparedCrossfade?.songId != nextSong.id &&
+                    crossfadePrepareJob?.isActive != true &&
+                    !prepareFailedRecently
+                ) {
+                    val targetCurrentId = currentSong.id
+                    val targetNextId = nextSong.id
+                    crossfadePrepareSongId = targetNextId
+                    val prefetch = prefetchJob
+                    crossfadePrepareJob = viewModelScope.launch(Dispatchers.IO) {
+                        var failed = false
+                        try {
+                            prefetch?.join()
+                            val source = resolveCrossfadeSource(nextSong)
+                            if (source == null) {
+                                failed = true
+                                return@launch
+                            }
+                            if (!isCrossfadeTargetStillValid(targetCurrentId, targetNextId)) return@launch
+                            val loaded = playerService.prepareCrossfade(source.url, timeoutMs = 12_000L)
+                            if (!loaded) {
+                                failed = true
+                                return@launch
+                            }
+                            if (!isCrossfadeTargetStillValid(targetCurrentId, targetNextId)) {
+                                playerService.discardPreparedCrossfade()
+                                return@launch
+                            }
+                            preparedCrossfade = PreparedCrossfade(
+                                songId = targetNextId,
+                                playbackData = source.playbackData,
+                                quality = source.quality,
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            failed = true
+                            Napier.w("Crossfade prepare failed for ${nextSong.id}: ${e.message}")
+                        } finally {
+                            if (failed) {
+                                crossfadePrepareFailedSongId = targetNextId
+                                crossfadePrepareFailedAtMs = System.currentTimeMillis()
+                            }
+                        }
+                    }
+                }
+
+                val ready = preparedCrossfade
+                if (remainingMs in 350L..fadeMs && ready?.songId == nextSong.id) {
+                    val rampMs = remainingMs.coerceAtMost(fadeMs).coerceAtLeast(350L)
+                    val started = playerService.startCrossfade(rampMs)
+                    if (!started) {
+                        preparedCrossfade = null
+                        playerService.discardPreparedCrossfade()
+                        continue
+                    }
+                    preparedCrossfade = null
+                    crossfadePrepareJob?.cancel()
+                    crossfadePrepareJob = null
+                    crossfadePrepareSongId = null
+                    advanceAfterCrossfade(
+                        nextSong = nextSong,
+                        nextIndex = nextIndex,
+                        expectedCurrentId = currentSong.id,
+                        playbackData = ready.playbackData,
+                        quality = ready.quality,
+                    )
+                    break
+                }
+            }
+        }
+    }
+
+    private suspend fun resolveCrossfadeSource(song: MediaMetadata): CrossfadeSource? {
+        if (song.isLive) return null
+        val cachedFile = withContext(Dispatchers.IO) { DownloadService.getCachedFile(song.id) }
+        if (cachedFile != null) return CrossfadeSource(cachedFile.absolutePath, null, null)
+        if (isEffectivelyOffline()) return null
+        val quality = streamResolver.currentAudioQuality()
+        if (!YtDlpResolver.needsYtDlp(song.id)) {
+            val playbackData = try {
+                withContext(Dispatchers.IO) { streamResolver.resolveAudioStream(song.id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.w("Crossfade in-process resolve failed for ${song.id}: ${e.message}")
+                null
+            }
+            if (playbackData?.isLive == true) return null
+            val url = playbackData?.streamUrl
+            if (!url.isNullOrBlank()) {
+                playbackData.playbackTracking?.videostatsPlaybackUrl?.baseUrl
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { trackingUrlCache[song.id] = it }
+                return CrossfadeSource(url, playbackData, quality)
+            }
+        }
+        val ytUrl = try {
+            withContext(Dispatchers.IO) { YtDlpResolver.resolveAudioUrl(song.id, quality) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Napier.w("Crossfade yt-dlp resolve failed for ${song.id}: ${e.message}")
+            null
+        }
+        return if (!ytUrl.isNullOrBlank()) CrossfadeSource(ytUrl, null, null) else null
+    }
+
+    /** Actualiza cola/UI cuando el crossfade ya cambió el audio al siguiente tema. */
+    private fun advanceAfterCrossfade(
+        nextSong: MediaMetadata,
+        nextIndex: Int,
+        expectedCurrentId: String,
+        playbackData: PlaybackData?,
+        quality: AudioQuality?,
+    ) {
+        val state = _uiState.value
+        if (state.currentSong?.id != expectedCurrentId) return
+        _progressState.update {
+            it.copy(positionMs = 0L, durationMs = nextSong.duration.toLong() * 1000L)
+        }
+        _uiState.update { s ->
+            if (s.currentSong?.id != expectedCurrentId) s else s.copy(
+                currentSong = nextSong,
+                currentIndex = nextIndex,
+                error = null,
+                queueSession = s.queueSession.copy(currentIndex = nextIndex),
+                lastPlaybackData = playbackData,
+                lastResolvedAtEpochMs = if (playbackData != null) System.currentTimeMillis() else 0L,
+                lastRequestedQuality = quality,
+            )
+        }
+        checkAndFetchMoreSongs(_uiState.value, nextIndex)
+        viewModelScope.launch(Dispatchers.IO) { cacheSongMetadata(nextSong) }
+        prefetchNext()
+        startCrossfadeWatcher()
     }
 
     /**
