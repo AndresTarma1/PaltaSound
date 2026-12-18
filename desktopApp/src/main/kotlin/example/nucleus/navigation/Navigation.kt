@@ -82,6 +82,9 @@ import example.nucleus.ui.screens.library.CsvImportProgressOverlay
 import example.nucleus.ui.screens.library.StatsScreen
 import example.nucleus.viewmodels.LibraryPlaylistsViewModel
 import example.nucleus.viewmodels.PlayerViewModel
+import example.nucleus.viewmodels.SongVideoViewModel
+import example.nucleus.player.YouTubePlayerService
+import example.nucleus.ui.youtube.SongVideoOverlay
 import org.koin.compose.koinInject
 import example.nucleus.ui.screens.*
 import example.nucleus.ui.screens.album.AlbumScreenRoute
@@ -132,6 +135,7 @@ fun NavigationDesktop(
     appMode: AppMode,
     nowPlayingOverlay: Boolean = false,
     onNowPlayingOverlayChange: (Boolean) -> Unit = {},
+    videoOverlayVisible: Boolean = false,
     listenTogetherPanelOpen: Boolean = false,
     onListenTogetherPanelOpenChange: (Boolean) -> Unit = {},
 ) {
@@ -158,6 +162,8 @@ fun NavigationDesktop(
 
     val playerViewModel = LocalPlayerViewModel.current
     val snackbarHostState = LocalSnackbarHostState.current
+    val songVideoViewModel: SongVideoViewModel = koinInject()
+    val youtubePlayerService: YouTubePlayerService = koinInject()
     val playlistsViewModel = koinInject<LibraryPlaylistsViewModel>()
     val csvImportState by playlistsViewModel.csvImportState.collectAsState()
 //    val youtubePlayerService: YouTubePlayerService = koinInject()
@@ -490,10 +496,10 @@ fun NavigationDesktop(
                         // consumir Escape antes de que esto navegue atrás.
                         .onKeyEvent { event ->
                             event.type == KeyEventType.KeyDown && (event.key == Key.Escape || event.key == Key.Back) && when {
-//                                youtubeFullscreen -> {
-//                                    youtubePlayerService.setFullscreen(false)
-//                                    true
-//                                }
+                                videoOverlayVisible -> {
+                                    songVideoViewModel.closeFullscreen()
+                                    true
+                                }
 
                                 nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying -> {
                                     closeNowPlaying()
@@ -508,7 +514,7 @@ fun NavigationDesktop(
                                 else -> false
                             }
                         }
-                        .pointerInput(nowPlayingOverlay) {
+                        .pointerInput(nowPlayingOverlay, videoOverlayVisible) {
                             awaitPointerEventScope {
                                 while (true) {
                                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -516,7 +522,9 @@ fun NavigationDesktop(
                                             8
                                         )
                                     ) {
-                                        if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
+                                        if (videoOverlayVisible) {
+                                            songVideoViewModel.closeFullscreen()
+                                        } else if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
                                             closeNowPlaying()
                                         } else if (rootComponent.canGoBack()) {
                                             rootComponent.onBack()
@@ -906,7 +914,7 @@ fun NavigationDesktop(
                         // solo funde el cromo (200ms) mientras la portada viaja
                         // por sharedBounds (300ms). Sin reemplazo de pantalla.
                         AnimatedVisibility(
-                            visible = nowPlayingOverlay,
+                            visible = nowPlayingOverlay && !videoOverlayVisible,
                             enter = if (animationsEnabled) {
                                 fadeIn(tween(200))
                             } else EnterTransition.None,
@@ -919,6 +927,27 @@ fun NavigationDesktop(
                                 viewModel = playerViewModel,
                                 onNavigate = { rootComponent.navigateTo(it) },
                                 onBack = { closeNowPlaying() },
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = this,
+                            )
+                        }
+
+                        // Overlay de vídeo fullscreen de la canción: la portada
+                        // viaja por sharedBounds con la escena de vídeo (misma
+                        // animación que MiniPlayer ↔ Now Playing).
+                        AnimatedVisibility(
+                            visible = videoOverlayVisible,
+                            enter = if (animationsEnabled) {
+                                fadeIn(tween(200))
+                            } else EnterTransition.None,
+                            exit = if (animationsEnabled) {
+                                fadeOut(tween(HeroCoverMorphMs))
+                            } else ExitTransition.None,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            SongVideoOverlay(
+                                viewModel = songVideoViewModel,
+                                playerService = youtubePlayerService,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = this,
                             )

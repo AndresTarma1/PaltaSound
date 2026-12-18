@@ -82,6 +82,7 @@ import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.CrashReport
 import example.nucleus.data.repository.CrashReportRepository
 import example.nucleus.data.repository.LayoutMode
+import example.nucleus.data.repository.SongVideoWindowMode
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.MotionProfile
 import example.nucleus.data.repository.ThemeConfigRepository
@@ -106,7 +107,6 @@ import example.nucleus.navigation.RootComponent
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.platform.Platform
 import example.nucleus.player.PlaybackState
-import example.nucleus.player.YouTubePlayerService
 import example.nucleus.ui.components.CoilSetup
 import example.nucleus.ui.components.artwork.ArtworkColors
 import example.nucleus.ui.components.artwork.LocalArtworkColors
@@ -125,7 +125,6 @@ import example.nucleus.ui.helpers.LocalWindowFullscreenTest
 import example.nucleus.ui.helpers.WindowFullscreenCurtain
 import example.nucleus.ui.helpers.WindowFullscreenTestState
 import example.nucleus.ui.themes.AppTheme
-import example.nucleus.ui.youtube.SongVideoFullscreenWindow
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalAnimatedBackground
 import example.nucleus.ui.themes.LocalAppBackdrop
@@ -212,7 +211,6 @@ fun NucleusApplicationScope.App(
     windowState: WindowState,
     startHidden: Boolean = false,
 ) {
-    val appScope = this
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -326,9 +324,90 @@ fun NucleusApplicationScope.App(
     val syncUtils: SyncUtils = koinInject()
     val themeConfigRepository: ThemeConfigRepository = koinInject()
     val songVideoViewModel: SongVideoViewModel = koinInject()
-    val youtubePlayerService: YouTubePlayerService = koinInject()
     val songVideoFullscreen by remember(songVideoViewModel) { songVideoViewModel.fullscreen }
         .collectAsState(initial = false)
+    val videoWindowMode by remember(songVideoViewModel) { songVideoViewModel.windowMode }
+        .collectAsState(initial = SongVideoWindowMode.FULLSCREEN)
+    var videoOverlayVisible by remember { mutableStateOf(false) }
+    var videoPlacementActive by remember { mutableStateOf(false) }
+    var videoRestorePlacement by remember { mutableStateOf(WindowPlacement.Floating) }
+    var videoRestoreSize by remember { mutableStateOf(windowState.size) }
+    var videoRestorePosition by remember { mutableStateOf(windowState.position) }
+
+    // Entrada al vídeo: si el modo elegido (pantalla completa o maximizada)
+    // requiere cambiar la ventana principal, se hace bajo la cortina y el
+    // overlay compartido entra al desvelar la cortina.
+    LaunchedEffect(songVideoFullscreen, videoWindowMode) {
+        if (!songVideoFullscreen) return@LaunchedEffect
+        if (!videoPlacementActive) {
+            videoPlacementActive = true
+            videoRestorePlacement = windowState.placement
+            videoRestoreSize = windowState.size
+            videoRestorePosition = windowState.position
+        }
+        val target = when (videoWindowMode) {
+            SongVideoWindowMode.FULLSCREEN -> WindowPlacement.Fullscreen
+            SongVideoWindowMode.MAXIMIZED -> WindowPlacement.Maximized
+        }
+        if (windowState.placement != target) {
+            fullscreenCoverAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(100, easing = FastOutSlowInEasing),
+            )
+            windowState.placement = target
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+            delay(40)
+            fullscreenCoverAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(140, easing = FastOutSlowInEasing),
+            )
+        }
+        // El shared transition arranca con la ventana ya en su placement final
+        // y la cortina fuera, para que el morph portada -> vídeo se vea entero.
+        videoOverlayVisible = true
+        if (fullscreenCoverAlpha.value > 0.001f) {
+            fullscreenCoverAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(140, easing = FastOutSlowInEasing),
+            )
+        }
+    }
+
+    // Salida: primero se anima el shared transition de vuelta a Now Playing y,
+    // cuando el overlay ya se liberó (y purgó la memoria de vídeo), se restaura
+    // el placement/tamaño/posición anterior bajo la cortina.
+    LaunchedEffect(songVideoFullscreen) {
+        if (songVideoFullscreen) return@LaunchedEffect
+        videoOverlayVisible = false
+        if (!videoPlacementActive) return@LaunchedEffect
+        songVideoViewModel.awaitSessionClosed()
+        val restore = videoRestorePlacement
+        val restoreSize = videoRestoreSize
+        val restorePosition = videoRestorePosition
+        if (windowState.placement != restore) {
+            fullscreenCoverAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(100, easing = FastOutSlowInEasing),
+            )
+            windowState.placement = restore
+            if (restore == WindowPlacement.Floating) {
+                windowState.size = restoreSize
+                windowState.position = restorePosition
+            }
+            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+            delay(40)
+            fullscreenCoverAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(140, easing = FastOutSlowInEasing),
+            )
+        } else if (fullscreenCoverAlpha.value > 0.001f) {
+            fullscreenCoverAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(140, easing = FastOutSlowInEasing),
+            )
+        }
+        videoPlacementActive = false
+    }
     val ytmSyncEnabled by remember(userPreferences) { userPreferences.ytmSyncEnabled }.collectAsState(
         false
     )
@@ -600,7 +679,46 @@ fun NucleusApplicationScope.App(
                         minimumSize = DpSize(900.dp, 600.dp),
                         onPreviewKeyEvent = { event ->
                             if (event.type == KeyEventType.KeyDown) {
-                                when {
+                                val videoHandled = if (songVideoFullscreen || videoOverlayVisible) {
+                                    when (event.key) {
+                                        Key.Escape, Key.Back -> {
+                                            songVideoViewModel.closeFullscreen()
+                                            true
+                                        }
+                                        Key.Spacebar -> {
+                                            songVideoViewModel.togglePlayPause()
+                                            true
+                                        }
+                                        Key.DirectionLeft -> {
+                                            songVideoViewModel.seekRelative(-5_000L)
+                                            true
+                                        }
+                                        Key.DirectionRight -> {
+                                            songVideoViewModel.seekRelative(5_000L)
+                                            true
+                                        }
+                                        Key.DirectionUp -> {
+                                            songVideoViewModel.nudgeVolume(5)
+                                            true
+                                        }
+                                        Key.DirectionDown -> {
+                                            songVideoViewModel.nudgeVolume(-5)
+                                            true
+                                        }
+                                        Key.M -> {
+                                            songVideoViewModel.toggleMute()
+                                            true
+                                        }
+                                        Key.F -> {
+                                            songVideoViewModel.toggleWindowMode()
+                                            true
+                                        }
+                                        else -> false
+                                    }
+                                } else false
+                                if (videoHandled) {
+                                    true
+                                } else when {
                                     event.isCtrlPressed && event.key == Key.S -> {
                                         showSearchDialog = true
                                         true
@@ -816,6 +934,7 @@ fun NucleusApplicationScope.App(
                                                 onNowPlayingOverlayChange = {
                                                     nowPlayingOverlay = it
                                                 },
+                                                videoOverlayVisible = videoOverlayVisible,
                                                 listenTogetherPanelOpen = listenTogetherPanelOpen,
                                                 onListenTogetherPanelOpenChange = { listenTogetherPanelOpen = it },
                                             )
@@ -824,7 +943,7 @@ fun NucleusApplicationScope.App(
                                 }
 
 
-                                if (isOnNowPlaying) {
+                                if (isOnNowPlaying && !videoOverlayVisible && !songVideoFullscreen && !videoPlacementActive) {
                                     titleBar()
                                 }
 
@@ -838,15 +957,13 @@ fun NucleusApplicationScope.App(
                                 }
                             }
                         }
-                        WindowFullscreenCurtain { fullscreenCoverAlpha.value }
-
-                        // Ventana aparte para el vídeo fullscreen de la canción:
-                        // la principal no cambia de tamaño ni de layout.
-                        SongVideoFullscreenWindow(
-                            scope = appScope,
-                            viewModel = songVideoViewModel,
-                            playerService = youtubePlayerService,
-                            visible = songVideoFullscreen,
+                        WindowFullscreenCurtain(
+                            alpha = { fullscreenCoverAlpha.value },
+                            color = if (songVideoFullscreen || videoOverlayVisible || videoPlacementActive) {
+                                Color.Black
+                            } else {
+                                MaterialTheme.colorScheme.background
+                            },
                         )
                         }
                     }

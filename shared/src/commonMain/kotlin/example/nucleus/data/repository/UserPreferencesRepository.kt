@@ -243,6 +243,12 @@ enum class UiDensity {
     COMPACT,
 }
 
+/** Modo de ventana del reproductor de vídeo de una canción. */
+enum class SongVideoWindowMode {
+    FULLSCREEN,
+    MAXIMIZED,
+}
+
 /** Tamaño de la carátula grande de Now Playing. */
 enum class NowPlayingCoverSize {
     SMALL,
@@ -352,6 +358,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val SABR_ENABLED = booleanPreferencesKey("sabr_enabled")
         val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
         val SONG_VIDEO_ENABLED = booleanPreferencesKey("song_video_enabled")
+        val SONG_VIDEO_WINDOW_MODE = stringPreferencesKey("song_video_window_mode")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val BLUR_EFFECT_ENABLED = booleanPreferencesKey("blur_effect_enabled")
         val REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
@@ -834,6 +841,20 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setSongVideoEnabled(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.SONG_VIDEO_ENABLED] = enabled }
+    }
+
+    /** Pantalla completa (oculta taskbar) o maximizada para el vídeo fullscreen. */
+    val songVideoWindowMode: Flow<SongVideoWindowMode> = dataStore.data.map { prefs ->
+        val name = prefs[PreferencesKeys.SONG_VIDEO_WINDOW_MODE]
+        try {
+            SongVideoWindowMode.valueOf(name ?: SongVideoWindowMode.FULLSCREEN.name)
+        } catch (_: Exception) {
+            SongVideoWindowMode.FULLSCREEN
+        }
+    }
+
+    suspend fun setSongVideoWindowMode(mode: SongVideoWindowMode) {
+        dataStore.edit { it[PreferencesKeys.SONG_VIDEO_WINDOW_MODE] = mode.name }
     }
 
     /** Efecto Liquid Glass (Haze Glass, BETA) en mini reproductor, barra y botones. Default off. */

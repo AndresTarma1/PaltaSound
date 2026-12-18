@@ -1072,6 +1072,10 @@
     <string name="song_video_mute">Mute</string>
     <string name="song_video_unmute">Unmute</string>
     <string name="song_video_close">Close</string>
+    <string name="song_video_exit_video">Exit video</string>
+    <string name="song_video_window_mode">Window mode</string>
+    <string name="song_video_window_mode_fullscreen">Fullscreen</string>
+    <string name="song_video_window_mode_maximized">Maximized</string>
     <string name="live_badge">LIVE</string>
     <string name="settings_tab_theme_color">Theme &amp; color</string>
     <string name="settings_tab_layout">Layout</string>

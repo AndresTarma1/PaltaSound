@@ -25,6 +25,7 @@ import org.koin.compose.koinInject
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.NowPlayingCoverSize
+import example.nucleus.data.repository.SongVideoWindowMode
 import kotlin.math.roundToInt
 
 /**
@@ -53,6 +54,7 @@ fun NowPlayingSettingsGroup() {
     val coverReflection by viewModel.nowPlayingCoverReflection.collectAsState()
     val canvasEnabled by viewModel.canvasEnabled.collectAsState()
     val songVideoEnabled by viewModel.songVideoEnabled.collectAsState()
+    val songVideoWindowMode by viewModel.songVideoWindowMode.collectAsState()
 
     val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
     val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
@@ -149,10 +151,27 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Fullscreen, null) },
             title = { Text(stringResource(Res.string.song_video_enabled)) },
             subtitle = { Text(stringResource(Res.string.song_video_enabled_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = songVideoEnabled,
             onCheckedChange = { viewModel.setSongVideoEnabled(it) },
+        )
+        SingleChoiceRow(
+            label = stringResource(Res.string.song_video_window_mode),
+            icon = Icons.Rounded.Fullscreen,
+            currentValue = stringResource(
+                when (songVideoWindowMode) {
+                    SongVideoWindowMode.FULLSCREEN -> Res.string.song_video_window_mode_fullscreen
+                    SongVideoWindowMode.MAXIMIZED -> Res.string.song_video_window_mode_maximized
+                },
+            ),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            options = listOf(
+                SongVideoWindowMode.FULLSCREEN to stringResource(Res.string.song_video_window_mode_fullscreen),
+                SongVideoWindowMode.MAXIMIZED to stringResource(Res.string.song_video_window_mode_maximized),
+            ),
+            isSelected = { it == songVideoWindowMode },
+            onSelect = { viewModel.setSongVideoWindowMode(it) },
         )
     }
     SettingsGroup(

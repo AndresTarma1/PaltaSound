@@ -1078,6 +1078,10 @@
     <string name="song_video_mute">Silenciar</string>
     <string name="song_video_unmute">Activar sonido</string>
     <string name="song_video_close">Cerrar</string>
+    <string name="song_video_exit_video">Salir del vídeo</string>
+    <string name="song_video_window_mode">Modo de ventana</string>
+    <string name="song_video_window_mode_fullscreen">Pantalla completa</string>
+    <string name="song_video_window_mode_maximized">Maximizada</string>
     <string name="live_badge">EN VIVO</string>
     <string name="settings_tab_theme_color">Tema y color</string>
     <string name="settings_tab_layout">Disposición</string>

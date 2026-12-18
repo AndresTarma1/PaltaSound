@@ -361,28 +361,40 @@ class MpvVideoPlayer {
 
     private fun teardown() {
         failed = true
+        wantsPlay = false
         eventLoopRunning = false
         renderRunning = false
+        tickJob?.cancel()
+        tickJob = null
         renderThread?.let { thread ->
             runCatching { thread.join(2_000) }
         }
         renderThread = null
         renderContext?.let { ctx -> runCatching { MpvLib.mpv_render_context_free(ctx) } }
         renderContext = null
-        tickJob?.cancel()
-        tickJob = null
         handle?.let { h ->
             runCatching { MpvLib.mpv_command(h, arrayOf("stop")) }
             runCatching { MpvLib.mpv_wakeup(h) }
-            runCatching { MpvLib.mpv_terminate_destroy(h) }
         }
+        // El hilo de eventos debe salir de mpv_wait_event antes de destruir el
+        // cliente; si sigue bloqueado, terminate_destroy podría colgarse.
+        val events = eventThread
+        eventThread = null
+        events?.let { thread -> runCatching { thread.join(1_500) } }
+        handle?.let { h -> runCatching { MpvLib.mpv_terminate_destroy(h) } }
         handle = null
         d3d11Output?.close()
         d3d11Output = null
+        pendingAudioUrl = null
+        pendingSeekMs = 0L
+        frameListeners.clear()
         _textureInfo.value = null
         _isPlaying.value = false
         _isBuffering.value = false
-        eventThread = null
+        _positionMs.value = 0L
+        _durationMs.value = 0L
+        _videoSize.value = 0 to 0
+        _error.value = null
         initializing.set(false)
     }
 

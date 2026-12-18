@@ -208,8 +208,24 @@ class YouTubePlayerService {
         currentSabrFiles = null
     }
 
+    /**
+     * Detiene la reproducción y libera por completo los recursos nativos de
+     * vídeo (libmpv, render context, textura D3D11 compartida, hilos, proxies y
+     * archivos temporales SABR). El servicio sigue siendo reutilizable: el
+     * siguiente play* vuelve a inicializar libmpv de forma perezosa.
+     */
     fun dispose() {
-        stop()
+        _minimized.value = false
+        _fullscreen.value = false
+        _currentVideo.value = null
+        // Primero cerrar libmpv (libera los handles de los archivos SABR) y
+        // después borrar temporales/proxies para no dejar archivos bloqueados.
         player.dispose()
+        surfaceHwnd.value = 0L
+        _textureFallback.value = false
+        currentProxyUrls.forEach(DirectStreamProxyServer::unregister)
+        currentProxyUrls = emptyList()
+        currentSabrFiles?.delete()
+        currentSabrFiles = null
     }
 }
