@@ -11,9 +11,18 @@ import example.nucleus.utils.cipher.PlayerJsFetcher
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 object YTPlayerutils {
+    private val webResponseClients = setOf("WEB", "WEB_REMIX", "WEB_CREATOR", "TVHTML5")
+
+    private fun responseAccountTag(): Int = YouTube.cookie?.hashCode() ?: 0
+
+    /** Clientes cuya respuesta /player se puede reutilizar sin PoToken web ni transformación n. */
+    private fun canReuseResponseForVideo(client: YouTubeClient): Boolean =
+        !client.useWebPoTokens && client.clientName !in webResponseClients
     /**
      * Resuelve los datos de reproducción y la URL del stream para un video con la calidad de audio especificada.
      *
@@ -79,6 +88,7 @@ object YTPlayerutils {
         var videoDetails = mainPlayerResponse?.videoDetails
         var playbackTracking = mainPlayerResponse?.playbackTracking
         var resolvedClientName = FallbackClients.mainClient.clientName
+        var resolvedClient = FallbackClients.mainClient
         var format: PlayerResponse.StreamingData.Format? = null
         var streamUrl: String? = null
         var streamExpiresInSeconds: Int? = null
@@ -155,6 +165,7 @@ object YTPlayerutils {
                 playbackTracking = responseToUse.playbackTracking ?: playbackTracking
                 Napier.d("Trying playback client $clientName for $videoId")
                 val liveClient = client ?: FallbackClients.mainClient
+                resolvedClient = liveClient
                 val livePot = poTokenResult?.streamingDataPoToken
                 val responseStreaming = responseToUse.streamingData
                 val declaredLive = responseToUse.videoDetails?.isLiveContent == true ||
@@ -286,6 +297,15 @@ object YTPlayerutils {
             streamPlayerResponse.playabilityStatus.status == "OK" &&
             streamExpiresInSeconds != null && format != null && streamUrl != null
         if (complete) {
+            if (canReuseResponseForVideo(resolvedClient)) {
+                VideoResponseCache.put(
+                    videoId = videoId,
+                    accountTag = responseAccountTag(),
+                    response = streamPlayerResponse,
+                    client = resolvedClient,
+                    expiresInSeconds = streamExpiresInSeconds,
+                )
+            }
             return@runCatching PlaybackData(
                 audioConfig,
                 videoDetails,
@@ -405,6 +425,32 @@ object YTPlayerutils {
         videoId: String,
         maxHeight: Int = 1080,
     ): Result<ResolvedVideoPlayback> = runCatching {
+        val startedAtMs = System.currentTimeMillis()
+        val accountTag = responseAccountTag()
+        val cachedResponse = VideoResponseCache.get(videoId, accountTag)
+        if (cachedResponse != null) {
+            val reused = resolveVideoFromResponse(
+                videoId = videoId,
+                response = cachedResponse.response,
+                client = cachedResponse.client,
+                poTokenResult = null,
+                maxHeight = maxHeight,
+                onWeb403 = {},
+            )
+            if (reused != null) {
+                Napier.i(
+                    "[VideoResolve] " + videoId + " reutilizado de audio en " +
+                        (System.currentTimeMillis() - startedAtMs) + "ms cliente=" +
+                        reused.clientName + " muxed=" + reused.muxed,
+                )
+                return@runCatching reused
+            }
+            VideoResponseCache.invalidate(videoId)
+            Napier.w(
+                "[VideoResolve] respuesta de audio en caché no sirvió para " + videoId +
+                    "; resolviendo de nuevo",
+            )
+        }
         val signatureTimestamp = getSignatureTimestampOrNull(videoId)
         val isLoggedIn = YouTube.cookie != null
         if (YouTube.visitorData == null) {
@@ -471,6 +517,7 @@ object YTPlayerutils {
                 if (resolved != null) {
                     Napier.i(
                         "[VideoResolve] " + videoId + " resuelto con " + client.clientName +
+                            " en " + (System.currentTimeMillis() - startedAtMs) + "ms" +
                             " (muxed=" + resolved.muxed +
                             ", video=" + resolved.videoUrl.length + ")",
                     )
@@ -518,21 +565,30 @@ object YTPlayerutils {
             val videoUrl = resolveVideoFormatUrl(
                 videoId, adaptiveVideo, response, client, poTokenResult,
             )
-            if (videoUrl != null && StreamUrlResolver.validate(videoUrl)) {
+            if (videoUrl == null) {
+                if (client.useWebPoTokens) onWeb403()
+            } else {
                 val audioUrl = resolveVideoFormatUrl(
                     videoId, adaptiveAudio, response, client, poTokenResult,
                 )
-                if (audioUrl != null && StreamUrlResolver.validate(audioUrl)) {
-                    return ResolvedVideoPlayback(
-                        videoUrl = videoUrl,
-                        audioUrl = audioUrl,
-                        muxed = false,
-                        clientName = client.clientName,
-                        title = title,
-                    )
+                if (audioUrl != null) {
+                    // Dos probes HTTP en paralelo en vez de encadenar dos round-trips.
+                    val (videoOk, audioOk) = coroutineScope {
+                        val videoCheck = async { StreamUrlResolver.validate(videoUrl) }
+                        val audioCheck = async { StreamUrlResolver.validate(audioUrl) }
+                        videoCheck.await() to audioCheck.await()
+                    }
+                    if (videoOk && audioOk) {
+                        return ResolvedVideoPlayback(
+                            videoUrl = videoUrl,
+                            audioUrl = audioUrl,
+                            muxed = false,
+                            clientName = client.clientName,
+                            title = title,
+                        )
+                    }
+                    if (!videoOk && client.useWebPoTokens) onWeb403()
                 }
-            } else if (client.useWebPoTokens) {
-                onWeb403()
             }
         }
 

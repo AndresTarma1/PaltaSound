@@ -14,8 +14,11 @@ import example.nucleus.player.YtDlpResolver
 import example.nucleus.player.YouTubePlayerService
 import example.nucleus.player.YouTubeSabrResolver
 import example.nucleus.player.YTPlayerutils
+import example.nucleus.player.VideoResolutionCoordinator
+import example.nucleus.player.VideoResponseCache
 import example.nucleus.player.YouTubeVideoSourceResolver
 import example.nucleus.utils.requestGcAfterRelease
+import com.metrolist.innertube.YouTube
 import example.youtube.YouTubeService
 import example.youtube.model.YouTubeSearchItem
 import example.youtube.model.YouTubeVideo
@@ -38,19 +41,6 @@ import kotlinx.coroutines.launch
 
 /** Espera tras cambiar de canción antes de precargar el vídeo siguiente (evita saltos rápidos). */
 private const val PREFETCH_DEBOUNCE_MS = 650L
-
-/** Validez de una resolución precargada: las URLs de YouTube caducan con el tiempo. */
-private const val PREFETCH_TTL_MS = 10 * 60 * 1000L
-
-/** Entradas máximas de la caché de precarga (solo URLs/resolución, memoria mínima). */
-private const val MAX_PREFETCH_ENTRIES = 3
-
-private data class VideoPrefetch(
-    val songId: String,
-    val maxHeight: Int,
-    val resolved: ResolvedVideoPlayback,
-    val createdAtMs: Long,
-)
 
 data class SongVideoUiState(
     val songId: String? = null,
@@ -129,7 +119,26 @@ class SongVideoViewModel(
     private var videoPausedByUser: Boolean = false
     private var prefetchJob: Job? = null
     private var prefetchSongId: String? = null
-    private val prefetchCache = LinkedHashMap<String, VideoPrefetch>()
+    private var prefetchCurrentJob: Job? = null
+    private var prefetchCurrentSongId: String? = null
+
+    /**
+     * Caché limitada con TTL y solicitudes compartidas entre precarga y apertura
+     * del vídeo. No crea libmpv, textura ni proxies; solo guarda URLs y metadatos.
+     */
+    private val videoResolution = VideoResolutionCoordinator(
+        resolver = { videoId, maxHeight ->
+            val startedAtMs = System.currentTimeMillis()
+            val result = YTPlayerutils.resolveVideoPlayback(videoId, maxHeight = maxHeight)
+            val error = result.exceptionOrNull()
+            if (error is CancellationException) throw error
+            Napier.i(
+                "[SongVideo][timing] resolver " + videoId + " red=" +
+                    (System.currentTimeMillis() - startedAtMs) + "ms ok=" + (error == null),
+            )
+            result
+        },
+    )
 
     @Volatile private var songVideoEnabled: Boolean = true
 
@@ -171,7 +180,12 @@ class SongVideoViewModel(
                     _state.update {
                         it.copy(loading = false, status = null, error = error)
                     }
-                    // Error de reproducción: liberar ya la memoria de vídeo; retry reinicializa.
+                    // Error de reproducción: invalidar lo cacheado para esa canción y liberar ya
+                    // la memoria de vídeo; retry vuelve a resolver desde cero.
+                    activeSong?.id?.let { failedSongId ->
+                        videoResolution.invalidate(failedSongId)
+                        VideoResponseCache.invalidate(failedSongId)
+                    }
                     playerService.dispose()
                 }
             }
@@ -370,86 +384,102 @@ class SongVideoViewModel(
     }
 
     /**
-     * Precarga la resolución del vídeo de la próxima canción (si tiene) para que
-     * abrirlo después en la portada o en fullscreen sea casi instantáneo. Solo
-     * resuelve streams/URLs con la cadena de clientes de la app y guarda el
-     * resultado en una caché pequeña con TTL: no crea libmpv, textura D3D11,
-     * proxies ni descarga el vídeo, así que no retiene memoria nativa ni compite
-     * con la sesión actual. Pasar null cancela la precarga en curso.
+     * Precarga el vídeo de la canción actual (prioridad alta, sin debounce) y el
+     * de la siguiente (con debounce). No crea libmpv, textura ni proxies; la
+     * apertura del vídeo comparte la misma resolución en curso y la caché.
      */
+    fun prefetchSongVideos(currentSong: MediaMetadata?, nextSong: MediaMetadata?) {
+        prefetchCurrentSongVideo(currentSong)
+        prefetchNextSongVideo(nextSong)
+    }
+
+    private fun prefetchCurrentSongVideo(song: MediaMetadata?) {
+        if (!isPrefetchable(song)) {
+            prefetchCurrentSongId = null
+            prefetchCurrentJob?.cancel()
+            prefetchCurrentJob = null
+            return
+        }
+        val target = song ?: return
+        if (_sessionActive.value && activeSong?.id == target.id) return
+        if (prefetchCurrentSongId == target.id && prefetchCurrentJob?.isActive == true) return
+        prefetchCurrentJob?.cancel()
+        prefetchCurrentSongId = target.id
+        prefetchCurrentJob = viewModelScope.launch {
+            runPrefetchResolution(
+                songId = target.id,
+                maxHeight = _quality.value.maxHeight,
+                label = "actual",
+            )
+        }
+    }
+
     fun prefetchNextSongVideo(nextSong: MediaMetadata?) {
-        val canPrefetch = nextSong != null &&
-            nextSong.isVideoSong &&
-            !nextSong.isLive &&
-            songVideoEnabled &&
-            Platform.isWindows
-        if (!canPrefetch) {
+        if (!isPrefetchable(nextSong)) {
             prefetchSongId = null
             prefetchJob?.cancel()
             prefetchJob = null
             return
         }
-        val targetId = nextSong.id
-        val targetKey = prefetchKey(targetId, _quality.value.maxHeight)
-        val cached = prefetchCache[targetKey]
-        if (cached != null) {
-            if (isPrefetchFresh(cached)) {
-                prefetchSongId = targetId
-                return
-            }
-            prefetchCache.remove(targetKey)
-        }
-        if (prefetchSongId == targetId && prefetchJob?.isActive == true) return
-        prefetchSongId = targetId
+        val target = nextSong ?: return
+        if (_sessionActive.value && activeSong?.id == target.id) return
+        if (prefetchSongId == target.id && prefetchJob?.isActive == true) return
+        prefetchSongId = target.id
         prefetchJob?.cancel()
         prefetchJob = viewModelScope.launch {
             delay(PREFETCH_DEBOUNCE_MS)
-            if (activeSong?.id == targetId && _sessionActive.value) return@launch
-            val maxHeight = _quality.value.maxHeight
-            val result = try {
-                YTPlayerutils.resolveVideoPlayback(targetId, maxHeight = maxHeight)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (t: Throwable) {
-                Napier.w("[SongVideo] precarga falló para " + targetId + ": " + t.message)
-                null
-            }
-            val resolved = result?.getOrNull() ?: return@launch
-            if (songVideoEnabled && _quality.value.maxHeight == maxHeight && resolved.videoUrl.isNotBlank()) {
-                val key = prefetchKey(targetId, maxHeight)
-                prefetchCache.remove(key)
-                prefetchCache[key] = VideoPrefetch(
-                    songId = targetId,
-                    maxHeight = maxHeight,
-                    resolved = resolved,
-                    createdAtMs = System.currentTimeMillis(),
-                )
-                while (prefetchCache.size > MAX_PREFETCH_ENTRIES) {
-                    val oldest = prefetchCache.entries.iterator().next()
-                    prefetchCache.remove(oldest.key)
-                }
-            }
+            if (_sessionActive.value && activeSong?.id == target.id) return@launch
+            runPrefetchResolution(
+                songId = target.id,
+                maxHeight = _quality.value.maxHeight,
+                label = "siguiente",
+            )
         }
     }
 
-    /** Cancela la precarga en curso sin descartar lo ya cacheado. */
+    private suspend fun runPrefetchResolution(songId: String, maxHeight: Int, label: String) {
+        val outcome = try {
+            videoResolution.resolve(
+                scope = viewModelScope,
+                videoId = songId,
+                maxHeight = maxHeight,
+                accountTag = videoAccountTag(),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Napier.w("[SongVideo] precarga falló para " + songId + ": " + t.message)
+            return
+        }
+        val error = outcome.result.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+            Napier.w("[SongVideo] precarga falló para " + songId + " (" + label + "): " + error.message)
+        } else if (outcome.source != VideoResolutionCoordinator.Source.CACHE) {
+            Napier.d(
+                "[SongVideo][timing] precarga " + label + " " + songId +
+                    " source=" + outcome.source + " wait=" + outcome.elapsedMs + "ms",
+            )
+        }
+    }
+
+    private fun isPrefetchable(song: MediaMetadata?): Boolean =
+        song != null &&
+            song.isVideoSong &&
+            !song.isLive &&
+            songVideoEnabled &&
+            Platform.isWindows
+
+    private fun videoAccountTag(): String = YouTube.cookie?.hashCode()?.toString() ?: "anon"
+
+    /** Cancela las precargas en curso sin descartar lo ya cacheado. */
     fun cancelPrefetch() {
         prefetchSongId = null
         prefetchJob?.cancel()
         prefetchJob = null
-    }
-
-    private fun prefetchKey(songId: String, maxHeight: Int): String = songId + ":" + maxHeight
-
-    private fun isPrefetchFresh(prefetch: VideoPrefetch): Boolean =
-        System.currentTimeMillis() - prefetch.createdAtMs <= PREFETCH_TTL_MS
-
-    private fun takePrefetchedVideo(songId: String, maxHeight: Int): ResolvedVideoPlayback? {
-        val key = prefetchKey(songId, maxHeight)
-        val cached = prefetchCache[key] ?: return null
-        prefetchCache.remove(key)
-        if (!isPrefetchFresh(cached) || cached.resolved.videoUrl.isBlank()) return null
-        return cached.resolved
+        prefetchCurrentSongId = null
+        prefetchCurrentJob?.cancel()
+        prefetchCurrentJob = null
     }
 
     fun toggleWindowMode() {
@@ -468,7 +498,7 @@ class SongVideoViewModel(
 
         val song = activeSong ?: return
         if (!isPresented || _state.value.loading || _state.value.error != null) return
-        prefetchCache.clear()
+        videoResolution.clear()
         val position = playerService.positionMs.value.takeIf { it > 0L } ?: _state.value.positionMs
         val wasPlaying = _state.value.isPlaying
         loadJob?.cancel()
@@ -673,36 +703,68 @@ class SongVideoViewModel(
         loadJob = viewModelScope.launch {
             var sabrFiles: SabrLocalFiles? = null
             var pendingDash: YouTubeVideoSourceResolver.DashPlayback? = null
+            val loadStartedAtMs = System.currentTimeMillis()
+            fun elapsedMs(): Long = System.currentTimeMillis() - loadStartedAtMs
             try {
-                val cacheHeight = _quality.value.maxHeight
-                val prefetched = takePrefetchedVideo(song.id, cacheHeight)
-                if (prefetched != null) {
-                    Napier.d("[SongVideo] usando vídeo precargado para " + song.id)
-                    playResolvedVideo(song.toYouTubeVideo(), prefetched)
-                    return@launch
-                }
-                val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
-                    .getOrDefault(true)
                 val maxHeight = _quality.value.maxHeight
 
                 // 1) Misma cadena de clientes/PoToken/cookies que el audio de la app.
-                //    Es la ruta principal para canciones cuya versión de YouTube no
-                //    responde a VISIONOS/NewPipe o necesita la sesión del usuario.
+                //    Se comparte con la precarga (single-flight) y se reutiliza la
+                //    respuesta /player del audio si está en caché.
                 _state.update { it.copy(status = "Buscando vídeo…") }
-                val directClientVideo = tryResolveVideoPlayback(song.id, maxHeight)
+                val outcome = try {
+                    videoResolution.resolve(
+                        scope = viewModelScope,
+                        videoId = song.id,
+                        maxHeight = maxHeight,
+                        accountTag = videoAccountTag(),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                }
+                val directClientVideo = outcome.result.getOrNull()
+                val directError = outcome.result.exceptionOrNull()
+                if (directError is CancellationException) throw directError
+                if (directError != null) {
+                    Napier.w(
+                        "[SongVideo] cadena de clientes sin vídeo para " + song.id +
+                            " (" + outcome.source + "): " + directError.message,
+                    )
+                }
+                Napier.i(
+                    "[SongVideo][timing] " + song.id + " resolve=" + outcome.source +
+                        " wait=" + outcome.elapsedMs + "ms ok=" + (directClientVideo != null) +
+                        " total=" + elapsedMs() + "ms",
+                )
                 ensureActive()
                 if (directClientVideo != null) {
                     playResolvedVideo(song.toYouTubeVideo(), directClientVideo)
+                    Napier.i(
+                        "[SongVideo][timing] " + song.id + " started direct total=" +
+                            elapsedMs() + "ms",
+                    )
                     return@launch
                 }
 
                 // 2) DASH local vía NewPipe con rangos SegmentBase.
+                val detailsStartedAtMs = System.currentTimeMillis()
                 val details = tryFetchVideoDetails(song.id)
                 ensureActive()
+                Napier.i(
+                    "[SongVideo][timing] " + song.id + " details=" +
+                        (System.currentTimeMillis() - detailsStartedAtMs) +
+                        "ms found=" + (details != null) + " total=" + elapsedMs() + "ms",
+                )
                 if (details != null) {
                     val durationMs = details.video.durationSeconds * 1000L
                     if (durationMs > 0L) _state.update { it.copy(durationMs = durationMs) }
+                    val dashStartedAtMs = System.currentTimeMillis()
                     val dash = YouTubeVideoSourceResolver.buildDashPlayback(details, maxHeight)
+                    Napier.i(
+                        "[SongVideo][timing] " + song.id + " dash=" +
+                            (System.currentTimeMillis() - dashStartedAtMs) +
+                            "ms ready=" + (dash != null) + " total=" + elapsedMs() + "ms",
+                    )
                     if (dash != null) {
                         pendingDash = dash
                         _state.update { it.copy(status = "Cargando vídeo…") }
@@ -716,16 +778,28 @@ class SongVideoViewModel(
                         )
                         pendingDash = null
                         finishLoad(startPos)
+                        Napier.i(
+                            "[SongVideo][timing] " + song.id + " started dash total=" +
+                                elapsedMs() + "ms",
+                        )
                         return@launch
                     }
                 }
 
                 // 3) Descarga completa SABR.
+                val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
+                    .getOrDefault(true)
                 if (sabrEnabled) {
+                    val sabrStartedAtMs = System.currentTimeMillis()
                     _state.update { it.copy(status = "Preparando SABR…") }
                     sabrFiles = YouTubeSabrResolver.download(song.id, maxHeight = maxHeight) { step ->
                         _state.update { it.copy(status = step) }
                     }
+                    Napier.i(
+                        "[SongVideo][timing] " + song.id + " sabr=" +
+                            (System.currentTimeMillis() - sabrStartedAtMs) +
+                            "ms ok=" + (sabrFiles != null) + " total=" + elapsedMs() + "ms",
+                    )
                     val files = sabrFiles
                     if (files != null) {
                         ensureActive()
@@ -735,23 +809,43 @@ class SongVideoViewModel(
                         playerService.playSabrFiles(files, startPositionMs = startPos)
                         sabrFiles = null
                         finishLoad(startPos)
+                        Napier.i(
+                            "[SongVideo][timing] " + song.id + " started sabr total=" +
+                                elapsedMs() + "ms",
+                        )
                         return@launch
                     }
                 }
 
                 // 4) Si el vídeo exacto no está disponible, buscar otro vídeo
                 //    de la misma canción por título/artista en YouTube.
+                val altStartedAtMs = System.currentTimeMillis()
                 val alternative = findAlternativeVideo(song, maxHeight)
                 ensureActive()
+                Napier.i(
+                    "[SongVideo][timing] " + song.id + " alternative=" +
+                        (System.currentTimeMillis() - altStartedAtMs) +
+                        "ms found=" + (alternative != null) + " total=" + elapsedMs() + "ms",
+                )
                 if (alternative != null) {
                     playResolvedVideo(alternative.first, alternative.second)
+                    Napier.i(
+                        "[SongVideo][timing] " + song.id + " started alternative total=" +
+                            elapsedMs() + "ms",
+                    )
                     return@launch
                 }
 
                 // 5) yt-dlp como último recurso.
                 _state.update { it.copy(status = "Resolviendo con yt-dlp…") }
+                val ytDlpStartedAtMs = System.currentTimeMillis()
                 val streams = tryResolveYtDlpVideo(song.id, maxHeight)
                 ensureActive()
+                Napier.i(
+                    "[SongVideo][timing] " + song.id + " ytdlp=" +
+                        (System.currentTimeMillis() - ytDlpStartedAtMs) +
+                        "ms ok=" + (streams != null) + " total=" + elapsedMs() + "ms",
+                )
                 if (streams != null) {
                     val video = details?.video ?: song.toYouTubeVideo()
                     revealSurface()
@@ -759,6 +853,10 @@ class SongVideoViewModel(
                     val startPos = pauseAudioForVideo()
                     playerService.playVideo(video, streams, startPositionMs = startPos)
                     finishLoad(startPos)
+                    Napier.i(
+                        "[SongVideo][timing] " + song.id + " started ytdlp total=" +
+                            elapsedMs() + "ms",
+                    )
                     return@launch
                 }
 
@@ -958,9 +1056,8 @@ class SongVideoViewModel(
         closeFallbackJob = null
         loadJob?.cancel()
         loadJob = null
-        prefetchJob?.cancel()
-        prefetchJob = null
-        prefetchCache.clear()
+        cancelPrefetch()
+        videoResolution.clear()
         activeSong = null
         _fullscreen.value = false
         _embedded.value = false

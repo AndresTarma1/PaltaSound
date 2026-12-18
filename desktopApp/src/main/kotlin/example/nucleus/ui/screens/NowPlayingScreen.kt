@@ -50,9 +50,14 @@ fun NowPlayingScreen(
         }
     }
 
-    LaunchedEffect(currentSong?.id, nextSong?.id) {
+    LaunchedEffect(
+        currentSong?.id,
+        currentSong?.isVideoSong,
+        nextSong?.id,
+        nextSong?.isVideoSong,
+    ) {
         if (currentSong != null) {
-            songVideoViewModel.prefetchNextSongVideo(nextSong)
+            songVideoViewModel.prefetchSongVideos(currentSong, nextSong)
         } else {
             songVideoViewModel.cancelPrefetch()
         }
