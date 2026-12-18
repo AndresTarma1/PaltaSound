@@ -312,6 +312,11 @@ fun PlayerProgressRow(
     var localSliderValue by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
     val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
+    val bufferedFraction = if (progressState.durationMs > 0L) {
+        (progressState.bufferedUntilMs.toFloat() / progressState.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     LaunchedEffect(progressState.positionMs, progressState.durationMs) {
         if (!isDragging && progressState.durationMs > 0) {
@@ -348,6 +353,7 @@ fun PlayerProgressRow(
             },
             modifier = Modifier.weight(1f),
             isPlaying = isPlaying || isDragging,
+            bufferedFraction = bufferedFraction,
             durationMs = progressState.durationMs,
         )
 

@@ -550,6 +550,12 @@ fun SongVideoOverlay(
                                 enabled = duration > 0L && !state.loading && !hasError,
                                 activeColor = MaterialTheme.colorScheme.primary,
                                 inactiveColor = Color.White.copy(alpha = 0.26f),
+                                bufferedColor = Color.White.copy(alpha = 0.55f),
+                                bufferedFraction = if (duration > 0L) {
+                                    (state.bufferedUntilMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                                } else {
+                                    0f
+                                },
                                 durationMs = duration,
                             )
                         }

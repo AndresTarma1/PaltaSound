@@ -356,9 +356,18 @@ class PlayerViewModel(
         viewModelScope.launch {
             playerService.position
                 .combine(playerService.duration) { pos, dur -> pos to dur }
+                .combine(playerService.bufferedUntil) { (pos, dur), buffered ->
+                    Triple(pos, dur, buffered)
+                }
                 .distinctUntilChanged()
-                .collect { (pos, dur) ->
-                    _progressState.update { it.copy(positionMs = pos, durationMs = dur) }
+                .collect { (pos, dur, buffered) ->
+                    _progressState.update {
+                        it.copy(
+                            positionMs = pos,
+                            durationMs = dur,
+                            bufferedUntilMs = buffered,
+                        )
+                    }
                 }
         }
 

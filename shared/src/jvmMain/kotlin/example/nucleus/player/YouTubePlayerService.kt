@@ -43,6 +43,7 @@ class YouTubePlayerService {
     val isBuffering: StateFlow<Boolean> = player.isBuffering
     val positionMs: StateFlow<Long> = player.positionMs
     val durationMs: StateFlow<Long> = player.durationMs
+    val bufferedUntilMs: StateFlow<Long> = player.bufferedUntilMs
     val error: StateFlow<String?> = player.error
     val videoSize: StateFlow<Pair<Int, Int>> = player.videoSize
     val ended: SharedFlow<Unit> = player.ended

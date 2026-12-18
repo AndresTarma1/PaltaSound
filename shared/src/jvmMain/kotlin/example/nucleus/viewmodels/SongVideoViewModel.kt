@@ -65,6 +65,7 @@ data class SongVideoUiState(
     val isBuffering: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val bufferedUntilMs: Long = 0L,
     val volume: Int = 100,
     val isMuted: Boolean = false,
 )
@@ -152,6 +153,13 @@ class SongVideoViewModel(
             playerService.durationMs.collect { duration ->
                 if (_sessionActive.value && duration > 0L) {
                     _state.update { it.copy(durationMs = duration) }
+                }
+            }
+        }
+        viewModelScope.launch {
+            playerService.bufferedUntilMs.collect { buffered ->
+                if (_sessionActive.value) {
+                    _state.update { it.copy(bufferedUntilMs = buffered.coerceAtLeast(0L)) }
                 }
             }
         }
@@ -466,6 +474,7 @@ class SongVideoViewModel(
                 isPlaying = false,
                 isBuffering = false,
                 positionMs = position,
+                bufferedUntilMs = 0L,
             )
         }
         startLoad(song)

@@ -56,6 +56,10 @@ class PlayerService(
     private val _duration = MutableStateFlow(0L)
     val duration: StateFlow<Long> = _duration.asStateFlow()
 
+    /** Fin (ms) de lo que mpv ya tiene cacheado; para la barra de progreso cargada. */
+    private val _bufferedUntil = MutableStateFlow(0L)
+    val bufferedUntil: StateFlow<Long> = _bufferedUntil.asStateFlow()
+
     private val _volume = MutableStateFlow(100)
     val volume: StateFlow<Int> = _volume.asStateFlow()
 
@@ -203,6 +207,7 @@ class PlayerService(
             _playbackState.value = PlaybackState.ERROR
             _position.value = 0L
             _duration.value = 0L
+            _bufferedUntil.value = 0L
             if (_mpvError.value == null) {
                 _mpvError.value = "libmpv no disponible — reinstala la aplicación."
             }
@@ -217,6 +222,7 @@ class PlayerService(
             lastPolledPos = -1L
             _position.value = 0L
             _duration.value = 0L
+            _bufferedUntil.value = 0L
             hasMedia = true
             applyVolumeToDecks()
             mpvPlayer.openUri(url)
@@ -327,6 +333,7 @@ class PlayerService(
         old.volume = baseVolume
         _position.value = 0L
         _duration.value = next.getDuration().takeIf { it > 0L } ?: 0L
+        _bufferedUntil.value = 0L
         _playbackState.value = PlaybackState.PLAYING
 
         crossfadeRampJob = scope.launch {
@@ -442,6 +449,7 @@ class PlayerService(
         _playbackState.value = PlaybackState.IDLE
         _position.value = 0L
         _duration.value = 0L
+        _bufferedUntil.value = 0L
         if (isMpvDisabled) return
         mpvPlayer.stop()
     }
@@ -546,9 +554,16 @@ class PlayerService(
                         (userWantsPlay && hasMedia && state != PlaybackState.ENDED)
 
                     if (shouldPoll) {
-                        _duration.value = if (isLiveStream) 0L else mpvPlayer.getDuration()
+                        val dur = if (isLiveStream) 0L else mpvPlayer.getDuration()
+                        _duration.value = dur
                         val pos = mpvPlayer.getCurrentPosition()
                         _position.value = pos
+                        val cacheAheadMs = if (isLiveStream) 0L else mpvPlayer.getDemuxerCacheDurationMs()
+                        _bufferedUntil.value = if (dur > 0L) {
+                            (pos.coerceAtLeast(0L) + cacheAheadMs).coerceIn(0L, dur)
+                        } else {
+                            0L
+                        }
 
                         if (!isTransitioning && hasMedia) {
                             val buffering = mpvPlayer.refreshBufferingState(userWantsPlay)
@@ -618,6 +633,7 @@ class PlayerService(
         lastPolledPos = -1L
         _position.value = 0L
         _duration.value = 0L
+        _bufferedUntil.value = 0L
         endCrossfadeGracefully()
         crossfadePrepared = false
         if (isMpvDisabled) return

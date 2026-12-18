@@ -70,6 +70,9 @@ class MpvVideoPlayer {
     private val _durationMs = MutableStateFlow(0L)
     val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
+    private val _bufferedUntilMs = MutableStateFlow(0L)
+    val bufferedUntilMs: StateFlow<Long> = _bufferedUntilMs.asStateFlow()
+
     private val _ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val ended: SharedFlow<Unit> = _ended.asSharedFlow()
 
@@ -253,6 +256,7 @@ class MpvVideoPlayer {
         _error.value = null
         _positionMs.value = 0L
         _durationMs.value = 0L
+        _bufferedUntilMs.value = 0L
         failed = false
         wantsPlay = true
         if (tickJob?.isActive != true) startTicker()
@@ -393,6 +397,7 @@ class MpvVideoPlayer {
         _isBuffering.value = false
         _positionMs.value = 0L
         _durationMs.value = 0L
+        _bufferedUntilMs.value = 0L
         _videoSize.value = 0 to 0
         _error.value = null
         initializing.set(false)
@@ -465,6 +470,14 @@ class MpvVideoPlayer {
                 val idle = getString(h, "core-idle") == "yes"
                 _positionMs.value = pos.coerceAtLeast(0L)
                 if (dur > 0) _durationMs.value = dur
+                val cacheAheadSec = getDouble(h, "demuxer-cache-duration")
+                    ?: getDouble(h, "demuxer-cache-time")
+                    ?: 0.0
+                _bufferedUntilMs.value = if (dur > 0L) {
+                    (pos.coerceAtLeast(0L) + (cacheAheadSec * 1000.0).toLong()).coerceIn(0L, dur)
+                } else {
+                    0L
+                }
                 _isPlaying.value = wantsPlay && !paused
                 _isBuffering.value = wantsPlay && idle && pos <= 0L
                 getVideoSize(h)?.let { _videoSize.value = it }

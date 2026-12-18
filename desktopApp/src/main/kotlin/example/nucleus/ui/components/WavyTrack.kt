@@ -43,6 +43,8 @@ fun WavyTrack(
     sliderState: SliderState,
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+    bufferedColor: Color = inactiveColor.copy(alpha = (inactiveColor.alpha + 0.32f).coerceAtMost(0.72f)),
+    bufferedFraction: Float = 0f,
     waveLength: Dp = 32.dp,
     waveHeight: Dp = 10.dp,
     waveThickness: Dp = 4.dp,
@@ -71,13 +73,27 @@ fun WavyTrack(
     ) {
         val width = size.width
         val centerY = size.height / 2f
-        val progressX = (width * sliderState.coercedValueAsFraction).coerceIn(0f, width)
+        val progressFraction = sliderState.coercedValueAsFraction
+        val progressX = (width * progressFraction).coerceIn(0f, width)
+        val buffered = bufferedFraction.coerceIn(0f, 1f).coerceAtLeast(progressFraction)
+        val bufferedX = (width * buffered).coerceIn(progressX, width)
 
-        // Parte no reproducida: recta, pero SOLO desde el progreso a la derecha. Dibujarla
+        // Tramo ya cargado en caché: entre el progreso actual y lo que mpv tiene adelantado.
+        if (bufferedX > progressX) {
+            drawLine(
+                color = bufferedColor,
+                start = Offset(progressX, centerY),
+                end = Offset(bufferedX, centerY),
+                strokeWidth = trackThickness.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+
+        // Parte no reproducida: recta, pero SOLO desde lo cacheado a la derecha. Dibujarla
         // a todo lo ancho la dejaba visible atravesando la onda por detrás en la izquierda.
         drawLine(
             color = inactiveColor,
-            start = Offset(progressX, centerY),
+            start = Offset(bufferedX, centerY),
             end = Offset(width, centerY),
             strokeWidth = trackThickness.toPx(),
             cap = StrokeCap.Round,

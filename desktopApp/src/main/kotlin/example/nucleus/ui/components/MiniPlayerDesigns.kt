@@ -89,6 +89,9 @@ internal fun MiniPlayerFloatingCompactLive(
     val fraction = if (progress.durationMs > 0) {
         (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f)
     } else 0f
+    val bufferedFraction = if (progress.durationMs > 0) {
+        (progress.bufferedUntilMs.toFloat() / progress.durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
     MiniPlayerFloatingCompactContent(
         song = song,
         isPlaying = state.playbackState == PlaybackState.PLAYING,
@@ -97,6 +100,7 @@ internal fun MiniPlayerFloatingCompactLive(
         errorText = state.error ?: stringResource(Res.string.mp_error),
         progress = fraction,
         durationMs = progress.durationMs,
+        bufferedFraction = bufferedFraction,
         seekBarStyle = seekBarStyle,
         liked = song.liked,
         isShuffled = state.isShuffled,
@@ -126,6 +130,7 @@ internal fun MiniPlayerFloatingCompactContent(
     errorText: String?,
     progress: Float,
     durationMs: Long = 0L,
+    bufferedFraction: Float = 0f,
     seekBarStyle: SeekBarStyle = SeekBarStyle.WAVY,
     liked: Boolean,
     isShuffled: Boolean,
@@ -237,6 +242,7 @@ internal fun MiniPlayerFloatingCompactContent(
                             modifier = Modifier.weight(1f),
                             activeColor = scheme.primary,
                             inactiveColor = scheme.onSurface.copy(alpha = 0.16f),
+                            bufferedFraction = bufferedFraction,
                             durationMs = durationMs,
                         )
                         Text(

@@ -38,6 +38,8 @@ fun SlimSlider(
     enabled: Boolean = true,
     activeColor: Color = MaterialTheme.colorScheme.onSurface,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+    bufferedColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+    bufferedFraction: Float = 0f,
     trackHeight: Dp = 3.dp,
     thumbSize: Dp = 8.dp,
     draggedThumbSize: Dp = 12.dp,
@@ -106,6 +108,18 @@ fun SlimSlider(
                 .clip(RoundedCornerShape(50.dp))
                 .background(inactiveColor)
         )
+        val buffered = bufferedFraction.coerceIn(0f, 1f).coerceAtLeast(fraction)
+        if (buffered > 0f) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset { IntOffset(insetPx.roundToInt(), 0) }
+                    .width(with(density) { (travelPx * buffered).toDp() })
+                    .height(trackHeight)
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(bufferedColor)
+            )
+        }
         Box(
             Modifier
                 .align(Alignment.CenterStart)

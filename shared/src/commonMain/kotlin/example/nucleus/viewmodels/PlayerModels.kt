@@ -75,6 +75,8 @@ data class PlayerUiState(
 data class PlayerProgressState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    /** Posición (ms) hasta la que mpv ya tiene datos en caché; 0 si no se conoce. */
+    val bufferedUntilMs: Long = 0L,
 )
 
 enum class RepeatMode { OFF, ALL, ONE }

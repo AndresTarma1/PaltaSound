@@ -484,6 +484,18 @@ class MpvAudioPlayer(
         return ((posStr.toDoubleOrNull() ?: 0.0) * 1000).toLong()
     }
 
+    /**
+     * Segundos por delante de la posición actual que mpv ya tiene en el demuxer,
+     * convertidos a ms. `demuxer-cache-duration` es el nombre actual; se cae a
+     * `demuxer-cache-time` por compatibilidad con builds antiguos. 0 si no aplica.
+     */
+    fun getDemuxerCacheDurationMs(): Long {
+        val raw = getMpvPropertyString("demuxer-cache-duration")
+            ?: getMpvPropertyString("demuxer-cache-time")
+            ?: return 0L
+        return ((raw.toDoubleOrNull() ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+    }
+
 
     fun dispose() {
         openUriJob?.cancel()
