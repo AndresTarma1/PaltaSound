@@ -28,3 +28,4 @@ __pycache__/
 # Configuración local del IDE y volcados de depuración
 .vscode/
 dump.txt
+design/
