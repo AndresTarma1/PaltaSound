@@ -28,6 +28,7 @@ import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
+import example.nucleus.platform.Platform
 import example.nucleus.ui.components.EqualizerDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
@@ -36,6 +37,7 @@ import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
+import example.nucleus.viewmodels.SongVideoViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
@@ -75,6 +77,16 @@ fun NowPlayingLayout(
         }
     }
     val canvasPlaying = state.playbackState == PlaybackState.PLAYING
+    val songVideoEnabled by remember(preferencesRepo) { preferencesRepo.songVideoEnabled }
+        .collectAsState(initial = true)
+    val songVideoViewModel: SongVideoViewModel = koinInject()
+    val onOpenVideoFullscreen: (() -> Unit)? = if (
+        Platform.isWindows && song.isVideoSong && !song.isLive && songVideoEnabled
+    ) {
+        { songVideoViewModel.openFullscreen(song) }
+    } else {
+        null
+    }
     val coverGeometry = remember { ImmersiveCoverGeometry() }
 
     val initialBottomInset = LocalMiniPlayerInset.current
@@ -146,6 +158,7 @@ fun NowPlayingLayout(
                         showMenu = showMenu,
                         onMenuToggle = { showMenu = it },
                         onOpenEqualizer = { showEqualizer = true },
+                        onOpenVideoFullscreen = onOpenVideoFullscreen,
                     )
                 }
             } else {
@@ -157,6 +170,7 @@ fun NowPlayingLayout(
                     onMenuToggle = { showMenu = it },
                     onOpenEqualizer = { showEqualizer = true },
                     compact = isCompact,
+                    onOpenVideoFullscreen = onOpenVideoFullscreen,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp)

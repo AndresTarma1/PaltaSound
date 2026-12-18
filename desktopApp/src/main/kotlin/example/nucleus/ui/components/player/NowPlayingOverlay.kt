@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.*
@@ -41,6 +42,7 @@ fun NowPlayingTopActions(
     showMenu: Boolean,
     onMenuToggle: (Boolean) -> Unit,
     onOpenEqualizer: () -> Unit,
+    onOpenVideoFullscreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val playerViewModel = LocalPlayerViewModel.current
@@ -54,6 +56,21 @@ fun NowPlayingTopActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        if (onOpenVideoFullscreen != null) {
+            PButtonIcon(
+                hazeState = LocalContentHaze.current,
+                onClick = onOpenVideoFullscreen,
+                modifier = Modifier
+                    .size(40.dp)
+                    .pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(
+                    Icons.Rounded.Fullscreen,
+                    contentDescription = stringResource(Res.string.now_playing_video_fullscreen),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Box {
             PButtonText(
                 onClick = { showSpeedMenu = true },

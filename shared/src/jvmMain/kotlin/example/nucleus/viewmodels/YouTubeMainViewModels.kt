@@ -3,18 +3,15 @@ package example.nucleus.viewmodels
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.data.repository.YouTubeHistoryRepository
-import example.nucleus.player.DashManifestBuilder
-import example.nucleus.player.DirectStreamProxyServer
 import example.nucleus.player.YtDlpResolver
 import example.nucleus.player.YouTubeHomeFeedService
 import example.nucleus.player.YouTubePlayerService
 import example.nucleus.player.YouTubeSabrResolver
+import example.nucleus.player.YouTubeVideoSourceResolver
 import example.youtube.YouTubeService
 import example.youtube.model.YouTubeChannel
-import example.youtube.model.YouTubeDashStream
 import example.youtube.model.YouTubeSearchItem
 import example.youtube.model.YouTubeVideo
-import example.youtube.model.YouTubeVideoDetails
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -264,7 +261,7 @@ class YouTubeWatchViewModel(
                         Napier.w("[YouTubeWatch] SABR no disponible; usando DASH")
                         _state.update { it.copy(status = "SABR no disponible; usando DASH…") }
                     }
-                    val dash = buildDashPlayback(details)
+                    val dash = YouTubeVideoSourceResolver.buildDashPlayback(details)
                     if (dash != null) {
                         Napier.i("[YouTubeWatch] DASH local listo; pausing music")
                         musicPlayer.pause()
@@ -306,69 +303,6 @@ class YouTubeWatchViewModel(
     private suspend fun revealVideoSurface() {
         _state.update { it.copy(loading = false, status = null) }
         delay(100)
-    }
-
-    private data class DashPlayback(
-        val manifestUrl: String,
-        val cleanupUrls: List<String>,
-    )
-
-    /**
-     * Builds one local MPD with separate video/audio AdaptationSets.
-     *
-     * This mirrors Flow's `MergingMediaSource(true, true, video, audio)`: both
-     * tracks share a period/timeline, so mpv seeks and syncs them together.
-     */
-    private fun buildDashPlayback(details: YouTubeVideoDetails): DashPlayback? {
-        if (details.video.durationSeconds <= 0L) return null
-
-        // SegmentBase is an ISO-BMFF profile: prefer MP4/AAC, and fall back to
-        // yt-dlp when the video only exposes WebM representations.
-        val video = details.videoStreams
-            .filter { it.height != null && it.mimeType.startsWith("video/mp4") }
-            .let { candidates ->
-                candidates.filter {
-                    it.codecs?.startsWith("avc1", ignoreCase = true) == true &&
-                        (it.height ?: 0) <= 1080
-                }.ifEmpty { candidates }
-            }
-            .maxWithOrNull(
-                compareBy<YouTubeDashStream> { it.height ?: 0 }
-                    .thenBy { it.bandwidth },
-            ) ?: return null
-
-        val audioCandidates = details.audioStreams
-            .filter { it.mimeType.startsWith("audio/mp4") }
-        if (audioCandidates.isEmpty()) return null
-        val audio = audioCandidates
-            .filter { it.isOriginalAudio }
-            .ifEmpty { audioCandidates }
-            .maxByOrNull { it.bandwidth } ?: return null
-
-        return runCatching {
-            val videoProxy = DirectStreamProxyServer.register(video.url)
-            val audioProxy = DirectStreamProxyServer.register(audio.url)
-            try {
-                val manifest = DashManifestBuilder.build(
-                    video = video.copy(url = videoProxy),
-                    audio = audio.copy(url = audioProxy),
-                    durationMs = details.video.durationSeconds * 1000L,
-                )
-                val manifestUrl = DirectStreamProxyServer.registerManifest(manifest)
-                Napier.i(
-                    "[YouTubeWatch] DASH video=${video.height}p/${video.codecs} " +
-                        "audio=${audio.codecs}/${audio.bandwidth}",
-                )
-                DashPlayback(manifestUrl, listOf(videoProxy, audioProxy))
-            } catch (t: Throwable) {
-                DirectStreamProxyServer.unregister(videoProxy)
-                DirectStreamProxyServer.unregister(audioProxy)
-                throw t
-            }
-        }.getOrElse { error ->
-            Napier.w("[YouTubeWatch] no se pudo construir el DASH local: ${error.message}")
-            null
-        }
     }
 
     fun togglePlayPause() {

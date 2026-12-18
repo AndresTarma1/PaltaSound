@@ -106,6 +106,7 @@ import example.nucleus.navigation.RootComponent
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.platform.Platform
 import example.nucleus.player.PlaybackState
+import example.nucleus.player.YouTubePlayerService
 import example.nucleus.ui.components.CoilSetup
 import example.nucleus.ui.components.artwork.ArtworkColors
 import example.nucleus.ui.components.artwork.LocalArtworkColors
@@ -124,6 +125,7 @@ import example.nucleus.ui.helpers.LocalWindowFullscreenTest
 import example.nucleus.ui.helpers.WindowFullscreenCurtain
 import example.nucleus.ui.helpers.WindowFullscreenTestState
 import example.nucleus.ui.themes.AppTheme
+import example.nucleus.ui.youtube.SongVideoFullscreenWindow
 import example.nucleus.ui.themes.LocalChromeSurface
 import example.nucleus.ui.themes.LocalAnimatedBackground
 import example.nucleus.ui.themes.LocalAppBackdrop
@@ -146,6 +148,7 @@ import example.nucleus.viewmodels.AppViewModel
 import example.nucleus.viewmodels.DownloadViewModel
 import example.nucleus.viewmodels.LibraryPlaylistsViewModel
 import example.nucleus.viewmodels.PlayerViewModel
+import example.nucleus.viewmodels.SongVideoViewModel
 import example.nucleus.viewmodels.UpdateStatus
 import example.nucleus.windows.TaskBarMediaWidget
 import example.nucleus.windows.WindowsThumbBar
@@ -209,6 +212,7 @@ fun NucleusApplicationScope.App(
     windowState: WindowState,
     startHidden: Boolean = false,
 ) {
+    val appScope = this
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -321,6 +325,10 @@ fun NucleusApplicationScope.App(
 
     val syncUtils: SyncUtils = koinInject()
     val themeConfigRepository: ThemeConfigRepository = koinInject()
+    val songVideoViewModel: SongVideoViewModel = koinInject()
+    val youtubePlayerService: YouTubePlayerService = koinInject()
+    val songVideoFullscreen by remember(songVideoViewModel) { songVideoViewModel.fullscreen }
+        .collectAsState(initial = false)
     val ytmSyncEnabled by remember(userPreferences) { userPreferences.ytmSyncEnabled }.collectAsState(
         false
     )
@@ -831,6 +839,15 @@ fun NucleusApplicationScope.App(
                             }
                         }
                         WindowFullscreenCurtain { fullscreenCoverAlpha.value }
+
+                        // Ventana aparte para el vídeo fullscreen de la canción:
+                        // la principal no cambia de tamaño ni de layout.
+                        SongVideoFullscreenWindow(
+                            scope = appScope,
+                            viewModel = songVideoViewModel,
+                            playerService = youtubePlayerService,
+                            visible = songVideoFullscreen,
+                        )
                         }
                     }
                 }

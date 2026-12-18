@@ -3,6 +3,7 @@ package example.nucleus.ui.screens.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
@@ -51,6 +52,7 @@ fun NowPlayingSettingsGroup() {
     val coverShadow by viewModel.nowPlayingCoverShadow.collectAsState()
     val coverReflection by viewModel.nowPlayingCoverReflection.collectAsState()
     val canvasEnabled by viewModel.canvasEnabled.collectAsState()
+    val songVideoEnabled by viewModel.songVideoEnabled.collectAsState()
 
     val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
     val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
@@ -132,6 +134,25 @@ fun NowPlayingSettingsGroup() {
             colors = colors,
             state = canvasEnabled,
             onCheckedChange = { viewModel.setCanvasEnabled(it) },
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_video),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Fullscreen, null) },
+            title = { Text(stringResource(Res.string.song_video_enabled)) },
+            subtitle = { Text(stringResource(Res.string.song_video_enabled_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            colors = colors,
+            state = songVideoEnabled,
+            onCheckedChange = { viewModel.setSongVideoEnabled(it) },
         )
     }
     SettingsGroup(

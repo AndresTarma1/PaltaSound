@@ -46,6 +46,7 @@ internal fun NowPlayingTopBar(
     onMenuToggle: (Boolean) -> Unit,
     onOpenEqualizer: () -> Unit,
     compact: Boolean,
+    onOpenVideoFullscreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -72,6 +73,7 @@ internal fun NowPlayingTopBar(
             showMenu = showMenu,
             onMenuToggle = onMenuToggle,
             onOpenEqualizer = onOpenEqualizer,
+            onOpenVideoFullscreen = onOpenVideoFullscreen,
         )
     }
 }

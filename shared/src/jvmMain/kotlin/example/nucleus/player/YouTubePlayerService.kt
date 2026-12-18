@@ -3,6 +3,7 @@ package example.nucleus.player
 import example.youtube.model.YouTubeVideo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -44,6 +45,7 @@ class YouTubePlayerService {
     val durationMs: StateFlow<Long> = player.durationMs
     val error: StateFlow<String?> = player.error
     val videoSize: StateFlow<Pair<Int, Int>> = player.videoSize
+    val ended: SharedFlow<Unit> = player.ended
 
     /** Reserves a monotonically increasing id for a new video surface. */
     fun newSurfaceToken(): Long = nextSurfaceToken.incrementAndGet()
@@ -120,7 +122,11 @@ class YouTubePlayerService {
             ?: error("La superficie de vídeo no está disponible")
     }
 
-    suspend fun playManifest(manifestUrl: String, cleanupUrls: List<String>) {
+    suspend fun playManifest(
+        manifestUrl: String,
+        cleanupUrls: List<String>,
+        startPositionMs: Long = 0L,
+    ) {
         val hwnd = awaitSurface()
         withContext(Dispatchers.IO) {
             player.attach(hwnd)
@@ -128,7 +134,7 @@ class YouTubePlayerService {
             currentProxyUrls = cleanupUrls + manifestUrl
             currentSabrFiles?.delete()
             currentSabrFiles = null
-            player.load(manifestUrl)
+            player.load(manifestUrl, startPositionMs = startPositionMs)
         }
     }
 
@@ -136,7 +142,7 @@ class YouTubePlayerService {
      * Plays a fully downloaded SABR session. Both files are local, so seeking
      * is handled by mpv without a range proxy.
      */
-    suspend fun playSabrFiles(files: SabrLocalFiles) {
+    suspend fun playSabrFiles(files: SabrLocalFiles, startPositionMs: Long = 0L) {
         try {
             val hwnd = awaitSurface()
             withContext(Dispatchers.IO) {
@@ -150,6 +156,7 @@ class YouTubePlayerService {
                 player.load(
                     files.videoFile.absolutePath,
                     files.audioFile.absolutePath,
+                    startPositionMs = startPositionMs,
                 )
             }
         } catch (t: Throwable) {
@@ -158,7 +165,11 @@ class YouTubePlayerService {
         }
     }
 
-    suspend fun playVideo(video: YouTubeVideo, streams: YtDlpResolver.ResolvedVideoStreams) {
+    suspend fun playVideo(
+        video: YouTubeVideo,
+        streams: YtDlpResolver.ResolvedVideoStreams,
+        startPositionMs: Long = 0L,
+    ) {
         // Do not initialize libmpv before the HWND exists: `wid` is an option
         // applied before mpv_initialize, so an early init would open a separate
         // mpv window instead of embedding the video.
@@ -172,7 +183,11 @@ class YouTubePlayerService {
             }
             currentSabrFiles?.delete()
             currentSabrFiles = null
-            player.load(currentProxyUrls[0], currentProxyUrls.getOrNull(1))
+            player.load(
+                currentProxyUrls[0],
+                currentProxyUrls.getOrNull(1),
+                startPositionMs = startPositionMs,
+            )
         }
     }
 

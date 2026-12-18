@@ -739,6 +739,45 @@ class PlayerViewModel(
         if (playerService.hasLoadedMedia()) playerService.pause()
     }
 
+    /**
+     * Pausa la música para ceder el audio al reproductor de vídeo fullscreen.
+     * Si la canción aún se está resolviendo, cancela la resolución para que no
+     * empiece a sonar detrás del vídeo; [resume] la retomará al salir.
+     */
+    fun pauseForExternalPlayback() {
+        if (playerService.hasLoadedMedia()) {
+            pause()
+            return
+        }
+        resolveJob?.cancel()
+        resolveJob = null
+        cancelCrossfadePlan()
+        _uiState.update {
+            if (it.playbackState == PlaybackState.LOADING ||
+                it.playbackState == PlaybackState.BUFFERING
+            ) {
+                it.copy(playbackState = PlaybackState.PAUSED)
+            } else {
+                it
+            }
+        }
+    }
+
+    /** Reanuda la música tras cerrar un vídeo fullscreen o un modo externo. */
+    fun resume() {
+        val state = _uiState.value
+        if (state.currentSong == null || state.queue.isEmpty() ||
+            state.currentIndex !in state.queue.indices
+        ) {
+            return
+        }
+        if (!playerService.hasLoadedMedia()) {
+            resolveAndPlay(state.currentSong)
+            return
+        }
+        playerService.resume()
+    }
+
     fun seekTo(millis: Long) {
         if (_uiState.value.currentSong?.isLive == true) return
         playerService.seekTo(millis)

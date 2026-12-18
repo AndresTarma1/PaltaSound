@@ -82,6 +82,7 @@ class MpvVideoPlayer {
     private var volume = 100
     private var speed = 1.0f
     @Volatile private var pendingAudioUrl: String? = null
+    @Volatile private var pendingSeekMs: Long = 0L
 
     private val initializing = AtomicBoolean(false)
 
@@ -246,7 +247,7 @@ class MpvVideoPlayer {
      * For muxed progressive URLs [audioUrl] is null. For DASH-style separate
      * streams the audio is attached with `audio-add ... select`.
      */
-    fun load(videoUrl: String, audioUrl: String? = null) {
+    fun load(videoUrl: String, audioUrl: String? = null, startPositionMs: Long = 0L) {
         init()
         val h = handle ?: error("mpv no inicializado")
         _error.value = null
@@ -256,6 +257,7 @@ class MpvVideoPlayer {
         wantsPlay = true
         if (tickJob?.isActive != true) startTicker()
         pendingAudioUrl = audioUrl?.takeIf { it.isNotBlank() }
+        pendingSeekMs = startPositionMs.coerceAtLeast(0L)
         log.info("load: video=${videoUrl.take(80)} audio=${audioUrl?.take(60)}")
         val rc = MpvLib.mpv_command(h, arrayOf("loadfile", videoUrl, "replace"))
         log.info("load: loadfile rc=$rc")
@@ -345,6 +347,7 @@ class MpvVideoPlayer {
     fun stop() {
         wantsPlay = false
         failed = true
+        pendingSeekMs = 0L
         handle?.let { MpvLib.mpv_command(it, arrayOf("stop")) }
         _isPlaying.value = false
         _isBuffering.value = false
@@ -397,6 +400,12 @@ class MpvVideoPlayer {
                         if (audio != null) {
                             log.info("file loaded: añadiendo audio externo")
                             MpvLib.mpv_command(h, arrayOf("audio-add", audio, "select"))
+                        }
+                        val startMs = pendingSeekMs
+                        pendingSeekMs = 0L
+                        if (startMs > 0L) {
+                            val seconds = (startMs / 1000.0).toString()
+                            MpvLib.mpv_command(h, arrayOf("seek", seconds, "absolute+exact"))
                         }
                     }
 

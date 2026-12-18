@@ -351,6 +351,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val LOG_VERBOSE = booleanPreferencesKey("log_verbose")
         val SABR_ENABLED = booleanPreferencesKey("sabr_enabled")
         val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
+        val SONG_VIDEO_ENABLED = booleanPreferencesKey("song_video_enabled")
         val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
         val BLUR_EFFECT_ENABLED = booleanPreferencesKey("blur_effect_enabled")
         val REDUCE_TRANSPARENCY = booleanPreferencesKey("reduce_transparency")
@@ -821,6 +822,18 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHideVideoSongs(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.HIDE_VIDEO_SONGS] = enabled }
+    }
+
+    /**
+     * Vídeo fullscreen para canciones con vídeo: muestra el botón en Now Playing
+     * y busca/reproduce el vídeo de YouTube bajo demanda. Activado por defecto.
+     */
+    val songVideoEnabled: Flow<Boolean> = dataStore.data.map {
+        it[PreferencesKeys.SONG_VIDEO_ENABLED] ?: true
+    }
+
+    suspend fun setSongVideoEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SONG_VIDEO_ENABLED] = enabled }
     }
 
     /** Efecto Liquid Glass (Haze Glass, BETA) en mini reproductor, barra y botones. Default off. */

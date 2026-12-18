@@ -62,6 +62,9 @@ class NowPlayingSettingsViewModel(
     val canvasEnabled: StateFlow<Boolean> = preferencesRepository.canvasEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val songVideoEnabled: StateFlow<Boolean> = preferencesRepository.songVideoEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     fun setHighResCoverArt(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setHighResCoverArt(enabled) }
     }
@@ -112,6 +115,10 @@ class NowPlayingSettingsViewModel(
 
     fun setCanvasEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setCanvasEnabled(enabled) }
+    }
+
+    fun setSongVideoEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setSongVideoEnabled(enabled) }
     }
 
     fun setNowPlayingDesign(design: NowPlayingDesign) {

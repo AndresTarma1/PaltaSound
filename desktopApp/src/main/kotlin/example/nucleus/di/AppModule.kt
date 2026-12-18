@@ -30,6 +30,7 @@ import example.nucleus.viewmodels.LibraryViewModel
 import example.nucleus.viewmodels.PlayerViewModel
 import example.nucleus.viewmodels.PlaylistManagerViewModel
 import example.nucleus.viewmodels.SearchViewModel
+import example.nucleus.viewmodels.SongVideoViewModel
 import example.nucleus.viewmodels.AdvancedSettingsViewModel
 import example.nucleus.viewmodels.ApplicationSettingsViewModel
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
@@ -50,6 +51,7 @@ import example.nucleus.player.AudioStreamResolver
 import example.nucleus.download.DownloadService
 import example.nucleus.player.PipePipeLocalDecoder
 import example.nucleus.player.YouTubeHomeFeedService
+import example.nucleus.player.YouTubePlayerService
 import example.nucleus.player.PlayerService
 import example.nucleus.player.QueueManager
 import example.nucleus.player.WindowsMediaSession
@@ -112,8 +114,10 @@ val appModule = module {
             localDecoder = get<PipePipeLocalDecoder>(),
         )
     }
-    // Vídeo mpv deshabilitado: no se usa reproductor de vídeo en desktop.
-    // (YouTubePlayerService/MpvVideoPlayer solo existían para el Watch, sin rutas activas.)
+    // Reproductor de vídeo compartido: lo usa el fullscreen de canciones con vídeo.
+    // (El modo YouTube sigue deshabilitado; su WatchScreen no se monta.)
+    single { YouTubePlayerService() }
+    single { SongVideoViewModel(get(), get(), get(), get()) }
     single { YouTubeHomeFeedService() }
 
     // Escuchar Juntos (sincronización WebSocket con el servidor relay meowery)
