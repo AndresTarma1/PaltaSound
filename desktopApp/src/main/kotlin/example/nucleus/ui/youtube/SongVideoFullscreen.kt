@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -116,7 +115,6 @@ import example.nucleus.ui.components.player.PlayerVolumeVertical
 import example.nucleus.ui.components.player.heroCoverElement
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.screens.shared.shortLabel
-import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.expressiveLayoutTween
@@ -217,7 +215,6 @@ fun SongVideoOverlay(
             error = Color(0xFFFF8A80),
         )
     }
-    val dockColor = Color(0xFF141218).copy(alpha = 0.84f)
 
     fun togglePlay() {
         wake()
@@ -485,26 +482,16 @@ fun SongVideoOverlay(
             } else ExitTransition.None,
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                contentAlignment = Alignment.BottomCenter,
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
+                        ),
+                    )
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
             ) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 1000.dp),
-                    shape = AppShapes.extraLarge,
-                    color = dockColor,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
-                    shadowElevation = 14.dp,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                    ) {
                         if (state.isLive) {
                             Row(
                                 modifier = Modifier
@@ -633,19 +620,13 @@ fun SongVideoOverlay(
                                 }
                             }
 
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.08f),
-                            ) {
-                                Text(
-                                    text = formatClock(state.positionMs) +
-                                        " / " + formatClock(state.durationMs),
-                                    color = Color.White.copy(alpha = 0.94f),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                )
-                            }
+                            Text(
+                                text = formatClock(state.positionMs) +
+                                    " / " + formatClock(state.durationMs),
+                                color = Color.White.copy(alpha = 0.92f),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
 
                             Spacer(Modifier.weight(1f))
 
@@ -758,8 +739,6 @@ fun SongVideoOverlay(
                                 )
                             }
                         }
-                    }
-                }
             }
         }
     }
