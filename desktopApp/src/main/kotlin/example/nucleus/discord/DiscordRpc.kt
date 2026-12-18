@@ -2,11 +2,14 @@ package example.nucleus.discord
 
 import example.nucleus.data.repository.UserPreferencesRepository
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +17,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "DiscordIpc"
 
@@ -25,7 +29,7 @@ private const val TAG = "DiscordIpc"
  * El manager arranca/para el transporte según el interruptor de ajustes y
  * publica la última actividad al (re)conectar.
  */
-class DiscordRpc(prefs: UserPreferencesRepository) {
+class DiscordRpc(prefs: UserPreferencesRepository) : DiscordPresencePublisher {
     private val prefs = prefs
 
     enum class Status { Disconnected, Connected }
@@ -33,6 +37,33 @@ class DiscordRpc(prefs: UserPreferencesRepository) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ipc = DiscordIpc(DiscordDefaults.IPC_APP_ID)
     private var watchJob: Job? = null
+
+    private sealed interface Command {
+        data class Set(val activity: IpcActivity) : Command
+        data class Clear(val ack: CompletableDeferred<Unit>? = null) : Command
+    }
+
+    private val commands = Channel<Command>(Channel.UNLIMITED)
+
+    // Un solo consumidor: setActivity/clear se ejecutan en el orden en que se
+    // pidieron. Lanzar cada envío por separado permitía que un clear de pausa
+    // pisara el setActivity de la canción siguiente (o al revés).
+    private val commandJob = scope.launch {
+        for (command in commands) {
+            try {
+                when (command) {
+                    is Command.Set -> ipc.setActivity(command.activity)
+                    is Command.Clear -> ipc.clearActivity()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // DiscordIpc ya registra el fallo y reconecta; no matar el consumidor.
+            } finally {
+                if (command is Command.Clear) command.ack?.complete(Unit)
+            }
+        }
+    }
 
     val status: StateFlow<Status> = ipc.connected.map { if (it) Status.Connected else Status.Disconnected }
         .toStateFlow(Status.Disconnected)
@@ -52,23 +83,27 @@ class DiscordRpc(prefs: UserPreferencesRepository) {
                     Napier.i("disabled, clearing and stopping IPC transport", tag = TAG)
                     // Secuencial: el frame de limpieza sale por el pipe abierto
                     // ANTES de cerrarlo; si ya no hay conexión no hay nada que limpiar.
-                    ipc.clearActivity()
+                    val ack = CompletableDeferred<Unit>()
+                    if (commands.trySend(Command.Clear(ack)).isSuccess) {
+                        withTimeoutOrNull(2_000) { ack.await() }
+                    }
                     ipc.stop()
                 }
             }
         }
     }
 
-    fun setActivity(activity: IpcActivity) {
-        scope.launch { ipc.setActivity(activity) }
+    override fun setActivity(activity: IpcActivity) {
+        commands.trySend(Command.Set(activity))
     }
 
-    fun clear() {
-        scope.launch { ipc.clearActivity() }
+    override fun clear() {
+        commands.trySend(Command.Clear())
     }
 
     fun shutdownBlocking() {
         runCatching { ipc.stop() }
+        runCatching { commands.close() }
         runCatching { scope.cancel() }
     }
 
