@@ -115,6 +115,14 @@ fun NowPlayingQueuePanel(
             onMove = { from, to -> playerViewModel.moveQueueItem(from, to) },
             onPlayAt = { index -> playerViewModel.playAtIndex(index) },
             onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
+            onPlayNextAt = { index ->
+                state.queue.getOrNull(index)?.let { target ->
+                    playerViewModel.playNextResolved(target.toSongItem())
+                    scope.launch {
+                        snackbar.showSnackbar(getString(Res.string.snackbar_play_next, target.title))
+                    }
+                }
+            },
             modifier = Modifier.weight(1f),
             listStartPadding = 4.dp,
         )

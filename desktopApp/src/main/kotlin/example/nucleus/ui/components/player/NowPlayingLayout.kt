@@ -27,6 +27,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.boundsInRoot
@@ -117,6 +118,7 @@ fun NowPlayingLayout(
     )
 
     val playerViewModel = LocalPlayerViewModel.current
+    var wheelAccumulator by remember { mutableFloatStateOf(0f) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         // El foco raíz recibe los atajos aunque no se haya pulsado nada: Espacio
@@ -207,7 +209,23 @@ fun NowPlayingLayout(
                 // no quedarse con el botón "abajo" y el cromo visible para siempre.
                 autoHide.pointerDown = false
             }
-            .onPointerEvent(PointerEventType.Scroll) { autoHide.wakeFromIntent() },
+            .onPointerEvent(PointerEventType.Scroll) { event ->
+                autoHide.wakeFromIntent()
+                if (event.keyboardModifiers.isCtrlPressed) {
+                    val delta = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                    if (delta != 0f) {
+                        wheelAccumulator += delta
+                        if (kotlin.math.abs(wheelAccumulator) >= 1f) {
+                            val notches = wheelAccumulator.toInt()
+                            wheelAccumulator -= notches
+                            val nextVolume =
+                                (playerViewModel.volume.value - notches * 5).coerceIn(0, 100)
+                            playerViewModel.setVolume(nextVolume)
+                        }
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            },
     ) {
         // Ancho minimo para poner portada y panel en paralelo. 740dp es el breakpoint `Wide`
         // de Sonora: por debajo, el panel ocupa toda la pantalla y la portada sale del layout.

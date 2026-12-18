@@ -139,7 +139,9 @@ internal fun NowPlayingCompactBody(
                     ).coerceAtLeast(96.dp)
                     val coverSize = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .dragDownToCollapse(onCollapse = onCollapse),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {

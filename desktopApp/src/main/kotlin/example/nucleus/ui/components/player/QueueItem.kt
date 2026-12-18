@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -99,6 +100,7 @@ fun QueueItem(
     dragModifier: Modifier = Modifier,
     onClick: () -> Unit,
     onRemove: () -> Unit,
+    onPlayNext: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     positionNumber: Int? = null,
 ) {
@@ -356,6 +358,34 @@ fun QueueItem(
                         ),
                         color = durationColor,
                     )
+                }
+
+                if (onPlayNext != null && !isCurrent && !queueLocked) {
+                    Box(
+                        modifier = Modifier.size(30.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isHovered && !isDragging,
+                            enter = scaleIn(
+                                animationSpec = rememberUiSpring { interactionSpring() },
+                            ) + fadeIn(expressiveFadeTween()),
+                            exit = scaleOut(
+                                animationSpec = rememberUiSpring { interactionSpring() },
+                            ) + fadeOut(expressiveFadeTween()),
+                        ) {
+                            PButtonIcon(
+                                onClick = onPlayNext,
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
+                                    contentDescription = stringResource(Res.string.context_play_next),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Box(

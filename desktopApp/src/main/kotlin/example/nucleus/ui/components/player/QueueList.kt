@@ -103,6 +103,7 @@ internal fun QueueList(
     onMove: (Int, Int) -> Unit,
     onPlayAt: (Int) -> Unit,
     onRemoveAt: (Int) -> Unit,
+    onPlayNextAt: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
     listStartPadding: Dp = 12.dp,
     emptyContent: @Composable () -> Unit = { EmptyQueuePlaceholder() },
@@ -155,6 +156,7 @@ internal fun QueueList(
                             dragModifier = dragModifier,
                             onClick = { onPlayAt(index) },
                             onRemove = { onRemoveAt(index) },
+                            onPlayNext = onPlayNextAt?.let { callback -> { callback(index) } },
                         )
                     }
                 }

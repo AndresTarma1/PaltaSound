@@ -97,7 +97,8 @@ internal fun NowPlayingWideBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .zIndex(1f),
+                    .zIndex(1f)
+                    .dragDownToCollapse(onCollapse = onCollapse, enabled = !hasPanel),
                 contentAlignment = Alignment.Center,
             ) {
                 // La carátula cede espacio a los metadatos para no desbordar la columna
