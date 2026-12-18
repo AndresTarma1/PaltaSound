@@ -125,6 +125,8 @@ class SongVideoViewModel(
     private var audioPausedForVideo: Boolean = false
     private var forcedStartPositionMs: Long? = null
     private var startPausedAfterLoad: Boolean = false
+    /** El usuario pausó el vídeo a mano: al salir, la música debe quedar en pausa. */
+    private var videoPausedByUser: Boolean = false
     private var prefetchJob: Job? = null
     private var prefetchSongId: String? = null
     private val prefetchCache = LinkedHashMap<String, VideoPrefetch>()
@@ -262,7 +264,9 @@ class SongVideoViewModel(
 
     fun closeEmbedded() {
         if (!_embedded.value) return
-        finalizeClose(resumeAudio = resumeAudioOnExit, seekAudio = true)
+        // Si el vídeo estaba pausado a mano, la canción también debe seguir en pausa
+        // (sincronizada en la posición del vídeo), no reanudarse sola.
+        finalizeClose(resumeAudio = resumeAudioOnExit && !videoPausedByUser, seekAudio = true)
     }
 
     private fun startSession(song: MediaMetadata, fullscreen: Boolean) {
@@ -277,6 +281,7 @@ class SongVideoViewModel(
         pendingResumeAudio = false
         pendingSeekAudio = true
         returnToEmbeddedAfterFullscreen = false
+        videoPausedByUser = false
         closeFallbackJob?.cancel()
         closeFallbackJob = null
         // Publicar el estado antes de encender los flags: la portada ya conoce
@@ -321,7 +326,11 @@ class SongVideoViewModel(
             }
             return
         }
-        beginExit(resumeAudio = resumeAudioOnExit, seekAudio = true, pauseVideo = false)
+        beginExit(
+            resumeAudio = resumeAudioOnExit && !videoPausedByUser,
+            seekAudio = true,
+            pauseVideo = false,
+        )
     }
 
     /** Llamado por el overlay cuando termina su animación de salida y sale de composición. */
@@ -514,7 +523,11 @@ class SongVideoViewModel(
     fun togglePlayPause() {
         val state = _state.value
         if (!isPresented || state.loading || state.error != null) return
+        val wasPlaying = state.isPlaying
         playerService.togglePlayPause()
+        // Al pausar a mano recordamos que la pausa es intencional para no reanudar
+        // la música sola al cerrar el vídeo.
+        videoPausedByUser = wasPlaying
     }
 
     fun seekTo(positionMs: Long) {
@@ -630,6 +643,7 @@ class SongVideoViewModel(
         audioPausedForVideo = false
         forcedStartPositionMs = null
         startPausedAfterLoad = false
+        videoPausedByUser = false
         _sessionActive.value = false
         // Liberar libmpv/textura/buffers de vídeo y luego pedir una pasada de GC
         // fuera del hilo de UI para devolver esa memoria al sistema.
@@ -952,6 +966,7 @@ class SongVideoViewModel(
         _embedded.value = false
         _overlayDisposed.value = true
         returnToEmbeddedAfterFullscreen = false
+        videoPausedByUser = false
         _sessionActive.value = false
         playerService.dispose()
         requestGcAfterRelease()

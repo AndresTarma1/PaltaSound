@@ -53,6 +53,8 @@ import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.SongVideoViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
@@ -97,6 +99,9 @@ fun NowPlayingLayout(
     val songVideoViewModel: SongVideoViewModel = koinInject()
     val videoEmbedded by remember(songVideoViewModel) { songVideoViewModel.embedded }
         .collectAsState(initial = false)
+    val videoIsPlaying by remember(songVideoViewModel) {
+        songVideoViewModel.state.map { it.isPlaying }.distinctUntilChanged()
+    }.collectAsState(initial = false)
     val onOpenVideoFullscreen: (() -> Unit)? = if (
         Platform.isWindows && song.isVideoSong && !song.isLive && songVideoEnabled
     ) {
@@ -256,7 +261,9 @@ fun NowPlayingLayout(
 
         CompositionLocalProvider(LocalCanvasAmbientFrame provides canvasAmbientFrame) {
         // Fondo ambiental animado detras de toda  la base del tema con resplandores de la paleta a la deriva
-        NowPlayingAmbientBackground(isPlaying = state.playbackState == PlaybackState.PLAYING)
+        NowPlayingAmbientBackground(
+            isPlaying = if (videoEmbedded) videoIsPlaying else state.playbackState == PlaybackState.PLAYING,
+        )
 
         Box(
             modifier = Modifier

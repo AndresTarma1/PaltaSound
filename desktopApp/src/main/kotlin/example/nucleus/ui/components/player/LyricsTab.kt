@@ -37,7 +37,9 @@ import example.nucleus.ui.themes.AppShapes
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalUserPreferences
+import example.nucleus.viewmodels.SongVideoViewModel
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -47,6 +49,7 @@ fun LyricsContent(
     style: TextStyle,
 ) {
     val playerViewModel = LocalPlayerViewModel.current
+    val videoViewModel: SongVideoViewModel = koinInject()
     val userPreferences = LocalUserPreferences.current
     val synced by playerViewModel.syncedLyrics.collectAsState()
     val progress by playerViewModel.progressState.collectAsState()
@@ -61,6 +64,13 @@ fun LyricsContent(
 
     val uiState by playerViewModel.uiState.collectAsState()
     val currentSongId = uiState.currentSong?.id
+    val videoEmbedded by remember(videoViewModel) { videoViewModel.embedded }
+        .collectAsState(initial = false)
+    val videoState by videoViewModel.state.collectAsState()
+    val videoActiveForSong = videoEmbedded && videoState.songId == currentSongId
+    val effectivePositionMs = if (videoActiveForSong) videoState.positionMs else progress.positionMs
+    val effectiveIsPlaying = if (videoActiveForSong) videoState.isPlaying
+    else uiState.playbackState == PlaybackState.PLAYING
     // Lazy fetch: descarga al abrir la pestaña y al cambiar de cancion mientras estas en ella
     LaunchedEffect(currentSongId) {
         if (currentSongId != null) {
@@ -79,7 +89,7 @@ fun LyricsContent(
     )
 
     // Positivo = letras más tarde → restamos offset a la posición del audio.
-    val adjustedPositionMs = (progress.positionMs - lyricsOffsetMs).coerceAtLeast(0L)
+    val adjustedPositionMs = (effectivePositionMs - lyricsOffsetMs).coerceAtLeast(0L)
 
     when {
         !syncedLines.isNullOrEmpty() -> {
@@ -87,12 +97,14 @@ fun LyricsContent(
                 lines = syncedLines,
                 positionMs = adjustedPositionMs,
                 onSeek = { lineTimeMs ->
-                    playerViewModel.seekTo((lineTimeMs + lyricsOffsetMs).coerceAtLeast(0L))
+                    val target = (lineTimeMs + lyricsOffsetMs).coerceAtLeast(0L)
+                    if (videoActiveForSong) videoViewModel.seekTo(target)
+                    else playerViewModel.seekTo(target)
                 },
                 modifier = Modifier.fillMaxSize(),
                 textAlign = textAlign == TextAlign.Start,
                 provider = providerCredit,
-                isPlaying = uiState.playbackState == PlaybackState.PLAYING,
+                isPlaying = effectiveIsPlaying,
             )
         }
         loading -> {

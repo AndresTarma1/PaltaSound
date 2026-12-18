@@ -36,9 +36,13 @@ import example.nucleus.ui.themes.AppShapes
 import example.nucleus.utils.*
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.QueueSource
+import example.nucleus.viewmodels.SongVideoViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * Panel de cola de reproducción exclusivo y espacioso para la pantalla Now Playing.
@@ -79,7 +83,20 @@ fun NowPlayingQueuePanel(
         )
     }
 
-    val isPlaying = state.playbackState == PlaybackState.PLAYING
+    val videoViewModel: SongVideoViewModel = koinInject()
+    val videoEmbedded by remember(videoViewModel) { videoViewModel.embedded }
+        .collectAsState(initial = false)
+    val videoPlayback by remember(videoViewModel) {
+        videoViewModel.state
+            .map { it.songId to it.isPlaying }
+            .distinctUntilChanged()
+    }.collectAsState(initial = null)
+    val embeddedForSong = videoEmbedded && videoPlayback?.first == state.currentSong?.id
+    val isPlaying = if (embeddedForSong) {
+        videoPlayback?.second == true
+    } else {
+        state.playbackState == PlaybackState.PLAYING
+    }
 
     Column(
         modifier = modifier

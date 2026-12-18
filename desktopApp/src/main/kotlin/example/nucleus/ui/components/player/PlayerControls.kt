@@ -84,6 +84,7 @@ import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.viewmodels.PlayerViewModel
 import example.nucleus.viewmodels.RepeatMode
+import example.nucleus.viewmodels.SongVideoViewModel
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -95,7 +96,10 @@ import example.nucleus.ui.themes.rememberInteractionSpring
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * Toggle M3E: contenedor tonal suave cuando está activo, transparente al reposo.
@@ -158,10 +162,29 @@ fun PlayerTransportRow(
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
 ) {
     val state by playerViewModel.uiState.collectAsState()
+    val videoViewModel: SongVideoViewModel = koinInject()
+    val videoEmbedded by remember(videoViewModel) { videoViewModel.embedded }
+        .collectAsState(initial = false)
+    // Solo nos interesan los cambios de estado del vídeo integrado, no su posición
+    // (que cambia varias veces por segundo y recompondría el transporte sin motivo).
+    val videoTransport by remember(videoViewModel) {
+        videoViewModel.state
+            .map { Triple(it.songId, it.isPlaying, it.loading || it.isBuffering) }
+            .distinctUntilChanged()
+    }.collectAsState(initial = Triple(null, false, false))
+    val videoActiveForSong = videoEmbedded && videoTransport.first == state.currentSong?.id
     val colorScheme = MaterialTheme.colorScheme
-    val isPlaying = state.playbackState == PlaybackState.PLAYING
-    val isLoading = state.playbackState == PlaybackState.LOADING ||
-        state.playbackState == PlaybackState.BUFFERING
+    val isPlaying = if (videoActiveForSong) videoTransport.second
+    else state.playbackState == PlaybackState.PLAYING
+    val isLoading = if (videoActiveForSong) {
+        videoTransport.third
+    } else {
+        state.playbackState == PlaybackState.LOADING ||
+            state.playbackState == PlaybackState.BUFFERING
+    }
+    val togglePlayPause: () -> Unit = {
+        if (videoActiveForSong) videoViewModel.togglePlayPause() else playerViewModel.togglePlayPause()
+    }
 
     Row(
         modifier = modifier,
@@ -182,7 +205,9 @@ fun PlayerTransportRow(
         PButtonIcon(
             hazeState = hazeState,
             glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
-            onClick = { playerViewModel.previous() },
+            onClick = {
+                if (videoActiveForSong) videoViewModel.skipPrevious() else playerViewModel.previous()
+            },
             modifier = Modifier
                 .size(44.dp)
                 .pointerHoverIcon(PointerIcon.Hand),
@@ -198,7 +223,7 @@ fun PlayerTransportRow(
         // Play pill con acento Expressive principal
         if (isLoading) {
             PButtonIconFilled(
-                onClick = { playerViewModel.togglePlayPause() },
+                onClick = togglePlayPause,
                 modifier = Modifier
                     .size(width = 56.dp, height = 48.dp)
                     .pointerHoverIcon(PointerIcon.Hand),
@@ -216,7 +241,7 @@ fun PlayerTransportRow(
             PButtonIconFilled(
                 hazeState = hazeState,
                 glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
-                onClick = { playerViewModel.togglePlayPause() },
+                onClick = togglePlayPause,
                 modifier = Modifier
                     .size(width = 56.dp, height = 48.dp)
                     .pointerHoverIcon(PointerIcon.Hand),
@@ -254,7 +279,9 @@ fun PlayerTransportRow(
         PButtonIcon(
             hazeState = hazeState,
             glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
-            onClick = { playerViewModel.next() },
+            onClick = {
+                if (videoActiveForSong) videoViewModel.skipNext() else playerViewModel.next()
+            },
             modifier = Modifier
                 .size(44.dp)
                 .pointerHoverIcon(PointerIcon.Hand),
@@ -296,8 +323,23 @@ fun PlayerProgressRow(
 ) {
     val state by playerViewModel.uiState.collectAsState()
     val progressState by playerViewModel.progressState.collectAsState()
-    val isPlaying = state.playbackState == PlaybackState.PLAYING
-    val isLive = state.currentSong?.isLive == true
+    val videoViewModel: SongVideoViewModel = koinInject()
+    val videoEmbedded by remember(videoViewModel) { videoViewModel.embedded }
+        .collectAsState(initial = false)
+    val videoState by videoViewModel.state.collectAsState()
+    val videoActiveForSong = videoEmbedded && videoState.songId == state.currentSong?.id
+    val isPlaying = if (videoActiveForSong) videoState.isPlaying
+    else state.playbackState == PlaybackState.PLAYING
+    val isLive = if (videoActiveForSong) false else state.currentSong?.isLive == true
+    val effectivePositionMs = if (videoActiveForSong) videoState.positionMs else progressState.positionMs
+    val effectiveDurationMs = if (videoActiveForSong) videoState.durationMs else progressState.durationMs
+    val effectiveBufferedUntilMs =
+        if (videoActiveForSong) videoState.bufferedUntilMs else progressState.bufferedUntilMs
+    val seekEnabled = if (videoActiveForSong) {
+        !videoState.loading && videoState.error == null
+    } else {
+        true
+    }
 
     if (isLive) {
         Box(
@@ -312,15 +354,15 @@ fun PlayerProgressRow(
     var localSliderValue by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
     val seekBarStyle by playerViewModel.seekBarStyle.collectAsState(SeekBarStyle.WAVY)
-    val bufferedFraction = if (progressState.durationMs > 0L) {
-        (progressState.bufferedUntilMs.toFloat() / progressState.durationMs.toFloat()).coerceIn(0f, 1f)
+    val bufferedFraction = if (effectiveDurationMs > 0L) {
+        (effectiveBufferedUntilMs.toFloat() / effectiveDurationMs.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
 
-    LaunchedEffect(progressState.positionMs, progressState.durationMs) {
-        if (!isDragging && progressState.durationMs > 0) {
-            localSliderValue = progressState.positionMs.toFloat() / progressState.durationMs
+    LaunchedEffect(effectivePositionMs, effectiveDurationMs) {
+        if (!isDragging && effectiveDurationMs > 0) {
+            localSliderValue = effectivePositionMs.toFloat() / effectiveDurationMs
         }
     }
 
@@ -333,9 +375,9 @@ fun PlayerProgressRow(
     ) {
         TimeText(
             if (isDragging) {
-                (localSliderValue * progressState.durationMs).toLong()
+                (localSliderValue * effectiveDurationMs).toLong()
             } else {
-                progressState.positionMs
+                effectivePositionMs
             },
         )
 
@@ -347,17 +389,22 @@ fun PlayerProgressRow(
                 localSliderValue = it
             },
             onValueChangeFinished = {
-                val targetPosition = (localSliderValue * progressState.durationMs).toLong()
-                playerViewModel.seekTo(targetPosition)
+                val targetPosition = (localSliderValue * effectiveDurationMs).toLong()
+                if (videoActiveForSong) {
+                    videoViewModel.seekTo(targetPosition)
+                } else {
+                    playerViewModel.seekTo(targetPosition)
+                }
                 isDragging = false
             },
             modifier = Modifier.weight(1f),
+            enabled = seekEnabled,
             isPlaying = isPlaying || isDragging,
             bufferedFraction = bufferedFraction,
-            durationMs = progressState.durationMs,
+            durationMs = effectiveDurationMs,
         )
 
-        TimeText(progressState.durationMs)
+        TimeText(effectiveDurationMs)
     }
 }
 
