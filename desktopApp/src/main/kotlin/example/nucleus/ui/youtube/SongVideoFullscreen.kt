@@ -64,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -171,30 +172,43 @@ fun SongVideoOverlay(
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     // Auto-hide del chrome cuando el mouse deja de moverse: se ocultan la barra
-    // superior, el dock de controles y el cursor; cualquier movimiento los revive.
+    // superior, los controles y el cursor; cualquier movimiento real los revive.
     LaunchedEffect(hasError, interactionTick, interactionBusy, showQualityMenu, state.loading) {
         if (chromePinned) {
             controlsVisible = true
             return@LaunchedEffect
         }
         controlsVisible = true
-        delay(3_000)
+        delay(2_500)
         controlsVisible = false
     }
 
-    // En el fallback HWND el vídeo se come los eventos de ratón; leer la
-    // posición real del cursor mantiene el auto-hide funcionando en ambas rutas.
+    // Posición real del cursor en pantalla. Se compara con el último punto conocido
+    // para ignorar los movimientos sintéticos que Windows reenvía al cambiar el
+    // cursor (WM_SETCURSOR), que antes despertaban el chrome en bucle y no dejaban
+    // que llegara a ocultarse. También cubre el fallback HWND, que se come los
+    // eventos de ratón de Compose, y refresca HiddenCursor.hide() en cada tick.
+    val chromeInteractiveNow by rememberUpdatedState(chromeInteractive)
+    val hasErrorNow by rememberUpdatedState(hasError)
     LaunchedEffect(Unit) {
-        var last = HiddenCursor.cursorPosition()
+        var lastPosition: HiddenCursor.Point? = null
         while (true) {
-            delay(150)
-            val current = HiddenCursor.cursorPosition()
-            if (last != null && current != null &&
-                (current.x != last.x || current.y != last.y)
-            ) {
-                interactionTick++
+            val realPosition = HiddenCursor.cursorPosition()
+            if (realPosition != null) {
+                val previous = lastPosition
+                if (previous == null) {
+                    lastPosition = realPosition
+                } else if (kotlin.math.abs(realPosition.x - previous.x) > 2 ||
+                    kotlin.math.abs(realPosition.y - previous.y) > 2
+                ) {
+                    lastPosition = realPosition
+                    interactionTick++
+                }
             }
-            last = current
+            if (!chromeInteractiveNow && !hasErrorNow) {
+                HiddenCursor.hide()
+            }
+            delay(100)
         }
     }
 
@@ -203,7 +217,10 @@ fun SongVideoOverlay(
         onDispose { HiddenCursor.show() }
     }
 
-    val wake = { interactionTick++ }
+    val wake = {
+        interactionTick++
+        HiddenCursor.show()
+    }
     val songId = state.songId.orEmpty()
     val qualityShortLabel = quality.shortLabel()
     val volumeBaseScheme = MaterialTheme.colorScheme
@@ -237,8 +254,10 @@ fun SongVideoOverlay(
                                 viewModel.closeFullscreen()
                             }
 
-                            event.type == PointerEventType.Press ||
-                                event.type == PointerEventType.Move -> interactionTick++
+                            event.type == PointerEventType.Press -> {
+                                interactionTick++
+                                HiddenCursor.show()
+                            }
                         }
                     }
                 }
