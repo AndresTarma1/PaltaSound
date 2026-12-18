@@ -8,7 +8,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.*
@@ -128,15 +127,11 @@ fun AudioSettingsGroup(
             state = crossfadeEnabled,
             onCheckedChange = { viewModel.setCrossfadeEnabled(it) }
         )
-        SingleChoiceRow(
+        CrossfadeDurationSlider(
             label = stringResource(Res.string.crossfade_duration),
-            icon = Icons.Rounded.Timer,
-            currentValue = "$crossfadeDurationSeconds s",
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-            options = (5..10).map { it to "$it s" },
-            isSelected = { it == crossfadeDurationSeconds },
-            onSelect = { viewModel.setCrossfadeDurationSeconds(it) },
+            seconds = crossfadeDurationSeconds,
             enabled = crossfadeEnabled,
+            onCommit = viewModel::setCrossfadeDurationSeconds,
         )
     }
     }
