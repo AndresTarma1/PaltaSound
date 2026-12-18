@@ -106,6 +106,9 @@ UPDATE Song SET isDownloaded = ?, dateDownload = ? WHERE id = ?;
 updateSongMetadata:
 UPDATE Song SET title = ?, duration = ?, thumbnailUrl = ? WHERE id = ?;
 
+updateSongIsVideo:
+UPDATE Song SET isVideo = ? WHERE id = ?;
+
 downloadedSongsCount:
 SELECT COUNT(1) FROM Song WHERE isDownloaded = 1;
 

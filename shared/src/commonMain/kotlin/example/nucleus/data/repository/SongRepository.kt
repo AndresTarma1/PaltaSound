@@ -36,7 +36,8 @@ class SongRepository(private val database: MusicPlayerDatabase) {
             duration = song.duration?.toLong(),
             thumbnail = song.thumbnail,
             explicit = if (song.explicit) 1L else 0L,
-            savedAt = System.currentTimeMillis()
+            savedAt = System.currentTimeMillis(),
+            isVideo = if (song.isVideoSong) 1L else 0L
         )
     }
 

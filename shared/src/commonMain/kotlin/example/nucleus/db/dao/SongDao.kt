@@ -137,6 +137,13 @@ class SongDao(private val database: MusicPlayerDatabase) {
         )
     }
 
+    suspend fun updateSongIsVideo(songId: String, isVideo: Boolean) = withContext(Dispatchers.IO) {
+        database.songQueries.updateSongIsVideo(
+            isVideo = if (isVideo) 1L else 0L,
+            id = songId,
+        )
+    }
+
     suspend fun deleteSong(id: String) = withContext(Dispatchers.IO) {
         database.songQueries.deleteSong(id)
     }

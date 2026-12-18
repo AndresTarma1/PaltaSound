@@ -1811,9 +1811,13 @@ class PlayerViewModel(
     }
 
     private suspend fun cacheSongMetadata(song: MediaMetadata) {
-        val exists = databaseDao.songById(song.id).firstOrNull() != null
-        if (!exists) {
+        val existing = databaseDao.songById(song.id).firstOrNull()
+        if (existing == null) {
             databaseDao.insertSong(song.toSongEntity())
+        } else if (song.isVideoSong && !existing.isVideo) {
+            // Canciones cacheadas antes de guardar la bandera de video (o insertadas
+            // por un mapeo antiguo): curar en cuanto se reproduce.
+            databaseDao.updateSongIsVideo(song.id, true)
         }
         val currentArtists = databaseDao.artistsForSong(song.id)
         if (currentArtists.isEmpty() && song.artists.isNotEmpty()) {
@@ -1868,15 +1872,23 @@ class PlayerViewModel(
                         .filter { it.id != originalSongId }
                         .map { it.toMediaMetadata() }
                         .let { if (songsOnly) it.filterNot(MediaMetadata::isVideoSong) else it }
-                    val items = listOfNotNull(
-                        state.currentSong.let {
-                            if (it.duration <= 0 && suggestedCurrent != null && suggestedCurrent.duration > 0) {
-                                it.copy(duration = suggestedCurrent.duration)
-                            } else {
-                                it
-                            }
+                    val current = state.currentSong ?: return@update state
+                    val enrichedCurrent = if (suggestedCurrent != null) {
+                        var updated = current
+                        if (updated.musicVideoType == null && suggestedCurrent.musicVideoType != null) {
+                            updated = updated.copy(musicVideoType = suggestedCurrent.musicVideoType)
                         }
-                    ) + related
+                        if (!updated.isLive && suggestedCurrent.isLive) {
+                            updated = updated.copy(isLive = true)
+                        }
+                        if (updated.duration <= 0 && suggestedCurrent.duration > 0) {
+                            updated = updated.copy(duration = suggestedCurrent.duration)
+                        }
+                        updated
+                    } else {
+                        current
+                    }
+                    val items = listOf(enrichedCurrent) + related
                     val order = items.indices.toList()
 
                     state.copy(

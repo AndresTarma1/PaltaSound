@@ -191,7 +191,7 @@ class SyncUtils(
                         song.toMediaMetadata().toSongEntity().copy(liked = true, likedDate = timestamp)
                     )
                 } else if (!existing.liked || existing.likedDate != timestamp) {
-                    database.insertSong(existing.copy(liked = true, likedDate = timestamp))
+                    database.insertSong(existing.copy(liked = true, likedDate = timestamp, isVideo = existing.isVideo || song.isVideoSong))
                 }
             }
         } catch (e: CancellationException) {

@@ -65,6 +65,7 @@ class AccountLibraryCleanupTest {
             thumbnail = "https://example.invalid/s.jpg",
             explicit = 0L,
             savedAt = 1L,
+            isVideo = 0L,
         )
         db.savedPodcastQueries.insert(
             id = "MPSP_account",

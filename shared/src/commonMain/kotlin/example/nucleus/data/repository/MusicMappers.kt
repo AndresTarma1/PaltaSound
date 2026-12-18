@@ -67,7 +67,8 @@ fun savedSongToSongItem(saved: SavedSong): SongItem {
         } else null,
         duration = saved.duration?.toInt(),
         thumbnail = saved.thumbnail,
-        explicit = saved.explicit != 0L
+        explicit = saved.explicit != 0L,
+        musicVideoType = if (saved.isVideo != 0L) "MUSIC_VIDEO_TYPE_OMV" else null,
     )
 }
 
@@ -94,7 +95,8 @@ fun dbSongToSongItem(song: Song, artists: List<Artist> = emptyList()): SongItem 
         else null,
         duration = song.duration.takeIf { it >= 0 }?.toInt(),
         thumbnail = song.thumbnailUrl?: "",
-        explicit = song.explicit != 0L
+        explicit = song.explicit != 0L,
+        musicVideoType = if (song.isVideo != 0L) "MUSIC_VIDEO_TYPE_OMV" else null,
     )
 }
 

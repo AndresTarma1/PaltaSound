@@ -57,6 +57,7 @@ class DatabaseDao(private val database: MusicPlayerDatabase) {
     suspend fun insertSong(song: SongEntity) = songs.insertSong(song)
     suspend fun updateSong(song: SongEntity) = songs.updateSong(song)
     suspend fun updateSongMetadata(song: SongEntity) = songs.updateSongMetadata(song)
+    suspend fun updateSongIsVideo(songId: String, isVideo: Boolean) = songs.updateSongIsVideo(songId, isVideo)
     suspend fun updateSongLyricsOffset(songId: String, offsetMs: Int) =
         songs.updateSongLyricsOffset(songId, offsetMs)
     suspend fun deleteSong(id: String) = songs.deleteSong(id)

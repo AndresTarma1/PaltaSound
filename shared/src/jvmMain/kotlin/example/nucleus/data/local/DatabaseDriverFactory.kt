@@ -178,8 +178,26 @@ actual object DatabaseDriverFactory {
             } catch (e: Exception) {
                 // Que falle una tabla nueva no debe impedir abrir la app: la consulta que
                 // la use ya dira que no existe, en vez de reventar el arranque.
-                log.warning("No se pudo aplicar el DDL aditivo: ${e.message}")
+                log.warning("No se pudo aplicar el DDL aditivo: " + e.message)
             }
+        }
+        // Bandera de video en canciones guardadas (canciones locales de Biblioteca).
+        // La columna se añade al final para que SELECT * mantenga las mismas posiciones
+        // que el esquema nuevo. Si ya existe, el ALTER falla y se ignora.
+        runCatching {
+            driver.execute(
+                null,
+                "ALTER TABLE SavedSong ADD COLUMN isVideo INTEGER NOT NULL DEFAULT 0",
+                0,
+            )
+        }
+        runCatching {
+            driver.execute(
+                null,
+                "UPDATE SavedSong SET isVideo = 1 WHERE isVideo = 0 AND EXISTS (" +
+                    "SELECT 1 FROM Song WHERE Song.id = SavedSong.id AND Song.isVideo = 1)",
+                0,
+            )
         }
     }
 }

@@ -615,6 +615,7 @@ class DownloadRepository(
                     albumId = song.album?.id,
                     albumName = song.album?.name,
                     explicit = song.explicit,
+                    isVideo = song.isVideoSong,
                 )
             )
         } else {
@@ -626,6 +627,9 @@ class DownloadRepository(
                     thumbnailUrl = song.thumbnail,
                 )
             )
+            if (song.isVideoSong && !existing.isVideo) {
+                databaseDao.updateSongIsVideo(song.id, true)
+            }
         }
         // Siempre asegurar que existan los artistas y los mapeos canción-artista
         song.artists.forEachIndexed { index, artist ->
