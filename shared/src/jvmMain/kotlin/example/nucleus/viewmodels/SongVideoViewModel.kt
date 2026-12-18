@@ -786,7 +786,33 @@ class SongVideoViewModel(
                     }
                 }
 
-                // 3) Descarga completa SABR.
+                // 3) yt-dlp directo: mismo vídeo exacto, sin descargar el archivo completo.
+                _state.update { it.copy(status = "Resolviendo con yt-dlp…") }
+                val ytDlpStartedAtMs = System.currentTimeMillis()
+                val streams = tryResolveYtDlpVideo(song.id, maxHeight)
+                ensureActive()
+                Napier.i(
+                    "[SongVideo][timing] " + song.id + " ytdlp=" +
+                        (System.currentTimeMillis() - ytDlpStartedAtMs) +
+                        "ms ok=" + (streams != null) + " total=" + elapsedMs() + "ms",
+                )
+                if (streams != null) {
+                    val video = details?.video ?: song.toYouTubeVideo()
+                    revealSurface()
+                    ensureActive()
+                    val startPos = pauseAudioForVideo()
+                    playerService.playVideo(video, streams, startPositionMs = startPos)
+                    finishLoad(startPos)
+                    Napier.i(
+                        "[SongVideo][timing] " + song.id + " started ytdlp total=" +
+                            elapsedMs() + "ms",
+                    )
+                    return@launch
+                }
+
+                // 4) Descarga completa SABR (mismo vídeo exacto). Se deja después del
+                //    streaming directo porque materializa vídeo y audio en disco antes
+                //    de empezar a reproducir.
                 val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
                     .getOrDefault(true)
                 if (sabrEnabled) {
@@ -817,7 +843,7 @@ class SongVideoViewModel(
                     }
                 }
 
-                // 4) Si el vídeo exacto no está disponible, buscar otro vídeo
+                // 5) Si el vídeo exacto no está disponible, buscar otro vídeo
                 //    de la misma canción por título/artista en YouTube.
                 val altStartedAtMs = System.currentTimeMillis()
                 val alternative = findAlternativeVideo(song, maxHeight)
@@ -831,30 +857,6 @@ class SongVideoViewModel(
                     playResolvedVideo(alternative.first, alternative.second)
                     Napier.i(
                         "[SongVideo][timing] " + song.id + " started alternative total=" +
-                            elapsedMs() + "ms",
-                    )
-                    return@launch
-                }
-
-                // 5) yt-dlp como último recurso.
-                _state.update { it.copy(status = "Resolviendo con yt-dlp…") }
-                val ytDlpStartedAtMs = System.currentTimeMillis()
-                val streams = tryResolveYtDlpVideo(song.id, maxHeight)
-                ensureActive()
-                Napier.i(
-                    "[SongVideo][timing] " + song.id + " ytdlp=" +
-                        (System.currentTimeMillis() - ytDlpStartedAtMs) +
-                        "ms ok=" + (streams != null) + " total=" + elapsedMs() + "ms",
-                )
-                if (streams != null) {
-                    val video = details?.video ?: song.toYouTubeVideo()
-                    revealSurface()
-                    ensureActive()
-                    val startPos = pauseAudioForVideo()
-                    playerService.playVideo(video, streams, startPositionMs = startPos)
-                    finishLoad(startPos)
-                    Napier.i(
-                        "[SongVideo][timing] " + song.id + " started ytdlp total=" +
                             elapsedMs() + "ms",
                     )
                     return@launch
