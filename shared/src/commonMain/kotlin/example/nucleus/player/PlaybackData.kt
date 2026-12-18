@@ -22,3 +22,16 @@ data class PlaybackData(
     val clientAttempts: List<ClientAttempt> = emptyList(),
     val isLive: Boolean = false,
 )
+
+/**
+ * Vídeo resuelto por la misma cadena de clientes/ PoToken/cookies que la
+ * reproducción de audio. Puede venir con pistas separadas (adaptive: vídeo +
+ * audio) o como un único stream muxido.
+ */
+data class ResolvedVideoPlayback(
+    val videoUrl: String,
+    val audioUrl: String?,
+    val muxed: Boolean,
+    val clientName: String,
+    val title: String? = null,
+)

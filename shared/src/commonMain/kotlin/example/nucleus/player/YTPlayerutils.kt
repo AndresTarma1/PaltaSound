@@ -9,6 +9,7 @@ import com.metrolist.innertube.models.YouTubeClient
 import com.metrolist.innertube.models.response.PlayerResponse
 import example.nucleus.utils.cipher.PlayerJsFetcher
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -390,6 +391,228 @@ object YTPlayerutils {
         if (url.contains("pot=", ignoreCase = true)) return url
         val separator = if (url.contains('?')) "&" else "?"
         return url + separator + "pot=" + poToken.replace("=", "%3D")
+    }
+
+    /**
+     * Resuelve un vídeo de YouTube usando la misma cadena de clientes y PoTokens
+     * que la reproducción de audio (VISIONOS + fallbacks con sesión/PoToken).
+     *
+     * Devuelve URLs directas de vídeo/audio listas para el proxy local de mpv.
+     * Prefiere pistas adaptativas MP4 (H.264 hasta [maxHeight]) y recurre al
+     * formato progresivo muxido si no hay pistas separadas válidas.
+     */
+    suspend fun resolveVideoPlayback(
+        videoId: String,
+        maxHeight: Int = 1080,
+    ): Result<ResolvedVideoPlayback> = runCatching {
+        val signatureTimestamp = getSignatureTimestampOrNull(videoId)
+        val isLoggedIn = YouTube.cookie != null
+        if (YouTube.visitorData == null) {
+            YouTube.visitorData().onSuccess { vd -> YouTube.visitorData = vd }
+        }
+        var poTokenResult: PoTokenResult? = YouTube.visitorData?.let { vd ->
+            PoTokenManager.getWebClientPoToken(videoId, vd)
+        }
+        var refreshedPot = false
+        var snapshotResetDone = false
+        val clients = buildList {
+            add(FallbackClients.mainClient)
+            addAll(FallbackClients.streamFallbackClients.toList())
+        }
+
+        while (true) {
+            var sawWeb403 = false
+            for (client in clients) {
+                if (client !== FallbackClients.mainClient &&
+                    client.loginRequired && !isLoggedIn && YouTube.cookie == null
+                ) {
+                    Napier.d("[VideoResolve] omitido " + client.clientName + ": requiere sesión para " + videoId)
+                    continue
+                }
+                if (client.useWebPoTokens && poTokenResult == null) {
+                    Napier.d("[VideoResolve] omitido " + client.clientName + ": sin PoToken para " + videoId)
+                    continue
+                }
+                val clientPot =
+                    if (client.useWebPoTokens) poTokenResult?.playerRequestPoToken else null
+                val result = YouTube.player(
+                    videoId = videoId,
+                    playlistId = null,
+                    client = client,
+                    signatureTimestamp = signatureTimestamp,
+                    poToken = clientPot,
+                )
+                val error = result.exceptionOrNull()
+                if (error is CancellationException) throw error
+                val response = result.getOrNull()
+                if (response == null) {
+                    Napier.w(
+                        "[VideoResolve] " + client.clientName + " sin respuesta para " + videoId + ": " +
+                            (error?.message ?: "error"),
+                    )
+                    continue
+                }
+                if (response.playabilityStatus.status != "OK") {
+                    Napier.w(
+                        "[VideoResolve] " + client.clientName + " " +
+                            response.playabilityStatus.status + " para " + videoId + ": " +
+                            (response.playabilityStatus.reason ?: ""),
+                    )
+                    continue
+                }
+                val resolved = resolveVideoFromResponse(
+                    videoId = videoId,
+                    response = response,
+                    client = client,
+                    poTokenResult = poTokenResult,
+                    maxHeight = maxHeight,
+                    onWeb403 = { sawWeb403 = true },
+                )
+                if (resolved != null) {
+                    Napier.i(
+                        "[VideoResolve] " + videoId + " resuelto con " + client.clientName +
+                            " (muxed=" + resolved.muxed +
+                            ", video=" + resolved.videoUrl.length + ")",
+                    )
+                    return@runCatching resolved
+                }
+            }
+            if (sawWeb403 && !refreshedPot) {
+                refreshedPot = true
+                val fresh = PoTokenGenerator.mintVideoFresh(videoId)
+                if (fresh != null && poTokenResult != null) {
+                    poTokenResult = poTokenResult.copy(streamingDataPoToken = fresh)
+                    Napier.i("[VideoResolve] reintento de " + videoId + " con PoToken fresco")
+                    continue
+                }
+            }
+            if (sawWeb403 && refreshedPot && !snapshotResetDone) {
+                snapshotResetDone = true
+                PoTokenManager.invalidateSnapshotAndRecreate()
+                val vd = YouTube.visitorData
+                if (vd != null) {
+                    PoTokenManager.getWebClientPoToken(videoId, vd)?.let { poTokenResult = it }
+                    Napier.i("[VideoResolve] reintento de " + videoId + " con snapshot PoToken renovado")
+                    continue
+                }
+            }
+            throw Exception("No playable video stream for " + videoId)
+        }
+        error("unreachable")
+    }
+
+    private suspend fun resolveVideoFromResponse(
+        videoId: String,
+        response: PlayerResponse,
+        client: YouTubeClient,
+        poTokenResult: PoTokenResult?,
+        maxHeight: Int,
+        onWeb403: () -> Unit,
+    ): ResolvedVideoPlayback? {
+        val streaming = response.streamingData ?: return null
+        val title = response.videoDetails?.title
+
+        val adaptiveVideo = selectAdaptiveVideoFormat(response, maxHeight)
+        val adaptiveAudio = selectAdaptiveAudioFormat(response)
+        if (adaptiveVideo != null && adaptiveAudio != null) {
+            val videoUrl = resolveVideoFormatUrl(
+                videoId, adaptiveVideo, response, client, poTokenResult,
+            )
+            if (videoUrl != null && StreamUrlResolver.validate(videoUrl)) {
+                val audioUrl = resolveVideoFormatUrl(
+                    videoId, adaptiveAudio, response, client, poTokenResult,
+                )
+                if (audioUrl != null && StreamUrlResolver.validate(audioUrl)) {
+                    return ResolvedVideoPlayback(
+                        videoUrl = videoUrl,
+                        audioUrl = audioUrl,
+                        muxed = false,
+                        clientName = client.clientName,
+                        title = title,
+                    )
+                }
+            } else if (client.useWebPoTokens) {
+                onWeb403()
+            }
+        }
+
+        val muxed = selectMuxedFormat(response, maxHeight)
+        if (muxed != null) {
+            val url = resolveVideoFormatUrl(
+                videoId, muxed, response, client, poTokenResult,
+            )
+            if (url != null && StreamUrlResolver.validate(url)) {
+                return ResolvedVideoPlayback(
+                    videoUrl = url,
+                    audioUrl = null,
+                    muxed = true,
+                    clientName = client.clientName,
+                    title = title,
+                )
+            }
+            if (client.useWebPoTokens) onWeb403()
+        }
+        return null
+    }
+
+    private suspend fun resolveVideoFormatUrl(
+        videoId: String,
+        format: PlayerResponse.StreamingData.Format,
+        response: PlayerResponse,
+        client: YouTubeClient,
+        poTokenResult: PoTokenResult?,
+    ): String? {
+        var url = withContext(Dispatchers.IO) {
+            StreamUrlResolver.resolveUrl(format, videoId, response)
+        } ?: return null
+        val needsNTransform = client.useWebPoTokens ||
+            client.clientName in listOf("WEB", "WEB_REMIX", "WEB_CREATOR", "TVHTML5")
+        if (needsNTransform) {
+            url = StreamUrlResolver.applyNTransform(url) ?: return null
+        }
+        if (client.useWebPoTokens && poTokenResult?.streamingDataPoToken != null) {
+            url = appendStreamingPot(url, client, poTokenResult.streamingDataPoToken)
+        }
+        return url
+    }
+
+    fun selectAdaptiveVideoFormat(
+        response: PlayerResponse,
+        maxHeight: Int,
+    ): PlayerResponse.StreamingData.Format? {
+        val adaptive = response.streamingData?.adaptiveFormats.orEmpty()
+            .filter { !it.isAudio && it.mimeType.startsWith("video/mp4") && it.height != null }
+        val underLimit = adaptive.filter { (it.height ?: 0) <= maxHeight }
+        val pool = underLimit.ifEmpty { adaptive }
+        val avc = pool.filter { it.mimeType.contains("avc1", ignoreCase = true) }.ifEmpty { pool }
+        return avc.maxWithOrNull(
+            compareBy<PlayerResponse.StreamingData.Format> { it.height ?: 0 }
+                .thenBy { it.bitrate },
+        )
+    }
+
+    fun selectAdaptiveAudioFormat(
+        response: PlayerResponse,
+    ): PlayerResponse.StreamingData.Format? {
+        val adaptive = response.streamingData?.adaptiveFormats.orEmpty()
+            .filter { it.isAudio && it.isOriginal }
+        val mp4 = adaptive.filter { it.mimeType.startsWith("audio/mp4") }
+        return mp4.ifEmpty { adaptive }.maxByOrNull { it.bitrate }
+    }
+
+    fun selectMuxedFormat(
+        response: PlayerResponse,
+        maxHeight: Int,
+    ): PlayerResponse.StreamingData.Format? {
+        val formats = response.streamingData?.formats.orEmpty()
+            .filter { !it.isAudio && it.mimeType.startsWith("video/mp4") }
+        val underLimit = formats.filter { (it.height ?: 0) <= maxHeight }
+        val pool = underLimit.ifEmpty { formats }
+        val avc = pool.filter { it.mimeType.contains("avc1", ignoreCase = true) }.ifEmpty { pool }
+        return avc.maxWithOrNull(
+            compareBy<PlayerResponse.StreamingData.Format> { it.height ?: 0 }
+                .thenBy { it.bitrate },
+        )
     }
 
     private fun liveFormat(url: String, isHls: Boolean): PlayerResponse.StreamingData.Format =

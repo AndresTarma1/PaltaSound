@@ -6,19 +6,25 @@ import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.models.MediaMetadata
 import example.nucleus.platform.Platform
 import example.nucleus.player.DirectStreamProxyServer
+import example.nucleus.player.ResolvedVideoPlayback
 import example.nucleus.player.PlaybackState
 import example.nucleus.player.SabrLocalFiles
 import example.nucleus.player.YtDlpResolver
 import example.nucleus.player.YouTubePlayerService
 import example.nucleus.player.YouTubeSabrResolver
+import example.nucleus.player.YTPlayerutils
 import example.nucleus.player.YouTubeVideoSourceResolver
 import example.youtube.YouTubeService
+import example.youtube.model.YouTubeSearchItem
 import example.youtube.model.YouTubeVideo
+import example.youtube.model.YouTubeVideoDetails
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -367,13 +373,21 @@ class SongVideoViewModel(
             try {
                 val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
                     .getOrDefault(true)
-                val details = runCatching { service.video(song.id) }
-                    .onFailure {
-                        Napier.w("[SongVideo] no se pudieron obtener metadatos de ${song.id}: ${it.message}")
-                    }
-                    .getOrNull()
-                ensureActive()
 
+                // 1) Misma cadena de clientes/PoToken/cookies que el audio de la app.
+                //    Es la ruta principal para canciones cuya versión de YouTube no
+                //    responde a VISIONOS/NewPipe o necesita la sesión del usuario.
+                _state.update { it.copy(status = "Buscando vídeo…") }
+                val directClientVideo = tryResolveVideoPlayback(song.id)
+                ensureActive()
+                if (directClientVideo != null) {
+                    playResolvedVideo(song.toYouTubeVideo(), directClientVideo, positionMs)
+                    return@launch
+                }
+
+                // 2) DASH local vía NewPipe con rangos SegmentBase.
+                val details = tryFetchVideoDetails(song.id)
+                ensureActive()
                 if (details != null) {
                     val durationMs = details.video.durationSeconds * 1000L
                     if (durationMs > 0L) _state.update { it.copy(durationMs = durationMs) }
@@ -394,6 +408,7 @@ class SongVideoViewModel(
                     }
                 }
 
+                // 3) Descarga completa SABR.
                 if (sabrEnabled) {
                     _state.update { it.copy(status = "Preparando SABR…") }
                     sabrFiles = YouTubeSabrResolver.download(song.id) { step ->
@@ -411,26 +426,29 @@ class SongVideoViewModel(
                     }
                 }
 
+                // 4) Si el vídeo exacto no está disponible, buscar otro vídeo
+                //    de la misma canción por título/artista en YouTube.
+                val alternative = findAlternativeVideo(song)
+                ensureActive()
+                if (alternative != null) {
+                    playResolvedVideo(alternative.first, alternative.second, positionMs)
+                    return@launch
+                }
+
+                // 5) yt-dlp como último recurso.
                 _state.update { it.copy(status = "Resolviendo con yt-dlp…") }
-                val streams = YtDlpResolver.resolveVideoUrls(song.id)
-                    ?: error("No se pudo obtener el vídeo de YouTube")
+                val streams = tryResolveYtDlpVideo(song.id)
                 ensureActive()
-                val video = details?.video ?: YouTubeVideo(
-                    id = song.id,
-                    title = song.title,
-                    url = "https://www.youtube.com/watch?v=${song.id}",
-                    channelName = song.artists.firstOrNull()?.name,
-                    channelUrl = null,
-                    durationSeconds = song.duration.coerceAtLeast(0).toLong(),
-                    thumbnailUrl = song.thumbnailUrl,
-                    viewCount = null,
-                    uploadedText = null,
-                    isLive = song.isLive,
-                )
-                revealSurface()
-                ensureActive()
-                playerService.playVideo(video, streams, startPositionMs = positionMs)
-                finishLoad(positionMs)
+                if (streams != null) {
+                    val video = details?.video ?: song.toYouTubeVideo()
+                    revealSurface()
+                    ensureActive()
+                    playerService.playVideo(video, streams, startPositionMs = positionMs)
+                    finishLoad(positionMs)
+                    return@launch
+                }
+
+                error("No se pudo encontrar un vídeo disponible para esta canción")
             } catch (e: CancellationException) {
                 sabrFiles?.delete()
                 pendingDash?.let(::cleanupDashProxy)
@@ -438,7 +456,7 @@ class SongVideoViewModel(
             } catch (t: Throwable) {
                 sabrFiles?.delete()
                 pendingDash?.let(::cleanupDashProxy)
-                Napier.w("[SongVideo] falló ${song.id}: ${t.message}")
+                Napier.w("[SongVideo] falló " + song.id + ": " + t.message)
                 if (_fullscreen.value) {
                     _state.update {
                         it.copy(
@@ -454,6 +472,132 @@ class SongVideoViewModel(
             }
         }
     }
+
+    private suspend fun playResolvedVideo(
+        video: YouTubeVideo,
+        resolved: ResolvedVideoPlayback,
+        positionMs: Long,
+    ) {
+        _state.update { it.copy(status = "Cargando vídeo…") }
+        revealSurface()
+        playerService.playVideo(
+            video = video,
+            streams = YtDlpResolver.ResolvedVideoStreams(
+                videoUrl = resolved.videoUrl,
+                audioUrl = resolved.audioUrl,
+                muxed = resolved.muxed,
+            ),
+            startPositionMs = positionMs,
+        )
+        finishLoad(positionMs)
+    }
+
+    private suspend fun tryResolveVideoPlayback(videoId: String): ResolvedVideoPlayback? {
+        val result = YTPlayerutils.resolveVideoPlayback(videoId)
+        val error = result.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+            Napier.w("[SongVideo] cadena de clientes sin vídeo para " + videoId + ": " + error.message)
+        }
+        return result.getOrNull()
+    }
+
+    private suspend fun tryFetchVideoDetails(videoId: String): YouTubeVideoDetails? {
+        val result = runCatching { service.video(videoId) }
+        val error = result.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+            Napier.w("[SongVideo] no se pudieron obtener metadatos de " + videoId + ": " + error.message)
+        }
+        return result.getOrNull()
+    }
+
+    private suspend fun tryResolveYtDlpVideo(videoId: String): YtDlpResolver.ResolvedVideoStreams? {
+        val result = runCatching { YtDlpResolver.resolveVideoUrls(videoId) }
+        val error = result.exceptionOrNull()
+        if (error is CancellationException) throw error
+        if (error != null) {
+            Napier.w("[SongVideo] yt-dlp falló para " + videoId + ": " + error.message)
+        }
+        return result.getOrNull()
+    }
+
+    private suspend fun findAlternativeVideo(
+        song: MediaMetadata,
+    ): Pair<YouTubeVideo, ResolvedVideoPlayback>? {
+        val query = buildString {
+            append(song.title)
+            val artists = song.artists.joinToString(" ") { it.name }
+            if (artists.isNotBlank()) append(' ').append(artists)
+        }.trim()
+        if (query.isBlank()) return null
+
+        _state.update { it.copy(status = "Buscando otro vídeo…") }
+        val searchResult = runCatching { service.search(query) }
+        val searchError = searchResult.exceptionOrNull()
+        if (searchError is CancellationException) throw searchError
+        val page = searchResult.getOrNull()
+        if (page == null) {
+            Napier.w("[SongVideo] búsqueda de vídeo alternativo falló: " + searchError?.message)
+            return null
+        }
+        val candidates = page.items
+            .filterIsInstance<YouTubeSearchItem.Video>()
+            .map { it.video }
+            .filter { it.id != song.id && !it.isLive && it.durationSeconds <= 15 * 60 }
+            .sortedByDescending { scoreVideoCandidate(song, it) }
+            .take(4)
+
+        for (candidate in candidates) {
+            if (!currentCoroutineContext().isActive) return null
+            _state.update { it.copy(status = "Probando vídeo alternativo…") }
+            val resolved = tryResolveVideoPlayback(candidate.id) ?: continue
+            Napier.i(
+                "[SongVideo] vídeo alternativo " + candidate.id +
+                    " para " + song.id + " (" + candidate.title + ")",
+            )
+            return candidate to resolved
+        }
+        return null
+    }
+
+    private fun scoreVideoCandidate(song: MediaMetadata, video: YouTubeVideo): Int {
+        val wanted = normalizeText(
+            song.title + " " + song.artists.joinToString(" ") { it.name },
+        )
+        val got = normalizeText(video.title + " " + video.channelName.orEmpty())
+        val tokens = wanted.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 }
+        var score = tokens.count { got.contains(it) } * 10
+        if (song.duration > 0 && video.durationSeconds > 0) {
+            val diff = kotlin.math.abs(video.durationSeconds - song.duration)
+            score += when {
+                diff <= 10L -> 25
+                diff <= 30L -> 15
+                diff <= 90L -> 0
+                else -> -10
+            }
+            if (video.durationSeconds < 30L) score -= 30
+            if (video.durationSeconds > 15 * 60L) score -= 50
+        }
+        return score
+    }
+
+    private fun normalizeText(raw: String): String =
+        java.text.Normalizer.normalize(raw.lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+
+    private fun MediaMetadata.toYouTubeVideo(): YouTubeVideo = YouTubeVideo(
+        id = id,
+        title = title,
+        url = "https://www.youtube.com/watch?v=" + id,
+        channelName = artists.firstOrNull()?.name,
+        channelUrl = null,
+        durationSeconds = duration.coerceAtLeast(0).toLong(),
+        thumbnailUrl = thumbnailUrl,
+        viewCount = null,
+        uploadedText = null,
+        isLive = isLive,
+    )
 
     private fun cleanupDashProxy(dash: YouTubeVideoSourceResolver.DashPlayback) {
         DirectStreamProxyServer.unregister(dash.manifestUrl)
