@@ -35,6 +35,9 @@ import kotlin.math.roundToInt
 
 private const val FIRST_FRAME_TIMEOUT_NANOS = 12_000_000_000L
 
+/** Cada cuánto se publica un frame al fondo ambiental: ~11 fps, suficiente para un blur. */
+private const val AMBIENT_PUBLISH_INTERVAL_NANOS = 90_000_000L
+
 /**
  * Superficie de Canvas animado para Now Playing.
  *
@@ -82,9 +85,13 @@ private fun CanvasVideoSurfaceActive(
     }
     if (renderer == null) return
 
+    val ambientFrame = LocalCanvasAmbientFrame.current
     val frameStamp = remember(renderer) { mutableLongStateOf(0L) }
     DisposableEffect(renderer) {
-        onDispose { renderer.close() }
+        onDispose {
+            renderer.close()
+            ambientFrame?.clear()
+        }
     }
 
     LaunchedEffect(renderer, playing) {
@@ -92,15 +99,27 @@ private fun CanvasVideoSurfaceActive(
         if (!playing) return@LaunchedEffect
         val startedAtNanos = System.nanoTime()
         var gotFrame = false
+        var lastAmbientPublishNanos = 0L
         while (isActive) {
             var rendered = false
             withFrameNanos { rendered = renderer.renderFrame() }
             if (rendered) {
                 gotFrame = true
                 frameStamp.longValue = frameStamp.longValue + 1L
+                val target = ambientFrame
+                if (target != null) {
+                    val now = System.nanoTime()
+                    if (lastAmbientPublishNanos == 0L ||
+                        now - lastAmbientPublishNanos >= AMBIENT_PUBLISH_INTERVAL_NANOS
+                    ) {
+                        lastAmbientPublishNanos = now
+                        renderer.currentImage()?.let(target::publish)
+                    }
+                }
             } else if (!gotFrame && System.nanoTime() - startedAtNanos > FIRST_FRAME_TIMEOUT_NANOS) {
                 log.warning("Canvas watchdog: no video frame within 12s; falling back to static cover")
                 failed = true
+                ambientFrame?.clear()
                 break
             }
         }

@@ -44,6 +44,8 @@ import example.nucleus.platform.Platform
 import example.nucleus.ui.components.EqualizerDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
+import example.nucleus.ui.components.player.canvas.CanvasAmbientFrameState
+import example.nucleus.ui.components.player.canvas.LocalCanvasAmbientFrame
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalPlayerViewModel
@@ -230,7 +232,9 @@ fun NowPlayingLayout(
         // Ancho minimo para poner portada y panel en paralelo. 740dp es el breakpoint `Wide`
         // de Sonora: por debajo, el panel ocupa toda la pantalla y la portada sale del layout.
         val isCompact = maxWidth < 740.dp || maxHeight < 400.dp
+        val canvasAmbientFrame = remember { CanvasAmbientFrameState() }
 
+        CompositionLocalProvider(LocalCanvasAmbientFrame provides canvasAmbientFrame) {
         // Fondo ambiental animado detras de toda  la base del tema con resplandores de la paleta a la deriva
         NowPlayingAmbientBackground(isPlaying = state.playbackState == PlaybackState.PLAYING)
 
@@ -346,6 +350,7 @@ fun NowPlayingLayout(
                     }
                 }
             }
+        }
         }
         }
     }

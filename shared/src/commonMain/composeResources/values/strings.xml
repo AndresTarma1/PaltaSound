@@ -1068,6 +1068,8 @@
     <string name="settings_sec_video">Vídeo</string>
     <string name="song_video_enabled">Reproducir vídeo de YouTube</string>
     <string name="song_video_enabled_subtitle">Busca y reproduce el vídeo en pantalla completa cuando la canción tiene vídeo</string>
+    <string name="now_playing_show_video">Mostrar vídeo</string>
+    <string name="now_playing_show_cover">Volver a la portada</string>
     <string name="now_playing_video_fullscreen">Ver vídeo en pantalla completa</string>
     <string name="song_video_loading">Buscando vídeo…</string>
     <string name="song_video_error_title">No se pudo reproducir el vídeo</string>

@@ -15,22 +15,43 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.skiaCanvas
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.ui.components.artwork.LocalArtworkColors
+import example.nucleus.ui.components.player.canvas.LocalCanvasAmbientFrame
 import example.nucleus.ui.themes.LocalHighContrast
 import example.nucleus.ui.themes.expressiveEasing
 import example.nucleus.ui.themes.LocalReduceTransparency
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
+import org.jetbrains.skia.FilterMipmap
+import org.jetbrains.skia.FilterMode
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.MipmapMode
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Rect as SkiaRect
 import kotlin.math.roundToInt
 
 /**
@@ -66,6 +87,27 @@ fun NowPlayingAmbientBackground(
 
     // El fondo difuminado de la app ya es el ambiente: no redibujar encima.
     if (backgroundStyle == BackgroundStyle.BLURRED_COVER) return
+
+    // Frame real del Canvas de la portada, desenfocado y ampliado como capa de
+    // ambiente. Se comparte la textura del renderer de la carátula (no se crea
+    // otro decoder) y se actualiza a ~11 fps; el blur se dibuja en la GPU.
+    val canvasFrame = LocalCanvasAmbientFrame.current
+    val blurSigma = with(LocalDensity.current) { 34.dp.toPx() }
+    val ambientBlur = remember(blurSigma) {
+        ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.CLAMP)
+    }
+    val ambientPaint = remember(ambientBlur) {
+        Paint().apply {
+            imageFilter = ambientBlur
+            setAlphaf(0.62f)
+        }
+    }
+    DisposableEffect(ambientPaint, ambientBlur) {
+        onDispose {
+            runCatching { ambientPaint.close() }
+            runCatching { ambientBlur.close() }
+        }
+    }
 
     val dark = scheme.background.luminance() < 0.5f
     // En claro los orbes van mas apagados: el fondo ya es luminoso y el contraste lo
@@ -116,6 +158,18 @@ fun NowPlayingAmbientBackground(
         val unit = minOf(widthPx, heightPx).coerceAtLeast(1f)
 
         Box(modifier = Modifier.fillMaxSize().background(scheme.background))
+
+        if (canvasFrame != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        if (canvasFrame.stamp <= 0L) return@drawBehind
+                        val image = canvasFrame.image ?: return@drawBehind
+                        drawBlurredAmbientFrame(image, ambientPaint)
+                    },
+            )
+        }
 
         // Violeta arriba-izquierda, magenta a la derecha, azul abajo-derecha: la misma
         // composición de resplandores de la referencia. Diametros contenidos para que el
@@ -216,4 +270,26 @@ private fun AmbientOrb(
                 ),
             ),
     )
+}
+
+private fun DrawScope.drawBlurredAmbientFrame(image: Image, paint: Paint) {
+    val imageWidth = image.width.toFloat()
+    val imageHeight = image.height.toFloat()
+    if (imageWidth <= 0f || imageHeight <= 0f || size.width <= 0f || size.height <= 0f) return
+    val srcRect = SkiaRect(0f, 0f, imageWidth, imageHeight)
+    val scale = ContentScale.Crop.computeScaleFactor(Size(imageWidth, imageHeight), size)
+    val scaledWidth = imageWidth * scale.scaleX
+    val scaledHeight = imageHeight * scale.scaleY
+    val offset = Alignment.Center.align(
+        IntSize(scaledWidth.roundToInt(), scaledHeight.roundToInt()),
+        IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        layoutDirection,
+    )
+    val dstRect = SkiaRect.makeXYWH(offset.x.toFloat(), offset.y.toFloat(), scaledWidth, scaledHeight)
+    val sampling = FilterMipmap(FilterMode.LINEAR, MipmapMode.NONE)
+    clipRect {
+        drawIntoCanvas { canvas ->
+            canvas.skiaCanvas.drawImageRect(image, srcRect, dstRect, sampling, paint, true)
+        }
+    }
 }

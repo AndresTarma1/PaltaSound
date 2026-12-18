@@ -20,12 +20,20 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import example.nucleus.models.MediaMetadata
+import example.nucleus.platform.Platform
+import example.nucleus.player.YouTubePlayerService
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.player.canvas.CanvasVideoSurface
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.expressiveEasing
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.utils.LocalUserPreferences
+import example.nucleus.viewmodels.SongVideoViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import org.koin.compose.koinInject
 
 @Composable
 fun CoverArt(
@@ -36,6 +44,9 @@ fun CoverArt(
     canvasUrl: String? = null,
     canvasPlaying: Boolean = false,
     animateArtworkChange: Boolean = false,
+    videoActive: Boolean = false,
+    videoContent: (@Composable BoxScope.() -> Unit)? = null,
+    overlayContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
 
@@ -83,7 +94,7 @@ fun CoverArt(
                     contentScale = ContentScale.Crop,
                 )
             }
-            if (!canvasUrl.isNullOrBlank()) {
+            if (!videoActive && !canvasUrl.isNullOrBlank()) {
                 CanvasVideoSurface(
                     url = canvasUrl,
                     playing = canvasPlaying,
@@ -91,6 +102,10 @@ fun CoverArt(
                     contentScale = ContentScale.Crop,
                 )
             }
+            if (videoActive && videoContent != null) {
+                videoContent()
+            }
+            overlayContent?.invoke(this)
         }
     }
 }
@@ -112,7 +127,44 @@ internal fun NowPlayingCover(
     canvasUrl: String? = null,
     canvasPlaying: Boolean = false,
     coverModifier: Modifier = Modifier,
+    videoSong: MediaMetadata? = null,
 ) {
+    val videoViewModel: SongVideoViewModel = koinInject()
+    val videoPlayerService: YouTubePlayerService = koinInject()
+    val preferences = LocalUserPreferences.current
+    val songVideoEnabled by remember(preferences) {
+        preferences.songVideoEnabled
+    }.collectAsState(initial = true)
+    val embedded by videoViewModel.embedded.collectAsState()
+    val videoSongId by remember(videoViewModel) {
+        videoViewModel.state.map { it.songId }.distinctUntilChanged()
+    }.collectAsState(initial = null)
+    val canUseVideo = videoSong != null &&
+        Platform.isWindows &&
+        videoSong.isVideoSong &&
+        !videoSong.isLive &&
+        songVideoEnabled
+    val embeddedActive = canUseVideo && embedded && videoSongId == videoSong?.id
+    val coverVideoOverlay: (@Composable BoxScope.() -> Unit)? =
+        if (canUseVideo && videoSong != null) {
+            {
+                NowPlayingVideoToggleButton(
+                    showingVideo = embeddedActive,
+                    onClick = {
+                        if (embeddedActive) {
+                            videoViewModel.closeEmbedded()
+                        } else {
+                            videoViewModel.toggleEmbedded(videoSong)
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp),
+                )
+            }
+        } else {
+            null
+        }
     Column(
         modifier = Modifier.zIndex(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,9 +174,22 @@ internal fun NowPlayingCover(
             title = title,
             modifier = modifier.then(coverModifier),
             showShadow = showShadow,
-            canvasUrl = canvasUrl,
+            canvasUrl = if (embeddedActive) null else canvasUrl,
             canvasPlaying = canvasPlaying,
             animateArtworkChange = true,
+            videoActive = embeddedActive,
+            videoContent = if (embeddedActive) {
+                {
+                    NowPlayingEmbeddedVideo(
+                        viewModel = videoViewModel,
+                        playerService = videoPlayerService,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            } else {
+                null
+            },
+            overlayContent = coverVideoOverlay,
         )
         if (showReflection) {
             Spacer(Modifier.height(2.dp))

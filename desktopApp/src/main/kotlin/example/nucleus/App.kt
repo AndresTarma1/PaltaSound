@@ -380,7 +380,7 @@ fun NucleusApplicationScope.App(
         if (songVideoFullscreen) return@LaunchedEffect
         videoOverlayVisible = false
         if (!videoPlacementActive) return@LaunchedEffect
-        songVideoViewModel.awaitSessionClosed()
+        songVideoViewModel.awaitOverlayExited()
         val restore = videoRestorePlacement
         val restoreSize = videoRestoreSize
         val restorePosition = videoRestorePosition

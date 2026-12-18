@@ -1062,6 +1062,8 @@
     <string name="settings_sec_video">Video</string>
     <string name="song_video_enabled">Play YouTube video</string>
     <string name="song_video_enabled_subtitle">Searches and plays the video in fullscreen when the song has a video</string>
+    <string name="now_playing_show_video">Show video</string>
+    <string name="now_playing_show_cover">Back to cover</string>
     <string name="now_playing_video_fullscreen">Watch video fullscreen</string>
     <string name="song_video_loading">Searching video…</string>
     <string name="song_video_error_title">Couldn't play the video</string>

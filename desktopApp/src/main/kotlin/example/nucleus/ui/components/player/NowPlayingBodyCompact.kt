@@ -40,7 +40,9 @@ import example.nucleus.ui.themes.expressiveTween
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
+import example.nucleus.viewmodels.SongVideoViewModel
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.jetbrains.jewel.foundation.modifier.onHover
 
 @Composable
@@ -62,9 +64,19 @@ internal fun NowPlayingCompactBody(
     val hasPanel = selectedTab.hasPanel
     val animationsEnabled = LocalAnimationsEnabled.current
     val prefs = LocalUserPreferences.current
+    val songVideoViewModel: SongVideoViewModel = koinInject()
     val coverSizePref by remember(prefs) { prefs.nowPlayingCoverSize }.collectAsState(NowPlayingCoverSize.MEDIUM)
     val coverShadow by remember(prefs) { prefs.nowPlayingCoverShadow }.collectAsState(false)
     val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
+
+    // En compacto el panel (letras/cola) tapa la portada: si el vídeo integrado
+    // seguía activo, se cierra y devuelve el audio principal sin dejarlo sonando
+    // oculto. En ancho la portada sigue visible a la izquierda y se mantiene.
+    LaunchedEffect(hasPanel, song.id) {
+        if (hasPanel && songVideoViewModel.embedded.value) {
+            songVideoViewModel.closeEmbedded()
+        }
+    }
 
     // Layout vertical tipo móvil: el contenido scrolleable (letra, cola) manda y ocupa
     // todo el espacio; el chrome se ancla abajo.
@@ -160,6 +172,7 @@ internal fun NowPlayingCompactBody(
                             canvasUrl = canvasUrl,
                             canvasPlaying = canvasPlaying,
                             coverModifier = Modifier.immersiveCover(autoHide, coverGeometry),
+                            videoSong = song,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         NowPlayingSongDetails(

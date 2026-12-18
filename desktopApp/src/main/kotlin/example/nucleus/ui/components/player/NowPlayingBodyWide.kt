@@ -139,6 +139,7 @@ internal fun NowPlayingWideBody(
                         canvasUrl = canvasUrl,
                         canvasPlaying = canvasPlaying,
                         coverModifier = Modifier.immersiveCover(autoHide, coverGeometry, constrainToSide = hasPanel),
+                        videoSong = song,
                     )
 
                     NowPlayingSongDetails(

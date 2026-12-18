@@ -15,6 +15,7 @@ import example.nucleus.player.YouTubePlayerService
 import example.nucleus.player.YouTubeSabrResolver
 import example.nucleus.player.YTPlayerutils
 import example.nucleus.player.YouTubeVideoSourceResolver
+import example.nucleus.utils.requestGcAfterRelease
 import example.youtube.YouTubeService
 import example.youtube.model.YouTubeSearchItem
 import example.youtube.model.YouTubeVideo
@@ -73,6 +74,19 @@ class SongVideoViewModel(
     private val _fullscreen = MutableStateFlow(false)
     val fullscreen: StateFlow<Boolean> = _fullscreen.asStateFlow()
 
+    /** Visible integrado en la portada de Now Playing. */
+    private val _embedded = MutableStateFlow(false)
+    val embedded: StateFlow<Boolean> = _embedded.asStateFlow()
+
+    /** True cuando el overlay fullscreen ya terminó su animación de salida. */
+    private val _overlayDisposed = MutableStateFlow(true)
+
+    private var returnToEmbeddedAfterFullscreen = false
+
+    /** Hay una sesión de vídeo visible (integrada o fullscreen). */
+    private val isPresented: Boolean
+        get() = _fullscreen.value || _embedded.value
+
     private val _windowMode = MutableStateFlow(SongVideoWindowMode.FULLSCREEN)
     val windowMode: StateFlow<SongVideoWindowMode> = _windowMode.asStateFlow()
 
@@ -100,31 +114,31 @@ class SongVideoViewModel(
     init {
         viewModelScope.launch {
             playerService.isPlaying.collect { playing ->
-                if (_fullscreen.value) _state.update { it.copy(isPlaying = playing) }
+                if (_sessionActive.value) _state.update { it.copy(isPlaying = playing) }
             }
         }
         viewModelScope.launch {
             playerService.isBuffering.collect { buffering ->
-                if (_fullscreen.value) _state.update { it.copy(isBuffering = buffering) }
+                if (_sessionActive.value) _state.update { it.copy(isBuffering = buffering) }
             }
         }
         viewModelScope.launch {
             playerService.positionMs.collect { position ->
-                if (_fullscreen.value) {
+                if (_sessionActive.value) {
                     _state.update { it.copy(positionMs = position.coerceAtLeast(0L)) }
                 }
             }
         }
         viewModelScope.launch {
             playerService.durationMs.collect { duration ->
-                if (_fullscreen.value && duration > 0L) {
+                if (_sessionActive.value && duration > 0L) {
                     _state.update { it.copy(durationMs = duration) }
                 }
             }
         }
         viewModelScope.launch {
             playerService.error.collect { error ->
-                if (error != null && _fullscreen.value && _state.value.error == null) {
+                if (error != null && _sessionActive.value && _state.value.error == null) {
                     _state.update {
                         it.copy(loading = false, status = null, error = error)
                     }
@@ -135,7 +149,7 @@ class SongVideoViewModel(
         }
         viewModelScope.launch {
             playerService.ended.collect {
-                if (_fullscreen.value && !_state.value.loading && _state.value.error == null) {
+                if (_sessionActive.value && !_state.value.loading && _state.value.error == null) {
                     onVideoEnded()
                 }
             }
@@ -148,7 +162,7 @@ class SongVideoViewModel(
                 .distinctUntilChanged()
                 .collect { currentSongId ->
                     val activeId = activeSong?.id
-                    if (_fullscreen.value && activeId != null && currentSongId != activeId) {
+                    if (isPresented && activeId != null && currentSongId != activeId) {
                         beginExit(resumeAudio = false, seekAudio = false, pauseVideo = true)
                     }
                 }
@@ -173,7 +187,7 @@ class SongVideoViewModel(
         viewModelScope.launch {
             musicPlayer.volume.collect { volume ->
                 if (volume > 0) volumeBeforeMute = volume
-                if (_fullscreen.value) {
+                if (_sessionActive.value) {
                     playerService.setVolume(volume)
                     _state.update { it.copy(volume = volume, isMuted = volume == 0) }
                 }
@@ -189,10 +203,42 @@ class SongVideoViewModel(
     fun openFullscreen(song: MediaMetadata) {
         if (!songVideoEnabled || !Platform.isWindows || song.isLive) return
         if (_fullscreen.value && activeSong?.id == song.id) return
+        // Si el vídeo ya está integrado (o cargando) en la portada, expandirlo
+        // reutiliza la sesión y la textura sin volver a resolver ni reiniciar.
+        if (activeSong?.id == song.id && _sessionActive.value) {
+            returnToEmbeddedAfterFullscreen = _embedded.value
+            _embedded.value = false
+            _overlayDisposed.value = false
+            _fullscreen.value = true
+            return
+        }
         if (activeSong != null) {
             finalizeClose(resumeAudio = false, seekAudio = false)
         }
+        startSession(song, fullscreen = true)
+    }
 
+    /**
+     * Alterna el vídeo integrado en la portada de Now Playing: lo abre si no hay
+     * sesión o lo cierra liberando libmpv, la textura y los proxies.
+     */
+    fun toggleEmbedded(song: MediaMetadata) {
+        if (!songVideoEnabled || !Platform.isWindows || song.isLive) return
+        if (activeSong?.id == song.id && _sessionActive.value) {
+            if (_embedded.value) closeEmbedded()
+            return
+        }
+        if (_fullscreen.value) return
+        if (activeSong != null) finalizeClose(resumeAudio = false, seekAudio = false)
+        startSession(song, fullscreen = false)
+    }
+
+    fun closeEmbedded() {
+        if (!_embedded.value) return
+        finalizeClose(resumeAudio = resumeAudioOnExit, seekAudio = true)
+    }
+
+    private fun startSession(song: MediaMetadata, fullscreen: Boolean) {
         val startVolume = musicPlayer.volume.value.coerceIn(0, 100)
         volumeBeforeMute = startVolume.takeIf { it > 0 } ?: 100
 
@@ -203,10 +249,11 @@ class SongVideoViewModel(
         resumeAudioOnExit = false
         pendingResumeAudio = false
         pendingSeekAudio = true
+        returnToEmbeddedAfterFullscreen = false
         closeFallbackJob?.cancel()
         closeFallbackJob = null
-        _sessionActive.value = true
-        _fullscreen.value = true
+        // Publicar el estado antes de encender los flags: la portada ya conoce
+        // el songId cuando empieza a componer el vídeo integrado.
         _state.value = SongVideoUiState(
             songId = song.id,
             songTitle = song.title,
@@ -219,6 +266,10 @@ class SongVideoViewModel(
             volume = startVolume,
             isMuted = startVolume == 0,
         )
+        _sessionActive.value = true
+        _embedded.value = !fullscreen
+        _fullscreen.value = fullscreen
+        _overlayDisposed.value = !fullscreen
         playerService.setVolume(startVolume)
         startLoad(song)
     }
@@ -226,6 +277,23 @@ class SongVideoViewModel(
     /** Pide salir del vídeo: el overlay anima la salida y luego se limpia todo. */
     fun closeFullscreen() {
         if (!_fullscreen.value) return
+        if (returnToEmbeddedAfterFullscreen) {
+            // Venía del vídeo integrado: al cerrar fullscreen la sesión sigue
+            // viva y onOverlayExited devuelve la reproducción a la portada.
+            _fullscreen.value = false
+            pendingResumeAudio = false
+            pendingSeekAudio = true
+            closeFallbackJob?.cancel()
+            closeFallbackJob = viewModelScope.launch {
+                delay(750)
+                if (returnToEmbeddedAfterFullscreen) {
+                    returnToEmbeddedAfterFullscreen = false
+                    _overlayDisposed.value = true
+                    restoreEmbeddedAfterFullscreenExit()
+                }
+            }
+            return
+        }
         beginExit(resumeAudio = resumeAudioOnExit, seekAudio = true, pauseVideo = false)
     }
 
@@ -233,13 +301,36 @@ class SongVideoViewModel(
     fun onOverlayExited() {
         closeFallbackJob?.cancel()
         closeFallbackJob = null
+        _overlayDisposed.value = true
+        if (_embedded.value) return
+        if (returnToEmbeddedAfterFullscreen) {
+            returnToEmbeddedAfterFullscreen = false
+            restoreEmbeddedAfterFullscreenExit()
+            return
+        }
         if (activeSong != null || _sessionActive.value) {
+            finalizeClose(pendingResumeAudio, pendingSeekAudio)
+        }
+    }
+
+    private fun restoreEmbeddedAfterFullscreenExit() {
+        if (_embedded.value) return
+        if (_sessionActive.value && activeSong != null) {
+            _embedded.value = true
+            pendingResumeAudio = false
+            pendingSeekAudio = true
+        } else {
             finalizeClose(pendingResumeAudio, pendingSeekAudio)
         }
     }
 
     suspend fun awaitSessionClosed() {
         sessionActive.first { !it }
+    }
+
+    /** Espera a que el overlay fullscreen termine su animación de salida. */
+    suspend fun awaitOverlayExited() {
+        _overlayDisposed.first { it }
     }
 
     fun toggleWindowMode() {
@@ -257,7 +348,7 @@ class SongVideoViewModel(
         viewModelScope.launch { userPreferences.setSongVideoQuality(quality) }
 
         val song = activeSong ?: return
-        if (!_fullscreen.value || _state.value.loading || _state.value.error != null) return
+        if (!isPresented || _state.value.loading || _state.value.error != null) return
         val position = playerService.positionMs.value.takeIf { it > 0L } ?: _state.value.positionMs
         val wasPlaying = _state.value.isPlaying
         loadJob?.cancel()
@@ -279,7 +370,7 @@ class SongVideoViewModel(
 
     fun retry() {
         val song = activeSong ?: return
-        if (!_fullscreen.value) return
+        if (!isPresented) return
         loadJob?.cancel()
         loadJob = null
         playerService.dispose()
@@ -310,13 +401,13 @@ class SongVideoViewModel(
 
     fun togglePlayPause() {
         val state = _state.value
-        if (!_fullscreen.value || state.loading || state.error != null) return
+        if (!isPresented || state.loading || state.error != null) return
         playerService.togglePlayPause()
     }
 
     fun seekTo(positionMs: Long) {
         val state = _state.value
-        if (!_fullscreen.value || state.isLive || state.durationMs <= 0L) return
+        if (!isPresented || state.isLive || state.durationMs <= 0L) return
         val target = positionMs.coerceIn(0L, state.durationMs)
         playerService.seekTo(target)
         _state.update { it.copy(positionMs = target) }
@@ -324,7 +415,7 @@ class SongVideoViewModel(
 
     fun seekRelative(deltaMs: Long) {
         val state = _state.value
-        if (!_fullscreen.value || state.loading || state.error != null || state.isLive) return
+        if (!isPresented || state.loading || state.error != null || state.isLive) return
         seekTo((state.positionMs + deltaMs).coerceAtLeast(0L))
     }
 
@@ -337,12 +428,12 @@ class SongVideoViewModel(
     }
 
     fun nudgeVolume(delta: Int) {
-        if (!_fullscreen.value) return
+        if (!isPresented) return
         setVolume(_state.value.volume + delta)
     }
 
     fun toggleMute() {
-        if (!_fullscreen.value) return
+        if (!isPresented) return
         val current = _state.value.volume
         if (current > 0) {
             volumeBeforeMute = current
@@ -353,13 +444,13 @@ class SongVideoViewModel(
     }
 
     fun skipNext() {
-        if (!_fullscreen.value) return
+        if (!isPresented) return
         beginExit(resumeAudio = false, seekAudio = false, pauseVideo = true)
         musicPlayer.next()
     }
 
     fun skipPrevious() {
-        if (!_fullscreen.value) return
+        if (!isPresented) return
         val position = playerService.positionMs.value.takeIf { it > 0L } ?: _state.value.positionMs
         if (position > 3_000L) {
             seekTo(0L)
@@ -370,16 +461,24 @@ class SongVideoViewModel(
     }
 
     private fun beginExit(resumeAudio: Boolean, seekAudio: Boolean, pauseVideo: Boolean) {
-        if (!_fullscreen.value) return
+        if (!isPresented) return
+        val wasFullscreen = _fullscreen.value
         pendingResumeAudio = resumeAudio
         pendingSeekAudio = seekAudio
         if (pauseVideo) playerService.pause()
         _fullscreen.value = false
+        _embedded.value = false
+        returnToEmbeddedAfterFullscreen = false
         if (loadJob?.isActive == true) {
             loadJob?.cancel()
             loadJob = null
         }
         closeFallbackJob?.cancel()
+        if (!wasFullscreen) {
+            // Vídeo integrado: no hay overlay que espere una animación de salida.
+            finalizeClose(resumeAudio, seekAudio)
+            return
+        }
         closeFallbackJob = viewModelScope.launch {
             // Red de seguridad si el overlay no llega a componerse (p. ej. cierre
             // durante la transición de entrada): el onDispose normal lo cancela.
@@ -396,14 +495,18 @@ class SongVideoViewModel(
         val song = activeSong
         val videoPosition = playerService.positionMs.value
             .takeIf { it > 0L } ?: _state.value.positionMs
+        val audioWasPaused = audioPausedForVideo
         _fullscreen.value = false
+        _embedded.value = false
+        _overlayDisposed.value = true
+        returnToEmbeddedAfterFullscreen = false
         playerService.dispose()
         activeSong = null
         _state.value = SongVideoUiState()
 
         val currentSong = musicPlayer.uiState.value.currentSong
         val sameSong = song != null && currentSong?.id == song.id
-        if (sameSong) {
+        if (sameSong && audioWasPaused) {
             if (seekAudio && videoPosition > 500L && !currentSong.isLive) {
                 musicPlayer.seekTo(videoPosition)
             }
@@ -416,6 +519,9 @@ class SongVideoViewModel(
         forcedStartPositionMs = null
         startPausedAfterLoad = false
         _sessionActive.value = false
+        // Liberar libmpv/textura/buffers de vídeo y luego pedir una pasada de GC
+        // fuera del hilo de UI para devolver esa memoria al sistema.
+        requestGcAfterRelease()
     }
 
     /** Pausa la música justo cuando el vídeo ya está listo y sincroniza la posición. */
@@ -532,7 +638,7 @@ class SongVideoViewModel(
                 sabrFiles?.delete()
                 pendingDash?.let(::cleanupDashProxy)
                 Napier.w("[SongVideo] falló " + song.id + ": " + t.message)
-                if (_fullscreen.value) {
+                if (_sessionActive.value) {
                     _state.update {
                         it.copy(
                             loading = false,
@@ -721,7 +827,11 @@ class SongVideoViewModel(
         loadJob = null
         activeSong = null
         _fullscreen.value = false
+        _embedded.value = false
+        _overlayDisposed.value = true
+        returnToEmbeddedAfterFullscreen = false
         _sessionActive.value = false
         playerService.dispose()
+        requestGcAfterRelease()
     }
 }

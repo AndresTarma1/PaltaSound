@@ -6,6 +6,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,7 +19,10 @@ import androidx.compose.ui.Modifier
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.player.NowPlayingLayout
 import example.nucleus.ui.components.player.rememberedNowPlayingTab
+import example.nucleus.utils.requestGcAfterRelease
 import example.nucleus.viewmodels.PlayerViewModel
+import example.nucleus.viewmodels.SongVideoViewModel
+import org.koin.compose.koinInject
 
 @Composable
 fun NowPlayingScreen(
@@ -32,6 +36,21 @@ fun NowPlayingScreen(
     val currentLyrics by viewModel.currentLyrics.collectAsState()
     val currentSongMediaInfo by viewModel.currentMediaInfo.collectAsState()
     val currentSong = playerState.currentSong
+    val songVideoViewModel: SongVideoViewModel = koinInject()
+
+    // Al salir de Now Playing: liberar el vídeo integrado si seguía activo y
+    // pedir un GC que devuelva al sistema los bitmaps/Composables ya soltados.
+    // Si la salida es solo hacia el overlay fullscreen (vídeo activo) no se pide
+    // GC todavía: se hará al cerrar el vídeo.
+    DisposableEffect(songVideoViewModel) {
+        onDispose {
+            if (songVideoViewModel.embedded.value) {
+                songVideoViewModel.closeEmbedded()
+            } else if (!songVideoViewModel.sessionActive.value) {
+                requestGcAfterRelease()
+            }
+        }
+    }
 
     // Dejamos viva el ultimo TAB del nowPlayingScreen
     var selectedTab by rememberedNowPlayingTab
