@@ -23,12 +23,6 @@ class NowPlayingSettingsViewModel(
     val imagesEnabled: StateFlow<Boolean> = preferencesRepository.imagesEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
-    val crossfadeEnabled: StateFlow<Boolean> = preferencesRepository.crossfadeEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-
-    val crossfadeDurationSeconds: StateFlow<Int> = preferencesRepository.crossfadeDurationSeconds
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 6)
-
     val nowPlayingBackground: StateFlow<BackgroundStyle> = preferencesRepository.nowPlayingBackground
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackgroundStyle.SOLID_COLOR)
 
@@ -74,14 +68,6 @@ class NowPlayingSettingsViewModel(
 
     fun setImagesEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setImagesEnabled(enabled) }
-    }
-
-    fun setCrossfadeEnabled(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setCrossfadeEnabled(enabled) }
-    }
-
-    fun setCrossfadeDurationSeconds(seconds: Int) {
-        viewModelScope.launch { preferencesRepository.setCrossfadeDurationSeconds(seconds) }
     }
 
     fun setLyricsTextSize(size: Float) {

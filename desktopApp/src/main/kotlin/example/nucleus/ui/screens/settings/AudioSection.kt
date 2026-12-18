@@ -7,6 +7,8 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.*
@@ -35,6 +37,8 @@ fun AudioSettingsGroup(
     val loudnessLevel by viewModel.loudnessLevel.collectAsState()
     val sabrEnabled by viewModel.sabrEnabled.collectAsState()
     val hideVideoSongs by viewModel.hideVideoSongs.collectAsState()
+    val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsState()
+    val crossfadeDurationSeconds by viewModel.crossfadeDurationSeconds.collectAsState()
 
     var showAudioDropdown by remember { mutableStateOf(false) }
     if (!showEqualizerOnly) {
@@ -104,6 +108,35 @@ fun AudioSettingsGroup(
             colors = colors,
             state = hideVideoSongs,
             onCheckedChange = { viewModel.setHideVideoSongs(it) }
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_transitions),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Shuffle, null) },
+            title = { Text(stringResource(Res.string.crossfade)) },
+            subtitle = { Text(stringResource(Res.string.crossfade_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            colors = colors,
+            state = crossfadeEnabled,
+            onCheckedChange = { viewModel.setCrossfadeEnabled(it) }
+        )
+        SingleChoiceRow(
+            label = stringResource(Res.string.crossfade_duration),
+            icon = Icons.Rounded.Timer,
+            currentValue = "$crossfadeDurationSeconds s",
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            options = (5..10).map { it to "$it s" },
+            isSelected = { it == crossfadeDurationSeconds },
+            onSelect = { viewModel.setCrossfadeDurationSeconds(it) },
+            enabled = crossfadeEnabled,
         )
     }
     }

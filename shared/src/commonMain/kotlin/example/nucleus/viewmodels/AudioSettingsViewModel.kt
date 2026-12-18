@@ -30,6 +30,12 @@ class AudioSettingsViewModel(
     val hideVideoSongs: StateFlow<Boolean> = preferencesRepository.hideVideoSongs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val crossfadeEnabled: StateFlow<Boolean> = preferencesRepository.crossfadeEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val crossfadeDurationSeconds: StateFlow<Int> = preferencesRepository.crossfadeDurationSeconds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 6)
+
     fun setAudioQuality(quality: AudioQuality) {
         viewModelScope.launch { preferencesRepository.setAudioQuality(quality) }
     }
@@ -48,5 +54,13 @@ class AudioSettingsViewModel(
 
     fun setHideVideoSongs(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setHideVideoSongs(enabled) }
+    }
+
+    fun setCrossfadeEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setCrossfadeEnabled(enabled) }
+    }
+
+    fun setCrossfadeDurationSeconds(seconds: Int) {
+        viewModelScope.launch { preferencesRepository.setCrossfadeDurationSeconds(seconds) }
     }
 }
