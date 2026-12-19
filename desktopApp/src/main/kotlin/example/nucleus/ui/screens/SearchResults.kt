@@ -535,7 +535,7 @@ fun TopResultCard(
     val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.widthIn(max = 980.dp),
         shape = cardShape,
         color = scheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
