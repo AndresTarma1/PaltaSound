@@ -106,7 +106,20 @@ internal class NowPlayingAutoHide {
      * aunque el puntero no se haya desplazado.
      */
     fun wakeFromIntent() = wakeWithCursor()
+
+    /** Reinicia el estado al entrar en Now Playing (instancia compartida con App). */
+    fun resetForEntry() {
+        lastActiveNanos = System.nanoTime()
+        interacted = false
+        topBarHover = false
+        chromeHover = false
+        volumePopup = false
+        pointerDown = false
+    }
 }
+
+/** Auto-hide compartido App ↔ Now Playing (p. ej. para el centro del TitleBar). */
+internal val LocalNowPlayingAutoHide = compositionLocalOf<NowPlayingAutoHide?> { null }
 
 /**
  * Motor del auto-hide: cada 100 ms decide si el cromo debe ocultarse y anima `hidden`

@@ -119,7 +119,9 @@ fun NowPlayingLayout(
 
     // Auto-hide del cromo (barra, progreso, transporte, volumen, colapso)
     val autoHideEnabled by preferencesRepo.nowPlayingAutoHide.collectAsState(initial = true)
-    val autoHide = remember { NowPlayingAutoHide() }
+    val providedAutoHide = LocalNowPlayingAutoHide.current
+    val ownAutoHide = remember { NowPlayingAutoHide() }
+    val autoHide = providedAutoHide ?: ownAutoHide
     NowPlayingAutoHideDriver(
         autoHide = autoHide,
         enabled = autoHideEnabled,
@@ -130,6 +132,8 @@ fun NowPlayingLayout(
     var wheelAccumulator by remember { mutableFloatStateOf(0f) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
+        autoHide.resetForEntry()
+        autoHide.hidden.snapTo(0f)
         // El foco raíz recibe los atajos aunque no se haya pulsado nada: Espacio
         // play/pausa, flechas ±5 s / volumen, M silencio, L letras, Q cola y V vídeo.
         runCatching { focusRequester.requestFocus() }

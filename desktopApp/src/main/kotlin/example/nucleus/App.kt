@@ -116,6 +116,8 @@ import example.nucleus.ui.components.background.AppHeroBackdropLayer
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LiquidGlassTuning
 import example.nucleus.ui.components.glass.LocalContentHaze
+import example.nucleus.ui.components.player.LocalNowPlayingAutoHide
+import example.nucleus.ui.components.player.NowPlayingAutoHide
 import example.nucleus.ui.components.glass.LocalGlassHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
@@ -555,6 +557,7 @@ fun NucleusApplicationScope.App(
     val railHazeState = rememberHazeState()
     val appContentHazeState = rememberHazeState()
     val contentHazeState = rememberHazeState()
+    val nowPlayingAutoHide = remember { NowPlayingAutoHide() }
 
     // No muestres el shell con los valores de fallback de collectAsState: la
     // configuracion guardada, las preferencias visuales y la cola se hidratan
@@ -630,6 +633,7 @@ fun NucleusApplicationScope.App(
                 LocalGlassHaze provides appContentHazeState,
                 LocalContentHaze provides contentHazeState,
                 LocalRailHaze provides railHazeState,
+                LocalNowPlayingAutoHide provides nowPlayingAutoHide,
                 LocalWindowFullscreenTest provides fullscreenTestState,
             ) {
                 // Se va a deshabilitar para no depender de AWT o SWING de Java, para manejar la ventana con TAO de nucleus
@@ -842,7 +846,13 @@ fun NucleusApplicationScope.App(
                                     DesktopTitleBar(
                                         currentSong = currentSong?.title
                                             ?.takeIf { appMode == AppMode.MUSIC },
-                                        centerContent = titleBarCenter,
+                                        centerContent = if (
+                                            isOnNowPlaying && nowPlayingAutoHide.hidden.value > 0.5f
+                                        ) {
+                                            TitleBarCenterContent.NOW_PLAYING
+                                        } else {
+                                            titleBarCenter
+                                        },
                                         onOpenSearch = openSearchOverlay,
                                         onOpenListenTogether = { listenTogetherPanelOpen = !listenTogetherPanelOpen },
                                         onOpenAccount = { rootComponent.switchTab(ScreenConfig.Account) },
