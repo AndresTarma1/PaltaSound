@@ -566,7 +566,7 @@ fun TopResultCard(
                     contentScale = ContentScale.Crop,
                 )
                 Spacer(Modifier.width(20.dp))
-                Column(if (item is ArtistItem) Modifier.width(200.dp) else Modifier.weight(1f)) {
+                Column(Modifier.weight(1f)) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.title,
@@ -577,10 +577,7 @@ fun TopResultCard(
                     Spacer(Modifier.height(4.dp))
                     TopResultSubtitleText(item = item, onNavigate = nav)
                     Spacer(Modifier.height(12.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    val playPillButton: @Composable () -> Unit = {
                         PButton(
                             onClick = { playYTItem(item, nav, playerViewModel, onItemClick) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -596,40 +593,50 @@ fun TopResultCard(
                                 style = MaterialTheme.typography.labelLargeEmphasized,
                             )
                         }
-                        if (saveSong != null) {
-                            PButtonOutline(
-                                onClick = { showSaveDialog = true },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(Res.string.btn_save),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                )
-                            }
-                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (item is ArtistItem) {
-                            PButtonOutline(
-                                onClick = {
-                                    radioArtistItem(item, playerViewModel) { onItemClick(item) }
-                                },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Radio,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    stringResource(Res.string.radio_text),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                playPillButton()
+                                PButtonOutline(
+                                    onClick = {
+                                        radioArtistItem(item, playerViewModel) { onItemClick(item) }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Radio,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(Res.string.radio_text),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                    )
+                                }
+                            }
+                        } else {
+                            playPillButton()
+                            if (saveSong != null) {
+                                PButtonOutline(
+                                    onClick = { showSaveDialog = true },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(Res.string.btn_save),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                    )
+                                }
                             }
                         }
                         if (hasMenu) {
