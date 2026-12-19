@@ -43,6 +43,12 @@ import kotlinx.coroutines.launch
 /** Espera tras cambiar de canción antes de precargar el vídeo siguiente (evita saltos rápidos). */
 private const val PREFETCH_DEBOUNCE_MS = 650L
 
+/**
+ * El streaming SABR de vídeo queda deshabilitado por inestabilidad en los seeks.
+ * Se mantiene el código y los tests para reactivarlo poniendo esto a true.
+ */
+private const val SABR_VIDEO_ENABLED = false
+
 /** Interruptores solo para pruebas manuales, apagados por defecto. */
 private fun readTestFlag(property: String, env: String): Boolean {
     val raw = System.getProperty(property)?.trim()?.lowercase()
@@ -728,7 +734,7 @@ class SongVideoViewModel(
             try {
                 val maxHeight = _quality.value.maxHeight
 
-                if (forceSabrVideoForTesting) {
+                if (forceSabrVideoForTesting && SABR_VIDEO_ENABLED) {
                     Napier.w("[SongVideo][test] forzar SABR activo: se intenta el streaming SABR antes que las rutas directas")
                     if (tryPlaySabrStreaming(song, maxHeight, force = true)) return@launch
                     Napier.w("[SongVideo][test] SABR forzado no arrancó; se continua con las rutas normales")
@@ -868,6 +874,7 @@ class SongVideoViewModel(
         maxHeight: Int,
         force: Boolean,
     ): Boolean {
+        if (!SABR_VIDEO_ENABLED) return false
         if (!force && !runCatching { userPreferences.sabrEnabled.first() }.getOrDefault(true)) {
             return false
         }
