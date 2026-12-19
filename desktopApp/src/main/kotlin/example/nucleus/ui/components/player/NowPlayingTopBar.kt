@@ -39,35 +39,18 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun NowPlayingTopBar(
-    selectedTab: NowPlayingTab,
-    onTabSelected: (NowPlayingTab) -> Unit,
-    queueCount: Int,
     showMenu: Boolean,
     onMenuToggle: (Boolean) -> Unit,
     onOpenEqualizer: () -> Unit,
-    compact: Boolean,
     onOpenVideoFullscreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End,
     ) {
-        if (!compact) {
-            Spacer(Modifier.width(88.dp))
-        }
-
-        Box(
-            modifier = Modifier.weight(1f),
-            contentAlignment = Alignment.Center,
-        ) {
-            NowPlayingIconTabs(
-                selectedTab = selectedTab,
-                onTabSelected = onTabSelected,
-                queueCount = queueCount,
-                showLabels = !compact,
-            )
-        }
+        Spacer(Modifier.weight(1f))
 
         NowPlayingTopActions(
             showMenu = showMenu,
@@ -117,7 +100,7 @@ internal fun NowPlayingIconTabs(
         ) {
             Row(
                 modifier = Modifier
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                    .padding(horizontal = 3.dp, vertical = 3.dp)
                     .hazeGlassContainer(mergeDistance = 3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -153,7 +136,7 @@ internal fun NowPlayingIconTabs(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -183,13 +166,13 @@ internal fun NowPlayingIconTabs(
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp,
                     modifier = Modifier
-                        .height(36.dp)
+                        .height(32.dp)
                         .pointerHoverIcon(PointerIcon.Hand),
                 ) {
                     Row(
                         modifier = Modifier.padding(
-                            horizontal = if (showLabels) 14.dp else 10.dp,
-                            vertical = 6.dp,
+                            horizontal = if (showLabels) 14.dp else 8.dp,
+                            vertical = 4.dp,
                         ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -197,7 +180,7 @@ internal fun NowPlayingIconTabs(
                         Icon(
                             imageVector = tabIcon(tab),
                             contentDescription = if (showLabels) null else label,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                             tint = contentColor,
                         )
                         if (showLabels) {
@@ -248,7 +231,7 @@ private fun NowPlayingTabLens(
 
     androidx.compose.foundation.layout.Row(
         modifier = Modifier
-            .height(36.dp)
+            .height(32.dp)
             .then(
                 if (selected) {
                     Modifier.hazeGlass(
@@ -267,8 +250,8 @@ private fun NowPlayingTabLens(
             .focusable(interactionSource = interaction)
             .pointerHoverIcon(PointerIcon.Hand)
             .padding(
-                horizontal = if (showLabels) 14.dp else 10.dp,
-                vertical = 6.dp,
+                horizontal = if (showLabels) 14.dp else 8.dp,
+                vertical = 4.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -276,7 +259,7 @@ private fun NowPlayingTabLens(
         Icon(
             imageVector = tabIcon(tab),
             contentDescription = if (showLabels) null else label,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
             tint = contentColor,
         )
         if (showLabels) {

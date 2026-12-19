@@ -296,13 +296,9 @@ fun NowPlayingLayout(
                 }
             } else {
                 NowPlayingTopBar(
-                    selectedTab = selectedTab,
-                    onTabSelected = onTabSelected,
-                    queueCount = queueCount,
                     showMenu = showMenu,
                     onMenuToggle = { showMenu = it },
                     onOpenEqualizer = { showEqualizer = true },
-                    compact = isCompact,
                     onOpenVideoFullscreen = onOpenVideoFullscreen,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -334,22 +330,21 @@ fun NowPlayingLayout(
                     coverGeometry = coverGeometry,
                 )
 
-                // Píldoras de pestañas flotando sobre el contenido.
-                if (isCompact) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp)
-                            .autoHideChrome(autoHide, sink = 18.dp)
-                            .onHover { autoHide.chromeHover = it },
-                    ) {
-                        NowPlayingIconTabs(
-                            selectedTab = selectedTab,
-                            onTabSelected = onTabSelected,
-                            queueCount = queueCount,
-                            showLabels = false,
-                        )
-                    }
+                // Pestañas minimalistas flotando abajo a la derecha, junto al
+                // botón de colapsar (en compacto, sobre el chrome inferior).
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = if (isCompact) 12.dp else 60.dp, bottom = if (isCompact) 12.dp else 10.dp)
+                        .autoHideChrome(autoHide, sink = 18.dp)
+                        .onHover { autoHide.chromeHover = it },
+                ) {
+                    NowPlayingIconTabs(
+                        selectedTab = selectedTab,
+                        onTabSelected = onTabSelected,
+                        queueCount = queueCount,
+                        showLabels = false,
+                    )
                 }
 
                 // Colapsar (volver) — solo en el layout ancho; en compacto va al final de la
