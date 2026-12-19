@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -344,6 +345,7 @@ fun ResultsList(
                                         Column {
                                             TopResultCard(
                                                 item = topItem,
+                                                sideItems = summary.items.drop(1).take(3),
                                                 playerViewModel = playerViewModel,
                                                 onItemClick = onItemClick,
                                                 onNavigate = onNavigate,
@@ -354,7 +356,7 @@ fun ResultsList(
                                                     bottom = 4.dp,
                                                 ),
                                             )
-                                            val rest = summary.items.drop(1)
+                                            val rest = summary.items.drop(4)
                                             if (rest.isNotEmpty()) {
                                                 SummaryItemsRow(
                                                     items = rest,
@@ -489,6 +491,7 @@ fun TopResultCard(
     playerViewModel: PlayerViewModel,
     onItemClick: (YTItem) -> Unit,
     onNavigate: ((ScreenConfig) -> Unit)? = null,
+    sideItems: List<YTItem> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val nav: (ScreenConfig) -> Unit = onNavigate ?: {}
@@ -524,6 +527,11 @@ fun TopResultCard(
     // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
     val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val scheme = MaterialTheme.colorScheme
+    val sideHeader = if (item is ArtistItem) {
+        item.title
+    } else {
+        stringResource(Res.string.more_from_youtube)
+    }
     val cardShape = MaterialTheme.shapes.extraLarge
     val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
 
@@ -539,13 +547,16 @@ fun TopResultCard(
                 .clip(cardShape)
                 .padding(20.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 MusicPlayerImage(
                     url = item.thumbnail.resizeThumbnailUrl(360),
                     contentDescription = item.title,
                     modifier = Modifier
                         .then(coverSharedModifier)
-                        .size(148.dp)
+                        .size(132.dp)
                         .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
                     shape = coverShape,
                     placeholderType = when (item) {
@@ -558,24 +569,7 @@ fun TopResultCard(
                 )
                 Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f)) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = scheme.primary.copy(alpha = 0.16f),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.top_result_label),
-                                style = MaterialTheme.typography.labelLargeEmphasized,
-                                color = scheme.primary,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.titleLargeEmphasized,
@@ -641,6 +635,36 @@ fun TopResultCard(
                         }
                     }
                 }
+                if (sideItems.isNotEmpty()) {
+                    Spacer(Modifier.width(20.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .background(scheme.outlineVariant.copy(alpha = 0.35f)),
+                    )
+                    Spacer(Modifier.width(20.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = sideHeader,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        sideItems.forEach { sideItem ->
+                            TopResultSideRow(
+                                item = sideItem,
+                                onClick = {
+                                    playYTItem(sideItem, nav, playerViewModel, onItemClick)
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -677,6 +701,53 @@ fun TopResultCard(
     }
 }
 
+
+@Composable
+private fun TopResultSideRow(
+    item: YTItem,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MusicPlayerImage(
+            url = item.thumbnail.resizeThumbnailUrl(160),
+            contentDescription = item.title,
+            modifier = Modifier.size(width = 84.dp, height = 48.dp),
+            shape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(12.dp),
+            placeholderType = when (item) {
+                is ArtistItem -> PlaceholderType.ARTIST
+                is AlbumItem -> PlaceholderType.ALBUM
+                is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
+                else -> PlaceholderType.SONG
+            },
+            contentScale = ContentScale.Crop,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = topResultSubtitle(item),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
 
 @Composable
 private fun topResultSubtitle(item: YTItem): String =

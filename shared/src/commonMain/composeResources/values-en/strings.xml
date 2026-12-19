@@ -990,6 +990,7 @@
     <string name="settings_sec_updates">Updates</string>
     <string name="settings_sec_reports">Report issues</string>
     <string name="top_result_label">Top result</string>
+    <string name="more_from_youtube">More from YouTube</string>
     <string name="lt_close">Close</string>
     <string name="lt_settings_title">Listen Together</string>
     <string name="lt_enabled">Enable Listen Together</string>
