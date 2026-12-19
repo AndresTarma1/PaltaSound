@@ -93,6 +93,10 @@ import example.nucleus.generated.resources.update_install_later
 import example.nucleus.generated.resources.update_install_now
 import example.nucleus.generated.resources.update_ready_message
 import example.nucleus.generated.resources.update_ready_title
+import example.nucleus.generated.resources.update_later
+import example.nucleus.generated.resources.update_native_migrate_now
+import example.nucleus.generated.resources.update_native_migration_message
+import example.nucleus.generated.resources.update_native_migration_title
 import example.nucleus.generated.resources.ytm_sync_warning_confirm
 import example.nucleus.generated.resources.ytm_sync_warning_message
 import example.nucleus.generated.resources.ytm_sync_warning_title
@@ -202,6 +206,54 @@ fun UpdateReadyDialog(
     }
 }
 
+
+@Composable
+fun UpdateNativeMigrationDialog(
+    show: Boolean,
+    latestVersion: String,
+    onMigrate: () -> Unit,
+    onPostpone: () -> Unit,
+) {
+    if (show) {
+        val scheme = MaterialTheme.colorScheme
+        GlassAlertDialog(
+            onDismissRequest = onPostpone,
+            containerColor = scheme.surfaceContainerHigh,
+            titleContentColor = scheme.onSurface,
+            textContentColor = scheme.onSurfaceVariant,
+            tonalElevation = 0.dp,
+            icon = { Icon(Icons.Rounded.SystemUpdate, null) },
+            title = {
+                Text(
+                    stringResource(Res.string.update_native_migration_title),
+                    color = scheme.onSurface,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(Res.string.update_native_migration_message, latestVersion),
+                    color = scheme.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                PButtonText(onClick = onMigrate) {
+                    Text(
+                        stringResource(Res.string.update_native_migrate_now),
+                        color = scheme.primary,
+                    )
+                }
+            },
+            dismissButton = {
+                PButtonText(onClick = onPostpone) {
+                    Text(
+                        stringResource(Res.string.update_later),
+                        color = scheme.primary,
+                    )
+                }
+            },
+        )
+    }
+}
 
 @Composable
 fun YtmSyncWarningDialog(

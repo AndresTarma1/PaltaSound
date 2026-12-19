@@ -78,6 +78,12 @@ class AppViewModel : ViewModel() {
     private val _showInstallPrompt = MutableStateFlow(false)
     val showInstallPrompt: StateFlow<Boolean> = _showInstallPrompt.asStateFlow()
 
+    /** Prompt de migración JVM → Native Image cuando el update disponible es el instalador nativo. */
+    private val _showMigrationPrompt = MutableStateFlow(false)
+    val showMigrationPrompt: StateFlow<Boolean> = _showMigrationPrompt.asStateFlow()
+
+    private var pendingMigration: Pair<UpdateInfo, AppUpdateInfo>? = null
+
     private val _checkState = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     val checkState: StateFlow<UpdateCheckState> = _checkState.asStateFlow()
 
@@ -128,15 +134,16 @@ class AppViewModel : ViewModel() {
                 is UpdateResult.Available -> {
                     val info = toAppUpdateInfo(result.info)
                     if (manual) _checkState.value = UpdateCheckState.Idle
-                    // latest.yml lista el instalador NATIVO (GraalVM), que es la variante que se
-                    // auto-actualiza. El JVM se publica como asset suelto del release, asi que
-                    // desde el binario JVM no se descarga nada (el selector no distingue runtimes:
-                    // ambos resuelven formato "nsis"): se informa de la version remota real y se
-                    // ofrece la pagina de release.
+                    // latest.yml lista el instalador NATIVO (GraalVM): es la variante que se
+                    // auto-actualiza. Desde JVM no se descarga en silencio (cambiaría de
+                    // variante sin avisar): se muestra el prompt de migración y solo al
+                    // aceptar se descarga el instalador nativo con el flujo normal.
                     if (ExecutableRuntime.isGraalVmNativeImage) {
                         startDownload(result.info, info)
                     } else {
+                        pendingMigration = result.info to info
                         _status.value = UpdateStatus.ManualOnly(info)
+                        _showMigrationPrompt.value = true
                     }
                 }
                 null -> {
@@ -193,6 +200,19 @@ class AppViewModel : ViewModel() {
     /** Ocultar el prompt pero mantener el instalador descargado + [UpdateStatus.Ready] para después. */
     fun postponeInstall() {
         _showInstallPrompt.value = false
+    }
+
+    /** Aceptar la migración: descargar el instalador nativo pendiente e instalarlo al terminar. */
+    fun migrateToNative() {
+        val pending = pendingMigration ?: return
+        _showMigrationPrompt.value = false
+        pendingMigration = null
+        startDownload(pending.first, pending.second)
+    }
+
+    /** Posponer la migración: se conserva [UpdateStatus.ManualOnly] para Ajustes. */
+    fun postponeMigration() {
+        _showMigrationPrompt.value = false
     }
 
     /** Re-lee cuántos reportes de crash hay pendientes por enviar (IO en segundo plano). */

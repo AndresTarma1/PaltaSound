@@ -85,6 +85,9 @@
     <string name="update_later">Later</string>
     <string name="update_ready_title">Update ready</string>
     <string name="update_ready_message">Version %1$s has been downloaded and is ready to install. Install now? The app will close to update.</string>
+    <string name="update_native_migration_title">PaltaSound is moving to Native Image</string>
+    <string name="update_native_migration_message">Version %1$s now ships as a GraalVM native image: it starts faster, uses less memory and no longer needs a JVM. Migrating downloads the native installer, which replaces this version; your settings, library and downloads are kept. Migrate now?</string>
+    <string name="update_native_migrate_now">Migrate now</string>
     <string name="update_install_now">Install now</string>
     <string name="update_install_later">Install later</string>
     <string name="check_updates_downloading">Downloading update…</string>

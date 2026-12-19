@@ -777,6 +777,15 @@ fun NucleusApplicationScope.App(
                             onPostpone = { appViewModel.postponeInstall() },
                         )
 
+                        val showMigrationPrompt by appViewModel.showMigrationPrompt.collectAsState()
+                        UpdateNativeMigrationDialog(
+                            show = showMigrationPrompt,
+                            latestVersion = (updateStatus as? UpdateStatus.ManualOnly)
+                                ?.info?.latestVersion.orEmpty(),
+                            onMigrate = { appViewModel.migrateToNative() },
+                            onPostpone = { appViewModel.postponeMigration() },
+                        )
+
                         YtmSyncWarningDialog(
                             show = showYtmSyncWarningFromMenu,
                             onConfirm = {
