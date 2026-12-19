@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.net.HttpURLConnection
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 import java.net.URI
 import java.nio.file.Files
 import kotlin.test.Test
@@ -350,6 +353,62 @@ class SabrVideoFetchStateTest {
             awaitCondition { initials.size >= 2 }
             assertEquals(67_000L, initials[1])
         } finally {
+            state.close()
+        }
+    }
+
+    @Test
+    fun proxyAbortsStaleResponseWhenProducerRestarts() = runBlocking {
+        val segmentCount = 20
+        val sizes = List(segmentCount) { 100 }
+        val starts = mutableListOf<Long>()
+        var offset = 4L
+        for (size in sizes) {
+            starts += offset
+            offset += size
+        }
+        val state = newState({ initialMs, _ ->
+            flow {
+                emit(chunk(0L, "INIT", init = true))
+                var index = (initialMs / 10_000L).toInt().coerceIn(0, segmentCount - 1)
+                while (index < segmentCount) {
+                    val marker = ('A' + index).toString().repeat(sizes[index])
+                    emit(
+                        chunk(
+                            starts[index],
+                            marker,
+                            startMs = index * 10_000L,
+                            durationMs = 10_000L,
+                        ),
+                    )
+                    delay(200L)
+                    index++
+                }
+            }
+        }, mediaSize = offset, expectedDurationMs = 200_000L, allowRebase = true)
+        val url = SabrVideoProxyServer.register(state)
+        try {
+            state.startProducer(0L)
+            val reading = CompletableFuture.supplyAsync {
+                val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
+                connection.connectTimeout = 5_000
+                connection.readTimeout = 15_000
+                connection.setRequestProperty("Range", "bytes=0-")
+                val bytes = connection.inputStream.readBytes()
+                connection.disconnect()
+                bytes
+            }
+            delay(400L)
+            state.restartAt(67_000L, markLastSeek = true)
+            val aborted = try {
+                val received = reading.get(5L, TimeUnit.SECONDS)
+                received.size < offset.toInt()
+            } catch (e: ExecutionException) {
+                true
+            }
+            assertTrue(aborted)
+        } finally {
+            SabrVideoProxyServer.unregister(url)
             state.close()
         }
     }

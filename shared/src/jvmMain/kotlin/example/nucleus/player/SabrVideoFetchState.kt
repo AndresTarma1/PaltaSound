@@ -83,6 +83,10 @@ class SabrVideoFetchState(
     @Volatile
     private var pendingSeekTargetMs: Long? = null
 
+    /** Aviso para que el proxy cierre las respuestas de la generación anterior. */
+    @Volatile
+    var onProducerGenerationChanged: (() -> Unit)? = null
+
     @Volatile
     private var lastSeekTargetMs: Long? = null
 
@@ -116,6 +120,12 @@ class SabrVideoFetchState(
         completed = false
         failure = null
         producer?.cancel()
+        val generationCallback = onProducerGenerationChanged
+        if (generationCallback != null) {
+            Thread {
+                runCatching { generationCallback() }
+            }.apply { isDaemon = true }.start()
+        }
         producer = scope.launch {
             try {
                 streamFactory(initialPlayerTimeMs) { currentPlaybackPosition() }.collect { chunk ->
@@ -530,6 +540,7 @@ object SabrVideoProxyServer {
     private const val READ_BUFFER_BYTES = 1024 * 1024
 
     private val sessions = ConcurrentHashMap<String, SabrVideoFetchState>()
+    private val activeExchanges = ConcurrentHashMap<String, MutableSet<HttpExchange>>()
 
     @Volatile
     private var server: HttpServer? = null
@@ -540,6 +551,10 @@ object SabrVideoProxyServer {
     fun register(state: SabrVideoFetchState): String {
         val id = UUID.randomUUID().toString().replace("-", "")
         sessions[id] = state
+        activeExchanges[id] = ConcurrentHashMap.newKeySet()
+        state.onProducerGenerationChanged = {
+            activeExchanges[id]?.forEach { exchange -> runCatching { exchange.close() } }
+        }
         ensureStarted()
         return "http://127.0.0.1:" + port + "/sabr-video/" + id
     }
@@ -547,6 +562,7 @@ object SabrVideoProxyServer {
     fun unregister(urlOrId: String?) {
         if (urlOrId.isNullOrBlank()) return
         val id = urlOrId.substringAfterLast("/").substringBefore("?")
+        activeExchanges.remove(id)
         sessions.remove(id)?.close()
     }
 
@@ -575,6 +591,7 @@ object SabrVideoProxyServer {
                 return
             }
             servedState = state
+            activeExchanges[id]?.add(exchange)
             state.activeRequests.incrementAndGet()
             state.touch()
             val length = state.mediaSize
@@ -601,6 +618,8 @@ object SabrVideoProxyServer {
             Napier.w("[SabrVideo] proxy error: " + e.message)
             runCatching { exchange.close() }
         } finally {
+            val servedId = exchange.requestURI.path.removePrefix("/sabr-video/").substringBefore("/")
+            activeExchanges[servedId]?.remove(exchange)
             servedState?.activeRequests?.decrementAndGet()
             runCatching { exchange.close() }
         }
