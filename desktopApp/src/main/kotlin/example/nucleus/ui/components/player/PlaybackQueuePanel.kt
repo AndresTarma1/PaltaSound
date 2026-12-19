@@ -78,7 +78,7 @@ fun PlaybackQueuePanel(
     val snackbar = LocalSnackbarHostState.current
     val scope = LocalSnackbarScope.current
 
-    val queueLocked by preferencesRepo.queueLocked.collectAsState(initial = false)
+    val queueLocked by preferencesRepo.queueLocked.collectAsState(initial = true)
     val queueSongs = remember(state.queue) { state.queue.map { it.toSongItem() } }
 
     var showSaveQueueDialog by remember { mutableStateOf(false) }
