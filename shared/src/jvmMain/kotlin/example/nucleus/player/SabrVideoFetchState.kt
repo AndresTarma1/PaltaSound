@@ -176,6 +176,8 @@ class SabrVideoFetchState(
 
     fun lastSeekTarget(): Long? = lastSeekTargetMs
 
+    fun producerGenerationSnapshot(): Long = producerGeneration
+
     /**
      * Seek de UI sin reinventar el trabajo: marca el destino y solo reinicia el
      * productor si el segmento destino no está cacheado ni el productor va en
@@ -617,6 +619,7 @@ object SabrVideoProxyServer {
             return
         }
         Napier.d("[SabrVideo] " + state.label + " range start=" + start + " target=" + target)
+        val startGeneration = state.producerGenerationSnapshot()
         var sourceStart = start
         var effectiveLength = length
         var effectiveTarget = target
@@ -626,7 +629,11 @@ object SabrVideoProxyServer {
             val covering = withTimeoutOrNull(FIRST_BYTE_TIMEOUT_MS) {
                 var mark = state.segmentCoveringTime(lastSeek)
                 while (mark == null) {
-                    if (state.closed || state.failure != null) break
+                    if (state.closed || state.failure != null ||
+                        state.producerGenerationSnapshot() != startGeneration
+                    ) {
+                        break
+                    }
                     delay(POLL_MS)
                     mark = state.segmentCoveringTime(lastSeek)
                 }
@@ -650,7 +657,11 @@ object SabrVideoProxyServer {
         val firstEnd = withTimeoutOrNull(FIRST_BYTE_TIMEOUT_MS) {
             var end = state.cachedEndAt(sourceStart)
             while (end == null) {
-                if (state.closed || state.failure != null || state.completed) break
+                if (state.closed || state.failure != null || state.completed ||
+                    state.producerGenerationSnapshot() != startGeneration
+                ) {
+                    break
+                }
                 state.ensureProducerForByte(sourceStart)
                 delay(POLL_MS)
                 end = state.cachedEndAt(sourceStart)
@@ -674,6 +685,10 @@ object SabrVideoProxyServer {
                 var served = 0L
                 var lastGapEnsurePos = -1L
                 while (declaredLength == null || served < declaredLength) {
+                    // Si el productor cambió (seek), esta respuesta es de la
+                    // generación anterior: abortar para que el demuxer se
+                    // desbloquee y pida el rango nuevo.
+                    if (state.producerGenerationSnapshot() != startGeneration) break
                     val availableEnd = state.cachedEndAt(sourcePos)
                     if (availableEnd == null) {
                         if (state.closed || state.failure != null || state.completed) break
