@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -527,11 +528,7 @@ fun TopResultCard(
     // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
     val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val scheme = MaterialTheme.colorScheme
-    val sideHeader = if (item is ArtistItem) {
-        item.title
-    } else {
-        stringResource(Res.string.more_from_youtube)
-    }
+    val sideHeader = stringResource(Res.string.more_from_youtube)
     val cardShape = MaterialTheme.shapes.extraLarge
     val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
 
@@ -545,7 +542,7 @@ fun TopResultCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .padding(20.dp),
+                .padding(16.dp),
         ) {
             Row(
                 modifier = Modifier.height(IntrinsicSize.Max),
@@ -556,7 +553,7 @@ fun TopResultCard(
                     contentDescription = item.title,
                     modifier = Modifier
                         .then(coverSharedModifier)
-                        .size(132.dp)
+                        .size(112.dp)
                         .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
                     shape = coverShape,
                     placeholderType = when (item) {
@@ -572,26 +569,20 @@ fun TopResultCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = topResultSubtitle(item),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(16.dp))
+                    TopResultSubtitleText(item = item, onNavigate = nav)
+                    Spacer(Modifier.height(12.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PButton(
                             onClick = { playYTItem(item, nav, playerViewModel, onItemClick) },
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
@@ -607,7 +598,7 @@ fun TopResultCard(
                         if (saveSong != null) {
                             PButtonOutline(
                                 onClick = { showSaveDialog = true },
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
@@ -701,6 +692,83 @@ fun TopResultCard(
     }
 }
 
+
+@Composable
+private fun TopResultSubtitleText(
+    item: YTItem,
+    onNavigate: (ScreenConfig) -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val style = MaterialTheme.typography.bodyMedium
+
+    @Composable
+    fun ArtistNames(artists: List<com.metrolist.innertube.models.Artist>) {
+        artists.forEachIndexed { index, artist ->
+            val artistId = artist.id
+            Text(
+                text = artist.name,
+                style = style,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (artistId != null) {
+                    Modifier.clickable { onNavigate(ScreenConfig.Artist(artistId)) }
+                } else {
+                    Modifier
+                },
+            )
+            if (index < artists.lastIndex) {
+                Text(" • ", style = style, color = color, maxLines = 1)
+            }
+        }
+    }
+
+    when (item) {
+        is SongItem -> {
+            val type = if (item.isVideoSong) {
+                stringResource(Res.string.item_video)
+            } else {
+                stringResource(Res.string.item_song)
+            }
+            FlowRow() {
+                Text("$type • ", style = style, color = color, maxLines = 1)
+                ArtistNames(item.artists)
+                item.album?.name?.let { album ->
+                    Text(" • $album", style = style, color = color, maxLines = 1)
+                }
+            }
+        }
+        is AlbumItem -> {
+            val artists = item.artists
+            if (artists.isNullOrEmpty()) {
+                Text(
+                    text = topResultSubtitle(item),
+                    style = style,
+                    color = color,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                FlowRow() {
+                    Text(
+                        stringResource(Res.string.item_album) + " • ",
+                        style = style,
+                        color = color,
+                        maxLines = 1,
+                    )
+                    ArtistNames(artists)
+                }
+            }
+        }
+        else -> Text(
+            text = topResultSubtitle(item),
+            style = style,
+            color = color,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun topResultSubtitle(item: YTItem): String =
