@@ -47,6 +47,8 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Explore
@@ -59,6 +61,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import example.nucleus.ui.components.glass.GlassFilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -556,7 +559,14 @@ fun TopResultCard(
                     modifier = Modifier
                         .then(coverSharedModifier)
                         .size(if (item is ArtistItem) 84.dp else 112.dp)
-                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
+                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape)
+                        .then(
+                            if (item is ArtistItem) {
+                                Modifier.clickable { nav(ScreenConfig.Artist(item.id)) }
+                            } else {
+                                Modifier
+                            },
+                        ),
                     shape = coverShape,
                     placeholderType = when (item) {
                         is ArtistItem -> PlaceholderType.ARTIST
@@ -569,12 +579,32 @@ fun TopResultCard(
                 Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f)) {
                     Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(
+                                    if (item is ArtistItem) {
+                                        Modifier.clickable { nav(ScreenConfig.Artist(item.id)) }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        )
+                        if (item is ArtistItem) {
+                            IconButton(onClick = { nav(ScreenConfig.Artist(item.id)) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.ChevronRight,
+                                    contentDescription = null,
+                                    tint = scheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     TopResultSubtitleText(item = item, onNavigate = nav)
                     Spacer(Modifier.height(12.dp))
@@ -601,7 +631,21 @@ fun TopResultCard(
                     ) {
                         if (item is ArtistItem) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                playPillButton()
+                                PButton(
+                                    onClick = { shuffleYTItem(item, playerViewModel, onItemClick) },
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Shuffle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(Res.string.shuffle),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                    )
+                                }
                                 PButtonOutline(
                                     onClick = {
                                         radioArtistItem(item, playerViewModel) { onItemClick(item) }
@@ -615,7 +659,7 @@ fun TopResultCard(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        stringResource(Res.string.radio_text),
+                                        stringResource(Res.string.artist_mix),
                                         style = MaterialTheme.typography.labelLargeEmphasized,
                                     )
                                 }
