@@ -54,6 +54,8 @@ internal fun NowPlayingWideBody(
     val coverSizePref by remember(prefs) { prefs.nowPlayingCoverSize }.collectAsState(NowPlayingCoverSize.MEDIUM)
     val coverShadow by remember(prefs) { prefs.nowPlayingCoverShadow }.collectAsState(false)
     val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
+    // Los controles se alinean al ancho de la portada, sin ocupar toda la columna.
+    val controlsMaxWidth = if (coverSizePref == NowPlayingCoverSize.LARGE) 430.dp else 360.dp
     val splitSpec: FiniteAnimationSpec<Float> = if (animationsEnabled) {
         expressiveLayoutTween()
     } else {
@@ -150,7 +152,7 @@ internal fun NowPlayingWideBody(
                         compact = false,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 440.dp)
+                            .widthIn(max = controlsMaxWidth)
                             .padding(horizontal = 8.dp)
                             .autoHideChrome(autoHide, sink = 12.dp),
                     )
@@ -160,7 +162,7 @@ internal fun NowPlayingWideBody(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 440.dp)
+                    .widthIn(max = controlsMaxWidth)
                     .padding(top = 8.dp)
                     .autoHideChrome(autoHide, sink = 18.dp)
                     .onHover { autoHide.chromeHover = it },
@@ -168,7 +170,7 @@ internal fun NowPlayingWideBody(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PlayerProgressRow()
-                PlayerTransportRow()
+                PlayerTransportRow(compact = true)
             }
         }
 
