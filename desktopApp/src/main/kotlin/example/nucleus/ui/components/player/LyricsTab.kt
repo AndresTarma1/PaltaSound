@@ -2,6 +2,7 @@ package example.nucleus.ui.components.player
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -9,12 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -188,52 +190,50 @@ fun LyricsContent(
 @Composable
 private fun LyricsLoadingState() {
     val animationsEnabled = LocalAnimationsEnabled.current
-    val infiniteTransition = rememberInfiniteTransition(label = "lyrics_loading_wave")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
+    val infiniteTransition = rememberInfiniteTransition(label = "lyrics_loading_shimmer")
+    val fraction by infiniteTransition.animateFloat(
+        initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
         ),
-        label = "loading_alpha",
+        label = "shimmer_fraction",
     )
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "loading_scale",
-    )
+    val scheme = MaterialTheme.colorScheme
+    val sweep = if (animationsEnabled) fraction else 0f
+
+    fun shimmerBrush(): Brush {
+        val base = scheme.surfaceContainerHigh
+        val highlight = scheme.surfaceVariant.copy(alpha = 0.85f)
+        val startX = -240f + sweep * 760f
+        return Brush.horizontalGradient(
+            colors = listOf(base, highlight, base),
+            startX = startX,
+            endX = startX + 240f,
+        )
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-            modifier = Modifier.size(68.dp),
+        Column(
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.GraphicEq,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+            listOf(1f, 0.82f, 0.94f, 0.68f, 0.88f, 0.74f).forEach { barFraction ->
+                Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .graphicsLayer {
-                            if (animationsEnabled) {
-                                this.alpha = alpha
-                                this.scaleX = scale
-                                this.scaleY = scale
-                            }
-                        },
+                        .fillMaxWidth(barFraction)
+                        .height(22.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush()),
                 )
             }
         }
