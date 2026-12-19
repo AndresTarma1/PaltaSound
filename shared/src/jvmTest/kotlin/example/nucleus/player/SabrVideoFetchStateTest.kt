@@ -140,7 +140,35 @@ class SabrVideoFetchStateTest {
             state.ensureProducerForByte(2L, allowFarRestart = false)
             awaitCondition { initials.size >= 2 && state.cachedEndAt(2L) != null }
             assertEquals(60_000L, initials[0])
-            assertEquals(120L, initials[1])
+            assertEquals(0L, initials[1])
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
+    fun ensureProducerEstimatesBeyondFrontierFromLastSegment() = runBlocking {
+        val initials = mutableListOf<Long>()
+        val state = newState({ initialMs, _ ->
+            initials += initialMs
+            if (initialMs == 0L) {
+                flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(2L, "a".repeat(100), startMs = 0L, durationMs = 10_000L),
+                    chunk(102L, "b".repeat(100), startMs = 10_000L, durationMs = 10_000L),
+                )
+            } else {
+                flowOf(chunk(0L, "in", init = true))
+            }
+        }, mediaSize = 10_000_002L, expectedDurationMs = 100_000L)
+        try {
+            state.startProducer(0L)
+            awaitCondition { state.cachedBytes() == 202L }
+            // A 0,01 bytes/ms locales, el byte 702 cae en ~70 s, no en la
+            // proporción global (~7 s): esa era la desviación del seek.
+            state.ensureProducerForByte(702L)
+            awaitCondition { initials.size >= 2 }
+            assertEquals(70_000L, initials[1])
         } finally {
             state.close()
         }

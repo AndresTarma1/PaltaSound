@@ -51,8 +51,15 @@ class SabrVideoFetchState(
     private val raf = RandomAccessFile(cacheFile, "rw")
     private val lock = Any()
     private val ranges = mutableListOf<LongRange>()
-    private val chunkEndTimes = mutableMapOf<Long, Long>()
+    private val segmentMarks = mutableListOf<SegmentMark>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private data class SegmentMark(
+        val startByte: Long,
+        val endByte: Long,
+        val startMs: Long,
+        val endMs: Long,
+    )
 
     @Volatile
     var closed: Boolean = false
@@ -92,6 +99,10 @@ class SabrVideoFetchState(
         producerGeneration++
         val generation = producerGeneration
         producerInitialPlayerTimeMs = initialPlayerTimeMs
+        Napier.i(
+            "[SabrVideo] productor " + label + " desde " + initialPlayerTimeMs +
+                "ms gen=" + generation,
+        )
         completed = false
         failure = null
         producer?.cancel()
@@ -157,18 +168,58 @@ class SabrVideoFetchState(
             val shouldRestart = completed ||
                 targetMs < producerInitialPlayerTimeMs ||
                 (allowFarRestart && targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS)
-            if (shouldRestart) startProducerLocked(targetMs)
+            if (shouldRestart) {
+                Napier.i(
+                    "[SabrVideo] " + label + " seek byte=" + position +
+                        " destino~" + targetMs + "ms (productor en " +
+                        producerInitialPlayerTimeMs + "ms)",
+                )
+                startProducerLocked(targetMs)
+            }
         }
     }
 
     private fun estimateTimeForByteLocked(position: Long): Long {
-        val estimated = when {
+        val globalEstimate = when {
             position <= 0L -> 0L
             mediaSize != null && mediaSize > 0L && expectedDurationMs > 0L ->
                 position * expectedDurationMs / mediaSize
             else -> currentPlaybackPosition()
         }
+        val estimated = estimateFromSegmentsLocked(position) ?: globalEstimate
         return (estimated - seekPrerollMs).coerceAtLeast(0L)
+    }
+
+    /**
+     * Estima el tiempo de un byte con el mapa real de segmentos recibidos: dentro
+     * de un segmento se interpola con su bitrate; fuera de lo cacheado se extrapola
+     * desde el segmento vecino. La proporción global del fichero se desvía mucho
+     * en vídeo VBR (saltos de decenas de segundos).
+     */
+    private fun estimateFromSegmentsLocked(position: Long): Long? {
+        if (segmentMarks.isEmpty()) return null
+
+        fun bytesPerMs(mark: SegmentMark): Double =
+            (mark.endByte - mark.startByte).toDouble() /
+                max(1L, mark.endMs - mark.startMs).toDouble()
+
+        fun timeAt(mark: SegmentMark, byte: Long): Long =
+            mark.startMs + ((byte - mark.startByte).toDouble() / bytesPerMs(mark)).toLong()
+
+        val containing = segmentMarks.firstOrNull { position >= it.startByte && position < it.endByte }
+        if (containing != null) return timeAt(containing, position).coerceAtLeast(0L)
+        val before = segmentMarks.lastOrNull { it.endByte <= position }
+        val after = segmentMarks.firstOrNull { it.startByte > position }
+        return when {
+            before != null && after != null -> {
+                val fromBefore = timeAt(before, position)
+                val fromAfter = timeAt(after, position)
+                if (position - before.endByte <= after.startByte - position) fromBefore else fromAfter
+            }
+            before != null -> timeAt(before, position)
+            after != null -> timeAt(after, position)
+            else -> null
+        }?.coerceAtLeast(0L)
     }
 
     fun cachedEndAt(position: Long): Long? = synchronized(lock) { cachedEndAtLocked(position) }
@@ -242,10 +293,17 @@ class SabrVideoFetchState(
                 val startMs = chunk.startMs
                 val durationMs = chunk.durationMs
                 if (startMs != null && durationMs != null && startMs >= 0L && durationMs > 0L) {
-                    chunkEndTimes[endExclusive] = startMs + durationMs
+                    segmentMarks.removeAll { it.startByte == chunk.startRange }
+                    segmentMarks.add(
+                        SegmentMark(
+                            startByte = chunk.startRange,
+                            endByte = endExclusive,
+                            startMs = startMs,
+                            endMs = startMs + durationMs,
+                        ),
+                    )
+                    segmentMarks.sortBy { it.startByte }
                 }
-                val ends = ranges.map { it.last + 1L }.toSet()
-                chunkEndTimes.keys.retainAll(ends)
             }
             if (mediaSize != null && (cachedEndAtLocked(0L) ?: 0L) >= mediaSize) {
                 completed = true
