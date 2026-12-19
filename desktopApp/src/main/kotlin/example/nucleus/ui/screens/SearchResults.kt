@@ -547,7 +547,7 @@ fun TopResultCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .padding(12.dp),
+                .padding(12.dp)
         ) {
             Row(
                 modifier = Modifier.height(IntrinsicSize.Max),
@@ -709,7 +709,6 @@ fun TopResultCard(
                     Spacer(Modifier.width(12.dp))
                     Column(
                         modifier = Modifier.widthIn(min = 300.dp, max = 420.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         sideItems.forEach { sideItem ->
                             SectionListItem(
