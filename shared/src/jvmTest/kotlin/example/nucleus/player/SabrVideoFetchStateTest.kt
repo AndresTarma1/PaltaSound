@@ -414,6 +414,28 @@ class SabrVideoFetchStateTest {
     }
 
     @Test
+    fun ensureDoesNotRestartBehindForProbeBytes() = runBlocking {
+        val initials = mutableListOf<Long>()
+        val state = newState({ initialMs, _ ->
+            initials += initialMs
+            flowOf(
+                chunk(0L, "in", init = true),
+                chunk(100_000L, "ab", startMs = initialMs, durationMs = 10_000L),
+            )
+        }, mediaSize = 200_000L, expectedDurationMs = 200_000L)
+        try {
+            state.startProducer(96_746L)
+            awaitCondition { state.cachedBytes() == 4L }
+            state.updatePlaybackPosition(106_746L)
+            state.ensureProducerForByte(5_000L, allowFarRestart = false)
+            state.ensureProducerForByte(5_000L, allowFarRestart = true)
+            assertEquals(listOf(96_746L), initials.toList())
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
     fun closeDeletesCacheFile() = runBlocking {
         val state = newState({ _, _ ->
             flow {

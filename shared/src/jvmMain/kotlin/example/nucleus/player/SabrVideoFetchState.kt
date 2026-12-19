@@ -255,13 +255,28 @@ class SabrVideoFetchState(
                 return
             }
             val targetMs = estimateTimeForByteLocked(position)
+            // Las lecturas de sondeo/índice del demuxer a bytes tempranos no deben
+            // reiniciar hacia atrás a un productor que ya va camino del destino:
+            // solo se reinicia hacia atrás si el destino estimado está cerca de
+            // la posición actual o del seek pendiente.
+            val nearCurrent = pendingTarget?.let {
+                kotlin.math.abs(targetMs - it) <= SEEK_RESTART_THRESHOLD_MS
+            } == true || targetMs >= currentPlaybackPosition() - SEEK_RESTART_THRESHOLD_MS
             if (!active) {
-                startProducerLocked(pendingTarget ?: targetMs)
+                if (pendingTarget != null || nearCurrent ||
+                    targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS
+                ) {
+                    startProducerLocked(pendingTarget ?: targetMs)
+                }
                 return
             }
-            val shouldRestart = completed ||
-                targetMs < producerInitialPlayerTimeMs - SEEK_BACK_TOLERANCE_MS ||
-                (allowFarRestart && targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS)
+            val behindProducer =
+                targetMs < producerInitialPlayerTimeMs - SEEK_BACK_TOLERANCE_MS
+            val aheadFar = allowFarRestart &&
+                targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS
+            val shouldRestart = (behindProducer && nearCurrent) ||
+                aheadFar ||
+                (completed && nearCurrent)
             if (shouldRestart) {
                 Napier.i(
                     "[SabrVideo] " + label + " seek byte=" + position +
