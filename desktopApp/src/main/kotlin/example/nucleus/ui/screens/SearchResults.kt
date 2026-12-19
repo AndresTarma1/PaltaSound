@@ -646,7 +646,7 @@ fun TopResultCard(
                     Spacer(Modifier.width(20.dp))
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             text = sideHeader,
@@ -656,11 +656,11 @@ fun TopResultCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         sideItems.forEach { sideItem ->
-                            TopResultSideRow(
+                            SectionListItem(
                                 item = sideItem,
-                                onClick = {
-                                    playYTItem(sideItem, nav, playerViewModel, onItemClick)
-                                },
+                                onNavigate = onNavigate,
+                                playerViewModel = playerViewModel,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -701,53 +701,6 @@ fun TopResultCard(
     }
 }
 
-
-@Composable
-private fun TopResultSideRow(
-    item: YTItem,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MusicPlayerImage(
-            url = item.thumbnail.resizeThumbnailUrl(160),
-            contentDescription = item.title,
-            modifier = Modifier.size(width = 84.dp, height = 48.dp),
-            shape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(12.dp),
-            placeholderType = when (item) {
-                is ArtistItem -> PlaceholderType.ARTIST
-                is AlbumItem -> PlaceholderType.ALBUM
-                is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
-                else -> PlaceholderType.SONG
-            },
-            contentScale = ContentScale.Crop,
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = topResultSubtitle(item),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
 
 @Composable
 private fun topResultSubtitle(item: YTItem): String =
