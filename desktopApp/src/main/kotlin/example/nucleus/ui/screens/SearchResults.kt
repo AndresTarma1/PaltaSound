@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -543,7 +544,7 @@ fun TopResultCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .padding(16.dp),
+                .padding(12.dp),
         ) {
             Row(
                 modifier = Modifier.height(IntrinsicSize.Max),
@@ -599,7 +600,7 @@ fun TopResultCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (item is ArtistItem) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 playPillButton()
                                 PButtonOutline(
                                     onClick = {
@@ -654,16 +655,16 @@ fun TopResultCard(
                     }
                 }
                 if (sideItems.isNotEmpty()) {
-                    Spacer(Modifier.width(20.dp))
+                    Spacer(Modifier.width(12.dp))
                     Box(
                         modifier = Modifier
                             .width(1.dp)
                             .fillMaxHeight()
                             .background(scheme.outlineVariant.copy(alpha = 0.35f)),
                     )
-                    Spacer(Modifier.width(20.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.widthIn(min = 300.dp, max = 420.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         sideItems.forEach { sideItem ->
@@ -671,7 +672,6 @@ fun TopResultCard(
                                 item = sideItem,
                                 onNavigate = onNavigate,
                                 playerViewModel = playerViewModel,
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
