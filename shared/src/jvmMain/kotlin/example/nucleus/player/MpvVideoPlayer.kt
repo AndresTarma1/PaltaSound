@@ -334,6 +334,7 @@ class MpvVideoPlayer {
     fun seekToMs(positionMs: Long) {
         val h = handle ?: return
         if (wantsPlay) _isBuffering.value = true
+        log.info("seek to " + positionMs + "ms")
         val seconds = (positionMs.coerceAtLeast(0L) / 1000.0).toString()
         // mpv takes one combined flag argument: `seek <target> <flags>`.
         MpvLib.mpv_command(h, arrayOf("seek", seconds, "absolute+exact"))

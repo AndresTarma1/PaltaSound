@@ -80,6 +80,9 @@ class SabrVideoFetchState(
     private var producerInitialPlayerTimeMs = 0L
 
     @Volatile
+    private var pendingSeekTargetMs: Long? = null
+
+    @Volatile
     private var playbackPositionMs: Long = runCatching { externalPositionMs() }.getOrDefault(0L).coerceAtLeast(0L)
 
     @Volatile
@@ -157,7 +160,9 @@ class SabrVideoFetchState(
     fun restartAt(timeMs: Long) {
         synchronized(lock) {
             if (closed) return
-            startProducerLocked(timeMs.coerceAtLeast(0L))
+            val target = timeMs.coerceAtLeast(0L)
+            pendingSeekTargetMs = target
+            startProducerLocked(target)
         }
     }
 
@@ -182,10 +187,17 @@ class SabrVideoFetchState(
         synchronized(lock) {
             if (closed || cachedEndAtLocked(position) != null) return
             if (failure is SabrProtocolException) return
-            val targetMs = estimateTimeForByteLocked(position)
+            val pendingTarget = pendingSeekTargetMs
             val active = producer?.isActive == true
+            // El seek de UI ya puso al productor camino del tiempo exacto: no
+            // dejar que la estimación por byte de mpv lo desvíe hasta que el
+            // segmento que cubre ese tiempo haya llegado (ahí se limpia).
+            if (active && pendingTarget != null && producerInitialPlayerTimeMs == pendingTarget) {
+                return
+            }
+            val targetMs = estimateTimeForByteLocked(position)
             if (!active) {
-                startProducerLocked(targetMs)
+                startProducerLocked(pendingTarget ?: targetMs)
                 return
             }
             val shouldRestart = completed ||
@@ -326,6 +338,10 @@ class SabrVideoFetchState(
                         ),
                     )
                     segmentMarks.sortBy { it.startByte }
+                    val pending = pendingSeekTargetMs
+                    if (pending != null && startMs <= pending && pending < startMs + durationMs) {
+                        pendingSeekTargetMs = null
+                    }
                 }
             }
             if (mediaSize != null && (cachedEndAtLocked(0L) ?: 0L) >= mediaSize) {
@@ -551,6 +567,7 @@ object SabrVideoProxyServer {
             exchange.sendResponseHeaders(416, -1)
             return
         }
+        Napier.d("[SabrVideo] " + state.label + " range start=" + start + " target=" + target)
         // Esperar a que el rango pedido esté cacheado antes de comprometer headers.
         // ensureProducerForByte en este punto cubre el seek a una zona aún no bajada.
         val firstEnd = withTimeoutOrNull(FIRST_BYTE_TIMEOUT_MS) {

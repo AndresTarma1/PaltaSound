@@ -196,6 +196,48 @@ class SabrVideoFetchStateTest {
     }
 
     @Test
+    fun pendingUiSeekIsNotDivertedByByteEstimate() = runBlocking {
+        val initials = mutableListOf<Long>()
+        val state = newState({ initialMs, _ ->
+            initials += initialMs
+            when (initialMs) {
+                60_000L -> flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(100_000L, "ab", startMs = 60_000L, durationMs = 10_000L),
+                )
+                67_000L -> flow {
+                    delay(500L)
+                    emit(chunk(0L, "in", init = true))
+                    emit(chunk(100_000L, "ab", startMs = 67_000L, durationMs = 10_000L))
+                }
+                else -> flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(2L, "ab", startMs = 0L, durationMs = 10_000L),
+                )
+            }
+        }, mediaSize = 200_000L, expectedDurationMs = 200_000L)
+        try {
+            state.startProducer(60_000L)
+            awaitCondition { state.cachedBytes() == 4L }
+            state.restartAt(67_000L)
+            awaitCondition { initials.size >= 2 }
+            // El productor va en camino al destino exacto: la estimación por
+            // byte no debe desviarlo mientras el segmento no llega.
+            state.ensureProducerForByte(5_000L, allowFarRestart = false)
+            assertEquals(listOf(60_000L, 67_000L), initials.toList())
+            awaitCondition { state.bufferedEndTimeMs(67_000L) > 67_000L }
+            // Ya llegó el segmento del destino: la guarda se libera.
+            awaitCondition {
+                state.ensureProducerForByte(5_000L, allowFarRestart = false)
+                initials.size >= 3
+            }
+            assertEquals(0L, initials[2])
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
     fun closeDeletesCacheFile() = runBlocking {
         val state = newState({ _, _ ->
             flow {
