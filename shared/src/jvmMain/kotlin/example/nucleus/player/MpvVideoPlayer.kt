@@ -429,6 +429,10 @@ class MpvVideoPlayer {
                     }
 
                     MpvLib.MPV_EVENT_PLAYBACK_RESTART -> {
+                        log.info(
+                            "playback restart pos=" +
+                                (getDouble(h, "time-pos")?.times(1000.0)?.toLong() ?: 0L),
+                        )
                         _isBuffering.value = false
                         _isPlaying.value = true
                     }

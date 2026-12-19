@@ -176,6 +176,31 @@ class SabrVideoFetchState(
 
     fun lastSeekTarget(): Long? = lastSeekTargetMs
 
+    /**
+     * Seek de UI sin reinventar el trabajo: marca el destino y solo reinicia el
+     * productor si el segmento destino no está cacheado ni el productor va en
+     * camino a él. Reiniciar siempre cancelaba la descarga en curso y el
+     * segmento tardaba más en llegar.
+     */
+    fun seekToTarget(timeMs: Long, markLastSeek: Boolean = false) {
+        synchronized(lock) {
+            if (closed) return
+            val target = timeMs.coerceAtLeast(0L)
+            pendingSeekTargetMs = target
+            if (markLastSeek) lastSeekTargetMs = target
+            val covering = segmentMarks.firstOrNull { target >= it.startMs && target < it.endMs }
+            if (covering != null) {
+                pendingSeekTargetMs = null
+                return
+            }
+            val frontierMs = segmentMarks.maxOfOrNull { it.endMs } ?: target
+            val headingThere = producer?.isActive == true &&
+                producerInitialPlayerTimeMs <= target &&
+                target - frontierMs <= SEEK_RESTART_THRESHOLD_MS
+            if (!headingThere) startProducerLocked(target)
+        }
+    }
+
     fun consumeLastSeekTarget(): Long? = synchronized(lock) {
         val target = lastSeekTargetMs
         lastSeekTargetMs = null
@@ -363,6 +388,7 @@ class SabrVideoFetchState(
                     segmentMarks.sortBy { it.startByte }
                     val pending = pendingSeekTargetMs
                     if (pending != null && startMs <= pending && pending < startMs + durationMs) {
+                        Napier.i("[SabrVideo] " + label + " segmento destino " + pending + "ms listo")
                         pendingSeekTargetMs = null
                     }
                 }
@@ -464,8 +490,8 @@ class SabrStreamSession(
 
     fun seekTo(positionMs: Long) {
         val target = positionMs.coerceAtLeast(0L)
-        videoState.restartAt(target, markLastSeek = true)
-        audioState.restartAt((target - 10_000L).coerceAtLeast(0L))
+        videoState.seekToTarget(target, markLastSeek = true)
+        audioState.seekToTarget((target - 10_000L).coerceAtLeast(0L))
         updatePlaybackPosition(target)
     }
 

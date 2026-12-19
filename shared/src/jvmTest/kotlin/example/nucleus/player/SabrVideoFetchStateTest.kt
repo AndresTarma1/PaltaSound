@@ -323,6 +323,38 @@ class SabrVideoFetchStateTest {
     }
 
     @Test
+    fun seekToTargetDoesNotRestartWhenSegmentAlreadyCached() = runBlocking {
+        val initials = mutableListOf<Long>()
+        val state = newState({ initialMs, _ ->
+            initials += initialMs
+            if (initialMs == 0L) {
+                flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(2L, "ab", startMs = 0L, durationMs = 10_000L),
+                    chunk(102L, "cd", startMs = 10_000L, durationMs = 10_000L),
+                )
+            } else {
+                flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(100_000L, "ab", startMs = initialMs, durationMs = 10_000L),
+                )
+            }
+        }, mediaSize = 200_000L, expectedDurationMs = 200_000L)
+        try {
+            state.startProducer(0L)
+            awaitCondition { state.cachedBytes() == 6L }
+            state.seekToTarget(5_000L, markLastSeek = true)
+            assertEquals(listOf(0L), initials.toList())
+            assertEquals(5_000L, state.lastSeekTarget())
+            state.seekToTarget(67_000L, markLastSeek = true)
+            awaitCondition { initials.size >= 2 }
+            assertEquals(67_000L, initials[1])
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
     fun closeDeletesCacheFile() = runBlocking {
         val state = newState({ _, _ ->
             flow {
