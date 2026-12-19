@@ -15,9 +15,10 @@ import example.nucleus.generated.resources.settings_tab_advanced
 import example.nucleus.generated.resources.settings_tab_application
 import example.nucleus.generated.resources.settings_tab_audio_quality
 import example.nucleus.generated.resources.settings_tab_mini_player
+import example.nucleus.generated.resources.tab_lyrics
 import org.jetbrains.compose.resources.stringResource
 
-private enum class PlaybackSettingsTab { MINI_PLAYER, NOW_PLAYING }
+private enum class PlaybackSettingsTab { MINI_PLAYER, NOW_PLAYING, LYRICS }
 private enum class AudioSettingsTab { QUALITY, EQUALIZER }
 private enum class LibrarySettingsTab { SYNC, ACCOUNT }
 private enum class SystemSettingsTab { APPLICATION, ADVANCED, STORAGE }
@@ -29,6 +30,7 @@ fun PlaybackSettingsGroup(onOpenSeekBarStyleDialog: () -> Unit) {
         tabs = listOf(
             PlaybackSettingsTab.MINI_PLAYER to stringResource(Res.string.settings_tab_mini_player),
             PlaybackSettingsTab.NOW_PLAYING to "Now Playing",
+            PlaybackSettingsTab.LYRICS to stringResource(Res.string.tab_lyrics),
         ),
         selected = tab,
         onSelect = { tab = it },
@@ -36,6 +38,7 @@ fun PlaybackSettingsGroup(onOpenSeekBarStyleDialog: () -> Unit) {
     when (tab) {
         PlaybackSettingsTab.MINI_PLAYER -> MiniPlayerSettingsGroup(onOpenSeekBarStyleDialog)
         PlaybackSettingsTab.NOW_PLAYING -> NowPlayingSettingsGroup()
+        PlaybackSettingsTab.LYRICS -> LyricsSettingsGroup()
     }
 }
 

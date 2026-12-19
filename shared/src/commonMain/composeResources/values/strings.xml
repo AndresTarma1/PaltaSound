@@ -1004,6 +1004,9 @@
     <string name="lyrics_preview_line_1">Amanece y la ciudad despierta</string>
     <string name="lyrics_preview_line_2">Tu voz suena en la distancia</string>
     <string name="lyrics_preview_line_3">Y el tiempo se detiene aquí</string>
+    <string name="lyrics_preview_line_4">La noche guarda nuestro secreto</string>
+    <string name="lyrics_preview_line_5">Bajo la luna vuelve a empezar</string>
+    <string name="lyrics_preview_line_6">Y todo suena a nuestra canción</string>
     <string name="artist_mix">Mix</string>
     <string name="lt_close">Cerrar</string>
     <string name="lt_settings_title">Escuchar juntos</string>

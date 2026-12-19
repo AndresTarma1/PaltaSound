@@ -28,11 +28,16 @@ import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import kotlin.math.roundToInt
+import example.nucleus.lyrics.LyricLine
+import example.nucleus.ui.components.player.SyncedLyricsView
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,14 +73,8 @@ fun NowPlayingSettingsGroup() {
     val songVideoWindowMode by viewModel.songVideoWindowMode.collectAsState()
     val songVideoQuality by viewModel.songVideoQuality.collectAsState()
 
-    val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
-    val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
-    val lyricsAnimationStyle by viewModel.lyricsAnimationStyle.collectAsState()
-    val lyricsRomanize by viewModel.lyricsRomanize.collectAsState()
-    val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsState()
     val queuePersistenceEnabled by viewModel.queuePersistenceEnabled.collectAsState()
 
-    var showAnimationDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
         title = {
             Text(
@@ -200,16 +199,46 @@ fun NowPlayingSettingsGroup() {
     SettingsGroup(
         title = {
             Text(
+                stringResource(Res.string.settings_sec_queue),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Save, null) },
+            title = { Text(stringResource(Res.string.queue_persistence)) },
+            subtitle = { Text(stringResource(Res.string.queue_persistence_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            colors = colors,
+            state = queuePersistenceEnabled,
+            onCheckedChange = { viewModel.setQueuePersistenceEnabled(it) }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun LyricsSettingsGroup() {
+    val colors = LocalSettingsColors.current
+    val viewModel: NowPlayingSettingsViewModel = koinInject()
+    val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
+    val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
+    val lyricsAnimationStyle by viewModel.lyricsAnimationStyle.collectAsState()
+    val lyricsRomanize by viewModel.lyricsRomanize.collectAsState()
+    val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsState()
+    var showAnimationDropdown by remember { mutableStateOf(false) }
+
+    SettingsGroup(
+        title = {
+            Text(
                 stringResource(Res.string.lyrics_preview_title),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
         },
         colors = colors,
     ) {
-        LyricsPreview(
-            textScale = lyricsTextSize,
-            lineSpacing = lyricsLineSpacing,
-        )
+        AnimatedLyricsPreview()
     }
     SettingsGroup(
         title = {
@@ -231,8 +260,6 @@ fun NowPlayingSettingsGroup() {
             isSelected = { it == lyricsAnimationStyle },
             onSelect = { viewModel.setLyricsAnimationStyle(it); showAnimationDropdown = false },
         )
-        // El tamano y el interlineado son multiplicadores (ver Sonora): el
-        // tamano real sale de la ventana, un sp fijo se descuadraba.
         SingleChoiceRow(
             label = stringResource(Res.string.lyrics_text_size),
             icon = Icons.Rounded.FormatSize,
@@ -273,64 +300,48 @@ fun NowPlayingSettingsGroup() {
             onSelect = { viewModel.setLyricsOffsetMs(it) },
         )
     }
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.settings_sec_queue),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.Save, null) },
-            title = { Text(stringResource(Res.string.queue_persistence)) },
-            subtitle = { Text(stringResource(Res.string.queue_persistence_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            colors = colors,
-            state = queuePersistenceEnabled,
-            onCheckedChange = { viewModel.setQueuePersistenceEnabled(it) }
-        )
-    }
 }
 
 @Composable
-private fun LyricsPreview(
-    textScale: Float,
-    lineSpacing: Float,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val fontSize = (22f * textScale.coerceIn(0.6f, 2f)).sp
-    val lineHeight = (fontSize.value * lineSpacing.coerceIn(1f, 2f)).sp
-    val lines = listOf(
-        stringResource(Res.string.lyrics_preview_line_1),
-        stringResource(Res.string.lyrics_preview_line_2),
-        stringResource(Res.string.lyrics_preview_line_3),
-    )
+private fun AnimatedLyricsPreview() {
+    val line1 = stringResource(Res.string.lyrics_preview_line_1)
+    val line2 = stringResource(Res.string.lyrics_preview_line_2)
+    val line3 = stringResource(Res.string.lyrics_preview_line_3)
+    val line4 = stringResource(Res.string.lyrics_preview_line_4)
+    val line5 = stringResource(Res.string.lyrics_preview_line_5)
+    val line6 = stringResource(Res.string.lyrics_preview_line_6)
+    val lines = remember(line1, line2, line3, line4, line5, line6) {
+        listOf(
+            LyricLine(0L, line1),
+            LyricLine(4_000L, line2),
+            LyricLine(8_000L, line3),
+            LyricLine(12_000L, line4),
+            LyricLine(16_000L, line5),
+            LyricLine(20_000L, line6),
+        )
+    }
+    var positionMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(50L)
+            positionMs += 50L
+            if (positionMs > 24_000L) positionMs = 0L
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .height(280.dp)
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(scheme.surfaceContainerHigh)
-            .padding(20.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(16.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            lines.forEachIndexed { index, line ->
-                val active = index == 1
-                Text(
-                    text = line,
-                    fontSize = fontSize,
-                    lineHeight = lineHeight,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (active) {
-                        scheme.onSurface
-                    } else {
-                        scheme.onSurfaceVariant.copy(alpha = 0.55f)
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        SyncedLyricsView(
+            lines = lines,
+            positionMs = positionMs,
+            onSeek = { positionMs = it },
+            modifier = Modifier.fillMaxSize(),
+            isPlaying = true,
+        )
     }
 }

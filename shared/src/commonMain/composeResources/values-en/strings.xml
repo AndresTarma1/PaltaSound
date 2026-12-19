@@ -998,6 +998,9 @@
     <string name="lyrics_preview_line_1">Dawn breaks and the city wakes up</string>
     <string name="lyrics_preview_line_2">Your voice echoes in the distance</string>
     <string name="lyrics_preview_line_3">And time stands still right here</string>
+    <string name="lyrics_preview_line_4">The night keeps our secret safe</string>
+    <string name="lyrics_preview_line_5">Under the moon it all starts again</string>
+    <string name="lyrics_preview_line_6">And everything sounds like our song</string>
     <string name="artist_mix">Mix</string>
     <string name="lt_close">Close</string>
     <string name="lt_settings_title">Listen Together</string>
