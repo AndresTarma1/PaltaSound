@@ -617,6 +617,18 @@ fun NavigationDesktop(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
+                                                    // Fuentes Haze antes del fondo: si van después de
+                                                    // background()/clip(), la muestra no incluye lo
+                                                    // dibujado detrás del rail/miniplayer y salen
+                                                    // transparentes.
+                                                    .then(
+                                                        if (miniPlayerHazeState != null && (effectiveLiquidGlass || fabMenuVisible || ((floatingMiniPlayer || dockedMiniPlayer) && miniPlayerBackgroundStyle == MiniPlayerBackgroundStyle.TRANSLUCENT && !forceSolid))) {
+                                                            Modifier.hazeSource(miniPlayerHazeState)
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .then(if (railHazeState != null) Modifier.hazeSource(railContentHazeState) else Modifier)
                                                     .background(
                                                         if (LocalAppBackdrop.current.active) {
                                                             Color.Transparent
@@ -625,18 +637,7 @@ fun NavigationDesktop(
                                                         },
                                                         contentShape
                                                     )
-                                                    .clip(contentShape)
-                                                    // Fuente del cristal del MiniPlayer: el contenido
-                                                    // (hermano-anterior de sus overlays). Ver el comentario
-                                                    // de miniPlayerHazeState arriba.
-                                                    .then(
-                                                        if (miniPlayerHazeState != null && (effectiveLiquidGlass || fabMenuVisible)) {
-                                                            Modifier.hazeSource(miniPlayerHazeState)
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    )
-                                                    .then(if (railHazeState != null) Modifier.hazeSource(railContentHazeState) else Modifier),
+                                                    .clip(contentShape),
                                             ) {
                                                 Surface(
                                                     modifier = Modifier.fillMaxSize(),
