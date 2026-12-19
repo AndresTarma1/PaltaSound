@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.LyricsAnimationStyle
-import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.data.repository.NowPlayingDesign
 import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
@@ -56,15 +55,6 @@ class NowPlayingSettingsViewModel(
         preferencesRepository.nowPlayingAutoHideDelaySeconds
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 2)
 
-    val nowPlayingCoverSize: StateFlow<NowPlayingCoverSize> = preferencesRepository.nowPlayingCoverSize
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingCoverSize.MEDIUM)
-
-    val nowPlayingCoverShadow: StateFlow<Boolean> = preferencesRepository.nowPlayingCoverShadow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
-    val nowPlayingCoverReflection: StateFlow<Boolean> = preferencesRepository.nowPlayingCoverReflection
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
     val canvasEnabled: StateFlow<Boolean> = preferencesRepository.canvasEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -115,18 +105,6 @@ class NowPlayingSettingsViewModel(
 
     fun setNowPlayingAutoHideDelaySeconds(seconds: Int) {
         viewModelScope.launch { preferencesRepository.setNowPlayingAutoHideDelaySeconds(seconds) }
-    }
-
-    fun setNowPlayingCoverSize(size: NowPlayingCoverSize) {
-        viewModelScope.launch { preferencesRepository.setNowPlayingCoverSize(size) }
-    }
-
-    fun setNowPlayingCoverShadow(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setNowPlayingCoverShadow(enabled) }
-    }
-
-    fun setNowPlayingCoverReflection(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setNowPlayingCoverReflection(enabled) }
     }
 
     fun setCanvasEnabled(enabled: Boolean) {

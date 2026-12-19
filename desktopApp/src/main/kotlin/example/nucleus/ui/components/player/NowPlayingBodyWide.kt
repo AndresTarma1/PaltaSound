@@ -22,7 +22,6 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
-import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.themes.expressiveLayoutTween
@@ -51,11 +50,8 @@ internal fun NowPlayingWideBody(
     // Transición de layout con una sola fracción: la columna izquierda se desliza
     val animationsEnabled = LocalAnimationsEnabled.current
     val prefs = LocalUserPreferences.current
-    val coverSizePref by remember(prefs) { prefs.nowPlayingCoverSize }.collectAsState(NowPlayingCoverSize.MEDIUM)
-    val coverShadow by remember(prefs) { prefs.nowPlayingCoverShadow }.collectAsState(false)
-    val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
     // Los controles se alinean al ancho de la portada, sin ocupar toda la columna.
-    val controlsMaxWidth = if (coverSizePref == NowPlayingCoverSize.LARGE) 430.dp else 360.dp
+    val controlsMaxWidth = 430.dp
     // Progreso + transporte: con panel va dentro del bloque de portada, bajo los
     // metadatos; sin panel queda anclado abajo del todo.
     val controlsBlock: @Composable () -> Unit = {
@@ -120,12 +116,7 @@ internal fun NowPlayingWideBody(
                 contentAlignment = Alignment.Center,
             ) {
                 // La carátula cede espacio a los metadatos para no desbordar la columna
-                val coverScale = when (coverSizePref) {
-                    NowPlayingCoverSize.SMALL -> 0.82f
-                    NowPlayingCoverSize.MEDIUM -> 1f
-                    NowPlayingCoverSize.LARGE -> 1.15f
-                }
-                val reflectionReserve = if (coverReflection) 44.dp else 0.dp
+                val coverScale = 1.15f
                 // Con panel, los controles van dentro de este bloque: reservarles
                 // sitio para que la portada no desborde la columna.
                 val belowCoverReserve = if (hasPanel) 260.dp else 170.dp
@@ -136,8 +127,8 @@ internal fun NowPlayingWideBody(
                 ).coerceAtLeast(96.dp)
                 val maxCover = minOf(
                     maxWidth * 0.86f,
-                    (maxHeight - belowCoverReserve - reflectionReserve).coerceAtLeast(96.dp),
-                    if (coverSizePref == NowPlayingCoverSize.LARGE) 430.dp else 360.dp,
+                    (maxHeight - belowCoverReserve).coerceAtLeast(96.dp),
+                    430.dp,
                 ).coerceAtLeast(96.dp)
                 val coverDimension = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
 
@@ -154,8 +145,8 @@ internal fun NowPlayingWideBody(
                             // bounds del morph sean los reales del elemento.
                             .heroCoverElement(song.id, sharedTransitionScope, animatedVisibilityScope, debugTag = "np-wide")
                             .size(coverDimension),
-                        showShadow = coverShadow,
-                        showReflection = coverReflection,
+                        showShadow = false,
+                        showReflection = false,
                         autoHide = autoHide,
                         canvasUrl = canvasUrl,
                         canvasPlaying = canvasPlaying,

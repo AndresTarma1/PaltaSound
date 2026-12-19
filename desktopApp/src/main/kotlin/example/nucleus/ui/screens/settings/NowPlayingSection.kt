@@ -25,10 +25,21 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.data.repository.LyricsAnimationStyle
-import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import kotlin.math.roundToInt
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Pasos de los selectores de letra. Mismo recorrido que `ui::MIN/MAX_LYRICS_SCALE` de Sonora
@@ -52,9 +63,6 @@ fun NowPlayingSettingsGroup() {
     val imagesEnabled by viewModel.imagesEnabled.collectAsState()
     val autoHideEnabled by viewModel.nowPlayingAutoHide.collectAsState()
     val autoHideDelaySeconds by viewModel.nowPlayingAutoHideDelaySeconds.collectAsState()
-    val coverSize by viewModel.nowPlayingCoverSize.collectAsState()
-    val coverShadow by viewModel.nowPlayingCoverShadow.collectAsState()
-    val coverReflection by viewModel.nowPlayingCoverReflection.collectAsState()
     val canvasEnabled by viewModel.canvasEnabled.collectAsState()
     val songVideoEnabled by viewModel.songVideoEnabled.collectAsState()
     val songVideoWindowMode by viewModel.songVideoWindowMode.collectAsState()
@@ -105,38 +113,11 @@ fun NowPlayingSettingsGroup() {
         },
         colors = colors,
     ) {
-        SingleChoiceRow(
-            label = stringResource(Res.string.now_playing_cover_size),
-            icon = Icons.Rounded.Image,
-            currentValue = coverSize.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-            options = NowPlayingCoverSize.entries.map { it to it.displayName() },
-            isSelected = { it == coverSize },
-            onSelect = { viewModel.setNowPlayingCoverSize(it) },
-        )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.HighQuality, null) },
-            title = { Text(stringResource(Res.string.now_playing_cover_shadow)) },
-            subtitle = { Text(stringResource(Res.string.now_playing_cover_shadow_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-            colors = colors,
-            state = coverShadow,
-            onCheckedChange = { viewModel.setNowPlayingCoverShadow(it) },
-        )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.AutoAwesome, null) },
-            title = { Text(stringResource(Res.string.now_playing_cover_reflection)) },
-            subtitle = { Text(stringResource(Res.string.now_playing_cover_reflection_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-            colors = colors,
-            state = coverReflection,
-            onCheckedChange = { viewModel.setNowPlayingCoverReflection(it) },
-        )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Movie, null) },
             title = { Text(stringResource(Res.string.now_playing_canvas)) },
             subtitle = { Text(stringResource(Res.string.now_playing_canvas_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             state = canvasEnabled,
             onCheckedChange = { viewModel.setCanvasEnabled(it) },
@@ -219,6 +200,20 @@ fun NowPlayingSettingsGroup() {
     SettingsGroup(
         title = {
             Text(
+                stringResource(Res.string.lyrics_preview_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        LyricsPreview(
+            textScale = lyricsTextSize,
+            lineSpacing = lyricsLineSpacing,
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
                 stringResource(Res.string.settings_sec_lyrics),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
@@ -296,5 +291,46 @@ fun NowPlayingSettingsGroup() {
             state = queuePersistenceEnabled,
             onCheckedChange = { viewModel.setQueuePersistenceEnabled(it) }
         )
+    }
+}
+
+@Composable
+private fun LyricsPreview(
+    textScale: Float,
+    lineSpacing: Float,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val fontSize = (22f * textScale.coerceIn(0.6f, 2f)).sp
+    val lineHeight = (fontSize.value * lineSpacing.coerceIn(1f, 2f)).sp
+    val lines = listOf(
+        stringResource(Res.string.lyrics_preview_line_1),
+        stringResource(Res.string.lyrics_preview_line_2),
+        stringResource(Res.string.lyrics_preview_line_3),
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(scheme.surfaceContainerHigh)
+            .padding(20.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            lines.forEachIndexed { index, line ->
+                val active = index == 1
+                Text(
+                    text = line,
+                    fontSize = fontSize,
+                    lineHeight = lineHeight,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) {
+                        scheme.onSurface
+                    } else {
+                        scheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

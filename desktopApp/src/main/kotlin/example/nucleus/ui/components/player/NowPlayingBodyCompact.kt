@@ -31,7 +31,6 @@ import androidx.compose.ui.zIndex
 import com.metrolist.innertube.models.MediaInfo
 import example.nucleus.generated.resources.*
 import example.nucleus.generated.resources.Res
-import example.nucleus.data.repository.NowPlayingCoverSize
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.themes.expressiveFadeTween
@@ -65,9 +64,6 @@ internal fun NowPlayingCompactBody(
     val animationsEnabled = LocalAnimationsEnabled.current
     val prefs = LocalUserPreferences.current
     val songVideoViewModel: SongVideoViewModel = koinInject()
-    val coverSizePref by remember(prefs) { prefs.nowPlayingCoverSize }.collectAsState(NowPlayingCoverSize.MEDIUM)
-    val coverShadow by remember(prefs) { prefs.nowPlayingCoverShadow }.collectAsState(false)
-    val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
 
     // En compacto el panel (letras/cola) tapa la portada: si el vídeo integrado
     // seguía activo, se cierra y devuelve el audio principal sin dejarlo sonando
@@ -136,18 +132,13 @@ internal fun NowPlayingCompactBody(
                 } else {
                     // Vista de portada en vertical: carátula grande arriba, metadatos debajo.
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val coverScale = when (coverSizePref) {
-                        NowPlayingCoverSize.SMALL -> 0.82f
-                        NowPlayingCoverSize.MEDIUM -> 1f
-                        NowPlayingCoverSize.LARGE -> 1.15f
-                    }
-                    val reflectionReserve = if (coverReflection) 44.dp else 0.dp
+                    val coverScale = 1.15f
                     val baseCover = minOf(maxWidth * 0.86f, maxHeight - 132.dp, 320.dp)
                         .coerceAtLeast(96.dp)
                     val maxCover = minOf(
                         maxWidth * 0.9f,
-                        (maxHeight - 132.dp - reflectionReserve).coerceAtLeast(96.dp),
-                        if (coverSizePref == NowPlayingCoverSize.LARGE) 380.dp else 320.dp,
+                        (maxHeight - 132.dp).coerceAtLeast(96.dp),
+                        380.dp,
                     ).coerceAtLeast(96.dp)
                     val coverSize = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
                     Column(
@@ -166,8 +157,8 @@ internal fun NowPlayingCompactBody(
                                 // los bounds del morph sean los reales del elemento.
                                 .heroCoverElement(song.id, sharedTransitionScope, animatedVisibilityScope, debugTag = "np-compact")
                                 .size(coverSize),
-                            showShadow = coverShadow,
-                            showReflection = coverReflection,
+                            showShadow = false,
+                            showReflection = false,
                             autoHide = autoHide,
                             canvasUrl = canvasUrl,
                             canvasPlaying = canvasPlaying,
@@ -196,7 +187,7 @@ internal fun NowPlayingCompactBody(
         // Acotado y centrado: en ventanas alargadas la barra no debe ir de borde a borde.
         Column(
             modifier = Modifier
-                .widthIn(max = if (coverSizePref == NowPlayingCoverSize.LARGE) 380.dp else 320.dp)
+                .widthIn(max = 380.dp)
                 .fillMaxWidth()
                 .align(Alignment.CenterHorizontally)
                 .autoHideChrome(autoHide, sink = 18.dp)

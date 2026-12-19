@@ -994,6 +994,10 @@
     <string name="settings_sec_reports">Report issues</string>
     <string name="top_result_label">Top result</string>
     <string name="more_from_youtube">More from YouTube</string>
+    <string name="lyrics_preview_title">Lyrics preview</string>
+    <string name="lyrics_preview_line_1">Dawn breaks and the city wakes up</string>
+    <string name="lyrics_preview_line_2">Your voice echoes in the distance</string>
+    <string name="lyrics_preview_line_3">And time stands still right here</string>
     <string name="artist_mix">Mix</string>
     <string name="lt_close">Close</string>
     <string name="lt_settings_title">Listen Together</string>
