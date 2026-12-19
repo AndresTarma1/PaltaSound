@@ -151,8 +151,8 @@ internal fun NowPlayingWideBody(
                         onCollapse = onCollapse,
                         compact = false,
                         modifier = Modifier
-                            .fillMaxWidth()
                             .widthIn(max = controlsMaxWidth)
+                            .fillMaxWidth()
                             .padding(horizontal = 8.dp)
                             .autoHideChrome(autoHide, sink = 12.dp),
                     )
@@ -161,8 +161,8 @@ internal fun NowPlayingWideBody(
 
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = controlsMaxWidth)
+                    .fillMaxWidth()
                     .padding(top = 8.dp)
                     .autoHideChrome(autoHide, sink = 18.dp)
                     .onHover { autoHide.chromeHover = it },

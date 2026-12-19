@@ -196,8 +196,8 @@ internal fun NowPlayingCompactBody(
         // Acotado y centrado: en ventanas alargadas la barra no debe ir de borde a borde.
         Column(
             modifier = Modifier
+                .widthIn(max = if (coverSizePref == NowPlayingCoverSize.LARGE) 380.dp else 320.dp)
                 .fillMaxWidth()
-                .widthIn(max = 560.dp)
                 .align(Alignment.CenterHorizontally)
                 .autoHideChrome(autoHide, sink = 18.dp)
                 .onHover { autoHide.chromeHover = it },
@@ -253,7 +253,7 @@ internal fun NowPlayingCompactBody(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                PlayerTransportRow()
+                PlayerTransportRow(compact = true)
                 // Se usa el botón que despliega el slider en un popup, que en el
                 // layout ancho ya está en uso.
                 Spacer(Modifier.width(4.dp))
