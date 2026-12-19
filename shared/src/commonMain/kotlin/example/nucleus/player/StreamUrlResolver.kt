@@ -28,7 +28,7 @@ object StreamUrlResolver {
         playerResponse: PlayerResponse,
     ): String? {
         val formatUrl = format.url
-        Napier.i("[RESOLVE_URL] videoId=$videoId itag=${format.itag} url=${formatUrl?.take(80)} sigCipher=${format.signatureCipher?.take(50)} cipher=${format.cipher?.take(50)}")
+        Napier.i("[RESOLVE_URL] videoId=$videoId itag=${format.itag} url=${formatUrl?.let { redactedUrl(it) }} sigCipher=${format.signatureCipher?.take(50)} cipher=${format.cipher?.take(50)}")
         if (formatUrl != null) {
             Napier.i("[RESOLVE_URL] URL analysis: hasN=${"n=" in formatUrl} hasPot=${"pot=" in formatUrl} urlLength=${formatUrl.length}")
         }
@@ -86,13 +86,18 @@ object StreamUrlResolver {
      * @param url The stream URL to validate.
      * @return `true` if the URL appears playable or if validation fails due to a network error, `false` if the server rejects it.
      */
+    private fun redactedUrl(url: String): String = url.substringBefore('?') + "?..."
+
     suspend fun validate(url: String): Boolean {
         // Ranged GET with the same headers mpv sends, to reject URLs the CDN won't serve
         // (403/throttled) before handing them to the player.
         return try {
             val response: HttpResponse = validateClient.get(url) {
-                // Probe corto: no bloquea la reproducción más de 8 s si el CDN no responde.
-                timeout { requestTimeoutMillis = 8_000 }
+                // Probe corto: no bloquea la reproducción más de 3 s si el CDN no responde.
+                timeout {
+                    connectTimeoutMillis = 2_000
+                    requestTimeoutMillis = 3_000
+                }
                 // Range ABIERTO: es el perfil exacto que manda mpv/ffmpeg al abrir el stream.
                 // Las URLs con restricciones de YouTube (rqh=1 / spc=) rechazan este perfil con
                 // 403 (aceptan solo rangos acotados pequeños), así que este probe detecta el
@@ -105,7 +110,7 @@ object StreamUrlResolver {
             if (!ok) Napier.w("Stream URL not playable (status=${response.status.value})")
             ok
         } catch (e: Exception) {
-            Napier.w("Stream URL validation request failed: ${e.message}; assuming playable")
+            Napier.w("Stream URL validation request failed (" + e::class.simpleName + ") para " + redactedUrl(url) + "; assuming playable")
             true // network hiccup shouldn't reject an otherwise-good URL
         }
     }

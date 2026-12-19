@@ -90,6 +90,8 @@ object DirectStreamProxyServer {
         }
     }
 
+    private fun redactedUrl(url: String): String = url.substringBefore('?') + "?..."
+
     private fun handleManifest(exchange: HttpExchange) {
         val id = exchange.requestURI.path.removePrefix("/manifest/")
         val xml = manifests[id]
@@ -144,7 +146,7 @@ object DirectStreamProxyServer {
             }
             var status = response.statusCode()
             if (status !in 200..299) {
-                log.warning("Upstream HTTP $status para ${upstreamUrl.take(80)}")
+                log.warning("Upstream HTTP $status para ${redactedUrl(upstreamUrl)}")
                 response.body().close()
                 exchange.sendResponseHeaders(status, -1)
                 exchange.close()
@@ -211,9 +213,9 @@ object DirectStreamProxyServer {
             // mpv closes the socket as soon as it has buffered enough, so a
             // reset here is normal and must not be reported as a failure.
             if (headersSent && isClientDisconnect(e)) {
-                log.fine("cliente cerró el stream de ${upstreamUrl.take(80)}")
+                log.fine("cliente cerró el stream de ${redactedUrl(upstreamUrl)}")
             } else {
-                log.warning("proxy falló para ${upstreamUrl.take(80)}: ${e.message}")
+                log.warning("proxy falló para " + redactedUrl(upstreamUrl) + " (" + e::class.simpleName + ")")
             }
             if (!headersSent) {
                 runCatching {
@@ -240,7 +242,7 @@ object DirectStreamProxyServer {
         val status = response.statusCode()
         if (status !in 200..299) {
             response.body().close()
-            log.warning("Upstream HTTP $status para ${upstreamUrl.take(80)}")
+            log.warning("Upstream HTTP $status para ${redactedUrl(upstreamUrl)}")
             exchange.sendResponseHeaders(status, -1)
             exchange.close()
             return
