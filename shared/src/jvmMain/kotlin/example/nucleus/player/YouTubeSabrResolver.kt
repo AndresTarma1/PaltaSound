@@ -160,6 +160,7 @@ object YouTubeSabrResolver {
                 mimeType = bootstrap.selectedVideoMimeType ?: "video/mp4",
                 mediaSize = bootstrap.selectedVideoContentLengthBytes,
                 expectedDurationMs = bootstrap.durationMs,
+                allowRebase = true,
                 seekPrerollMs = 0L,
                 externalPositionMs = positionProvider,
                 streamFactory = { initialMs, playbackPos ->

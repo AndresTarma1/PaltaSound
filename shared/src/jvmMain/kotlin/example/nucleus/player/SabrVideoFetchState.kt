@@ -42,6 +42,7 @@ class SabrVideoFetchState(
     val mimeType: String,
     val mediaSize: Long?,
     val expectedDurationMs: Long,
+    val allowRebase: Boolean = false,
     private val seekPrerollMs: Long = 0L,
     private val externalPositionMs: () -> Long = { 0L },
     private val streamFactory: (initialPlayerTimeMs: Long, playbackPositionMs: () -> Long) -> Flow<SabrChunk>,
@@ -54,7 +55,7 @@ class SabrVideoFetchState(
     private val segmentMarks = mutableListOf<SegmentMark>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private data class SegmentMark(
+    data class SegmentMark(
         val startByte: Long,
         val endByte: Long,
         val startMs: Long,
@@ -81,6 +82,12 @@ class SabrVideoFetchState(
 
     @Volatile
     private var pendingSeekTargetMs: Long? = null
+
+    @Volatile
+    private var lastSeekTargetMs: Long? = null
+
+    @Volatile
+    private var initEndByte: Long? = null
 
     @Volatile
     private var playbackPositionMs: Long = runCatching { externalPositionMs() }.getOrDefault(0L).coerceAtLeast(0L)
@@ -157,14 +164,29 @@ class SabrVideoFetchState(
      * destino estimado. Solo debe llamarse al abrir un rango nuevo, no en cada
      * lectura secuencial.
      */
-    fun restartAt(timeMs: Long) {
+    fun restartAt(timeMs: Long, markLastSeek: Boolean = false) {
         synchronized(lock) {
             if (closed) return
             val target = timeMs.coerceAtLeast(0L)
             pendingSeekTargetMs = target
+            if (markLastSeek) lastSeekTargetMs = target
             startProducerLocked(target)
         }
     }
+
+    fun lastSeekTarget(): Long? = lastSeekTargetMs
+
+    fun consumeLastSeekTarget(): Long? = synchronized(lock) {
+        val target = lastSeekTargetMs
+        lastSeekTargetMs = null
+        target
+    }
+
+    fun segmentCoveringTime(timeMs: Long): SegmentMark? = synchronized(lock) {
+        segmentMarks.firstOrNull { timeMs >= it.startMs && timeMs < it.endMs }
+    }
+
+    fun initSegmentEndByte(): Long? = initEndByte
 
     /** Fin del tramo contiguo de segmentos cacheados que cubre [fromMs]. */
     fun bufferedEndTimeMs(fromMs: Long): Long = synchronized(lock) {
@@ -323,6 +345,7 @@ class SabrVideoFetchState(
             raf.seek(chunk.startRange)
             raf.write(chunk.data)
             ranges.addMergedRange(chunk.startRange, endExclusive)
+            if (chunk.isInitialization) initEndByte = endExclusive
             if (!chunk.isInitialization) {
                 receivedMedia = true
                 val startMs = chunk.startMs
@@ -441,7 +464,7 @@ class SabrStreamSession(
 
     fun seekTo(positionMs: Long) {
         val target = positionMs.coerceAtLeast(0L)
-        videoState.restartAt(target)
+        videoState.restartAt(target, markLastSeek = true)
         audioState.restartAt((target - 10_000L).coerceAtLeast(0L))
         updatePlaybackPosition(target)
     }
@@ -568,15 +591,43 @@ object SabrVideoProxyServer {
             return
         }
         Napier.d("[SabrVideo] " + state.label + " range start=" + start + " target=" + target)
+        var sourceStart = start
+        var effectiveLength = length
+        var effectiveTarget = target
+        val openToEnd = target == null || (length != null && target >= length)
+        val lastSeek = if (state.allowRebase) state.lastSeekTarget() else null
+        if (lastSeek != null && openToEnd && start >= (state.initSegmentEndByte() ?: 0L)) {
+            val covering = withTimeoutOrNull(FIRST_BYTE_TIMEOUT_MS) {
+                var mark = state.segmentCoveringTime(lastSeek)
+                while (mark == null) {
+                    if (state.closed || state.failure != null) break
+                    delay(POLL_MS)
+                    mark = state.segmentCoveringTime(lastSeek)
+                }
+                mark
+            }
+            if (covering != null) {
+                state.consumeLastSeekTarget()
+                if (covering.startByte != start && length != null) {
+                    sourceStart = covering.startByte
+                    effectiveLength = start + (length - covering.startByte)
+                    effectiveTarget = effectiveLength
+                    Napier.i(
+                        "[SabrVideo] " + state.label + " rebase seek=" + lastSeek +
+                            " byte=" + start + " -> segmento en " + covering.startByte,
+                    )
+                }
+            }
+        }
         // Esperar a que el rango pedido esté cacheado antes de comprometer headers.
         // ensureProducerForByte en este punto cubre el seek a una zona aún no bajada.
         val firstEnd = withTimeoutOrNull(FIRST_BYTE_TIMEOUT_MS) {
-            var end = state.cachedEndAt(start)
+            var end = state.cachedEndAt(sourceStart)
             while (end == null) {
                 if (state.closed || state.failure != null || state.completed) break
-                state.ensureProducerForByte(start)
+                state.ensureProducerForByte(sourceStart)
                 delay(POLL_MS)
-                end = state.cachedEndAt(start)
+                end = state.cachedEndAt(sourceStart)
             }
             end
         }
@@ -584,32 +635,39 @@ object SabrVideoProxyServer {
             exchange.sendResponseHeaders(502, -1)
             return
         }
-        val code = if (isRangeRequest && length != null) 206 else 200
-        val declared = if (length != null && target != null) target - start else 0L
-        sendHeaders(exchange, state, start, length, code, declared)
+        val code = if (isRangeRequest && effectiveLength != null) 206 else 200
+        val declaredLength = if (effectiveLength != null && effectiveTarget != null) {
+            (effectiveTarget - start).coerceAtLeast(0L)
+        } else {
+            null
+        }
+        sendHeaders(exchange, state, start, effectiveLength, code, declaredLength ?: 0L)
         try {
             exchange.responseBody.use { out ->
-                var pos = start
+                var sourcePos = sourceStart
+                var served = 0L
                 var lastGapEnsurePos = -1L
-                while (target == null || pos < target) {
-                    val availableEnd = state.cachedEndAt(pos)
+                while (declaredLength == null || served < declaredLength) {
+                    val availableEnd = state.cachedEndAt(sourcePos)
                     if (availableEnd == null) {
                         if (state.closed || state.failure != null || state.completed) break
-                        // Hueco detrás del productor (p. ej. seek al inicio cuando el
-                        // productor arrancó a media canción): reanudar ahí una vez.
-                        if (pos != lastGapEnsurePos) {
-                            state.ensureProducerForByte(pos, allowFarRestart = false)
-                            lastGapEnsurePos = pos
+                        if (sourcePos != lastGapEnsurePos) {
+                            state.ensureProducerForByte(sourcePos, allowFarRestart = false)
+                            lastGapEnsurePos = sourcePos
                         }
                         delay(POLL_MS)
                         continue
                     }
-                    val until = minOf(target ?: availableEnd, availableEnd)
-                    val toRead = minOf(until - pos, READ_BUFFER_BYTES.toLong()).toInt()
+                    val remaining = if (declaredLength != null) declaredLength - served else Long.MAX_VALUE
+                    val toRead = minOf(
+                        minOf(availableEnd - sourcePos, remaining),
+                        READ_BUFFER_BYTES.toLong(),
+                    ).toInt()
                     if (toRead <= 0) break
-                    val bytes = state.readSlice(pos, toRead)
+                    val bytes = state.readSlice(sourcePos, toRead)
                     out.write(bytes)
-                    pos += bytes.size
+                    sourcePos += bytes.size
+                    served += bytes.size
                     state.touch()
                 }
                 out.flush()

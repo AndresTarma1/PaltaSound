@@ -38,14 +38,32 @@ class SabrVideoFetchStateTest {
         factory: (Long, () -> Long) -> Flow<SabrChunk>,
         mediaSize: Long? = 10L,
         expectedDurationMs: Long = 1_000L,
+        allowRebase: Boolean = false,
     ) = SabrVideoFetchState(
         label = "test",
         mimeType = "video/mp4",
         mediaSize = mediaSize,
         expectedDurationMs = expectedDurationMs,
+        allowRebase = allowRebase,
         streamFactory = factory,
         tempDirectory = Files.createTempDirectory("sabr-video-test").toFile(),
     )
+
+    private fun httpRange(
+        url: String,
+        range: String,
+        maxBytes: Int,
+    ): Triple<Int, ByteArray, String?> {
+        val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
+        connection.connectTimeout = 5_000
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("Range", range)
+        val code = connection.responseCode
+        val body = connection.inputStream.readNBytes(maxBytes)
+        val contentRange = connection.getHeaderField("Content-Range")
+        connection.disconnect()
+        return Triple(code, body, contentRange)
+    }
 
     private suspend fun awaitCondition(timeoutMs: Long = 3_000L, condition: () -> Boolean) {
         withTimeout(timeoutMs) {
@@ -233,6 +251,73 @@ class SabrVideoFetchStateTest {
             }
             assertEquals(0L, initials[2])
         } finally {
+            state.close()
+        }
+    }
+
+    @Test
+    fun proxyServesUiSeeksWithOvershotByteRanges() = runBlocking {
+        val segmentCount = 20
+        val segmentDurationMs = 10_000L
+        val sizes = List(segmentCount) { if (it < 10) 100 else 1_000 }
+        val starts = mutableListOf<Long>()
+        var offset = 4L
+        for (size in sizes) {
+            starts += offset
+            offset += size
+        }
+        val totalBytes = offset
+        val state = newState({ initialMs, _ ->
+            flow {
+                emit(chunk(0L, "INIT", init = true))
+                var index = (initialMs / segmentDurationMs).toInt().coerceIn(0, segmentCount - 1)
+                while (index < segmentCount) {
+                    val marker = ('A' + index).toString().repeat(sizes[index])
+                    emit(
+                        chunk(
+                            starts[index],
+                            marker,
+                            startMs = index * segmentDurationMs,
+                            durationMs = segmentDurationMs,
+                        ),
+                    )
+                    delay(30L)
+                    index++
+                }
+            }
+        }, mediaSize = totalBytes, expectedDurationMs = 200_000L, allowRebase = true)
+        val url = SabrVideoProxyServer.register(state)
+        try {
+            state.startProducer(0L)
+            val (code0, body0, _) = httpRange(url, "bytes=0-103", 104)
+            assertEquals(206, code0)
+            assertEquals("INIT" + "A".repeat(100), body0.decodeToString())
+
+            state.restartAt(67_000L, markLastSeek = true)
+            val (code1, body1, range1) = httpRange(url, "bytes=10000-", 100)
+            assertEquals(206, code1)
+            assertTrue(body1.all { it == 'G'.code.toByte() })
+            assertTrue(range1?.contains("/20400") == true)
+
+            state.restartAt(0L, markLastSeek = true)
+            val (code2, body2, _) = httpRange(url, "bytes=0-3", 4)
+            assertEquals(206, code2)
+            assertEquals("INIT", body2.decodeToString())
+            val (code3, body3, _) = httpRange(url, "bytes=4-103", 100)
+            assertEquals(206, code3)
+            assertTrue(body3.all { it == 'A'.code.toByte() })
+
+            state.restartAt(180_000L, markLastSeek = true)
+            val (code4, body4, _) = httpRange(url, "bytes=" + starts[19] + "-", 100)
+            assertEquals(206, code4)
+            assertTrue(body4.all { it == 'S'.code.toByte() })
+
+            state.restartAt(67_000L, markLastSeek = true)
+            val (code5, body5, _) = httpRange(url, "bytes=10000-", 100)
+            assertEquals(206, code5)
+            assertTrue(body5.all { it == 'G'.code.toByte() })
+        } finally {
+            SabrVideoProxyServer.unregister(url)
             state.close()
         }
     }
