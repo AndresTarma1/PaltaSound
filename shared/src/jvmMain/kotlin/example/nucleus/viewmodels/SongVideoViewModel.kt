@@ -168,7 +168,12 @@ class SongVideoViewModel(
         viewModelScope.launch {
             playerService.positionMs.collect { position ->
                 if (_sessionActive.value) {
-                    _state.update { it.copy(positionMs = position.coerceAtLeast(0L)) }
+                    val posMs = position.coerceAtLeast(0L)
+                    val bufferedMs = maxOf(
+                        playerService.bufferedUntilMs.value,
+                        playerService.sabrBufferedEndMs(posMs),
+                    )
+                    _state.update { it.copy(positionMs = posMs, bufferedUntilMs = bufferedMs) }
                 }
             }
         }
@@ -182,7 +187,11 @@ class SongVideoViewModel(
         viewModelScope.launch {
             playerService.bufferedUntilMs.collect { buffered ->
                 if (_sessionActive.value) {
-                    _state.update { it.copy(bufferedUntilMs = buffered.coerceAtLeast(0L)) }
+                    val mergedMs = maxOf(
+                        buffered.coerceAtLeast(0L),
+                        playerService.sabrBufferedEndMs(_state.value.positionMs),
+                    )
+                    _state.update { it.copy(bufferedUntilMs = mergedMs) }
                 }
             }
         }

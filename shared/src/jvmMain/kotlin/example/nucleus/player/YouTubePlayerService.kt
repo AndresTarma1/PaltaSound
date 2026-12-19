@@ -230,9 +230,12 @@ class YouTubePlayerService {
     fun pause() = player.pause()
     fun play() = player.play()
     fun seekTo(millis: Long) {
-        currentSabrSession?.updatePlaybackPosition(millis)
+        currentSabrSession?.seekTo(millis)
         player.seekToMs(millis)
     }
+    fun sabrBufferedEndMs(positionMs: Long): Long =
+        currentSabrSession?.bufferedEndTimeMs(positionMs) ?: 0L
+
     fun setVolume(value: Int) = player.setVolume(value)
 
     fun stop() {

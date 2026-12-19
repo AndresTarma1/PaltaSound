@@ -175,6 +175,27 @@ class SabrVideoFetchStateTest {
     }
 
     @Test
+    fun bufferedEndTimeFollowsContiguousSegments() = runBlocking {
+        val state = newState({ _, _ ->
+            flowOf(
+                chunk(0L, "in", init = true),
+                chunk(2L, "ab", startMs = 0L, durationMs = 1_000L),
+                chunk(4L, "cd", startMs = 1_000L, durationMs = 1_000L),
+                chunk(100L, "ef", startMs = 5_000L, durationMs = 1_000L),
+            )
+        }, mediaSize = 102L)
+        try {
+            state.startProducer(0L)
+            awaitCondition { state.cachedBytes() == 8L }
+            assertEquals(2_000L, state.bufferedEndTimeMs(0L))
+            assertEquals(6_000L, state.bufferedEndTimeMs(5_000L))
+            assertEquals(3_000L, state.bufferedEndTimeMs(3_000L))
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
     fun closeDeletesCacheFile() = runBlocking {
         val state = newState({ _, _ ->
             flow {

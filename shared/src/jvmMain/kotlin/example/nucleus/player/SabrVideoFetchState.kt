@@ -154,6 +154,29 @@ class SabrVideoFetchState(
      * destino estimado. Solo debe llamarse al abrir un rango nuevo, no en cada
      * lectura secuencial.
      */
+    fun restartAt(timeMs: Long) {
+        synchronized(lock) {
+            if (closed) return
+            startProducerLocked(timeMs.coerceAtLeast(0L))
+        }
+    }
+
+    /** Fin del tramo contiguo de segmentos cacheados que cubre [fromMs]. */
+    fun bufferedEndTimeMs(fromMs: Long): Long = synchronized(lock) {
+        var end = fromMs.coerceAtLeast(0L)
+        var progressed = true
+        while (progressed) {
+            progressed = false
+            for (mark in segmentMarks) {
+                if (mark.startMs <= end && mark.endMs > end) {
+                    end = mark.endMs
+                    progressed = true
+                }
+            }
+        }
+        end
+    }
+
     fun ensureProducerForByte(position: Long, allowFarRestart: Boolean = true) {
         if (position < 0L) return
         synchronized(lock) {
@@ -166,7 +189,7 @@ class SabrVideoFetchState(
                 return
             }
             val shouldRestart = completed ||
-                targetMs < producerInitialPlayerTimeMs ||
+                targetMs < producerInitialPlayerTimeMs - SEEK_BACK_TOLERANCE_MS ||
                 (allowFarRestart && targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS)
             if (shouldRestart) {
                 Napier.i(
@@ -337,6 +360,7 @@ class SabrVideoFetchState(
 
     companion object {
         const val SEEK_RESTART_THRESHOLD_MS = 15_000L
+        const val SEEK_BACK_TOLERANCE_MS = 1_000L
         private const val FIRST_MEDIA_POLL_MS = 100L
     }
 }
@@ -398,6 +422,16 @@ class SabrStreamSession(
         videoState.updatePlaybackPosition(positionMs)
         audioState.updatePlaybackPosition(positionMs)
     }
+
+    fun seekTo(positionMs: Long) {
+        val target = positionMs.coerceAtLeast(0L)
+        videoState.restartAt(target)
+        audioState.restartAt((target - 10_000L).coerceAtLeast(0L))
+        updatePlaybackPosition(target)
+    }
+
+    fun bufferedEndTimeMs(positionMs: Long): Long =
+        minOf(videoState.bufferedEndTimeMs(positionMs), audioState.bufferedEndTimeMs(positionMs))
 
     fun cachedBytes(): Long = videoState.cachedBytes() + audioState.cachedBytes()
 
