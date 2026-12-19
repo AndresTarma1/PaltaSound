@@ -28,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,13 @@ import kotlinx.coroutines.launch
 
 /** Espera tras cambiar de canción antes de precargar el vídeo siguiente (evita saltos rápidos). */
 private const val PREFETCH_DEBOUNCE_MS = 650L
+
+/** Interruptores solo para pruebas manuales, apagados por defecto. */
+private fun readTestFlag(property: String, env: String): Boolean {
+    val raw = System.getProperty(property)?.trim()?.lowercase()
+        ?: System.getenv(env)?.trim()?.lowercase()
+    return raw == "1" || raw == "true" || raw == "yes" || raw == "on"
+}
 
 data class SongVideoUiState(
     val songId: String? = null,
@@ -141,6 +149,10 @@ class SongVideoViewModel(
     )
 
     @Volatile private var songVideoEnabled: Boolean = true
+
+    /** Solo pruebas: -Dpalta.forceSabrVideo=true o PALTA_FORCE_SABR_VIDEO=1. */
+    private val forceSabrVideoForTesting: Boolean =
+        readTestFlag("palta.forceSabrVideo", "PALTA_FORCE_SABR_VIDEO")
 
     init {
         viewModelScope.launch {
@@ -701,12 +713,17 @@ class SongVideoViewModel(
     private fun startLoad(song: MediaMetadata) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            var sabrSession: SabrStreamSession? = null
             var pendingDash: YouTubeVideoSourceResolver.DashPlayback? = null
             val loadStartedAtMs = System.currentTimeMillis()
             fun elapsedMs(): Long = System.currentTimeMillis() - loadStartedAtMs
             try {
                 val maxHeight = _quality.value.maxHeight
+
+                if (forceSabrVideoForTesting) {
+                    Napier.w("[SongVideo][test] forzar SABR activo: se intenta el streaming SABR antes que las rutas directas")
+                    if (tryPlaySabrStreaming(song, maxHeight, force = true)) return@launch
+                    Napier.w("[SongVideo][test] SABR forzado no arrancó; se continua con las rutas normales")
+                }
 
                 // 1) Misma cadena de clientes/PoToken/cookies que el audio de la app.
                 //    Se comparte con la precarga (single-flight) y se reutiliza la
@@ -812,58 +829,14 @@ class SongVideoViewModel(
 
                 // 4) SABR en streaming (mismo vídeo exacto): los productores llenan
                 //    la caché en disco mientras mpv reproduce desde el proxy local.
-                val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
-                    .getOrDefault(true)
-                if (sabrEnabled) {
-                    val sabrStartedAtMs = System.currentTimeMillis()
-                    _state.update { it.copy(status = "Preparando SABR…") }
-                    val approxStartMs = musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
-                    sabrSession = YouTubeSabrResolver.openStreaming(
-                        song.id,
-                        maxHeight = maxHeight,
-                        startPositionMs = approxStartMs,
-                        positionProvider = {
-                            if (playerService.positionMs.value > 0L) {
-                                playerService.positionMs.value
-                            } else {
-                                musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
-                            }
-                        },
-                    ) { step ->
-                        _state.update { it.copy(status = step) }
-                    }
-                    val session = sabrSession
-                    Napier.i(
-                        "[SongVideo][timing] " + song.id + " sabr-stream=" +
-                            (System.currentTimeMillis() - sabrStartedAtMs) +
-                            "ms ok=" + (session != null) + " total=" + elapsedMs() + "ms",
-                    )
-                    if (session != null) {
-                        ensureActive()
-                        revealSurface()
-                        ensureActive()
-                        val startPos = pauseAudioForVideo()
-                        val cachedAtStart = session.cachedBytes()
-                        val totalAtStart = session.totalBytes()
-                        playerService.playSabrStreams(session, startPositionMs = startPos)
-                        sabrSession = null
-                        finishLoad(startPos)
-                        Napier.i(
-                            "[SongVideo][timing] " + song.id + " started sabr-stream total=" +
-                                elapsedMs() + "ms cachedAtStart=" + cachedAtStart + "/" + totalAtStart,
-                        )
-                        return@launch
-                    }
-                }
+                if (tryPlaySabrStreaming(song, maxHeight, force = false)) return@launch
 
                 error("No se pudo encontrar un vídeo disponible para esta canción")
             } catch (e: CancellationException) {
-                sabrSession?.close()
-                pendingDash?.let(::cleanupDashProxy)
+                                pendingDash?.let(::cleanupDashProxy)
                 throw e
             } catch (t: Throwable) {
-                sabrSession?.close()
-                pendingDash?.let(::cleanupDashProxy)
+                                pendingDash?.let(::cleanupDashProxy)
                 Napier.w("[SongVideo] falló " + song.id + ": " + t.message)
                 if (_sessionActive.value) {
                     _state.update {
@@ -878,6 +851,61 @@ class SongVideoViewModel(
                     playerService.dispose()
                 }
             }
+        }
+    }
+
+    private suspend fun tryPlaySabrStreaming(
+        song: MediaMetadata,
+        maxHeight: Int,
+        force: Boolean,
+    ): Boolean {
+        if (!force && !runCatching { userPreferences.sabrEnabled.first() }.getOrDefault(true)) {
+            return false
+        }
+        val sabrStartedAtMs = System.currentTimeMillis()
+        _state.update { it.copy(status = "Preparando SABR…") }
+        var session: SabrStreamSession? = null
+        try {
+            val approxStartMs = musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
+            session = YouTubeSabrResolver.openStreaming(
+                song.id,
+                maxHeight = maxHeight,
+                startPositionMs = approxStartMs,
+                positionProvider = {
+                    if (playerService.positionMs.value > 0L) {
+                        playerService.positionMs.value
+                    } else {
+                        musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
+                    }
+                },
+            ) { step ->
+                _state.update { it.copy(status = step) }
+            }
+            val activeSession = session
+            Napier.i(
+                "[SongVideo][timing] " + song.id + " sabr-stream=" +
+                    (System.currentTimeMillis() - sabrStartedAtMs) +
+                    "ms ok=" + (activeSession != null),
+            )
+            if (activeSession == null) return false
+            currentCoroutineContext().ensureActive()
+            revealSurface()
+            currentCoroutineContext().ensureActive()
+            val startPos = pauseAudioForVideo()
+            val cachedAtStart = activeSession.cachedBytes()
+            val totalAtStart = activeSession.totalBytes()
+            playerService.playSabrStreams(activeSession, startPositionMs = startPos)
+            session = null
+            finishLoad(startPos)
+            Napier.i(
+                "[SongVideo][timing] " + song.id + " started sabr-stream=" +
+                    (System.currentTimeMillis() - sabrStartedAtMs) +
+                    "ms cachedAtStart=" + cachedAtStart + "/" + totalAtStart,
+            )
+            return true
+        } catch (e: CancellationException) {
+            session?.close()
+            throw e
         }
     }
 
