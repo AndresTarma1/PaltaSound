@@ -25,6 +25,13 @@ class AdvancedSettingsViewModel(
     val showSongInfoPanel: StateFlow<Boolean> = preferencesRepository.showSongInfoPanel
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val sabrEnabled: StateFlow<Boolean> = preferencesRepository.sabrEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    fun setSabrEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setSabrEnabled(enabled) }
+    }
+
     fun setShowSongInfoPanel(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setShowSongInfoPanel(enabled) }
     }

@@ -2,6 +2,7 @@ package example.nucleus.ui.screens.settings
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Description
@@ -40,6 +41,7 @@ fun AdvancedSettingsGroup(
     val logToFile by viewModel.logToFile.collectAsState()
     val logVerbose by viewModel.logVerbose.collectAsState()
     val showSongInfoPanel by viewModel.showSongInfoPanel.collectAsState()
+    val sabrEnabled by viewModel.sabrEnabled.collectAsState()
     val fullscreenTest = LocalWindowFullscreenTest.current
     val scope = rememberCoroutineScope()
     var refreshingPlayerJs by remember { mutableStateOf(false) }
@@ -161,6 +163,15 @@ fun AdvancedSettingsGroup(
         },
         colors = colors
     ) {
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Bolt, null) },
+            title = { Text(stringResource(Res.string.sabr_streaming)) },
+            subtitle = { Text(stringResource(Res.string.sabr_streaming_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            colors = colors,
+            state = sabrEnabled,
+            onCheckedChange = { viewModel.setSabrEnabled(it) }
+        )
         ActionRow(
             label = stringResource(Res.string.update_player_js),
             icon = Icons.Rounded.Refresh,
@@ -170,7 +181,7 @@ fun AdvancedSettingsGroup(
                 else -> stringResource(Res.string.btn_recheck)
             },
             subtitle = playerJsStatus ?: stringResource(Res.string.player_js_checking),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             onClick = {
                 if (refreshingPlayerJs) return@ActionRow
                 scope.launch {
@@ -199,7 +210,7 @@ fun AdvancedSettingsGroup(
             icon = { Icon(Icons.Rounded.Info, null) },
             title = { Text(stringResource(Res.string.show_song_info_panel)) },
             subtitle = { Text(stringResource(Res.string.show_song_info_panel_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             colors = colors,
             state = showSongInfoPanel,
             onCheckedChange = { viewModel.setShowSongInfoPanel(it) }
@@ -214,7 +225,7 @@ fun AdvancedSettingsGroup(
                     else -> stringResource(Res.string.fullscreen_test_enter)
                 },
                 subtitle = stringResource(Res.string.fullscreen_test_subtitle),
-                segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+                segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 4),
                 onClick = test.onToggle,
             )
         }

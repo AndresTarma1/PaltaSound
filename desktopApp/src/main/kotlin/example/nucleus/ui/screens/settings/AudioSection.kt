@@ -34,7 +34,6 @@ fun AudioSettingsGroup(
     val viewModel: AudioSettingsViewModel = koinInject()
     val audioQuality by viewModel.audioQuality.collectAsState()
     val loudnessLevel by viewModel.loudnessLevel.collectAsState()
-    val sabrEnabled by viewModel.sabrEnabled.collectAsState()
     val hideVideoSongs by viewModel.hideVideoSongs.collectAsState()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsState()
     val crossfadeDurationSeconds by viewModel.crossfadeDurationSeconds.collectAsState()
@@ -69,25 +68,6 @@ fun AudioSettingsGroup(
             options = LoudnessLevel.entries.map { it to it.displayName() },
             isSelected = { it == loudnessLevel },
             onSelect = { viewModel.setLoudnessLevel(it) }
-        )
-    }
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.settings_sec_streaming),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.Bolt, null) },
-            title = { Text(stringResource(Res.string.sabr_streaming)) },
-            subtitle = { Text(stringResource(Res.string.sabr_streaming_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            colors = colors,
-            state = sabrEnabled,
-            onCheckedChange = { viewModel.setSabrEnabled(it) }
         )
     }
     SettingsGroup(

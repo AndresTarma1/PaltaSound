@@ -24,9 +24,6 @@ class AudioSettingsViewModel(
     val loudnessLevel: StateFlow<LoudnessLevel> = preferencesRepository.loudnessLevel
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LoudnessLevel.OFF)
 
-    val sabrEnabled: StateFlow<Boolean> = preferencesRepository.sabrEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-
     val hideVideoSongs: StateFlow<Boolean> = preferencesRepository.hideVideoSongs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -48,9 +45,6 @@ class AudioSettingsViewModel(
         viewModelScope.launch { preferencesRepository.setLoudnessLevel(level) }
     }
 
-    fun setSabrEnabled(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setSabrEnabled(enabled) }
-    }
 
     fun setHideVideoSongs(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setHideVideoSongs(enabled) }
