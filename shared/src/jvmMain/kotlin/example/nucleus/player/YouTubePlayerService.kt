@@ -27,6 +27,7 @@ class YouTubePlayerService {
     private val _fullscreen = MutableStateFlow(false)
     private var currentProxyUrls: List<String> = emptyList()
     private var currentSabrFiles: SabrLocalFiles? = null
+    private var currentSabrSession: SabrStreamSession? = null
 
     val currentVideo: StateFlow<YouTubeVideo?> = _currentVideo
     val minimized: StateFlow<Boolean> = _minimized
@@ -123,6 +124,11 @@ class YouTubePlayerService {
             ?: error("La superficie de vídeo no está disponible")
     }
 
+    private fun closeCurrentSabrSession() {
+        currentSabrSession?.close()
+        currentSabrSession = null
+    }
+
     suspend fun playManifest(
         manifestUrl: String,
         cleanupUrls: List<String>,
@@ -135,6 +141,7 @@ class YouTubePlayerService {
             currentProxyUrls = cleanupUrls + manifestUrl
             currentSabrFiles?.delete()
             currentSabrFiles = null
+            closeCurrentSabrSession()
             player.load(manifestUrl, startPositionMs = startPositionMs)
         }
     }
@@ -150,6 +157,7 @@ class YouTubePlayerService {
                 player.attach(hwnd)
                 currentProxyUrls.forEach(DirectStreamProxyServer::unregister)
                 currentProxyUrls = emptyList()
+                closeCurrentSabrSession()
                 currentSabrFiles?.delete()
                 currentSabrFiles = files
                 // mpv treats file:/C:/... as a relative path on Windows; an
@@ -162,6 +170,31 @@ class YouTubePlayerService {
             }
         } catch (t: Throwable) {
             files.delete()
+            throw t
+        }
+    }
+
+    /**
+     * Plays a SABR session that is still downloading: mpv reads the loopback
+     * proxy URLs while the producers keep filling the on-disk cache.
+     */
+    suspend fun playSabrStreams(session: SabrStreamSession, startPositionMs: Long = 0L) {
+        try {
+            val hwnd = awaitSurface()
+            withContext(Dispatchers.IO) {
+                player.attach(hwnd)
+                currentProxyUrls.forEach(DirectStreamProxyServer::unregister)
+                currentProxyUrls = emptyList()
+                currentSabrFiles?.delete()
+                currentSabrFiles = null
+                closeCurrentSabrSession()
+                val (videoUrl, audioUrl) = session.register()
+                currentSabrSession = session
+                player.load(videoUrl, audioUrl, startPositionMs = startPositionMs)
+            }
+        } catch (t: Throwable) {
+            if (currentSabrSession === session) currentSabrSession = null
+            session.close()
             throw t
         }
     }
@@ -184,6 +217,7 @@ class YouTubePlayerService {
             }
             currentSabrFiles?.delete()
             currentSabrFiles = null
+            closeCurrentSabrSession()
             player.load(
                 currentProxyUrls[0],
                 currentProxyUrls.getOrNull(1),
@@ -195,7 +229,10 @@ class YouTubePlayerService {
     fun togglePlayPause() = player.togglePlayPause()
     fun pause() = player.pause()
     fun play() = player.play()
-    fun seekTo(millis: Long) = player.seekToMs(millis)
+    fun seekTo(millis: Long) {
+        currentSabrSession?.updatePlaybackPosition(millis)
+        player.seekToMs(millis)
+    }
     fun setVolume(value: Int) = player.setVolume(value)
 
     fun stop() {
@@ -207,6 +244,7 @@ class YouTubePlayerService {
         currentProxyUrls = emptyList()
         currentSabrFiles?.delete()
         currentSabrFiles = null
+        closeCurrentSabrSession()
     }
 
     /**
@@ -228,5 +266,6 @@ class YouTubePlayerService {
         currentProxyUrls = emptyList()
         currentSabrFiles?.delete()
         currentSabrFiles = null
+        closeCurrentSabrSession()
     }
 }

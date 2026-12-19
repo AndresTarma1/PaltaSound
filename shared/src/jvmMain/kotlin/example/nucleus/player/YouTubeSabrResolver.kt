@@ -7,6 +7,7 @@ import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeClient as XClient
 import com.metrolist.innertubex.models.response.PlayerResponse as XPlayerResponse
 import com.metrolist.innertubex.sabr.SabrAudioStream
+import com.metrolist.innertubex.sabr.SabrBootstrap
 import com.metrolist.innertubex.sabr.SabrChunk
 import com.metrolist.innertubex.sabr.SabrVideoStream
 import com.metrolist.innertubex.sabr.toSabrBootstrap
@@ -33,11 +34,15 @@ import java.nio.file.Files
  * parameter, so this path does not need QuickJS and works in GraalVM native
  * images. The PoToken is minted by the bundled rustypipe-botguard sidecar.
  *
- * Both streams are materialized as local fragmented MP4 files; mpv then plays
- * them with `audio-add`, which gives exact seeking without a range proxy.
+ * [download] materializes both streams as local fragmented MP4 files for exact
+ * local seeking. [openStreaming] instead fills disk-backed caches in the
+ * background while a loopback proxy serves ranges to mpv, so playback starts
+ * with the first segments instead of waiting for the complete download.
  */
 object YouTubeSabrResolver {
     private const val DOWNLOAD_TIMEOUT_MS = 10 * 60_000L
+    private const val FIRST_BYTES_TIMEOUT_MS = 20_000L
+    private const val AUDIO_SEEK_PREROLL_MS = 10_000L
 
     private val json = Json { ignoreUnknownKeys = true }
     private val httpClient by lazy {
@@ -62,11 +67,16 @@ object YouTubeSabrResolver {
         }
     }
 
-    private suspend fun downloadInternal(
+    private data class PreparedBootstrap(
+        val bootstrap: SabrBootstrap,
+        val videoHeight: Int?,
+    )
+
+    private suspend fun buildBootstrap(
         videoId: String,
         maxHeight: Int,
         onProgress: (String) -> Unit,
-    ): SabrLocalFiles? {
+    ): PreparedBootstrap? {
         onProgress("preparando sesión SABR")
         val visitorData = innerTube.fetchFreshVisitorData() ?: run {
             Napier.w("[YouTubeSABR] sin visitorData para $videoId")
@@ -131,6 +141,92 @@ object YouTubeSabrResolver {
             return null
         }
 
+        return PreparedBootstrap(bootstrap, video.height)
+    }
+
+    suspend fun openStreaming(
+        videoId: String,
+        maxHeight: Int = 1080,
+        startPositionMs: Long = 0L,
+        positionProvider: () -> Long = { 0L },
+        onProgress: (String) -> Unit = {},
+    ): SabrStreamSession? = withContext(Dispatchers.IO) {
+        try {
+            val prepared = buildBootstrap(videoId, maxHeight, onProgress) ?: return@withContext null
+            val bootstrap = prepared.bootstrap
+            onProgress("preparando SABR en streaming")
+            val videoState = SabrVideoFetchState(
+                label = "video",
+                mimeType = bootstrap.selectedVideoMimeType ?: "video/mp4",
+                mediaSize = bootstrap.selectedVideoContentLengthBytes,
+                expectedDurationMs = bootstrap.durationMs,
+                seekPrerollMs = 0L,
+                externalPositionMs = positionProvider,
+                streamFactory = { initialMs, playbackPos ->
+                    SabrVideoStream(
+                        httpClient,
+                        bootstrap,
+                        playbackPositionMs = playbackPos,
+                        initialPlayerTimeMs = initialMs,
+                    ).chunks()
+                },
+            )
+            val audioState = SabrVideoFetchState(
+                label = "audio",
+                mimeType = bootstrap.mimeType,
+                mediaSize = bootstrap.contentLengthBytes,
+                expectedDurationMs = bootstrap.durationMs,
+                seekPrerollMs = AUDIO_SEEK_PREROLL_MS,
+                externalPositionMs = positionProvider,
+                streamFactory = { initialMs, playbackPos ->
+                    SabrAudioStream(
+                        httpClient,
+                        bootstrap,
+                        playbackPositionMs = playbackPos,
+                        initialPlayerTimeMs = initialMs,
+                    ).chunks()
+                },
+            )
+            val session = SabrStreamSession(videoState, audioState, bootstrap.durationMs)
+            try {
+                val start = startPositionMs.coerceAtLeast(0L)
+                videoState.startProducer(start)
+                audioState.startProducer((start - AUDIO_SEEK_PREROLL_MS).coerceAtLeast(0L))
+                val ready = session.awaitReady(FIRST_BYTES_TIMEOUT_MS)
+                if (!ready) {
+                    Napier.w("[YouTubeSABR] streaming sin primeros bytes para " + videoId)
+                    session.close()
+                    return@withContext null
+                }
+                Napier.i(
+                    "[YouTubeSABR] streaming " + videoId + " listo bytes=" +
+                        session.cachedBytes() + "/" + session.totalBytes(),
+                )
+                session
+            } catch (e: CancellationException) {
+                session.close()
+                throw e
+            } catch (t: Throwable) {
+                session.close()
+                Napier.w("[YouTubeSABR] streaming falló para " + videoId + ": " + t.message)
+                null
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Napier.w("[YouTubeSABR] openStreaming falló para " + videoId + ": " + t.message)
+            null
+        }
+    }
+
+    private suspend fun downloadInternal(
+        videoId: String,
+        maxHeight: Int,
+        onProgress: (String) -> Unit,
+    ): SabrLocalFiles? {
+        val prepared = buildBootstrap(videoId, maxHeight, onProgress) ?: return null
+        val bootstrap = prepared.bootstrap
+
         val dir = Files.createTempDirectory("paltasound-yt-sabr-${videoId.take(11)}-").toFile()
         val videoFile = File(dir, "video.mp4")
         val audioFile = File(dir, "audio.m4a")
@@ -138,7 +234,7 @@ object YouTubeSabrResolver {
             // Sequential on purpose: the app runs with a small heap, and two
             // concurrent UMP streams plus their protobuf buffers can push it
             // into GC thrashing (UI freezes without an OOM).
-            onProgress("descargando vídeo ${video.height}p (${bootstrap.durationMs / 1000}s)")
+            onProgress("descargando vídeo " + (prepared.videoHeight ?: 0) + "p (" + bootstrap.durationMs / 1000 + "s)")
             downloadChunks(
                 videoFile,
                 SabrVideoStream(httpClient, bootstrap).chunks(),

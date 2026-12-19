@@ -9,7 +9,7 @@ import example.nucleus.platform.Platform
 import example.nucleus.player.DirectStreamProxyServer
 import example.nucleus.player.ResolvedVideoPlayback
 import example.nucleus.player.PlaybackState
-import example.nucleus.player.SabrLocalFiles
+import example.nucleus.player.SabrStreamSession
 import example.nucleus.player.YtDlpResolver
 import example.nucleus.player.YouTubePlayerService
 import example.nucleus.player.YouTubeSabrResolver
@@ -701,7 +701,7 @@ class SongVideoViewModel(
     private fun startLoad(song: MediaMetadata) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            var sabrFiles: SabrLocalFiles? = null
+            var sabrSession: SabrStreamSession? = null
             var pendingDash: YouTubeVideoSourceResolver.DashPlayback? = null
             val loadStartedAtMs = System.currentTimeMillis()
             fun elapsedMs(): Long = System.currentTimeMillis() - loadStartedAtMs
@@ -810,65 +810,59 @@ class SongVideoViewModel(
                     return@launch
                 }
 
-                // 4) Descarga completa SABR (mismo vídeo exacto). Se deja después del
-                //    streaming directo porque materializa vídeo y audio en disco antes
-                //    de empezar a reproducir.
+                // 4) SABR en streaming (mismo vídeo exacto): los productores llenan
+                //    la caché en disco mientras mpv reproduce desde el proxy local.
                 val sabrEnabled = runCatching { userPreferences.sabrEnabled.first() }
                     .getOrDefault(true)
                 if (sabrEnabled) {
                     val sabrStartedAtMs = System.currentTimeMillis()
                     _state.update { it.copy(status = "Preparando SABR…") }
-                    sabrFiles = YouTubeSabrResolver.download(song.id, maxHeight = maxHeight) { step ->
+                    val approxStartMs = musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
+                    sabrSession = YouTubeSabrResolver.openStreaming(
+                        song.id,
+                        maxHeight = maxHeight,
+                        startPositionMs = approxStartMs,
+                        positionProvider = {
+                            if (playerService.positionMs.value > 0L) {
+                                playerService.positionMs.value
+                            } else {
+                                musicPlayer.progressState.value.positionMs.coerceAtLeast(0L)
+                            }
+                        },
+                    ) { step ->
                         _state.update { it.copy(status = step) }
                     }
+                    val session = sabrSession
                     Napier.i(
-                        "[SongVideo][timing] " + song.id + " sabr=" +
+                        "[SongVideo][timing] " + song.id + " sabr-stream=" +
                             (System.currentTimeMillis() - sabrStartedAtMs) +
-                            "ms ok=" + (sabrFiles != null) + " total=" + elapsedMs() + "ms",
+                            "ms ok=" + (session != null) + " total=" + elapsedMs() + "ms",
                     )
-                    val files = sabrFiles
-                    if (files != null) {
+                    if (session != null) {
                         ensureActive()
                         revealSurface()
                         ensureActive()
                         val startPos = pauseAudioForVideo()
-                        playerService.playSabrFiles(files, startPositionMs = startPos)
-                        sabrFiles = null
+                        val cachedAtStart = session.cachedBytes()
+                        val totalAtStart = session.totalBytes()
+                        playerService.playSabrStreams(session, startPositionMs = startPos)
+                        sabrSession = null
                         finishLoad(startPos)
                         Napier.i(
-                            "[SongVideo][timing] " + song.id + " started sabr total=" +
-                                elapsedMs() + "ms",
+                            "[SongVideo][timing] " + song.id + " started sabr-stream total=" +
+                                elapsedMs() + "ms cachedAtStart=" + cachedAtStart + "/" + totalAtStart,
                         )
                         return@launch
                     }
                 }
 
-                // 5) Si el vídeo exacto no está disponible, buscar otro vídeo
-                //    de la misma canción por título/artista en YouTube.
-                val altStartedAtMs = System.currentTimeMillis()
-                val alternative = findAlternativeVideo(song, maxHeight)
-                ensureActive()
-                Napier.i(
-                    "[SongVideo][timing] " + song.id + " alternative=" +
-                        (System.currentTimeMillis() - altStartedAtMs) +
-                        "ms found=" + (alternative != null) + " total=" + elapsedMs() + "ms",
-                )
-                if (alternative != null) {
-                    playResolvedVideo(alternative.first, alternative.second)
-                    Napier.i(
-                        "[SongVideo][timing] " + song.id + " started alternative total=" +
-                            elapsedMs() + "ms",
-                    )
-                    return@launch
-                }
-
                 error("No se pudo encontrar un vídeo disponible para esta canción")
             } catch (e: CancellationException) {
-                sabrFiles?.delete()
+                sabrSession?.close()
                 pendingDash?.let(::cleanupDashProxy)
                 throw e
             } catch (t: Throwable) {
-                sabrFiles?.delete()
+                sabrSession?.close()
                 pendingDash?.let(::cleanupDashProxy)
                 Napier.w("[SongVideo] falló " + song.id + ": " + t.message)
                 if (_sessionActive.value) {

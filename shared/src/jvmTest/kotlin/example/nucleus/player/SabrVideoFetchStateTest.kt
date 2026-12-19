@@ -1,0 +1,135 @@
+@file:OptIn(com.metrolist.innertubex.sabr.ExperimentalSabrApi::class)
+
+package example.nucleus.player
+
+import com.metrolist.innertubex.sabr.SabrChunk
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import java.net.HttpURLConnection
+import java.net.URI
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SabrVideoFetchStateTest {
+    private fun chunk(
+        start: Long,
+        data: String,
+        init: Boolean = false,
+        startMs: Long? = null,
+        durationMs: Long? = null,
+    ) = SabrChunk(
+        data = data.toByteArray(Charsets.UTF_8),
+        startRange = start,
+        isInitialization = init,
+        sequenceNumber = if (init) null else 1,
+        startMs = startMs,
+        durationMs = durationMs,
+    )
+
+    private fun newState(
+        factory: (Long, () -> Long) -> Flow<SabrChunk>,
+        mediaSize: Long? = 10L,
+    ) = SabrVideoFetchState(
+        label = "test",
+        mimeType = "video/mp4",
+        mediaSize = mediaSize,
+        expectedDurationMs = 1_000L,
+        streamFactory = factory,
+        tempDirectory = Files.createTempDirectory("sabr-video-test").toFile(),
+    )
+
+    private suspend fun awaitCondition(timeoutMs: Long = 3_000L, condition: () -> Boolean) {
+        withTimeout(timeoutMs) {
+            while (!condition()) delay(20L)
+        }
+    }
+
+    @Test
+    fun appendsChunksIntoSortedRangesAndReadsThem() = runBlocking {
+        val state = newState({ _, _ ->
+            flowOf(
+                chunk(5L, "world", startMs = 500L, durationMs = 500L),
+                chunk(0L, "hello", init = true),
+            )
+        })
+        try {
+            state.startProducer(0L)
+            awaitCondition { state.cachedBytes() == 10L }
+            assertEquals("helloworld", state.readSlice(0L, 10).decodeToString())
+            assertEquals(10L, state.cachedEndAt(3L))
+            assertTrue(state.hasFirstMedia())
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
+    fun overlappingDifferentBytesFailTheStream() = runBlocking {
+        val state = newState({ _, _ ->
+            flowOf(
+                chunk(0L, "abc", init = true),
+                chunk(0L, "xbc", startMs = 0L, durationMs = 100L),
+            )
+        }, mediaSize = 3L)
+        try {
+            state.startProducer(0L)
+            awaitCondition { state.failure != null }
+            assertTrue(state.failure?.message?.contains("distinto") == true)
+        } finally {
+            state.close()
+        }
+    }
+
+    @Test
+    fun proxyServesRangeBeforeProducerCompletes() = runBlocking {
+        val state = newState({ _, _ ->
+            flow {
+                emit(chunk(0L, "hello", init = true))
+                emit(chunk(5L, "world", startMs = 500L, durationMs = 500L))
+                delay(60_000L)
+            }
+        })
+        var url: String? = null
+        try {
+            state.startProducer(0L)
+            awaitCondition { state.cachedBytes() == 10L }
+            url = SabrVideoProxyServer.register(state)
+            val connection = URI.create(url).toURL().openConnection() as HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Range", "bytes=2-4")
+            val body = connection.inputStream.readBytes().decodeToString()
+            assertEquals(206, connection.responseCode)
+            assertEquals("llo", body)
+            assertTrue(connection.getHeaderField("Content-Range")?.contains("2-4/10") == true)
+            connection.disconnect()
+        } finally {
+            SabrVideoProxyServer.unregister(url)
+            state.close()
+        }
+    }
+
+    @Test
+    fun closeDeletesCacheFile() = runBlocking {
+        val state = newState({ _, _ ->
+            flow {
+                emit(chunk(0L, "hello", init = true))
+                awaitCancellation()
+            }
+        })
+        state.startProducer(0L)
+        awaitCondition { state.cachedBytes() == 5L }
+        val file = state.cacheFile
+        assertTrue(file.exists())
+        state.close()
+        assertTrue(state.closed)
+        assertFalse(file.exists())
+    }
+}
