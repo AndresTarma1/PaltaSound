@@ -56,6 +56,22 @@ internal fun NowPlayingWideBody(
     val coverReflection by remember(prefs) { prefs.nowPlayingCoverReflection }.collectAsState(false)
     // Los controles se alinean al ancho de la portada, sin ocupar toda la columna.
     val controlsMaxWidth = if (coverSizePref == NowPlayingCoverSize.LARGE) 430.dp else 360.dp
+    // Progreso + transporte: con panel va dentro del bloque de portada, bajo los
+    // metadatos; sin panel queda anclado abajo del todo.
+    val controlsBlock: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .widthIn(max = controlsMaxWidth)
+                .fillMaxWidth()
+                .autoHideChrome(autoHide, sink = 18.dp)
+                .onHover { autoHide.chromeHover = it },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PlayerProgressRow()
+            PlayerTransportRow(compact = true)
+        }
+    }
     val splitSpec: FiniteAnimationSpec<Float> = if (animationsEnabled) {
         expressiveLayoutTween()
     } else {
@@ -110,14 +126,17 @@ internal fun NowPlayingWideBody(
                     NowPlayingCoverSize.LARGE -> 1.15f
                 }
                 val reflectionReserve = if (coverReflection) 44.dp else 0.dp
+                // Con panel, los controles van dentro de este bloque: reservarles
+                // sitio para que la portada no desborde la columna.
+                val belowCoverReserve = if (hasPanel) 260.dp else 170.dp
                 val baseCover = minOf(
                     maxWidth * 0.8f,
-                    maxHeight - 170.dp,
+                    maxHeight - belowCoverReserve,
                     360.dp,
                 ).coerceAtLeast(96.dp)
                 val maxCover = minOf(
                     maxWidth * 0.86f,
-                    (maxHeight - 170.dp - reflectionReserve).coerceAtLeast(96.dp),
+                    (maxHeight - belowCoverReserve - reflectionReserve).coerceAtLeast(96.dp),
                     if (coverSizePref == NowPlayingCoverSize.LARGE) 430.dp else 360.dp,
                 ).coerceAtLeast(96.dp)
                 val coverDimension = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
@@ -156,21 +175,14 @@ internal fun NowPlayingWideBody(
                             .padding(horizontal = 8.dp)
                             .autoHideChrome(autoHide, sink = 12.dp),
                     )
+
+                    if (hasPanel) controlsBlock()
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .widthIn(max = controlsMaxWidth)
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .autoHideChrome(autoHide, sink = 18.dp)
-                    .onHover { autoHide.chromeHover = it },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                PlayerProgressRow()
-                PlayerTransportRow(compact = true)
+            if (!hasPanel) {
+                Spacer(Modifier.height(8.dp))
+                controlsBlock()
             }
         }
 
