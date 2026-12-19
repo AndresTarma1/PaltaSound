@@ -37,11 +37,12 @@ class SabrVideoFetchStateTest {
     private fun newState(
         factory: (Long, () -> Long) -> Flow<SabrChunk>,
         mediaSize: Long? = 10L,
+        expectedDurationMs: Long = 1_000L,
     ) = SabrVideoFetchState(
         label = "test",
         mimeType = "video/mp4",
         mediaSize = mediaSize,
-        expectedDurationMs = 1_000L,
+        expectedDurationMs = expectedDurationMs,
         streamFactory = factory,
         tempDirectory = Files.createTempDirectory("sabr-video-test").toFile(),
     )
@@ -112,6 +113,35 @@ class SabrVideoFetchStateTest {
             connection.disconnect()
         } finally {
             SabrVideoProxyServer.unregister(url)
+            state.close()
+        }
+    }
+
+    @Test
+    fun ensureProducerRestartsBehindCurrentProducer() = runBlocking {
+        val initials = mutableListOf<Long>()
+        val state = newState({ initialMs, _ ->
+            initials += initialMs
+            if (initialMs >= 60_000L) {
+                flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(1_000L, "ab", startMs = initialMs, durationMs = 1_000L),
+                )
+            } else {
+                flowOf(
+                    chunk(0L, "in", init = true),
+                    chunk(2L, "ab", startMs = initialMs, durationMs = 1_000L),
+                )
+            }
+        }, mediaSize = 2_000L, expectedDurationMs = 120_000L)
+        try {
+            state.startProducer(60_000L)
+            awaitCondition { state.cachedBytes() == 4L }
+            state.ensureProducerForByte(2L, allowFarRestart = false)
+            awaitCondition { initials.size >= 2 && state.cachedEndAt(2L) != null }
+            assertEquals(60_000L, initials[0])
+            assertEquals(120L, initials[1])
+        } finally {
             state.close()
         }
     }

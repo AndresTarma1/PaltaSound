@@ -143,7 +143,7 @@ class SabrVideoFetchState(
      * destino estimado. Solo debe llamarse al abrir un rango nuevo, no en cada
      * lectura secuencial.
      */
-    fun ensureProducerForByte(position: Long) {
+    fun ensureProducerForByte(position: Long, allowFarRestart: Boolean = true) {
         if (position < 0L) return
         synchronized(lock) {
             if (closed || cachedEndAtLocked(position) != null) return
@@ -156,7 +156,7 @@ class SabrVideoFetchState(
             }
             val shouldRestart = completed ||
                 targetMs < producerInitialPlayerTimeMs ||
-                (targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS)
+                (allowFarRestart && targetMs - producerInitialPlayerTimeMs >= SEEK_RESTART_THRESHOLD_MS)
             if (shouldRestart) startProducerLocked(targetMs)
         }
     }
@@ -481,10 +481,17 @@ object SabrVideoProxyServer {
         try {
             exchange.responseBody.use { out ->
                 var pos = start
+                var lastGapEnsurePos = -1L
                 while (target == null || pos < target) {
                     val availableEnd = state.cachedEndAt(pos)
                     if (availableEnd == null) {
                         if (state.closed || state.failure != null || state.completed) break
+                        // Hueco detrás del productor (p. ej. seek al inicio cuando el
+                        // productor arrancó a media canción): reanudar ahí una vez.
+                        if (pos != lastGapEnsurePos) {
+                            state.ensureProducerForByte(pos, allowFarRestart = false)
+                            lastGapEnsurePos = pos
+                        }
                         delay(POLL_MS)
                         continue
                     }
