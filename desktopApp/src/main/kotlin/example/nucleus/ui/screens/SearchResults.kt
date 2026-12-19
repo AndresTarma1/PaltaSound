@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.History
@@ -133,6 +134,7 @@ import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.ui.screens.shared.onYTItemClick
 import example.nucleus.ui.screens.shared.playYTItem
+import example.nucleus.ui.screens.shared.radioArtistItem
 import example.nucleus.ui.screens.shared.shuffleYTItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalPlaylistsViewModel
@@ -528,7 +530,6 @@ fun TopResultCard(
     // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
     val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val scheme = MaterialTheme.colorScheme
-    val sideHeader = stringResource(Res.string.more_from_youtube)
     val cardShape = MaterialTheme.shapes.extraLarge
     val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
 
@@ -553,7 +554,7 @@ fun TopResultCard(
                     contentDescription = item.title,
                     modifier = Modifier
                         .then(coverSharedModifier)
-                        .size(112.dp)
+                        .size(if (item is ArtistItem) 84.dp else 112.dp)
                         .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape),
                     shape = coverShape,
                     placeholderType = when (item) {
@@ -565,7 +566,7 @@ fun TopResultCard(
                     contentScale = ContentScale.Crop,
                 )
                 Spacer(Modifier.width(20.dp))
-                Column(Modifier.weight(1f)) {
+                Column(if (item is ArtistItem) Modifier.width(200.dp) else Modifier.weight(1f)) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.title,
@@ -612,6 +613,25 @@ fun TopResultCard(
                                 )
                             }
                         }
+                        if (item is ArtistItem) {
+                            PButtonOutline(
+                                onClick = {
+                                    radioArtistItem(item, playerViewModel) { onItemClick(item) }
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Radio,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    stringResource(Res.string.radio_text),
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                )
+                            }
+                        }
                         if (hasMenu) {
                             PButtonIcon(
                                 onClick = { showMenu = true },
@@ -639,13 +659,6 @@ fun TopResultCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = sideHeader,
-                            style = MaterialTheme.typography.labelLargeEmphasized,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                         sideItems.forEach { sideItem ->
                             SectionListItem(
                                 item = sideItem,
