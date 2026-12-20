@@ -884,7 +884,7 @@
     <string name="full_screen_player_subtitle">Oculta la barra de navegación y el mini reproductor al expandir Now Playing</string>
     <string name="section_accessibility">Accesibilidad</string>
     <string name="section_accessibility_subtitle">Movimiento, contraste y tipografía</string>
-    <string name="section_language_region_subtitle">Idioma de la app, región de YouTube y contenido visible</string>
+    <string name="section_content_subtitle">Cuenta, idioma, región y contenido visible</string>
     <string name="appearance_theme">Tema y color</string>
     <string name="appearance_design">Diseño</string>
     <string name="appearance_typography">Tipografía y escala</string>
