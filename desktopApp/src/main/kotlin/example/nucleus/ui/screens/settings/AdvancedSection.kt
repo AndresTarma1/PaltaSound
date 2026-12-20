@@ -10,7 +10,11 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
@@ -110,7 +114,9 @@ fun AdvancedSettingsGroup(
             onClick = onShowClearDownloadsDialog
         )
     }
+    Spacer(Modifier.height(16.dp))
     StorageLimitsCard(viewModel)
+    Spacer(Modifier.height(16.dp))
     SettingsGroup(
         title = {
             Text(
