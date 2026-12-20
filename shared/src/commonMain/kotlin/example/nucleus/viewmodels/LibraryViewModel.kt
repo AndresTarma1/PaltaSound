@@ -632,6 +632,12 @@ class LibraryPlaylistsViewModel(
         .stateIn(viewModelScope, SharingStarted.Lazily, emptySet())
 
     private val _csvImportState = MutableStateFlow<CsvImportState>(CsvImportState.Idle)
+
+    // Serializa el check-then-create de la playlist espejo en YTM: añadir
+    // canciones rápido lanzaba un mirror por canción y, antes de que la
+    // primera guardara el mapeo, el resto creaba su propia playlist remota
+    // con el mismo nombre (una por canción añadida).
+    private val mirrorCreateMutex = Mutex()
     val csvImportState: StateFlow<CsvImportState> = _csvImportState.asStateFlow()
 
     private var importJob: kotlinx.coroutines.Job? = null
@@ -654,6 +660,7 @@ class LibraryPlaylistsViewModel(
                 playlistRepository.savePlaylist(playlist)
             } else {
                 playlistRepository.savePlaylistWithSongs(playlist, listOf(song))
+                mirrorAddToYtm(id, song)
             }
         }
     }
@@ -674,6 +681,7 @@ class LibraryPlaylistsViewModel(
                 radioEndpoint = null
             )
             playlistRepository.savePlaylistWithSongs(playlist, songs)
+            songs.forEach { mirrorAddToYtm(id, it) }
         }
     }
 
@@ -757,7 +765,10 @@ class LibraryPlaylistsViewModel(
     }
 
     /** La playlist remota de YTM que refleja [localPlaylistId], creándola en el primer uso. */
-    private suspend fun resolveOrCreateRemotePlaylist(localPlaylistId: String): String? {
+    private suspend fun resolveOrCreateRemotePlaylist(localPlaylistId: String): String? =
+        mirrorCreateMutex.withLock { resolveOrCreateRemotePlaylistLocked(localPlaylistId) }
+
+    private suspend fun resolveOrCreateRemotePlaylistLocked(localPlaylistId: String): String? {
         val existingMapping = userPreferences.getRemotePlaylistId(localPlaylistId)
         if (existingMapping != null) {
             // Asegurar la fila de vínculo (instalaciones que mapearon antes de que existiera):
