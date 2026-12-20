@@ -20,7 +20,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private enum class PlaybackSettingsTab { MINI_PLAYER, NOW_PLAYING, LYRICS }
 private enum class AudioSettingsTab { QUALITY, EQUALIZER }
-private enum class LibrarySettingsTab { SYNC, ACCOUNT }
 private enum class SystemSettingsTab { APPLICATION, ADVANCED, STORAGE }
 
 @Composable
@@ -60,23 +59,8 @@ fun AudioSettingsGroupTabbed(onOpenEqualizer: () -> Unit) {
 }
 
 @Composable
-fun LibrarySettingsGroup(
-    onOpenAccount: () -> Unit,
-    onShowYtmSyncWarning: () -> Unit,
-) {
-    var tab by remember { mutableStateOf(LibrarySettingsTab.SYNC) }
-    SettingsTabBar(
-        tabs = listOf(
-            LibrarySettingsTab.SYNC to stringResource(Res.string.section_sync),
-            LibrarySettingsTab.ACCOUNT to stringResource(Res.string.account_title),
-        ),
-        selected = tab,
-        onSelect = { tab = it },
-    )
-    when (tab) {
-        LibrarySettingsTab.SYNC -> SyncSettingsGroup(onShowYtmSyncWarning = onShowYtmSyncWarning)
-        LibrarySettingsTab.ACCOUNT -> AccountSettingsGroup(onOpenAccount = onOpenAccount)
-    }
+fun LibrarySettingsGroup(onShowYtmSyncWarning: () -> Unit) {
+    SyncSettingsGroup(onShowYtmSyncWarning = onShowYtmSyncWarning)
 }
 
 @Composable

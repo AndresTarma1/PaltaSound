@@ -19,12 +19,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * Idioma/región y contenido visible: lo que antes vivía repartido entre
- * Aplicación (idioma y región de YouTube) y Audio («Solo canciones»).
+ * Contenido: cuenta, idioma/región y contenido visible. Lo que antes vivía
+ * repartido entre Biblioteca (cuenta), Aplicación (idioma y región) y
+ * Audio («Solo canciones»).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LanguageRegionSettingsGroup() {
+fun ContentSettingsGroup(onOpenAccount: () -> Unit) {
     val colors = LocalSettingsColors.current
     val appViewModel: ApplicationSettingsViewModel = koinInject()
     val audioViewModel: AudioSettingsViewModel = koinInject()
@@ -32,6 +33,8 @@ fun LanguageRegionSettingsGroup() {
     val youtubeRegion by appViewModel.youtubeRegion.collectAsState()
     val hideVideoSongs by audioViewModel.hideVideoSongs.collectAsState()
     var showLanguageDropdown by remember { mutableStateOf(false) }
+
+    AccountSettingsGroup(onOpenAccount = onOpenAccount)
 
     SettingsGroup(
         title = {
@@ -64,12 +67,6 @@ fun LanguageRegionSettingsGroup() {
         )
     }
     SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.settings_sec_content),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
         colors = colors,
     ) {
         SettingsSwitch(

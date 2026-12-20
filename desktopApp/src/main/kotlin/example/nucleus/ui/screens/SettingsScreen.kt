@@ -72,10 +72,10 @@ private enum class SettingsCategory(
         Res.string.section_accessibility,
         Res.string.section_accessibility_subtitle
     ),
-    LANGUAGE_REGION(
-        Icons.Rounded.Language,
-        Res.string.settings_sec_language_region,
-        Res.string.section_language_region_subtitle
+    CONTENT(
+        Icons.Rounded.AccountCircle,
+        Res.string.settings_sec_content,
+        Res.string.section_content_subtitle
     ),
     AUDIO(Icons.Rounded.GraphicEq, Res.string.section_audio, Res.string.section_audio_subtitle),
     PLAYBACK(
@@ -468,8 +468,10 @@ private fun SettingsCategoryDetail(
                         AccessibilitySettingsGroup()
                     }
 
-                    SettingsCategory.LANGUAGE_REGION -> item {
-                        LanguageRegionSettingsGroup()
+                    SettingsCategory.CONTENT -> item {
+                        ContentSettingsGroup(
+                            onOpenAccount = { onNavigate(example.nucleus.navigation.ScreenConfig.Account) },
+                        )
                     }
 
                     SettingsCategory.AUDIO -> item {
@@ -482,7 +484,6 @@ private fun SettingsCategoryDetail(
 
                     SettingsCategory.LIBRARY -> item {
                         LibrarySettingsGroup(
-                            onOpenAccount = { onNavigate(example.nucleus.navigation.ScreenConfig.Account) },
                             onShowYtmSyncWarning = { onDialog(SettingsDialog.YTM_SYNC_WARNING) },
                         )
                     }
