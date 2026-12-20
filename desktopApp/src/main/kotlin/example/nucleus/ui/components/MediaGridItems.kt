@@ -169,33 +169,18 @@ fun YouTubeGridItem(
     val coverScale by animateDesktopPressScale(pressed = isPressed, hovered = isHovered)
 
     // Scrim y acciones de portada se abren con fade al pasar el raton por el item.
-    val scrimAlpha by animateFloatAsState(
-        targetValue = if (isHovered) 0.30f else 0f,
-        animationSpec = expressiveFadeTween(),
-        label = "gridScrim",
-    )
-    val actionAlpha by animateFloatAsState(
+    // Un solo fundido de hover para toda la tarjeta: scrim, acciones y
+    // título se derivan de este valor (antes, cinco animateFloatAsState).
+    val hoverAlpha by animateFloatAsState(
         targetValue = if (isHovered) 1f else 0f,
         animationSpec = expressiveFadeTween(),
-        label = "gridActions",
+        label = "gridHover",
     )
-    val playAlpha by animateFloatAsState(
-        targetValue = if (isHovered && centerPlayVisible) 1f else 0f,
-        animationSpec = expressiveFadeTween(),
-        label = "gridPlay",
-    )
-    val quickPlayAlpha by animateFloatAsState(
-        targetValue = if (isHovered && quickPlay != null) 1f else 0f,
-        animationSpec = expressiveFadeTween(),
-        label = "gridQuickPlay",
-    )
-    // El titulo se atenua con el raton encima: refuerza que la imagen es el blanco del
-    // click y evita que el texto compita con los iconos de accion.
-    val titleAlpha by animateFloatAsState(
-        targetValue = if (isHovered) 0.7f else 1f,
-        animationSpec = expressiveFadeTween(),
-        label = "gridTitleAlpha",
-    )
+    val scrimAlpha = hoverAlpha * 0.30f
+    val actionAlpha = hoverAlpha
+    val playAlpha = if (centerPlayVisible) hoverAlpha else 0f
+    val quickPlayAlpha = if (quickPlay != null) hoverAlpha else 0f
+    val titleAlpha = 1f - 0.3f * hoverAlpha
 
     when (item) {
         is PlaylistItem -> RegisterCollectionPreview(
@@ -408,22 +393,16 @@ fun MediaGridItem(
     val coverScale by animateDesktopPressScale(pressed = isPressed, hovered = isImageHovered)
 
     val actionsVisible = isImageHovered && showImageActions
-    val overlayAlpha by animateFloatAsState(
-        targetValue = if (actionsVisible) 0.30f else 0f,
-        animationSpec = expressiveFadeTween(),
-        label = "mediaScrim",
-    )
-    val playAlpha by animateFloatAsState(
-        targetValue = if (actionsVisible && onPlay != null) 1f else 0f,
-        animationSpec = expressiveFadeTween(),
-        label = "mediaPlay",
-    )
-    // El menu de tres puntos solo aparece con el raton encima, como el play.
-    val menuAlpha by animateFloatAsState(
+    // Un solo fundido de hover (como en YouTubeGridItem): el scrim, el
+    // play y el menú se derivan de este valor.
+    val hoverAlpha by animateFloatAsState(
         targetValue = if (actionsVisible) 1f else 0f,
         animationSpec = expressiveFadeTween(),
-        label = "mediaMenu",
+        label = "mediaHover",
     )
+    val overlayAlpha = hoverAlpha * 0.30f
+    val playAlpha = if (onPlay != null) hoverAlpha else 0f
+    val menuAlpha = hoverAlpha
 
     Box(modifier = modifier) {
         Column(
