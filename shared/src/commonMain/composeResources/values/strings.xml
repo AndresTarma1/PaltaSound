@@ -141,8 +141,6 @@
     <string name="dynamic_colors">Colores dinámicos desde la carátula</string>
     <string name="liquid_glass_beta">Liquid Glass (Experimental)</string>
     <string name="liquid_glass_beta_subtitle">Experimental: cristal en mini reproductor, barra y botones. Puede mostrar artefactos visuales.</string>
-    <string name="blur_effect">Efecto blur</string>
-    <string name="blur_effect_subtitle">Desenfoca el contenido que pasa por detrás del rail de navegación</string>
     <string name="liquid_glass_restart_required">Reinicia PaltaSound para aplicar el cristal</string>
     <string name="liquid_glass_restart_title">Reinicia para aplicar Liquid Glass</string>
     <string name="liquid_glass_restart_message">El cristal compila sus shaders al arrancar. Cierra y vuelve a abrir PaltaSound para activarlo.</string>
@@ -200,7 +198,6 @@
     <string name="crossfade_duration">Duración del fundido</string>
     <string name="seek_bar_style">Estilo de la barra de progreso</string>
     <string name="seek_bar_style_subtitle">Elige cómo se ve la barra del reproductor</string>
-    <string name="seek_bar_style_title">Estilo de la barra</string>
     <string name="seek_bar_style_wavy">Ondulada</string>
     <string name="seek_bar_style_linear">Lineal</string>
     <string name="seek_bar_style_material">Material</string>
@@ -434,8 +431,6 @@
     <string name="now_playing">Reproduciendo ahora</string>
     <string name="from_album">De: %1$s</string>
     <string name="from_playlist">De: %1$s</string>
-    <string name="song_radio">Radio de la canción</string>
-    <string name="custom_queue">Cola personalizada</string>
     <string name="save_queue_title">Guardar cola como playlist</string>
     <string name="btn_save">Guardar</string>
     <string name="close_queue">Cerrar</string>
@@ -1072,10 +1067,6 @@
     <string name="now_playing_cover_size_small">Pequeña</string>
     <string name="now_playing_cover_size_medium">Mediana</string>
     <string name="now_playing_cover_size_large">Grande</string>
-    <string name="now_playing_cover_shadow">Sombra de la carátula</string>
-    <string name="now_playing_cover_shadow_subtitle">Añade profundidad a la portada</string>
-    <string name="now_playing_cover_reflection">Reflejo de la carátula</string>
-    <string name="now_playing_cover_reflection_subtitle">Muestra un reflejo difuminado debajo</string>
     <string name="now_playing_canvas">Canvas animado</string>
     <string name="now_playing_canvas_subtitle">Reproduce vídeos en bucle de la carátula en Now Playing (consume más RAM)</string>
     <string name="now_playing_auto_hide_delay">Retardo de auto-ocultado</string>
@@ -1113,10 +1104,6 @@
     <string name="settings_tab_theme_color">Tema y color</string>
     <string name="settings_tab_layout">Disposición</string>
     <string name="settings_tab_effects">Efectos</string>
-    <string name="settings_tab_navigation">Navegación</string>
-    <string name="settings_tab_motion">Movimiento</string>
-    <string name="settings_tab_contrast">Contraste</string>
-    <string name="settings_tab_typography">Tipografía</string>
     <string name="settings_tab_mini_player">Mini reproductor</string>
     <string name="settings_tab_audio_quality">Calidad y streaming</string>
     <string name="settings_tab_application">Aplicación</string>

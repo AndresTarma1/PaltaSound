@@ -44,7 +44,6 @@ import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.artwork.rememberArtworkColors
-import example.nucleus.ui.components.formatQueueDuration
 import example.nucleus.ui.components.glass.GlassDropdownMenu
 import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.ui.components.images.MusicPlayerImage
