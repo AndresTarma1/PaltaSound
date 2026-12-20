@@ -119,6 +119,23 @@ internal fun GlassRailContainer(
     )
 }
 
+/**
+ * Contenedor del rail cuando no hay blur/cristal que oculte el contenido.
+ * En AMOLED el chrome es transparente a propósito (se funde con el negro
+ * puro), pero un rail overlay transparente deja leer el contenido que pasa
+ * por debajo: ahí se usa el surface más oscuro del esquema (negro puro en
+ * BLACK), que se funde con el fondo igualmente.
+ */
+@Composable
+private fun railFallbackContainer(): Color {
+    val chrome = LocalChromeSurface.current
+    return if (chrome == Color.Transparent) {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    } else {
+        chrome
+    }
+}
+
 @Composable
 fun NavigationRailDefault(
     activeConfig: ScreenConfig,
@@ -227,7 +244,7 @@ fun NavigationRailDefault(
     ) {
     NavigationRail(
         modifier = Modifier.width(railLayout.navigationRailWidthDp.dp),
-        containerColor = if (blurState != null) Color.Transparent else LocalChromeSurface.current,
+        containerColor = if (blurState != null) Color.Transparent else railFallbackContainer(),
     ) {
 
         Spacer(Modifier.height(26.dp))
@@ -441,7 +458,7 @@ fun WideNavigationRail(
     WideNavigationRail(
         state = state,
         colors =  WideNavigationRailDefaults.colors(
-            containerColor = if (blurState != null) Color.Transparent else LocalChromeSurface.current,
+            containerColor = if (blurState != null) Color.Transparent else railFallbackContainer(),
         ),
         header = {
             PButtonIcon(
