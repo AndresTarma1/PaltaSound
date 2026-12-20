@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.*
@@ -422,7 +421,6 @@ private fun QuickPicksSection(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = if (compact) 8.dp else 12.dp)) {
         SectionHeaderRow(
             title = stringResource(Res.string.recently_played),
-            icon = Icons.Default.History,
             modifier = Modifier.padding(start = startInset, end = endInset, bottom = if (compact) 2.dp else 4.dp),
         )
         HorizontalGridLikeRow(

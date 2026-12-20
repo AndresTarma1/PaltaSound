@@ -9,15 +9,9 @@ import example.nucleus.ui.components.common.PButtonItemAction
 import dev.chrisbanes.haze.hazeSource
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.*
@@ -30,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.player.PlaybackState
-import example.nucleus.ui.components.formatQueueDuration
 import example.nucleus.ui.components.song.AddToPlaylistDialog
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.utils.*
@@ -50,8 +43,7 @@ import org.koin.compose.koinInject
  * Comparte [QueueList] con el panel acoplado, así que las filas tienen el mismo
  * lenguaje M3 Expressive (morphing de esquinas, tipografía que crece, tinte de
  * `primaryContainer` en el tema actual). El encabezado sí es propio de esta
- * pantalla: título enfatizado + insignia de metadatos y un chip con el origen
- * de la cola, con color de rol secundario para apoyar la jerarquía.
+ * pantalla: solo el título enfatizado y las acciones de la cola.
  */
 @Composable
 fun NowPlayingQueuePanel(
@@ -200,73 +192,18 @@ private fun NowPlayingQueueHeader(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    val totalDurationSeconds = remember(state.queue) { state.queue.sumOf { it.duration.toLong() } }
-    val formattedDuration = remember(totalDurationSeconds) { formatQueueDuration(totalDurationSeconds) }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
+        Text(
+            text = stringResource(Res.string.queue_title),
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = stringResource(Res.string.queue_title),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-
-                QueueMetaBadge(
-                    count = state.queue.size,
-                    durationText = formattedDuration,
-                )
-            }
-
-            // Chip del origen de la cola: icono + etiqueta en un contenedor
-            // translúcido que no compite con el fondo ambiental de la pantalla,
-            // con el icono en color secundario (jerarquía M3 Expressive).
-            state.queueSource?.let { source ->
-                val (originIcon, originLabel) = when (source) {
-                    is QueueSource.Album -> Icons.Filled.Album to source.title
-                    is QueueSource.Playlist -> Icons.AutoMirrored.Filled.QueueMusic to source.title
-                    is QueueSource.Single -> Icons.Filled.Radio to stringResource(Res.string.song_radio)
-                    QueueSource.Custom -> Icons.Filled.LibraryMusic to stringResource(Res.string.custom_queue)
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = originIcon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = originLabel,
-                            style = MaterialTheme.typography.labelMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
+        )
 
         Row(
             verticalAlignment = Alignment.CenterVertically,

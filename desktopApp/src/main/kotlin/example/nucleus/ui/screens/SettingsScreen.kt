@@ -45,6 +45,7 @@ import example.nucleus.ui.screens.settings.*
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalContentEndInset
 import example.nucleus.ui.themes.LocalContentStartInset
+import example.nucleus.ui.themes.LocalMiniPlayerInset
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -251,8 +252,9 @@ private fun SettingsSectionList(
     val density = LocalDensity.current
     var contentHeight by remember { mutableStateOf(0.dp) }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val trackHeight = (contentHeight - 44.dp)
-            .coerceIn(0.dp, (maxHeight - 44.dp).coerceAtLeast(0.dp))
+        val bottomInset = LocalMiniPlayerInset.current
+        val trackHeight = (contentHeight - 44.dp - bottomInset)
+            .coerceIn(0.dp, (maxHeight - 44.dp - bottomInset).coerceAtLeast(0.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -262,7 +264,7 @@ private fun SettingsSectionList(
                     start = AppScreenContentHorizontal,
                     end = AppScreenContentHorizontal,
                     top = 20.dp + LocalMiniPlayerTopInset.current,
-                    bottom = 24.dp,
+                    bottom = 24.dp + bottomInset,
                 ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -372,41 +374,14 @@ private fun SettingsSectionRow(
 
 @Composable
 private fun SettingsCategoryHeader(category: SettingsCategory) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Surface(
-            shape = AppShapes.large,
-            color = scheme.primaryContainer,
-            contentColor = scheme.onPrimaryContainer,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-        ) {
-            Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-                Icon(category.icon, null, modifier = Modifier.size(24.dp))
-            }
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                stringResource(category.titleRes),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = scheme.onSurface,
-            )
-            Text(
-                stringResource(category.descRes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-    }
+    // Solo el título: el icono y la descripción ya están en la lista de
+    // secciones; repetirlos dentro del contenido era ruido.
+    Text(
+        text = stringResource(category.titleRes),
+        style = MaterialTheme.typography.titleLargeEmphasized,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+    )
 }
 
 @Composable
