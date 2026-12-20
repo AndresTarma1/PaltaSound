@@ -60,7 +60,6 @@ import example.nucleus.ui.components.skeletons.AnimatedEqualizer
 import example.nucleus.ui.components.context.SongContextMenuPopup
 import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.themes.LocalDimens
-import example.nucleus.ui.themes.contentSpring
 import example.nucleus.ui.themes.expressiveColorDuration
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.ui.themes.expressiveSpring
@@ -80,11 +79,10 @@ import org.jetbrains.jewel.foundation.modifier.onHover
 /**
  * Fila de la cola con el lenguaje de Material 3 Expressive:
  *
- *  - **Shape morphing**: el contenedor abre sus esquinas con el estado (reposo →
- *    hover → arrastre) en vez de cambiar de forma de golpe. Es la firma de M3E.
- *  - **Tipografía en movimiento**: la fila activa crece en tamaño y peso (eje
- *    variable de la fuente) conducida por un solo spring que también anima el
- *    color, para que el énfasis se lea como un gesto continuo.
+ *  - **Forma por estado**: el contenedor abre sus esquinas según estado (reposo →'
+ *    hover → arrastre) sin transición.
+ *  - **Énfasis de la fila activa**: título más grande y en negrita, fijo (sin
+ *    animar el tamaño del texto).
  *  - **Actual expresiva**: fondo `primaryContainer` redondeado (24dp), sin borde;
  *    el resto de filas solo se tintan en hover/arrastre.
  *  - **Física sin rebote**: todos los specs salen de [rememberUiSpring] /
@@ -123,26 +121,17 @@ fun QueueItem(
     val colorScheme = MaterialTheme.colorScheme
     val itemCorner = LocalDimens.current.itemCorner
 
-    // Contenedor que se morphing con el estado: reposo usa el radio base del
-    // layout activo, hover lo abre un paso y el arrastre lo abre del todo.
-    val corner by animateDpAsState(
-        targetValue = when {
-            isDragging -> (itemCorner * 2.2f).coerceAtMost(28.dp)
-            isCurrent -> 24.dp
-            isHovered -> itemCorner * 1.5f
-            else -> itemCorner
-        },
-        animationSpec = rememberUiSpring { interactionSpring() },
-        label = "queueItemCorner",
-    )
+    // Radio del contenedor por estado, sin transición: reposo usa el radio
+    // base del layout activo, hover lo abre un paso y el arrastre del todo.
+    val corner = when {
+        isDragging -> (itemCorner * 2.2f).coerceAtMost(28.dp)
+        isCurrent -> 24.dp
+        isHovered -> itemCorner * 1.5f
+        else -> itemCorner
+    }
     val itemShape = RoundedCornerShape(corner)
 
-    // La carátula acompaña al contenedor: también abre su radio al pasar el ratón.
-    val artCorner by animateDpAsState(
-        targetValue = if (isHovered && !isDragging) itemCorner * 1.4f else itemCorner,
-        animationSpec = rememberUiSpring { interactionSpring() },
-        label = "queueItemArtCorner",
-    )
+    val artCorner = if (isHovered && !isDragging) itemCorner * 1.4f else itemCorner
     val artShape = RoundedCornerShape(artCorner)
 
     // "Agarrar" una fila la levanta: sombra + micro-escala con spring crítico.
@@ -179,13 +168,9 @@ fun QueueItem(
     )
     val containerBg = containerHue.copy(alpha = containerAlpha)
 
-    // Eje variable de la fuente: la fila activa crece en tamaño y peso. Un solo
-    // spring conduce tipo y color para que el énfasis sea un gesto continuo.
-    val emphasis by animateFloatAsState(
-        targetValue = if (isCurrent) 1f else 0f,
-        animationSpec = rememberUiSpring { contentSpring() },
-        label = "queueItemEmphasis",
-    )
+    // La fila activa usa el estilo enfatizado directamente (sin animar el
+    // tamaño del texto, que releía el layout de la fila en cada frame).
+    val emphasis = if (isCurrent) 1f else 0f
     val titleStyle = lerp(
         MaterialTheme.typography.mediaItemTitle,
         MaterialTheme.typography.titleMediumEmphasized.copy(fontWeight = FontWeight.Bold),
@@ -208,20 +193,11 @@ fun QueueItem(
         emphasis,
     )
 
-    val handleWidth by animateDpAsState(
-        targetValue = if (!queueLocked) 24.dp else 0.dp, // 16 + 8
-        animationSpec = rememberUiSpring { expressiveSpring() },
-        label = "dragHandleWidth",
-    )
+    val handleWidth = if (!queueLocked) 24.dp else 0.dp
     val handleAlpha by animateFloatAsState(
         targetValue = if (isHovered || isDragging) 1f else 0f,
         animationSpec = rememberUiTween(),
         label = "dragHandleAlpha",
-    )
-    val artScale by animateFloatAsState(
-        targetValue = if (isHovered && !isDragging && !isCurrent) 1.05f else 1f,
-        animationSpec = rememberUiSpring { interactionSpring() },
-        label = "queueArtScale",
     )
 
     Surface(
@@ -283,10 +259,6 @@ fun QueueItem(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .graphicsLayer {
-                        scaleX = artScale
-                        scaleY = artScale
-                    }
                     .clip(artShape),
             ) {
                 MusicPlayerImage(
