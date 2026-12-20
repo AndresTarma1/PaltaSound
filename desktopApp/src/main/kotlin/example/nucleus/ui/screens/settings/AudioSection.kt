@@ -27,7 +27,6 @@ import org.koin.compose.koinInject
 @Composable
 fun AudioSettingsGroup(
     onOpenEqualizer: () -> Unit,
-    showEqualizerOnly: Boolean = false,
 ) {
     val colors = LocalSettingsColors.current
     val viewModel: AudioSettingsViewModel = koinInject()
@@ -37,7 +36,6 @@ fun AudioSettingsGroup(
     val crossfadeDurationSeconds by viewModel.crossfadeDurationSeconds.collectAsState()
 
     var showAudioDropdown by remember { mutableStateOf(false) }
-    if (!showEqualizerOnly) {
     SettingsGroup(
         title = {
             Text(
@@ -93,8 +91,6 @@ fun AudioSettingsGroup(
             onCommit = viewModel::setCrossfadeDurationSeconds,
         )
     }
-    }
-    if (showEqualizerOnly) {
     SettingsGroup(
         title = {
             Text(
@@ -117,6 +113,5 @@ fun AudioSettingsGroup(
             subtitle = { Text(stringResource(Res.string.ten_bands)) },
             onClick = onOpenEqualizer
         )
-    }
     }
 }
