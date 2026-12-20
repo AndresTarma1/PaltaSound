@@ -92,7 +92,6 @@ class AppearanceSettingsViewModel(
     val liquidGlassEnabled: StateFlow<Boolean> = preferencesRepository.liquidGlassEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    val blurEffectEnabled: StateFlow<Boolean> = preferencesRepository.blurEffectEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val liquidGlassBlur: StateFlow<Float> = preferencesRepository.liquidGlassBlur
@@ -207,9 +206,6 @@ class AppearanceSettingsViewModel(
         viewModelScope.launch { preferencesRepository.setLiquidGlassEnabled(enabled) }
     }
 
-    fun setBlurEffectEnabled(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setBlurEffectEnabled(enabled) }
-    }
 
     fun setLiquidGlassBlur(blurDp: Float) {
         viewModelScope.launch { preferencesRepository.setLiquidGlassBlur(blurDp) }
