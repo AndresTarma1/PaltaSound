@@ -75,7 +75,6 @@ fun AdvancedSettingsGroup(
         }
     }
 
-    LaunchedEffect(Unit) { refreshPlayerJsStatus() }
 
     LaunchedEffect(logToFile, logVerbose) {
         AppFileLogger.applyPreferences(logToFile = logToFile, verbose = logVerbose)
@@ -187,7 +186,7 @@ fun AdvancedSettingsGroup(
                 playerJsNeedsDownload -> stringResource(Res.string.btn_download)
                 else -> stringResource(Res.string.btn_recheck)
             },
-            subtitle = playerJsStatus ?: stringResource(Res.string.player_js_checking),
+            subtitle = playerJsStatus ?: stringResource(Res.string.update_player_js_subtitle),
             segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             onClick = {
                 if (refreshingPlayerJs) return@ActionRow
