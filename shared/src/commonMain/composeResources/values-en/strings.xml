@@ -878,6 +878,7 @@
     <string name="full_screen_player_subtitle">Hide the navigation rail and mini player when Now Playing is expanded</string>
     <string name="section_accessibility">Accessibility</string>
     <string name="section_accessibility_subtitle">Motion, contrast and typography</string>
+    <string name="section_language_region_subtitle">App language, YouTube region and visible content</string>
     <string name="appearance_theme">Theme and color</string>
     <string name="appearance_design">Design</string>
     <string name="appearance_typography">Typography and scale</string>
