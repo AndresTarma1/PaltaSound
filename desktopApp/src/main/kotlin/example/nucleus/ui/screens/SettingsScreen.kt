@@ -468,9 +468,7 @@ private fun SettingsCategoryDetail(
                     }
 
                     SettingsCategory.PLAYBACK -> item {
-                        PlaybackSettingsGroup(
-                            onOpenSeekBarStyleDialog = { onDialog(SettingsDialog.SEEK_BAR_STYLE) },
-                        )
+                        PlaybackSettingsGroup()
                     }
 
                     SettingsCategory.LIBRARY -> item {
