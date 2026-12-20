@@ -19,7 +19,6 @@ import example.nucleus.generated.resources.tab_lyrics
 import org.jetbrains.compose.resources.stringResource
 
 private enum class PlaybackSettingsTab { MINI_PLAYER, NOW_PLAYING, LYRICS }
-private enum class AudioSettingsTab { QUALITY, EQUALIZER }
 private enum class SystemSettingsTab { APPLICATION, ADVANCED, STORAGE }
 
 @Composable
@@ -38,23 +37,6 @@ fun PlaybackSettingsGroup() {
         PlaybackSettingsTab.MINI_PLAYER -> MiniPlayerSettingsGroup()
         PlaybackSettingsTab.NOW_PLAYING -> NowPlayingSettingsGroup()
         PlaybackSettingsTab.LYRICS -> LyricsSettingsGroup()
-    }
-}
-
-@Composable
-fun AudioSettingsGroupTabbed(onOpenEqualizer: () -> Unit) {
-    var tab by remember { mutableStateOf(AudioSettingsTab.QUALITY) }
-    SettingsTabBar(
-        tabs = listOf(
-            AudioSettingsTab.QUALITY to stringResource(Res.string.settings_tab_audio_quality),
-            AudioSettingsTab.EQUALIZER to stringResource(Res.string.equalizer),
-        ),
-        selected = tab,
-        onSelect = { tab = it },
-    )
-    when (tab) {
-        AudioSettingsTab.QUALITY -> AudioSettingsGroup(onOpenEqualizer = onOpenEqualizer, showEqualizerOnly = false)
-        AudioSettingsTab.EQUALIZER -> AudioSettingsGroup(onOpenEqualizer = onOpenEqualizer, showEqualizerOnly = true)
     }
 }
 

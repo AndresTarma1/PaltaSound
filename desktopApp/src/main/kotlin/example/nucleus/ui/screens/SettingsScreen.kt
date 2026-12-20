@@ -469,7 +469,7 @@ private fun SettingsCategoryDetail(
                     }
 
                     SettingsCategory.AUDIO -> item {
-                        AudioSettingsGroupTabbed(onOpenEqualizer = { onDialog(SettingsDialog.EQUALIZER) })
+                        AudioSettingsGroup(onOpenEqualizer = { onDialog(SettingsDialog.EQUALIZER) })
                     }
 
                     SettingsCategory.PLAYBACK -> item {
