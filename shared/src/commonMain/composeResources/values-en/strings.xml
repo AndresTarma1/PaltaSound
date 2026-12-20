@@ -138,8 +138,6 @@
     <string name="dynamic_colors">Dynamic colors from artwork</string>
     <string name="liquid_glass_beta">Liquid Glass (Experimental)</string>
     <string name="liquid_glass_beta_subtitle">Experimental: glass on mini player, rail and buttons. May show visual artifacts.</string>
-    <string name="blur_effect">Blur effect</string>
-    <string name="blur_effect_subtitle">Blurs content passing behind the navigation rail</string>
     <string name="liquid_glass_restart_required">Restart PaltaSound to apply glass</string>
     <string name="liquid_glass_restart_title">Restart to apply Liquid Glass</string>
     <string name="liquid_glass_restart_message">Glass compiles its shaders at startup. Close and reopen PaltaSound to enable it.</string>
@@ -197,7 +195,6 @@
     <string name="crossfade_duration">Crossfade duration</string>
     <string name="seek_bar_style">Progress bar style</string>
     <string name="seek_bar_style_subtitle">Choose how the player bar looks</string>
-    <string name="seek_bar_style_title">Bar style</string>
     <string name="seek_bar_style_wavy">Wavy</string>
     <string name="seek_bar_style_linear">Linear</string>
     <string name="seek_bar_style_material">Material</string>
@@ -426,8 +423,6 @@
     <string name="now_playing">Now playing</string>
     <string name="from_album">From: %1$s</string>
     <string name="from_playlist">From: %1$s</string>
-    <string name="song_radio">Song radio</string>
-    <string name="custom_queue">Custom queue</string>
     <string name="save_queue_title">Save queue as playlist</string>
     <string name="btn_save">Save</string>
     <string name="close_queue">Close</string>
@@ -1066,10 +1061,6 @@
     <string name="now_playing_cover_size_small">Small</string>
     <string name="now_playing_cover_size_medium">Medium</string>
     <string name="now_playing_cover_size_large">Large</string>
-    <string name="now_playing_cover_shadow">Cover shadow</string>
-    <string name="now_playing_cover_shadow_subtitle">Adds depth to the artwork</string>
-    <string name="now_playing_cover_reflection">Cover reflection</string>
-    <string name="now_playing_cover_reflection_subtitle">Shows a faded reflection below</string>
     <string name="now_playing_canvas">Animated Canvas</string>
     <string name="now_playing_canvas_subtitle">Plays looping cover videos in Now Playing (uses more RAM)</string>
     <string name="now_playing_auto_hide_delay">Auto-hide delay</string>
@@ -1107,10 +1098,6 @@
     <string name="settings_tab_theme_color">Theme &amp; color</string>
     <string name="settings_tab_layout">Layout</string>
     <string name="settings_tab_effects">Effects</string>
-    <string name="settings_tab_navigation">Navigation</string>
-    <string name="settings_tab_motion">Motion</string>
-    <string name="settings_tab_contrast">Contrast</string>
-    <string name="settings_tab_typography">Typography</string>
     <string name="settings_tab_mini_player">Mini player</string>
     <string name="settings_tab_audio_quality">Quality &amp; streaming</string>
     <string name="settings_tab_application">Application</string>
