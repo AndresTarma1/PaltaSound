@@ -259,7 +259,6 @@ fun NucleusApplicationScope.App(
                         targetValue = 1f,
                         animationSpec = tween(140, easing = FastOutSlowInEasing),
                     )
-                    windowState.isMinimized = true
                     val current = windowState.placement
                     if (current == WindowPlacement.Fullscreen) {
                         windowState.placement = fullscreenRestorePlacement
@@ -274,8 +273,6 @@ fun NucleusApplicationScope.App(
                         windowState.placement = WindowPlacement.Fullscreen
                     }
                     // Dejar que se aplique el nuevo tamaño y se pinte debajo de la cortina.
-                    waitForWindowStable()
-                    windowState.isMinimized = false
                     waitForWindowStable()
                     fullscreenCoverAlpha.animateTo(
                         targetValue = 0f,
@@ -376,10 +373,7 @@ fun NucleusApplicationScope.App(
                 targetValue = 1f,
                 animationSpec = tween(100, easing = FastOutSlowInEasing),
             )
-            windowState.isMinimized = true
             windowState.placement = target
-            waitForWindowStable()
-            windowState.isMinimized = false
             waitForWindowStable()
             fullscreenCoverAlpha.animateTo(
                 targetValue = 0f,
@@ -413,14 +407,11 @@ fun NucleusApplicationScope.App(
                 targetValue = 1f,
                 animationSpec = tween(100, easing = FastOutSlowInEasing),
             )
-            windowState.isMinimized = true
             windowState.placement = restore
             if (restore == WindowPlacement.Floating) {
                 windowState.size = restoreSize
                 windowState.position = restorePosition
             }
-            waitForWindowStable()
-            windowState.isMinimized = false
             waitForWindowStable()
             fullscreenCoverAlpha.animateTo(
                 targetValue = 0f,
