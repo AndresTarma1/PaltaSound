@@ -13,12 +13,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 
-/** Umbral de deriva (s) sobre la cuenta regresiva esperada: por encima = seek. */
-private const val SEEK_TOLERANCE_SEC = 5L
+internal data class DiscordPresenceLabels(
+    val unknownArtist: String,
+    val listenLabel: String,
+    val paltaLabel: String,
+)
 
 /**
  * Traduce el estado del reproductor a actividad IPC y la publica.
@@ -27,30 +29,38 @@ private const val SEEK_TOLERANCE_SEC = 5L
  * regresiva a partir de los timestamps absolutos que ya le enviamos, así que
  * la reproducción natural NO necesita reenvíos. Solo se escribe un frame
  * cuando:
- *  - cambia la canción,
+ *  - cambia la canción (o sus metadatos/duración),
  *  - se pausa/limpia la cola (se retira la presence),
  *  - se detecta un seek: la cuenta regresiva real se desvía más de
- *    [SEEK_TOLERANCE_SEC] de la extrapolación del último envío.
+ *    [DISCORD_SEEK_TOLERANCE_SEC] de la extrapolación del último envío.
  *
  * El tick de progreso (1/s) se observa igual, pero solo para vigilar seeks.
  * Si el IPC se reconecta, [DiscordIpc] reenvía el último frame por su cuenta.
  */
-class DiscordPlaybackReporter(private val rpc: DiscordRpc) {
-    private data class Labels(val unknownArtist: String, val listenLabel: String, val paltaLabel: String)
-    private var cachedLabels: Labels? = null
+class DiscordPlaybackReporter internal constructor(
+    private val publisher: DiscordPresencePublisher,
+    private val labelsProvider: (suspend () -> DiscordPresenceLabels)? = null,
+) {
+    constructor(rpc: DiscordRpc) : this(rpc, null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var collectJob: Job? = null
+    private val tracker = DiscordPlaybackPresenceTracker()
+    private var cachedLabels: DiscordPresenceLabels? = null
 
     /** Textos localizados; se resuelven una vez (fuera de composición). */
-    private suspend fun labels(): Labels {
+    private suspend fun labels(): DiscordPresenceLabels {
         cachedLabels?.let { return it }
-        return Labels(
+        val resolved = labelsProvider?.invoke() ?: loadLabelsFromResources()
+        return resolved.also { cachedLabels = it }
+    }
+
+    private suspend fun loadLabelsFromResources(): DiscordPresenceLabels =
+        DiscordPresenceLabels(
             unknownArtist = getString(Res.string.unknown_artist),
             listenLabel = getString(Res.string.discord_listen_on_yt),
             paltaLabel = getString(Res.string.discord_open_paltasound),
-        ).also { cachedLabels = it }
-    }
+        )
 
     /** Comienza a observar el reproductor. Idempotente. */
     fun start(
@@ -60,53 +70,32 @@ class DiscordPlaybackReporter(private val rpc: DiscordRpc) {
     ) {
         if (collectJob != null) return
         collectJob = scope.launch {
-            // Estado del último frame publicado. `null` = sin presence.
-            var lastSongId: String? = null
-            var lastRemainingSec = 0L
-            var lastSentAtMs = 0L
-
             combine(enabled, uiState, progress) { e, state, prog ->
-                val song = state.queue.getOrNull(state.currentIndex) ?: state.currentSong
-                Snapshot(
+                val song = state.currentSong ?: state.queue.getOrNull(state.currentIndex)
+                val progressDurationMs = prog.durationMs.coerceAtLeast(0L)
+                val durationMs = if (progressDurationMs > 0L) {
+                    progressDurationMs
+                } else {
+                    song?.duration?.takeIf { it > 0 }?.let { it * 1000L } ?: 0L
+                }
+                val positionMs = if (progressDurationMs > 0L) {
+                    prog.positionMs.coerceAtLeast(0L)
+                } else {
+                    0L
+                }
+                DiscordPresenceSnapshot(
                     enabled = e,
                     song = song,
                     playing = state.playbackState == PlaybackState.PLAYING,
-                    remainingSec = if (prog.durationMs > 0) {
-                        ((prog.durationMs - prog.positionMs).coerceAtLeast(0)) / 1000
-                    } else {
-                        0L
-                    },
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    nowMs = System.currentTimeMillis(),
                 )
             }.collect { snap ->
-                val now = System.currentTimeMillis()
-
-                // Sin canción, apagado o en pausa: retirar la presence una
-                // única vez (los ticks siguientes no reescriben nada).
-                if (!snap.enabled || snap.song == null || !snap.playing) {
-                    if (lastSongId != null) {
-                        rpc.clear()
-                        lastSongId = null
-                        lastSentAtMs = 0L
-                    }
-                    return@collect
-                }
-
-                val song = snap.song
-                val songChanged = lastSongId != song.id
-
-                // Seek = la cuenta regresiva real se desvía de la extrapolación
-                // del último envío (la reproducción natural decays 1:1 con el
-                // reloj; un salto de posición rompe esa correspondencia).
-                val seeked = lastSongId == song.id && lastSentAtMs > 0 &&
-                    kotlin.math.abs(
-                        (lastRemainingSec - (now - lastSentAtMs) / 1000) - snap.remainingSec,
-                    ) > SEEK_TOLERANCE_SEC
-
-                if (songChanged || seeked) {
-                    publish(song, snap.remainingSec)
-                    lastSongId = song.id
-                    lastRemainingSec = snap.remainingSec
-                    lastSentAtMs = now
+                when (val action = tracker.onSnapshot(snap)) {
+                    DiscordPresenceAction.None -> Unit
+                    DiscordPresenceAction.Clear -> publisher.clear()
+                    is DiscordPresenceAction.Publish -> publish(action)
                 }
             }
         }
@@ -117,22 +106,13 @@ class DiscordPlaybackReporter(private val rpc: DiscordRpc) {
         collectJob = null
     }
 
-    private data class Snapshot(
-        val enabled: Boolean,
-        val song: MediaMetadata?,
-        val playing: Boolean,
-        val remainingSec: Long,
-    )
-
-    private suspend fun publish(song: MediaMetadata, remainingSec: Long) {
+    private suspend fun publish(action: DiscordPresenceAction.Publish) {
         val labels = labels()
-        val now = System.currentTimeMillis()
-        val durationMs = song.duration.takeIf { it > 0 }?.let { it * 1000L } ?: 0L
-        val positionMs = (durationMs - remainingSec * 1000).coerceAtLeast(0)
+        val song = action.song
         val timestamps = discordPlaybackTimestamps(
-            now = now,
-            positionMs = positionMs,
-            durationMs = durationMs,
+            now = action.nowMs,
+            positionMs = action.positionMs,
+            durationMs = action.durationMs,
             speed = 1f,
             playing = true,
         )
@@ -147,7 +127,7 @@ class DiscordPlaybackReporter(private val rpc: DiscordRpc) {
             btn1Label = labels.listenLabel,
             btn2Label = labels.paltaLabel,
         )
-        rpc.setActivity(activity)
+        publisher.setActivity(activity)
     }
 }
 
