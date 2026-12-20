@@ -67,6 +67,12 @@ fun ContentSettingsGroup(onOpenAccount: () -> Unit) {
         )
     }
     SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_filters),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
         colors = colors,
     ) {
         SettingsSwitch(
