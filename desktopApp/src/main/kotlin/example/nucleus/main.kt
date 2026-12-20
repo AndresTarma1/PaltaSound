@@ -5,6 +5,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
@@ -56,6 +59,8 @@ import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import kotlin.system.exitProcess
+
+private const val WINDOW_SIZE_TAG = "WindowSize"
 
 
 /**
@@ -258,6 +263,35 @@ fun main(args: Array<String>) {
             position = WindowPosition(Alignment.Center),
             placement = if (saved.third) WindowPlacement.Maximized else WindowPlacement.Floating,
         )
+        // Diagnóstico de redimensionado/maximizado: registra cada tamaño distinto
+        // por el que pasa la ventana y resume la ráfaga al cambiar el placement.
+        val density = LocalDensity.current
+        LaunchedEffect(windowState) {
+            var lastPlacement: WindowPlacement? = null
+            var burstCount = 0
+            var burstStart = ""
+            snapshotFlow { windowState.size to windowState.placement }
+                .distinctUntilChanged()
+                .collect { (size, placement) ->
+                    val sizeLabel = with(density) {
+                        "${size.width.value.toInt()}x${size.height.value.toInt()}dp (${size.width.roundToPx()}x${size.height.roundToPx()}px)"
+                    }
+                    if (placement != lastPlacement) {
+                        if (lastPlacement != null) {
+                            Napier.i(
+                                "placement $lastPlacement -> $placement tras pasar por $burstCount tamaño(s) desde $burstStart",
+                                tag = WINDOW_SIZE_TAG,
+                            )
+                        }
+                        lastPlacement = placement
+                        burstCount = 0
+                        burstStart = sizeLabel
+                    }
+                    burstCount++
+                    Napier.i("size -> $sizeLabel placement=$placement", tag = WINDOW_SIZE_TAG)
+                }
+        }
+
         val lifecycle = remember { LifecycleRegistry() }
         val rootComponent = remember {
             RootComponent(DefaultComponentContext(lifecycle))
