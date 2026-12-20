@@ -110,6 +110,7 @@ fun AdvancedSettingsGroup(
             onClick = onShowClearDownloadsDialog
         )
     }
+    StorageLimitsCard(viewModel)
     SettingsGroup(
         title = {
             Text(

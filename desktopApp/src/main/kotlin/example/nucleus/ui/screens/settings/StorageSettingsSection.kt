@@ -72,7 +72,6 @@ private val StorageLogColor = Color(0xFF9AA4B2)
  *  barra segmentada, desglose con iconos y límites de caché con nota de reinicio. */
 @Composable
 fun StorageSettingsSection() {
-    val viewModel: AdvancedSettingsViewModel = koinInject()
     val scope = rememberCoroutineScope()
     var usage by remember { mutableStateOf<StorageUsage?>(null) }
     var refreshing by remember { mutableStateOf(false) }
@@ -89,7 +88,6 @@ fun StorageSettingsSection() {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StorageHero(usage = usage, refreshing = refreshing, onRefresh = ::refresh)
         StorageBreakdown(usage = usage)
-        StorageLimitsCard(viewModel)
         StorageActionsCard(onClearImages = { showClearImagesDialog = true })
     }
 
@@ -260,7 +258,7 @@ private fun StorageBreakdownRow(icon: ImageVector, title: String, subtitle: Stri
 }
 
 @Composable
-private fun StorageLimitsCard(viewModel: AdvancedSettingsViewModel) {
+internal fun StorageLimitsCard(viewModel: AdvancedSettingsViewModel) {
     val scheme = MaterialTheme.colorScheme
     val imageDiskMb by viewModel.imageDiskCacheMb.collectAsState()
     val imageMemMb by viewModel.imageMemoryCacheMb.collectAsState()

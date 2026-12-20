@@ -74,6 +74,8 @@ fun NowPlayingSettingsGroup() {
     val songVideoQuality by viewModel.songVideoQuality.collectAsState()
 
     val queuePersistenceEnabled by viewModel.queuePersistenceEnabled.collectAsState()
+    var showSongVideoWindowModeDropdown by remember { mutableStateOf(false) }
+    var showAutoHideDelayDropdown by remember { mutableStateOf(false) }
 
     SettingsGroup(
         title = {
@@ -140,7 +142,7 @@ fun NowPlayingSettingsGroup() {
             state = songVideoEnabled,
             onCheckedChange = { viewModel.setSongVideoEnabled(it) },
         )
-        SingleChoiceRow(
+        DropdownSelector(
             label = stringResource(Res.string.song_video_window_mode),
             icon = Icons.Rounded.Fullscreen,
             currentValue = stringResource(
@@ -149,13 +151,15 @@ fun NowPlayingSettingsGroup() {
                     SongVideoWindowMode.MAXIMIZED -> Res.string.song_video_window_mode_maximized
                 },
             ),
+            expanded = showSongVideoWindowModeDropdown,
+            onExpandedChange = { showSongVideoWindowModeDropdown = it },
             segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             options = listOf(
                 SongVideoWindowMode.FULLSCREEN to stringResource(Res.string.song_video_window_mode_fullscreen),
                 SongVideoWindowMode.MAXIMIZED to stringResource(Res.string.song_video_window_mode_maximized),
             ),
             isSelected = { it == songVideoWindowMode },
-            onSelect = { viewModel.setSongVideoWindowMode(it) },
+            onSelect = { viewModel.setSongVideoWindowMode(it); showSongVideoWindowModeDropdown = false },
         )
         SingleChoiceRow(
             label = stringResource(Res.string.song_video_quality),
@@ -185,14 +189,16 @@ fun NowPlayingSettingsGroup() {
             state = autoHideEnabled,
             onCheckedChange = { viewModel.setNowPlayingAutoHide(it) }
         )
-        SingleChoiceRow(
+        DropdownSelector(
             label = stringResource(Res.string.now_playing_auto_hide_delay),
             icon = Icons.Rounded.Timer,
             currentValue = autoHideDelaySeconds.toString() + " s",
+            expanded = showAutoHideDelayDropdown,
+            onExpandedChange = { showAutoHideDelayDropdown = it },
             segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             options = listOf(1, 2, 3, 5).map { it to (it.toString() + " s") },
             isSelected = { it == autoHideDelaySeconds },
-            onSelect = { viewModel.setNowPlayingAutoHideDelaySeconds(it) },
+            onSelect = { viewModel.setNowPlayingAutoHideDelaySeconds(it); showAutoHideDelayDropdown = false },
             enabled = autoHideEnabled,
         )
     }

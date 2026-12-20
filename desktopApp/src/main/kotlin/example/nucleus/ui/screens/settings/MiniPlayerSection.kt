@@ -10,7 +10,14 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import example.nucleus.ui.components.menu.AppMenu
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,9 +37,7 @@ import org.koin.compose.koinInject
 
 
 @Composable
-fun MiniPlayerSettingsGroup(
-    onOpenSeekBarStyleDialog: () -> Unit
-) {
+fun MiniPlayerSettingsGroup() {
     val colors = LocalSettingsColors.current
     val viewModel: MiniPlayerSettingsViewModel = koinInject()
     val miniPlayerStyle by viewModel.miniPlayerStyle.collectAsState()
@@ -41,6 +46,7 @@ fun MiniPlayerSettingsGroup(
 
     var showMiniPlayerStyleDropdown by remember { mutableStateOf(false) }
     var showMiniPlayerBgStyleDropdown by remember { mutableStateOf(false) }
+    var showSeekBarStyleDropdown by remember { mutableStateOf(false) }
     val styleItemCount = if (miniPlayerStyle != MiniPlayerStyle.BAR) 2 else 1
 
     SettingsGroup(
@@ -86,19 +92,37 @@ fun MiniPlayerSettingsGroup(
         },
         colors = colors,
     ) {
-        SettingsMenuLink(
-            icon = { Icon(Icons.AutoMirrored.Rounded.ShowChart, null) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            title = { Text(stringResource(Res.string.seek_bar_style)) },
-            subtitle = { Text(seekBarStyle.displayName()) },
-            colors = colors,
-            action = {
-                PButtonIcon(onClick = onOpenSeekBarStyleDialog) {
-                    Icon(Icons.Rounded.ChevronRight, null)
-                }
-            },
-            onClick = onOpenSeekBarStyleDialog
-        )
+        Box {
+            SettingsMenuLink(
+                icon = { Icon(Icons.AutoMirrored.Rounded.ShowChart, null) },
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                title = { Text(stringResource(Res.string.seek_bar_style)) },
+                subtitle = { Text(seekBarStyle.displayName()) },
+                colors = colors,
+                action = {
+                    PButtonIcon(onClick = { showSeekBarStyleDropdown = !showSeekBarStyleDropdown }) {
+                        Icon(Icons.Rounded.ChevronRight, null)
+                        AppMenu(
+                            expanded = showSeekBarStyleDropdown,
+                            onDismissRequest = { showSeekBarStyleDropdown = false },
+                            grouped = false,
+                            offset = DpOffset(x = 16.dp, y = 0.dp),
+                        ) {
+                            Box(Modifier.width(320.dp).padding(8.dp)) {
+                                SeekBarStylePickerContent(
+                                    current = seekBarStyle,
+                                    onSelect = {
+                                        viewModel.setSeekBarStyle(it)
+                                        showSeekBarStyleDropdown = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
+                onClick = { showSeekBarStyleDropdown = !showSeekBarStyleDropdown }
+            )
+        }
     }
 }
 /**

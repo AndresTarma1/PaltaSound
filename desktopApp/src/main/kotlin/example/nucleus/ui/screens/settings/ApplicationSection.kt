@@ -45,6 +45,7 @@ fun ApplicationSettingsGroup() {
     val itemCount = if (showTaskbarWidget) 8 else 7
 
     var showLanguageDropdown by remember { mutableStateOf(false) }
+    var showTitleBarDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
         title = {
             Text(
@@ -84,14 +85,16 @@ fun ApplicationSettingsGroup() {
         },
         colors = colors
     ) {
-        SingleChoiceRow(
+        DropdownSelector(
             label = stringResource(Res.string.title_bar_center),
             icon = Icons.Rounded.Search,
             currentValue = titleBarCenter.displayName(),
+            expanded = showTitleBarDropdown,
+            onExpandedChange = { showTitleBarDropdown = it },
             segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             options = TitleBarCenterContent.entries.map { it to it.displayName() },
             isSelected = { it == titleBarCenter },
-            onSelect = { viewModel.setTitleBarCenter(it) },
+            onSelect = { viewModel.setTitleBarCenter(it); showTitleBarDropdown = false },
         )
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.NotificationsActive, null) },

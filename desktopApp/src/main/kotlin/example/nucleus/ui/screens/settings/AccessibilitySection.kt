@@ -33,6 +33,7 @@ fun AccessibilitySettingsGroup() {
     val selectedFont by viewModel.selectedFont.collectAsState()
 
     var tab by remember { mutableStateOf(AccessibilityTab.MOTION) }
+    var showMotionProfileDropdown by remember { mutableStateOf(false) }
     SettingsTabBar(
         tabs = listOf(
             AccessibilityTab.MOTION to stringResource(Res.string.settings_tab_motion),
@@ -56,14 +57,16 @@ fun AccessibilitySettingsGroup() {
             state = animationsEnabled,
             onCheckedChange = { viewModel.setAnimationsEnabled(it) }
         )
-        SingleChoiceRow(
+        DropdownSelector(
             label = stringResource(Res.string.motion_profile),
             icon = Icons.Rounded.SlowMotionVideo,
             currentValue = motionProfile.displayName(),
+            expanded = showMotionProfileDropdown,
+            onExpandedChange = { showMotionProfileDropdown = it },
             segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
             options = MotionProfile.entries.map { it to it.displayName() },
             isSelected = { it == motionProfile },
-            onSelect = { viewModel.setMotionProfile(it) },
+            onSelect = { viewModel.setMotionProfile(it); showMotionProfileDropdown = false },
             enabled = animationsEnabled,
         )
     }

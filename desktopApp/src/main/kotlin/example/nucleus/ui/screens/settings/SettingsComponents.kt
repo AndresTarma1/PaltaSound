@@ -104,7 +104,7 @@ fun rememberSettingsListItemColors(): ListItemColors {
 /**
  * Fila de opción única (guía M3 Settings → "Multiple choices"): muestra el
  * valor actual como estado en el subtítulo y abre un diálogo con radio
- * buttons, uno por opción. Sustituye a los menús desplegables.
+ * buttons, uno por opción. Solo para listas de 5+ opciones: con menos de 5 se usa DropdownSelector.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

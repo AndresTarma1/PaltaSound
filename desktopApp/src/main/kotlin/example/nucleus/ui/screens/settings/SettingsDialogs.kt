@@ -3,7 +3,6 @@ package example.nucleus.ui.screens.settings
 import example.nucleus.ui.components.common.PButtonText
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -22,7 +21,6 @@ import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.EqualizerDialog
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.viewmodels.AudioSettingsViewModel
-import example.nucleus.viewmodels.MiniPlayerSettingsViewModel
 import example.nucleus.viewmodels.OverlaySettingsViewModel
 import example.nucleus.viewmodels.SyncSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -34,7 +32,6 @@ enum class SettingsDialog {
     YTM_SYNC_WARNING,
     CLEAR_DOWNLOADS,
     EQUALIZER,
-    SEEK_BAR_STYLE,
 }
 
 @Composable
@@ -47,7 +44,6 @@ fun SettingsDialogsHost(
         SettingsDialog.YTM_SYNC_WARNING -> YtmSyncWarningDialog(onDismiss = onDismiss)
         SettingsDialog.CLEAR_DOWNLOADS -> ClearDownloadsDialog(onDismiss = onDismiss)
         SettingsDialog.EQUALIZER -> EqualizerDialogHost(onDismiss = onDismiss)
-        SettingsDialog.SEEK_BAR_STYLE -> SeekBarStyleDialog(onDismiss = onDismiss)
         null -> Unit
     }
 }
@@ -130,18 +126,3 @@ private fun EqualizerDialogHost(onDismiss: () -> Unit) {
     )
 }
 
-@Composable
-private fun SeekBarStyleDialog(onDismiss: () -> Unit) {
-    val viewModel: MiniPlayerSettingsViewModel = koinInject()
-    val seekBarStyle by viewModel.seekBarStyle.collectAsState()
-    ResponsiveSettingsDialog(
-        onDismiss = onDismiss,
-        icon = Icons.AutoMirrored.Rounded.ShowChart,
-        title = stringResource(Res.string.seek_bar_style_title),
-    ) {
-        SeekBarStylePickerContent(
-            current = seekBarStyle,
-            onSelect = { viewModel.setSeekBarStyle(it) },
-        )
-    }
-}

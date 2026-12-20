@@ -24,7 +24,7 @@ private enum class LibrarySettingsTab { SYNC, ACCOUNT }
 private enum class SystemSettingsTab { APPLICATION, ADVANCED, STORAGE }
 
 @Composable
-fun PlaybackSettingsGroup(onOpenSeekBarStyleDialog: () -> Unit) {
+fun PlaybackSettingsGroup() {
     var tab by remember { mutableStateOf(PlaybackSettingsTab.MINI_PLAYER) }
     SettingsTabBar(
         tabs = listOf(
@@ -36,7 +36,7 @@ fun PlaybackSettingsGroup(onOpenSeekBarStyleDialog: () -> Unit) {
         onSelect = { tab = it },
     )
     when (tab) {
-        PlaybackSettingsTab.MINI_PLAYER -> MiniPlayerSettingsGroup(onOpenSeekBarStyleDialog)
+        PlaybackSettingsTab.MINI_PLAYER -> MiniPlayerSettingsGroup()
         PlaybackSettingsTab.NOW_PLAYING -> NowPlayingSettingsGroup()
         PlaybackSettingsTab.LYRICS -> LyricsSettingsGroup()
     }
