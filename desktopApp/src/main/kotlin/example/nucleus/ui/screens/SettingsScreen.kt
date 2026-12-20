@@ -72,6 +72,11 @@ private enum class SettingsCategory(
         Res.string.section_accessibility,
         Res.string.section_accessibility_subtitle
     ),
+    LANGUAGE_REGION(
+        Icons.Rounded.Language,
+        Res.string.settings_sec_language_region,
+        Res.string.section_language_region_subtitle
+    ),
     AUDIO(Icons.Rounded.GraphicEq, Res.string.section_audio, Res.string.section_audio_subtitle),
     PLAYBACK(
         Icons.Rounded.PlayCircle,
@@ -461,6 +466,10 @@ private fun SettingsCategoryDetail(
 
                     SettingsCategory.ACCESSIBILITY -> item {
                         AccessibilitySettingsGroup()
+                    }
+
+                    SettingsCategory.LANGUAGE_REGION -> item {
+                        LanguageRegionSettingsGroup()
                     }
 
                     SettingsCategory.AUDIO -> item {
