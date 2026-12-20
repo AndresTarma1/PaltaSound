@@ -157,7 +157,6 @@ fun PlayerIconToggle(
 @Composable
 fun PlayerTransportRow(
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
     playerViewModel: PlayerViewModel = LocalPlayerViewModel.current,
     liquidGlass: Boolean = LocalLiquidGlass.current,
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
@@ -190,7 +189,7 @@ fun PlayerTransportRow(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         PlayerIconToggle(
             hazeState = hazeState,
@@ -199,8 +198,8 @@ fun PlayerTransportRow(
             onClick = { playerViewModel.toggleShuffle() },
             imageVector = Icons.Rounded.Shuffle,
             contentDescription = stringResource(Res.string.mp_shuffle),
-            size = if (compact) 32.dp else 36.dp,
-            iconSize = if (compact) 18.dp else 20.dp,
+            size = 36.dp,
+            iconSize = 20.dp,
         )
 
         PButtonIcon(
@@ -210,14 +209,14 @@ fun PlayerTransportRow(
                 if (videoActiveForSong) videoViewModel.skipPrevious() else playerViewModel.previous()
             },
             modifier = Modifier
-                .size(if (compact) 36.dp else 44.dp)
+                .size(44.dp)
                 .pointerHoverIcon(PointerIcon.Hand),
         ) {
             Icon(
                 Icons.Rounded.SkipPrevious,
                 contentDescription = stringResource(Res.string.mp_previous),
                 tint = colorScheme.onSurface,
-                modifier = Modifier.size(if (compact) 22.dp else 28.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
 
@@ -226,7 +225,7 @@ fun PlayerTransportRow(
             PButtonIconFilled(
                 onClick = togglePlayPause,
                 modifier = Modifier
-                    .size(width = if (compact) 48.dp else 56.dp, height = if (compact) 40.dp else 48.dp)
+                    .size(width = 56.dp, height = 48.dp)
                     .pointerHoverIcon(PointerIcon.Hand),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = colorScheme.primary,
@@ -234,7 +233,7 @@ fun PlayerTransportRow(
                 ),
             ) {
                 LoadingIndicator(
-                    modifier = Modifier.size(if (compact) 22.dp else 28.dp),
+                    modifier = Modifier.size(28.dp),
                     color = colorScheme.onPrimary,
                 )
             }
@@ -244,7 +243,7 @@ fun PlayerTransportRow(
                 glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
                 onClick = togglePlayPause,
                 modifier = Modifier
-                    .size(width = if (compact) 48.dp else 56.dp, height = if (compact) 40.dp else 48.dp)
+                    .size(width = 56.dp, height = 48.dp)
                     .pointerHoverIcon(PointerIcon.Hand),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = colorScheme.primary,
@@ -271,7 +270,7 @@ fun PlayerTransportRow(
                         } else {
                             stringResource(Res.string.tray_play)
                         },
-                        modifier = Modifier.size(if (compact) 24.dp else 30.dp),
+                        modifier = Modifier.size(30.dp),
                     )
                 }
             }
@@ -284,14 +283,14 @@ fun PlayerTransportRow(
                 if (videoActiveForSong) videoViewModel.skipNext() else playerViewModel.next()
             },
             modifier = Modifier
-                .size(if (compact) 36.dp else 44.dp)
+                .size(44.dp)
                 .pointerHoverIcon(PointerIcon.Hand),
         ) {
             Icon(
                 Icons.Rounded.SkipNext,
                 contentDescription = stringResource(Res.string.mp_next),
                 tint = colorScheme.onSurface,
-                modifier = Modifier.size(if (compact) 22.dp else 28.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
 
@@ -307,8 +306,8 @@ fun PlayerTransportRow(
                 Icons.Rounded.Repeat
             },
             contentDescription = stringResource(Res.string.mp_repeat),
-            size = if (compact) 32.dp else 36.dp,
-            iconSize = if (compact) 18.dp else 20.dp,
+            size = 36.dp,
+            iconSize = 20.dp,
         )
     }
 }
