@@ -17,10 +17,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.*
 import example.nucleus.generated.resources.Res
+import example.nucleus.ui.components.common.PButtonToggle
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
@@ -61,9 +64,6 @@ internal fun NowPlayingTopBar(
     }
 }
 
-/**
- * Píldoras de navegación entre pestañas (Letras, Cola, Información).
- */
 @Composable
 internal fun NowPlayingIconTabs(
     selectedTab: NowPlayingTab,
@@ -79,51 +79,7 @@ internal fun NowPlayingIconTabs(
     val showInfoTab by LocalUserPreferences.current.showSongInfoPanel.collectAsState(false)
     val visibleTabs = NowPlayingTab.entries.filter { it != NowPlayingTab.INFO || showInfoTab }
     val colorScheme = MaterialTheme.colorScheme
-    val useGlass = LocalLiquidGlass.current
     val tabsHaze = LocalRailHaze.current ?: LocalContentHaze.current
-    val glassTabs = useGlass && tabsHaze != null
-    val trackStyle = if (glassTabs) {
-        rememberLiquidGlassStyle(
-            shape = RoundedCornerShape(50.dp),
-            containerColor = colorScheme.surfaceContainer,
-        )
-    } else null
-
-    if (glassTabs) {
-        // Pista esmerilada + segmentos lente en un contenedor: gap 4dp con
-        // merge 3dp para que cada segmento conserve su lente.
-        Box(
-            modifier = modifier.hazeGlass(
-                input = HazeInput.Sources(tabsHaze),
-                style = trackStyle!!,
-            ),
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 3.dp, vertical = 3.dp)
-                    .hazeGlassContainer(mergeDistance = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                visibleTabs.forEach { tab ->
-                    NowPlayingTabLens(
-                        tab = tab,
-                        selected = tab == selectedTab,
-                        label = when (tab) {
-                            NowPlayingTab.COVER -> coverLabel
-                            NowPlayingTab.LYRICS -> lyricsLabel
-                            NowPlayingTab.QUEUE -> if (queueCount > 0) "$queueLabel · $queueCount" else queueLabel
-                            NowPlayingTab.INFO -> infoLabel
-                        },
-                        showLabels = showLabels,
-                        hazeState = tabsHaze,
-                        onClick = { onTabSelected(tab) },
-                    )
-                }
-            }
-        }
-        return
-    }
 
     Surface(
         shape = AppShapes.extraLarge,
@@ -137,7 +93,7 @@ internal fun NowPlayingIconTabs(
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             visibleTabs.forEach { tab ->
@@ -148,128 +104,32 @@ internal fun NowPlayingIconTabs(
                     NowPlayingTab.QUEUE -> if (queueCount > 0) "$queueLabel · $queueCount" else queueLabel
                     NowPlayingTab.INFO -> infoLabel
                 }
-                val contentColor = if (selected) {
-                    colorScheme.onPrimaryContainer
-                } else {
-                    colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                }
-                val containerColor = if (selected) {
-                    colorScheme.primaryContainer.copy(alpha = 0.65f)
-                } else {
-                    Color.Transparent
-                }
-
-                Surface(
-                    onClick = { onTabSelected(tab) },
-                    shape = AppShapes.large,
-                    color = containerColor,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
+                PButtonToggle(
+                    checked = selected,
+                    onCheckedChange = { checked -> if (checked) onTabSelected(tab) },
                     modifier = Modifier
+                        .then(if (showLabels) Modifier else Modifier.width(40.dp))
                         .height(32.dp)
+                        .semantics { role = Role.RadioButton }
                         .pointerHoverIcon(PointerIcon.Hand),
+                    hazeState = tabsHaze,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = if (showLabels) 14.dp else 8.dp,
-                            vertical = 4.dp,
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = tabIcon(tab),
-                            contentDescription = if (showLabels) null else label,
-                            modifier = Modifier.size(16.dp),
-                            tint = contentColor,
+                    Icon(
+                        imageVector = tabIcon(tab),
+                        contentDescription = if (showLabels) null else label,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    if (showLabels) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (showLabels) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLargeEmphasized,
-                                color = contentColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * Segmento lente del selector de pestañas: solo el seleccionado lleva cristal
- * (miembro del contenedor de la pista); el resto es tinta directa sobre la
- * pista esmerilada. Sin clips: la forma vive en el estilo.
- */
-@Composable
-private fun NowPlayingTabLens(
-    tab: NowPlayingTab,
-    selected: Boolean,
-    label: String,
-    showLabels: Boolean,
-    hazeState: dev.chrisbanes.haze.HazeState,
-    onClick: () -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val lensShape = RoundedCornerShape(50.dp)
-    val interaction = remember { MutableInteractionSource() }
-    val lensStyle = if (selected) {
-        rememberLiquidGlassControlStyle(
-            shape = lensShape,
-            selected = true,
-            containerColor = colorScheme.surfaceContainer,
-        )
-    } else null
-    val contentColor = if (selected) {
-        colorScheme.primary
-    } else {
-        colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-    }
-
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier
-            .height(32.dp)
-            .then(
-                if (selected) {
-                    Modifier.hazeGlass(
-                        input = HazeInput.Sources(hazeState),
-                        style = lensStyle!!,
-                        interactionSource = interaction,
-                    )
-                } else Modifier,
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .focusable(interactionSource = interaction)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .padding(
-                horizontal = if (showLabels) 14.dp else 8.dp,
-                vertical = 4.dp,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = tabIcon(tab),
-            contentDescription = if (showLabels) null else label,
-            modifier = Modifier.size(16.dp),
-            tint = contentColor,
-        )
-        if (showLabels) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLargeEmphasized,
-                color = if (selected) colorScheme.onSurface else contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
