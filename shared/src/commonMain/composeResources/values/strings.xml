@@ -981,6 +981,14 @@
     <string name="settings_sec_streaming">Streaming</string>
     <string name="settings_sec_content">Contenido</string>
     <string name="settings_sec_filters">Filtros</string>
+    <string name="playlist_sort">Ordenar</string>
+    <string name="playlist_sort_top_rated">Más votadas</string>
+    <string name="playlist_sort_manual">Orden manual</string>
+    <string name="playlist_sort_recent_first">Más recientes primero</string>
+    <string name="playlist_sort_oldest_first">Más antiguas primero</string>
+    <string name="playlist_sort_title">Título</string>
+    <string name="playlist_sort_artist">Artista</string>
+    <string name="playlist_sort_album">Álbum</string>
     <string name="settings_sec_image">Imagen</string>
     <string name="settings_sec_transitions">Transiciones</string>
     <string name="settings_sec_controls">Controles</string>

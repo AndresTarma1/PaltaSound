@@ -34,6 +34,7 @@ import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.PlaylistState
 import example.nucleus.viewmodels.PlaylistManagerViewModel
+import example.nucleus.viewmodels.PlaylistSortMode
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.SongItem
 import kotlinx.coroutines.launch
@@ -64,6 +65,7 @@ data class PlaylistScreenState(
     val relatedPlaylists: List<PlaylistItem> = emptyList(),
     val relatedTitle: String? = null,
     val addingSuggestionIds: Set<String> = emptySet(),
+    val sortMode: PlaylistSortMode = PlaylistSortMode.MANUAL,
 )
 
 
@@ -82,6 +84,8 @@ data class PlaylistActions(
     val onToggleAutoSync: ((Boolean) -> Unit)? = null,
     val onRenamePlaylist: ((String) -> Unit)? = null,
     val onAddSuggestion: (SongItem) -> Unit = {},
+    val onSortChange: ((PlaylistSortMode) -> Unit)? = null,
+    val onMoveSong: ((Int, Int) -> Unit)? = null,
 )
 
 @Composable
@@ -131,6 +135,7 @@ fun PlaylistScreenRoute(
         (currentPlaylistId?.startsWith("LOCAL_") == true || successState?.isSaved == true)
 
     val songs by viewModel.songs.collectAsState()
+    val sortMode by viewModel.sortMode.collectAsState()
     val hasMoreSongs by viewModel.hasMoreSongs.collectAsState()
     val lastSyncedAt by viewModel.lastSyncedAt.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
@@ -192,6 +197,10 @@ fun PlaylistScreenRoute(
                 viewModel.renamePlaylist(name)
             } else null,
             onAddSuggestion = { song -> viewModel.addSuggestedSong(song) },
+            onSortChange = { viewModel.setSortMode(it) },
+            onMoveSong = if (canModifyPlaylist && currentPlaylistId?.startsWith("LOCAL_") == true) {
+                { from, to -> viewModel.moveSongInPlaylist(from, to) }
+            } else null,
         )
     }
 
@@ -249,6 +258,7 @@ fun PlaylistScreenRoute(
         relatedPlaylists = relatedPlaylists,
         relatedTitle = relatedTitle,
         addingSuggestionIds = addingSuggestionIds,
+        sortMode = sortMode,
     )
 
 

@@ -464,7 +464,21 @@ class PlaylistRepository(
         database.playlistSongMapQueries.updateSetVideoId(setVideoId, playlistId, songId)
     }
 
-    /** El `setVideoId` de YTM almacenado para una canción en una playlist local, o null. */
+        /** Reescribe las posiciones de una playlist local en el orden dado (reorden manual). */
+    suspend fun reorderPlaylistSongs(playlistId: String, orderedSongIds: List<String>) = withContext(Dispatchers.IO) {
+        if (!playlistId.startsWith("LOCAL_")) return@withContext
+        val rows = database.playlistSongMapQueries.selectByPlaylist(playlistId).executeAsList()
+        if (rows.isEmpty()) return@withContext
+        val bySongId = rows.associateBy { it.songId }
+        val orderedRows = orderedSongIds.mapNotNull { bySongId[it] } + rows.filter { it.songId !in orderedSongIds }
+        database.transaction {
+            orderedRows.forEachIndexed { index, row ->
+                database.playlistSongMapQueries.updatePlaylistSongPosition(index.toLong(), row.id)
+            }
+        }
+    }
+
+/** El `setVideoId` de YTM almacenado para una canción en una playlist local, o null. */
     suspend fun getSetVideoId(playlistId: String, songId: String): String? = withContext(Dispatchers.IO) {
         database.playlistSongMapQueries.selectByPlaylist(playlistId).executeAsList()
             .firstOrNull { it.songId == songId }?.setVideoId

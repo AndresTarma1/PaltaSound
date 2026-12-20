@@ -51,6 +51,29 @@ sealed class PlaylistState {
     data class Error(val message: String) : PlaylistState()
 }
 
+/** Ordenación de las canciones de una playlist (mismo menú que en YouTube Music). */
+enum class PlaylistSortMode {
+    TOP_RATED, MANUAL, RECENT_FIRST, OLDEST_FIRST, TITLE, ARTIST, ALBUM
+}
+
+internal fun List<SongItem>.sortedByPlaylistMode(
+    mode: PlaylistSortMode,
+    likedIds: Set<String>,
+): List<SongItem> = when (mode) {
+    PlaylistSortMode.MANUAL, PlaylistSortMode.OLDEST_FIRST -> this
+    PlaylistSortMode.RECENT_FIRST -> reversed()
+    PlaylistSortMode.TOP_RATED -> sortedByDescending { it.id in likedIds }
+    PlaylistSortMode.TITLE -> sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    PlaylistSortMode.ARTIST -> sortedWith(
+        compareBy<SongItem, String>(String.CASE_INSENSITIVE_ORDER) { it.artists.firstOrNull()?.name ?: "" }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+    )
+    PlaylistSortMode.ALBUM -> sortedWith(
+        compareBy<SongItem, String>(String.CASE_INSENSITIVE_ORDER) { it.album?.name ?: "" }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+    )
+}
+
 class PlaylistManagerViewModel(
     private val repository: PlaylistRepository,
     private val songRepository: SongRepository,
@@ -61,6 +84,17 @@ class PlaylistManagerViewModel(
 ) : ApplicationViewModel() {
     private val songsOnly: StateFlow<Boolean> = userPreferences.hideVideoSongs
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _sortMode = MutableStateFlow(PlaylistSortMode.MANUAL)
+    val sortMode: StateFlow<PlaylistSortMode> = _sortMode.asStateFlow()
+
+    fun setSortMode(mode: PlaylistSortMode) {
+        _sortMode.value = mode
+    }
+
+    private val likedSongIds: StateFlow<Set<String>> = databaseDao.likedSongs()
+        .map { songs -> songs.map { it.id }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     private val log = Logger.getLogger("PlaylistViewModel")
 
@@ -76,8 +110,8 @@ class PlaylistManagerViewModel(
     private val _songs = MutableStateFlow<List<SongItem>>(emptyList())
 
     /** Vista filtrada: con Solo canciones oculta las video-songs en UI y reproducción. */
-    val songs: StateFlow<List<SongItem>> = combine(_songs, songsOnly) { list, only ->
-        list.filterVideoSongs(only)
+    val songs: StateFlow<List<SongItem>> = combine(_songs, songsOnly, _sortMode, likedSongIds) { list, only, mode, liked ->
+        list.filterVideoSongs(only).sortedByPlaylistMode(mode, liked)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _continuation = MutableStateFlow<String?>(null)
@@ -734,7 +768,23 @@ class PlaylistManagerViewModel(
         }
     }
 
-    fun removeSongFromPlaylist(songId: String) {
+        /** Reordena una playlist local (arrastre manual): persiste posiciones y refleja el orden ya. */
+    fun moveSongInPlaylist(fromIndex: Int, toIndex: Int) {
+        val playlistId = _currentPlaylistId.value ?: return
+        if (!playlistId.startsWith("LOCAL_")) return
+        val displayed = songs.value
+        if (fromIndex !in displayed.indices || toIndex !in displayed.indices) return
+        val newOrder = displayed.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        viewModelScope.launch {
+            repository.reorderPlaylistSongs(playlistId, newOrder.map { it.id })
+            val byId = _songs.value.associateBy { it.id }
+            val ordered = newOrder.mapNotNull { byId[it.id] }
+            val rest = _songs.value.filter { song -> ordered.none { it.id == song.id } }
+            _songs.value = ordered + rest
+        }
+    }
+
+fun removeSongFromPlaylist(songId: String) {
         val playlistId = _currentPlaylistId.value ?: return
         val state = _uiState.value as? PlaylistState.Success ?: return
         // Mixes/Radios ("RD..." ids), "SE" (saved episodes) and podcasts ("MPSP...") have no

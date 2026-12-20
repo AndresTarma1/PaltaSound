@@ -59,6 +59,10 @@ import example.nucleus.ui.themes.collectionTitle
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
 import com.metrolist.innertube.models.SongItem
+import example.nucleus.ui.components.menu.AppMenu
+import example.nucleus.viewmodels.PlaylistSortMode
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.metrolist.innertube.pages.PlaylistPage
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
@@ -111,6 +115,8 @@ internal fun PlaylistLayout(
         onToggleAutoSync = actions.onToggleAutoSync,
         canRename = state.canRename,
         showSettings = state.showSettings,
+        sortMode = state.sortMode,
+        onSortChange = actions.onSortChange,
     )
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -359,6 +365,15 @@ private fun PlaylistSongList(
     onClearSelection: () -> Unit,
     onSongPlay: (Int) -> Unit,
 ) {
+    // El arrastre solo existe en orden manual (y solo si la ruta lo cableó:
+    // playlists locales). En compacto no se ofrece: su LazyColumn mezcla el
+    // panel superior y los índices dejarían de ser los de la lista.
+    val reorderEnabled = state.sortMode == PlaylistSortMode.MANUAL &&
+        actions.onMoveSong != null && selectedSongIds.isEmpty()
+    val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
+        actions.onMoveSong?.invoke(from.index, to.index)
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -371,9 +386,35 @@ private fun PlaylistSongList(
         ) {
             itemsIndexed(
                 items = state.songs,
-                key = { index, song -> "${song.id}_$index" },
+                key = { index, song -> if (reorderEnabled) song.id else "${song.id}_$index" },
             ) { index, song ->
-                SongListItem(
+                if (reorderEnabled) {
+                    ReorderableItem(reorderableState, key = song.id) { isDragging ->
+                        SongListItem(
+                    song = song,
+                    onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
+                    onGoToAlbum = { actions.onNavigate(ScreenConfig.collection(it)) },
+                    onPlay = {
+                        if (selectedSongIds.isNotEmpty()) {
+                            onSelectionChange(song.id, song.id !in selectedSongIds)
+                        } else {
+                            onSongPlay(index)
+                        }
+                    },
+                    isSelected = song.id in selectedSongIds,
+                    selectionMode = selectedSongIds.isNotEmpty(),
+                    onSelectionChange = { selected -> onSelectionChange(song.id, selected) },
+                    isLocalPlaylist = actions.isLocalPlaylist,
+                    onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
+                    dragHandleModifier = Modifier.draggableHandle(),
+                    modifier = if (isDragging) {
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.small)
+                    } else {
+                        Modifier
+                    },
+                )                    }
+                } else {
+                        SongListItem(
                     song = song,
                     onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
                     onGoToAlbum = { actions.onNavigate(ScreenConfig.collection(it)) },
@@ -395,7 +436,7 @@ private fun PlaylistSongList(
                             stiffness = Spring.StiffnessMediumLow,
                         ),
                     ),
-                )
+                )                }
             }
 
             if (state.hasMore) {
@@ -431,7 +472,43 @@ internal data class PlaylistInfoPanelControls(
     val onToggleAutoSync: ((Boolean) -> Unit)? = null,
     val canRename: Boolean = false,
     val showSettings: Boolean = false,
+    val sortMode: PlaylistSortMode = PlaylistSortMode.MANUAL,
+    val onSortChange: ((PlaylistSortMode) -> Unit)? = null,
 )
+
+@Composable
+private fun PlaylistSortMode.label(): String = stringResource(
+    when (this) {
+        PlaylistSortMode.TOP_RATED -> Res.string.playlist_sort_top_rated
+        PlaylistSortMode.MANUAL -> Res.string.playlist_sort_manual
+        PlaylistSortMode.RECENT_FIRST -> Res.string.playlist_sort_recent_first
+        PlaylistSortMode.OLDEST_FIRST -> Res.string.playlist_sort_oldest_first
+        PlaylistSortMode.TITLE -> Res.string.playlist_sort_title
+        PlaylistSortMode.ARTIST -> Res.string.playlist_sort_artist
+        PlaylistSortMode.ALBUM -> Res.string.playlist_sort_album
+    }
+)
+
+@Composable
+private fun PlaylistSortButton(sortMode: PlaylistSortMode, onSortChange: (PlaylistSortMode) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        PButtonIcon(onClick = { expanded = true }) {
+            Icon(Icons.Filled.Sort, contentDescription = stringResource(Res.string.playlist_sort))
+        }
+        AppMenu(expanded = expanded, onDismissRequest = { expanded = false }, grouped = false) {
+            PlaylistSortMode.entries.forEach { mode ->
+                DropdownMenuItem(
+                    text = { Text(mode.label()) },
+                    onClick = { onSortChange(mode); expanded = false },
+                    leadingIcon = {
+                        if (mode == sortMode) Icon(Icons.Filled.Check, null)
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 internal fun PlaylistInfoPanel(
@@ -602,5 +679,15 @@ internal fun PlaylistInfoPanel(
         isFullyDownloaded = isFullyDownloaded(),
         onDownloadClick = onDownloadClick,
     )
+
+    if (controls.onSortChange != null) {
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            PlaylistSortButton(sortMode = controls.sortMode, onSortChange = controls.onSortChange)
+        }
+    }
 
 }

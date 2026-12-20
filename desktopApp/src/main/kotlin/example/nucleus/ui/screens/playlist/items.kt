@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -377,6 +378,7 @@ internal fun SongListItem(
     /** Si no es null, sustituye el botón `...` por un botón para añadir la canción. */
     onAddToPlaylist: (() -> Unit)? = null,
     isAddingToPlaylist: Boolean = false,
+    dragHandleModifier: Modifier? = null,
     modifier: Modifier = Modifier,
 ) {
     val downloadViewModel = LocalDownloadViewModel.current
@@ -435,6 +437,20 @@ internal fun SongListItem(
                         }
                     },
                     thumbnailContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (dragHandleModifier != null) {
+                                Box(
+                                    modifier = dragHandleModifier.size(28.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.DragIndicator, null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(4.dp))
+                            }
                         Box(
                             modifier = Modifier.width(thumbSize)
                                 .pointerHoverIcon(PointerIcon.Hand)
@@ -491,6 +507,7 @@ internal fun SongListItem(
                                     }
                                 }
                             }
+                        }
                         }
                     },
                     trailingContent = {
