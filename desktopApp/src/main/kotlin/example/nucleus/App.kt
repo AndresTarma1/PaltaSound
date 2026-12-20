@@ -24,6 +24,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import com.metrolist.innertube.models.YTItem
 import androidx.compose.ui.input.key.type
@@ -143,6 +145,8 @@ import example.nucleus.utils.SyncUtils
 import example.nucleus.utils.NativeMemoryTrimmer
 import example.nucleus.utils.WorkingSetTrimmer
 import example.nucleus.utils.cipher.PlayerPipelineWarmup
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import example.nucleus.viewmodels.AppViewModel
@@ -227,6 +231,20 @@ fun NucleusApplicationScope.App(
     var fullscreenRestoreSize by remember { mutableStateOf(windowState.size) }
     var fullscreenRestorePosition by remember { mutableStateOf(windowState.position) }
     val fullscreenCoverAlpha = remember { Animatable(0f) }
+
+    // Espera a que Tao termine de aplicar el nuevo placement/tamaño antes de
+    // desvelar la cortina: el cambio nativo va en dos pasos (redimensiona,
+    // cambia el placement y asienta) y desvelar tras un delay fijo dejaba
+    // ver frames partidos (superficie a medio redimensionar).
+    val waitForWindowStable: suspend () -> Unit = {
+        withTimeoutOrNull(900) {
+            snapshotFlow { windowState.size to windowState.placement }
+                .distinctUntilChanged()
+                .debounce(120)
+                .first()
+        }
+        repeat(2) { withFrameNanos { } }
+    }
     var fullscreenToggleInProgress by remember { mutableStateOf(false) }
     val fullscreenTestState = WindowFullscreenTestState(
         isFullscreen = windowState.placement == WindowPlacement.Fullscreen,
@@ -255,8 +273,7 @@ fun NucleusApplicationScope.App(
                         windowState.placement = WindowPlacement.Fullscreen
                     }
                     // Dejar que se aplique el nuevo tamaño y se pinte debajo de la cortina.
-                    repeat(3) { androidx.compose.runtime.withFrameNanos { } }
-                    kotlinx.coroutines.delay(60)
+                    waitForWindowStable()
                     fullscreenCoverAlpha.animateTo(
                         targetValue = 0f,
                         animationSpec = tween(220, easing = FastOutSlowInEasing),
@@ -357,8 +374,7 @@ fun NucleusApplicationScope.App(
                 animationSpec = tween(100, easing = FastOutSlowInEasing),
             )
             windowState.placement = target
-            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
-            delay(40)
+            waitForWindowStable()
             fullscreenCoverAlpha.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(140, easing = FastOutSlowInEasing),
@@ -396,8 +412,7 @@ fun NucleusApplicationScope.App(
                 windowState.size = restoreSize
                 windowState.position = restorePosition
             }
-            repeat(3) { androidx.compose.runtime.withFrameNanos { } }
-            delay(40)
+            waitForWindowStable()
             fullscreenCoverAlpha.animateTo(
                 targetValue = 0f,
                 animationSpec = tween(140, easing = FastOutSlowInEasing),
