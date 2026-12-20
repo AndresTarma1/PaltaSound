@@ -209,7 +209,16 @@ internal fun PlaylistWideLayout(
                 )
             }
 
-            PlaylistSongList(
+            Column(modifier = Modifier.weight(1f)) {
+                if (controls.onSortChange != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        PlaylistSortButton(sortMode = controls.sortMode, onSortChange = controls.onSortChange)
+                    }
+                }
+                PlaylistSongList(
                 modifier = Modifier.weight(1f),
                 listState = listState,
                 state = state,
@@ -219,7 +228,8 @@ internal fun PlaylistWideLayout(
                 onSelectionChange = onSelectionChange,
                 onClearSelection = onClearSelection,
                 onSongPlay = onSongPlay,
-            )
+                )
+            }
         }
 
         AppVerticalScrollbar(
@@ -291,6 +301,17 @@ internal fun PlaylistCompactLayout(
                         onDownloadClick = onDownloadClick,
                     )
                     Spacer(Modifier.height(12.dp))
+                }
+            }
+
+            if (controls.onSortChange != null) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        PlaylistSortButton(sortMode = controls.sortMode, onSortChange = controls.onSortChange)
+                    }
                 }
             }
 
@@ -680,14 +701,5 @@ internal fun PlaylistInfoPanel(
         onDownloadClick = onDownloadClick,
     )
 
-    if (controls.onSortChange != null) {
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            PlaylistSortButton(sortMode = controls.sortMode, onSortChange = controls.onSortChange)
-        }
-    }
 
 }
