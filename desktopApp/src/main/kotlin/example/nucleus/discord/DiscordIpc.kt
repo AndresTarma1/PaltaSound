@@ -118,12 +118,21 @@ class DiscordIpc(private val appId: String) {
     }
 
     fun stop() {
-        runCatching { pipe?.close() }
+        val toClose = pipe
         pipe = null
         loopJob?.cancel()
         loopJob = null
         _connected.value = false
         lastSentFrame = null
+        // El cierre nunca es síncrono en el hilo llamante: en Windows,
+        // raf.close() con la lectura pendiente del runLoop bloquea el hilo
+        // hasta que la lectura termina (al salir, cleanUpAndExit corría en
+        // el hilo de UI y el event loop de Tao quedaba congelado en close0).
+        // Se cierra en IO; en la salida, el halt(0) posterior reclama el
+        // handle igualmente.
+        if (toClose != null) {
+            scope.launch { runCatching { toClose.close() } }
+        }
     }
 
     /** Publica o actualiza la actividad (coalesce + dedup; reintenta al reconectar). */
