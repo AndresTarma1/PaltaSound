@@ -106,11 +106,7 @@ internal fun NowPlayingIconTabs(
                 ToggleButton(
                     checked = selected,
                     onCheckedChange = { checked -> if (checked) onTabSelected(tab) },
-                    shapes = ToggleButtonShapes(
-                        shape = segmentShape,
-                        pressedShape = segmentShape,
-                        checkedShape = segmentShape,
-                    ),
+                    shapes = segmentShape,
                     colors = ToggleButtonDefaults.colors(
                         containerColor = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         contentColor = colorScheme.onSurfaceVariant,
@@ -121,15 +117,15 @@ internal fun NowPlayingIconTabs(
                     border = null,
                     contentPadding = PaddingValues(horizontal = if (showLabels) 12.dp else 0.dp),
                     modifier = Modifier
-                        .then(if (showLabels) Modifier else Modifier.width(44.dp))
-                        .height(36.dp)
+                        .then(if (showLabels) Modifier else Modifier.width(48.dp))
+                        .height(40.dp)
                         .semantics { role = Role.RadioButton }
                         .pointerHoverIcon(PointerIcon.Hand),
                 ) {
                     Icon(
                         imageVector = tabIcon(tab),
                         contentDescription = if (showLabels) null else label,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                     if (showLabels) {
                         Spacer(Modifier.width(8.dp))
@@ -146,23 +142,12 @@ internal fun NowPlayingIconTabs(
     }
 }
 
-private fun tabSegmentShape(index: Int, count: Int): RoundedCornerShape {
-    val outer = 12.dp
-    val inner = 4.dp
+@Composable
+private fun tabSegmentShape(index: Int, count: Int): ToggleButtonShapes {
     return when {
-        count <= 1 -> RoundedCornerShape(outer)
-        index == 0 -> RoundedCornerShape(
-            topStart = outer,
-            bottomStart = outer,
-            topEnd = inner,
-            bottomEnd = inner,
-        )
-        index == count - 1 -> RoundedCornerShape(
-            topStart = inner,
-            bottomStart = inner,
-            topEnd = outer,
-            bottomEnd = outer,
-        )
-        else -> RoundedCornerShape(inner)
+        count <= 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+        index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+        index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
     }
 }

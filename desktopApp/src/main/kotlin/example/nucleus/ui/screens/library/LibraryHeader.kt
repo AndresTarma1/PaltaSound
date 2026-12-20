@@ -369,13 +369,7 @@ internal fun LibraryHeader(
                 val listActive = state.viewMode == LibraryViewMode.LIST
                 val listLabel = stringResource(Res.string.library_view_list)
                 val gridLabel = stringResource(Res.string.library_view_grid)
-                // Misma forma y alto para los dos segmentos: sin morph a círculo
-                // al marcar (era lo que descuadraba el grupo).
-                val toggleShapes = ToggleButtonShapes(
-                    shape = RoundedCornerShape(12.dp),
-                    pressedShape = RoundedCornerShape(12.dp),
-                    checkedShape = RoundedCornerShape(12.dp),
-                )
+
 
                 FlexBox(
                     modifier = Modifier.padding(horizontal= 8.dp),
@@ -389,7 +383,7 @@ internal fun LibraryHeader(
                     ToggleButton(
                         checked = listActive,
                         onCheckedChange = { actions.onViewModeChange(LibraryViewMode.LIST) },
-                        shapes = toggleShapes,
+                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier.width(48.dp).height(40.dp).semantics { role = Role.RadioButton },
                     ){
@@ -399,7 +393,7 @@ internal fun LibraryHeader(
                     ToggleButton(
                         checked = !listActive,
                         onCheckedChange = { actions.onViewModeChange(LibraryViewMode.GRID) },
-                        shapes = toggleShapes,
+                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier.width(48.dp).height(40.dp).semantics { role = Role.RadioButton },
                     ){
