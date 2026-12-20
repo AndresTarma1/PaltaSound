@@ -81,13 +81,9 @@ internal fun NowPlayingIconTabs(
 
     Surface(
         shape = AppShapes.extraLarge,
-        color = colorScheme.surfaceContainer.copy(alpha = 0.5f),
+        color = Color.Transparent,
         tonalElevation = 0.dp,
-        modifier = modifier.border(
-            width = 0.5.dp,
-            color = colorScheme.outlineVariant.copy(alpha = 0.3f),
-            shape = AppShapes.extraLarge,
-        ),
+        modifier = modifier,
     ) {
         FlexBox(
             modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
@@ -116,11 +112,13 @@ internal fun NowPlayingIconTabs(
                         checkedShape = segmentShape,
                     ),
                     colors = ToggleButtonDefaults.colors(
-                        containerColor = Color.Transparent,
+                        containerColor = colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         contentColor = colorScheme.onSurfaceVariant,
                         checkedContainerColor = colorScheme.primaryContainer,
                         checkedContentColor = colorScheme.onPrimaryContainer,
                     ),
+                    elevation = null,
+                    border = null,
                     contentPadding = PaddingValues(horizontal = if (showLabels) 12.dp else 0.dp),
                     modifier = Modifier
                         .then(if (showLabels) Modifier else Modifier.width(44.dp))
