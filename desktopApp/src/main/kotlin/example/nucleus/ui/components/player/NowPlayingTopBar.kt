@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.*
 import example.nucleus.generated.resources.Res
-import example.nucleus.ui.components.common.PButtonToggle
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
@@ -79,7 +78,6 @@ internal fun NowPlayingIconTabs(
     val showInfoTab by LocalUserPreferences.current.showSongInfoPanel.collectAsState(false)
     val visibleTabs = NowPlayingTab.entries.filter { it != NowPlayingTab.INFO || showInfoTab }
     val colorScheme = MaterialTheme.colorScheme
-    val tabsHaze = LocalRailHaze.current ?: LocalContentHaze.current
 
     Surface(
         shape = AppShapes.extraLarge,
@@ -91,12 +89,16 @@ internal fun NowPlayingIconTabs(
             shape = AppShapes.extraLarge,
         ),
     ) {
-        Row(
+        FlexBox(
             modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            config = {
+                direction(FlexDirection.Row)
+                wrap(FlexWrap.Wrap)
+                columnGap(ButtonGroupDefaults.ConnectedSpaceBetween)
+                rowGap(2.dp)
+            },
         ) {
-            visibleTabs.forEach { tab ->
+            visibleTabs.forEachIndexed { index, tab ->
                 val selected = tab == selectedTab
                 val label = when (tab) {
                     NowPlayingTab.COVER -> coverLabel
@@ -104,20 +106,32 @@ internal fun NowPlayingIconTabs(
                     NowPlayingTab.QUEUE -> if (queueCount > 0) "$queueLabel · $queueCount" else queueLabel
                     NowPlayingTab.INFO -> infoLabel
                 }
-                PButtonToggle(
+                val segmentShape = tabSegmentShape(index, visibleTabs.size)
+                ToggleButton(
                     checked = selected,
                     onCheckedChange = { checked -> if (checked) onTabSelected(tab) },
+                    shapes = ToggleButtonShapes(
+                        shape = segmentShape,
+                        pressedShape = segmentShape,
+                        checkedShape = segmentShape,
+                    ),
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = Color.Transparent,
+                        contentColor = colorScheme.onSurfaceVariant,
+                        checkedContainerColor = colorScheme.primaryContainer,
+                        checkedContentColor = colorScheme.onPrimaryContainer,
+                    ),
+                    contentPadding = PaddingValues(horizontal = if (showLabels) 12.dp else 0.dp),
                     modifier = Modifier
-                        .then(if (showLabels) Modifier else Modifier.width(40.dp))
-                        .height(32.dp)
+                        .then(if (showLabels) Modifier else Modifier.width(44.dp))
+                        .height(36.dp)
                         .semantics { role = Role.RadioButton }
                         .pointerHoverIcon(PointerIcon.Hand),
-                    hazeState = tabsHaze,
                 ) {
                     Icon(
                         imageVector = tabIcon(tab),
                         contentDescription = if (showLabels) null else label,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     if (showLabels) {
                         Spacer(Modifier.width(8.dp))
@@ -131,5 +145,26 @@ internal fun NowPlayingIconTabs(
                 }
             }
         }
+    }
+}
+
+private fun tabSegmentShape(index: Int, count: Int): RoundedCornerShape {
+    val outer = 12.dp
+    val inner = 4.dp
+    return when {
+        count <= 1 -> RoundedCornerShape(outer)
+        index == 0 -> RoundedCornerShape(
+            topStart = outer,
+            bottomStart = outer,
+            topEnd = inner,
+            bottomEnd = inner,
+        )
+        index == count - 1 -> RoundedCornerShape(
+            topStart = inner,
+            bottomStart = inner,
+            topEnd = outer,
+            bottomEnd = outer,
+        )
+        else -> RoundedCornerShape(inner)
     }
 }
