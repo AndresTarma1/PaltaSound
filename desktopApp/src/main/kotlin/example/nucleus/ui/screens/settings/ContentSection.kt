@@ -20,8 +20,8 @@ import org.koin.compose.koinInject
 
 /**
  * Contenido: cuenta, idioma/región y contenido visible. Lo que antes vivía
- * repartido entre Biblioteca (cuenta), Aplicación (idioma y región) y
- * Audio («Solo canciones»).
+ * repartido entre Biblioteca (cuenta), Aplicación (idioma y región),
+ * Audio («Solo canciones») y Navegación (secciones de Inicio).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -85,4 +85,6 @@ fun ContentSettingsGroup(onOpenAccount: () -> Unit) {
             onCheckedChange = { audioViewModel.setHideVideoSongs(it) }
         )
     }
+
+    HomeCustomizationSettingsGroup()
 }

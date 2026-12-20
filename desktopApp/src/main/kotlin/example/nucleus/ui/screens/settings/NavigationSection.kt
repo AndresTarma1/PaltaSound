@@ -34,8 +34,6 @@ import example.nucleus.generated.resources.settings_rail_indicator
 import example.nucleus.generated.resources.settings_rail_labels
 import example.nucleus.generated.resources.settings_rail_translucent
 import example.nucleus.generated.resources.settings_rail_translucent_subtitle
-import example.nucleus.generated.resources.settings_sec_home
-import example.nucleus.generated.resources.settings_tab_navigation
 import example.nucleus.ui.components.RailStyleDiagram
 import example.nucleus.ui.components.VisualChoiceGrid
 import example.nucleus.ui.screens.shared.displayName
@@ -44,10 +42,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-private enum class NavigationSettingsTab {
-    RAIL,
-    HOME,
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,104 +53,86 @@ fun NavigationSettingsGroup() {
     val shellScope = rememberCoroutineScope()
     val railAutoHide by viewModel.navigationRailAutoHide.collectAsState()
     val railTranslucent by viewModel.navigationRailTranslucent.collectAsState()
-    var tab by remember { mutableStateOf(NavigationSettingsTab.RAIL) }
-
-    SettingsTabBar(
-        tabs = listOf(
-            NavigationSettingsTab.RAIL to stringResource(Res.string.settings_tab_navigation),
-            NavigationSettingsTab.HOME to stringResource(Res.string.settings_sec_home),
-        ),
-        selected = tab,
-        onSelect = { tab = it },
-    )
-
-    when (tab) {
-        NavigationSettingsTab.RAIL -> {
-            SettingsGroup(
-                title = {
-                    Text(
-                        stringResource(Res.string.navigation_rail),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                    )
-                },
-                colors = colors,
-            ) {
-                val railStyleOptions = NavigationRailStyle.entries
-                Text(
-                    stringResource(Res.string.navigation_rail_style),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                )
-                VisualChoiceGrid(
-                    count = railStyleOptions.size,
-                    selectedIndex = railStyleOptions.indexOf(themeConfig.layout.navigationRailStyle),
-                    onSelect = { index ->
-                        shellScope.launch {
-                            themeConfigRepository.update { cfg ->
-                                cfg.copy(layout = cfg.layout.copy(navigationRailStyle = railStyleOptions[index]))
-                            }
-                        }
-                    },
-                    label = { railStyleOptions[it].displayName() },
-                ) { RailStyleDiagram(railStyleOptions[it]) }
-                if (themeConfig.layout.navigationRailStyle == NavigationRailStyle.FAB) {
-                    Text(
-                        stringResource(Res.string.design_rail_fab_note),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.navigation_rail),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        val railStyleOptions = NavigationRailStyle.entries
+        Text(
+            stringResource(Res.string.navigation_rail_style),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+        )
+        VisualChoiceGrid(
+            count = railStyleOptions.size,
+            selectedIndex = railStyleOptions.indexOf(themeConfig.layout.navigationRailStyle),
+            onSelect = { index ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailStyle = railStyleOptions[index]))
+                    }
                 }
-                SettingsSwitch(
-                    icon = { Icon(Icons.Rounded.Label, null) },
-                    title = { Text(stringResource(Res.string.settings_rail_labels)) },
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-                    colors = colors,
-                    state = themeConfig.layout.navigationRailAlwaysShowLabel,
-                    onCheckedChange = { enabled ->
-                        shellScope.launch {
-                            themeConfigRepository.update { cfg ->
-                                cfg.copy(layout = cfg.layout.copy(navigationRailAlwaysShowLabel = enabled))
-                            }
-                        }
-                    },
-                )
-                SettingsSwitch(
-                    icon = { Icon(Icons.Rounded.CheckCircle, null) },
-                    title = { Text(stringResource(Res.string.settings_rail_indicator)) },
-                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-                    colors = colors,
-                    state = themeConfig.layout.navigationRailShowIndicator,
-                    onCheckedChange = { enabled ->
-                        shellScope.launch {
-                            themeConfigRepository.update { cfg ->
-                                cfg.copy(layout = cfg.layout.copy(navigationRailShowIndicator = enabled))
-                            }
-                        }
-                    },
-                )
-                SettingsSwitch(
-                    icon = { Icon(Icons.Rounded.VisibilityOff, null) },
-                    title = { Text(stringResource(Res.string.settings_rail_autohide)) },
-                    subtitle = { Text(stringResource(Res.string.settings_rail_autohide_subtitle)) },
-                    shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-                    colors = colors,
-                    state = railAutoHide,
-                    onCheckedChange = { viewModel.setNavigationRailAutoHide(it) },
-                )
-                SettingsSwitch(
-                    icon = { Icon(Icons.Rounded.BlurOn, null) },
-                    title = { Text(stringResource(Res.string.settings_rail_translucent)) },
-                    subtitle = { Text(stringResource(Res.string.settings_rail_translucent_subtitle)) },
-                    shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-                    colors = colors,
-                    state = railTranslucent,
-                    onCheckedChange = { viewModel.setNavigationRailTranslucent(it) },
-                )
-            }
+            },
+            label = { railStyleOptions[it].displayName() },
+        ) { RailStyleDiagram(railStyleOptions[it]) }
+        if (themeConfig.layout.navigationRailStyle == NavigationRailStyle.FAB) {
+            Text(
+                stringResource(Res.string.design_rail_fab_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
-        NavigationSettingsTab.HOME -> {
-            HomeCustomizationSettingsGroup()
-        }
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Label, null) },
+            title = { Text(stringResource(Res.string.settings_rail_labels)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            colors = colors,
+            state = themeConfig.layout.navigationRailAlwaysShowLabel,
+            onCheckedChange = { enabled ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailAlwaysShowLabel = enabled))
+                    }
+                }
+            },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.CheckCircle, null) },
+            title = { Text(stringResource(Res.string.settings_rail_indicator)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            colors = colors,
+            state = themeConfig.layout.navigationRailShowIndicator,
+            onCheckedChange = { enabled ->
+                shellScope.launch {
+                    themeConfigRepository.update { cfg ->
+                        cfg.copy(layout = cfg.layout.copy(navigationRailShowIndicator = enabled))
+                    }
+                }
+            },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.VisibilityOff, null) },
+            title = { Text(stringResource(Res.string.settings_rail_autohide)) },
+            subtitle = { Text(stringResource(Res.string.settings_rail_autohide_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+            colors = colors,
+            state = railAutoHide,
+            onCheckedChange = { viewModel.setNavigationRailAutoHide(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.BlurOn, null) },
+            title = { Text(stringResource(Res.string.settings_rail_translucent)) },
+            subtitle = { Text(stringResource(Res.string.settings_rail_translucent_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            colors = colors,
+            state = railTranslucent,
+            onCheckedChange = { viewModel.setNavigationRailTranslucent(it) },
+        )
     }
 }
