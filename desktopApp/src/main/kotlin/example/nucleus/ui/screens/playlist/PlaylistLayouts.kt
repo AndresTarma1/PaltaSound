@@ -1,6 +1,7 @@
 package example.nucleus.ui.screens.playlist
 
 import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.common.PButtonTonal
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
@@ -514,8 +515,21 @@ private fun PlaylistSortMode.label(): String = stringResource(
 private fun PlaylistSortButton(sortMode: PlaylistSortMode, onSortChange: (PlaylistSortMode) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        PButtonIcon(onClick = { expanded = true }) {
-            Icon(Icons.Filled.Sort, contentDescription = stringResource(Res.string.playlist_sort))
+        // Botón etiquetado (patrón menu-button de M3): se ve el filtro actual
+        // sin abrir el menú; la flecha anuncia el desplegable.
+        PButtonTonal(
+            onClick = { expanded = true },
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Icon(Icons.Filled.Sort, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(sortMode.label(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(18.dp))
         }
         AppMenu(expanded = expanded, onDismissRequest = { expanded = false }, grouped = false) {
             PlaylistSortMode.entries.forEach { mode ->
