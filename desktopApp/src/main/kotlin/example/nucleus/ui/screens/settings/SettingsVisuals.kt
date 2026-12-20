@@ -24,6 +24,14 @@ import androidx.compose.ui.unit.dp
  * ToggleButtons que se ajusta al contenido y envuelve si no cabe, como los
  * controles del header de Biblioteca; no estira los botones a todo el ancho.
  */
+/** Forma de segmento conectado según la posición (patrón FlexBox + ToggleButton). */
+@Composable
+private fun connectedSegmentShape(index: Int, count: Int): ToggleButtonShapes = when {
+    count <= 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+    index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun <T> SettingsTabBar(
@@ -32,11 +40,6 @@ internal fun <T> SettingsTabBar(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val toggleShapes = ToggleButtonShapes(
-        shape = RoundedCornerShape(12.dp),
-        pressedShape = RoundedCornerShape(12.dp),
-        checkedShape = RoundedCornerShape(12.dp),
-    )
     FlexBox(
         modifier = modifier,
         config = {
@@ -46,11 +49,11 @@ internal fun <T> SettingsTabBar(
             rowGap(4.dp)
         },
     ) {
-        tabs.forEach { (value, label) ->
+        tabs.forEachIndexed { index, (value, label) ->
             ToggleButton(
                 checked = value == selected,
                 onCheckedChange = { onSelect(value) },
-                shapes = toggleShapes,
+                shapes = connectedSegmentShape(index, tabs.size),
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 modifier = Modifier
                     .height(40.dp)
