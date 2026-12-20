@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -109,6 +110,15 @@ fun QueueItem(
 
     var isHovered by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+
+    // Al soltar, el gesto de arrastre se queda con los eventos de puntero y el
+    // Exit de hover nunca llega: sin esto la fila conserva fondo, esquinas y
+    // botones de hover en su nueva posición.
+    var wasDragging by remember { mutableStateOf(isDragging) }
+    LaunchedEffect(isDragging) {
+        if (wasDragging && !isDragging) isHovered = false
+        wasDragging = isDragging
+    }
 
     val colorScheme = MaterialTheme.colorScheme
     val itemCorner = LocalDimens.current.itemCorner
@@ -224,7 +234,6 @@ fun QueueItem(
                 scaleX = grabScale
                 scaleY = grabScale
             }
-            .clip(itemShape)
             .clickable(onClick = onClick)
             .onPointerEvent(PointerEventType.Press) { event ->
                 if (event.buttons.isSecondaryPressed) {

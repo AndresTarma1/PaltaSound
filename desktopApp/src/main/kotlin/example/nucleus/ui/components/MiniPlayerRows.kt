@@ -4,7 +4,6 @@ package example.nucleus.ui.components
 
 import example.nucleus.ui.components.common.PButtonGlass
 
-import example.nucleus.ui.components.common.PButtonIconTonal
 import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.animation.AnimatedVisibility
@@ -35,7 +34,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,7 +77,6 @@ import example.nucleus.generated.resources.mp_collapse
 import example.nucleus.generated.resources.mp_error
 import example.nucleus.generated.resources.mp_expand
 import example.nucleus.generated.resources.mp_queue
-import example.nucleus.generated.resources.play_item
 import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
@@ -285,34 +282,22 @@ internal fun MiniPlayerCompactRow(
                 iconSize = 20.dp,
             )
 
-            PButtonIconTonal(
+            PlayerIconToggle(
                 hazeState = hazeState,
                 glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isOnNowPlaying,
                 onClick = onNowPlaying,
-                modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = if (isOnNowPlaying) {
-                        colorScheme.primaryContainer
-                    } else {
-                        colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                    },
-                    contentColor = if (isOnNowPlaying) {
-                        colorScheme.onPrimaryContainer
-                    } else {
-                        colorScheme.onSurfaceVariant
-                    },
+                imageVector = if (isOnNowPlaying) {
+                    Icons.Rounded.ExpandMore
+                } else {
+                    Icons.Rounded.ExpandLess
+                },
+                contentDescription = stringResource(
+                    if (isOnNowPlaying) Res.string.mp_collapse else Res.string.mp_expand
                 ),
-            ) {
-                Icon(
-                    imageVector = if (isOnNowPlaying) {
-                        Icons.Rounded.ExpandMore
-                    } else {
-                        Icons.Rounded.ExpandLess
-                    },
-                    contentDescription = stringResource(Res.string.mp_expand),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+                size = 36.dp,
+                iconSize = 20.dp,
+            )
         }
     }
 }
@@ -507,34 +492,22 @@ internal fun MiniPlayerWideRow(
                 iconSize = 22.dp,
             )
 
-            PButtonIconTonal(
+            PlayerIconToggle(
                 hazeState = hazeState,
                 glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isOnNowPlaying,
                 onClick = onNowPlaying,
-                modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = if (isOnNowPlaying) {
-                        colorScheme.primaryContainer
-                    } else {
-                        colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-                    },
-                    contentColor = if (isOnNowPlaying) {
-                        colorScheme.onPrimaryContainer
-                    } else {
-                        colorScheme.onSurfaceVariant
-                    },
+                imageVector = if (isOnNowPlaying) {
+                    Icons.Rounded.ExpandMore
+                } else {
+                    Icons.Rounded.ExpandLess
+                },
+                contentDescription = stringResource(
+                    if (isOnNowPlaying) Res.string.mp_collapse else Res.string.mp_expand
                 ),
-            ) {
-                Icon(
-                    imageVector = if (isOnNowPlaying) {
-                        Icons.Rounded.ExpandMore
-                    } else {
-                        Icons.Rounded.ExpandLess
-                    },
-                    contentDescription = stringResource(Res.string.play_item),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+                size = 40.dp,
+                iconSize = 22.dp,
+            )
         }
     }
 }
