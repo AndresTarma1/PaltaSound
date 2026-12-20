@@ -65,7 +65,7 @@ internal fun NowPlayingWideBody(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             PlayerProgressRow()
-            PlayerTransportRow(compact = true)
+            PlayerTransportRow()
         }
     }
     val splitSpec: FiniteAnimationSpec<Float> = if (animationsEnabled) {

@@ -244,7 +244,7 @@ internal fun NowPlayingCompactBody(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                PlayerTransportRow(compact = true)
+                PlayerTransportRow()
                 // Se usa el botón que despliega el slider en un popup, que en el
                 // layout ancho ya está en uso.
                 Spacer(Modifier.width(4.dp))
