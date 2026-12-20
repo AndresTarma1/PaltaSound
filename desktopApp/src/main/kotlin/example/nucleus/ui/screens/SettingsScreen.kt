@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -306,14 +305,9 @@ private fun SettingsSectionRow(
     val colorScheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val topRadius by animateDpAsState(
-        targetValue = if (first || pressed) 20.dp else 5.dp,
-        label = "sectionTop",
-    )
-    val bottomRadius by animateDpAsState(
-        targetValue = if (last || pressed) 20.dp else 5.dp,
-        label = "sectionBottom",
-    )
+    // Sin morph de esquinas: la forma solo depende de la posición en la lista.
+    val topRadius = if (first) 20.dp else 5.dp
+    val bottomRadius = if (last) 20.dp else 5.dp
     val containerColor by animateColorAsState(
         targetValue = when {
             pressed -> colorScheme.surfaceContainerHighest

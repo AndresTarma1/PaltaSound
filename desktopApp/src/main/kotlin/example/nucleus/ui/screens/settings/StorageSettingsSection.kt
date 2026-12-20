@@ -1,11 +1,5 @@
 package example.nucleus.ui.screens.settings
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -122,26 +116,11 @@ fun StorageSettingsSection() {
 private fun StorageHero(usage: StorageUsage?, refreshing: Boolean, onRefresh: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val total = usage?.totalBytes ?: 0L
-    val imageFraction by animateFloatAsState(
-        if (total > 0) usage!!.imageCacheBytes.toFloat() / total else 0f,
-        tween(600), label = "storageImages",
-    )
-    val songFraction by animateFloatAsState(
-        if (total > 0) usage!!.songsBytes.toFloat() / total else 0f,
-        tween(600), label = "storageSongs",
-    )
-    val dbFraction by animateFloatAsState(
-        if (total > 0) usage!!.databaseBytes.toFloat() / total else 0f,
-        tween(600), label = "storageDb",
-    )
-    val apiFraction by animateFloatAsState(
-        if (total > 0) usage!!.apiCacheBytes.toFloat() / total else 0f,
-        tween(600), label = "storageApi",
-    )
-    val logFraction by animateFloatAsState(
-        if (total > 0) usage!!.logsBytes.toFloat() / total else 0f,
-        tween(600), label = "storageLogs",
-    )
+    val imageFraction = if (total > 0) usage!!.imageCacheBytes.toFloat() / total else 0f
+    val songFraction = if (total > 0) usage!!.songsBytes.toFloat() / total else 0f
+    val dbFraction = if (total > 0) usage!!.databaseBytes.toFloat() / total else 0f
+    val apiFraction = if (total > 0) usage!!.apiCacheBytes.toFloat() / total else 0f
+    val logFraction = if (total > 0) usage!!.logsBytes.toFloat() / total else 0f
 
     Surface(
         modifier = Modifier.fillMaxWidth().border(1.dp, scheme.outlineVariant.copy(alpha = 0.35f), AppShapes.extraLarge),
@@ -165,14 +144,12 @@ private fun StorageHero(usage: StorageUsage?, refreshing: Boolean, onRefresh: ()
                 }
             }
             Spacer(Modifier.height(8.dp))
-            AnimatedContent(targetState = usage, label = "storageTotal") { value ->
-                Text(
-                    text = if (value == null) stringResource(Res.string.storage_calculating) else formatBytes(value.totalBytes),
+            Text(
+                    text = if (usage == null) stringResource(Res.string.storage_calculating) else formatBytes(usage.totalBytes),
                     style = MaterialTheme.typography.displayLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onSurface,
                 )
-            }
             Spacer(Modifier.height(18.dp))
             Row(
                 modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(scheme.surfaceContainerHighest),
@@ -223,7 +200,7 @@ private fun StorageBreakdown(usage: StorageUsage?) {
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
-            AnimatedVisibility(visible = usage != null, enter = fadeIn(tween(400)), exit = fadeOut(tween(150))) {
+            if (usage != null) {
                 Column {
                     StorageBreakdownRow(Icons.Rounded.Image, stringResource(Res.string.storage_images), stringResource(Res.string.storage_images_subtitle), usage?.imageCacheBytes?.let(::formatBytes) ?: "—", StorageImageColor)
                     StorageBreakdownRow(Icons.Rounded.MusicNote, stringResource(Res.string.storage_songs), stringResource(Res.string.storage_songs_subtitle) + (usage?.let { " · " + it.songCount + " " + stringResource(Res.string.storage_files_count) } ?: ""), usage?.let { formatBytes(it.songsBytes) } ?: "—", StorageSongColor)
