@@ -198,7 +198,6 @@ fun NavigationDesktop(
     val appBgStyle by userPreferences.appBackgroundStyle.collectAsState(
         initialThemeConfig.surface.appBackground
     )
-    val blurEffectEnabled by userPreferences.blurEffectEnabled.collectAsState(true)
     val railAutoHide by userPreferences.navigationRailAutoHide.collectAsState(false)
     val railTranslucent by userPreferences.navigationRailTranslucent.collectAsState(true)
     val reduceTransparency by userPreferences.reduceTransparency.collectAsState(false)
@@ -228,8 +227,8 @@ fun NavigationDesktop(
     // Estado exclusivo del rail: fuente única = caja del contenido. Compartir
     // contentHazeState con la capa de fondo diluía la muestra a un color plano.
     val railContentHazeState = rememberHazeState()
-    val effectiveBlurEnabled = blurEffectEnabled && !forceSolid
-    val railHazeState = if (effectiveBlurEnabled && effectiveRailTranslucent) railContentHazeState else null
+    // Un solo ajuste: «Rail translúcido» activo = el rail desenfoca con Haze.
+    val railHazeState = if (effectiveRailTranslucent) railContentHazeState else null
 
     LaunchedEffect(appMode) {
         if (!musicChrome) { isQueueVisible = false; onListenTogetherPanelOpenChange(false) }

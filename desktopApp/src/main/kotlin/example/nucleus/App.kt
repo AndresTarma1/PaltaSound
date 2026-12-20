@@ -532,10 +532,9 @@ fun NucleusApplicationScope.App(
     // Fuentes Haze: solo se adjuntan si algun consumidor las va a usar (glass o
     // blur de rail/FAB). Sin consumidor, Haze trackea el dano por frame en el
     // hilo main igualmente (LayerDamageTracker en las muestras JFR).
-    val blurEffectEnabled by userPreferences.blurEffectEnabled.collectAsState(true)
     val railTranslucent by userPreferences.navigationRailTranslucent.collectAsState(true)
     val navigationRailStyle by userPreferences.navigationRailStyle.collectAsState(NavigationRailStyle.DEFAULT)
-    val hazeBlurActive = blurEffectEnabled && railTranslucent && !forceSolidBackground
+    val hazeBlurActive = railTranslucent && !forceSolidBackground
     val hazeContentActive = effectiveLiquidGlass || hazeBlurActive || navigationRailStyle == NavigationRailStyle.FAB
 
     // Ajustes del material (sliders de Ajustes → preview en vivo).
@@ -583,7 +582,6 @@ fun NucleusApplicationScope.App(
             userPreferences.miniPlayerStyle,
             userPreferences.miniPlayerBackgroundStyle,
             userPreferences.liquidGlassEnabled,
-            userPreferences.blurEffectEnabled,
             userPreferences.animationsEnabled,
             userPreferences.motionProfile,
             userPreferences.reduceTransparency,
