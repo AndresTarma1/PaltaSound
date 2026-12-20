@@ -985,6 +985,7 @@
     <string name="settings_sec_quality">Calidad de audio</string>
     <string name="settings_sec_streaming">Streaming</string>
     <string name="settings_sec_content">Contenido</string>
+    <string name="settings_sec_filters">Filtros</string>
     <string name="settings_sec_image">Imagen</string>
     <string name="settings_sec_transitions">Transiciones</string>
     <string name="settings_sec_controls">Controles</string>
