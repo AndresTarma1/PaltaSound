@@ -129,6 +129,10 @@ private object EarlySingleInstanceGuard {
 fun main(args: Array<String>) {
     EarlySingleInstanceGuard.acquireOrExit()
 
+    // Barrido asíncrono de la caché de imágenes: fuera las entradas truncadas
+    // (descargas cortadas) antes de crear el ImageLoader.
+    CoilSetup.sweepCorruptImageCacheAsync()
+
     // La distribución JVM recibe este límite por jvmArgs (16M), pero la Native Image no
     // tiene .cfg de lanzador: sin esto, Nucleus usa su default de 256M para el caché de
     // recursos GPU de Skia. Se fija antes de crear cualquier contexto Skia.
