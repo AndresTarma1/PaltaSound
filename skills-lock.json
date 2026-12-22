@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "compose-expert": {
+      "commit": "6e838c050468b8e4c1988f121033775326d38f20",
+      "computedHash": "c6b42b077db5f5f1eb5f388b654e9c01949b1fbe669066a46985b6b451f65439",
+      "installMode": "copy",
+      "skillPath": "skills/compose-expert/SKILL.md",
+      "source": "aldefy/compose-skill",
+      "sourceType": "github"
+    },
+    "material-design-3": {
+      "commit": "2e5acea3cc53b786a2d925f401ab3ec310feb95b",
+      "computedHash": "e09c6d2715c83890b5f8e64a4ef4a01b4294b20c3abc1aa296548727d71fa275",
+      "installMode": "copy",
+      "skillPath": "SKILL.md",
+      "source": "gdlbo/material-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
