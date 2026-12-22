@@ -1,6 +1,12 @@
 package example.nucleus.ui.components
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,7 +26,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -52,6 +67,8 @@ fun SlimSlider(
         label = "slimThumb",
     )
     val fraction = value.coerceIn(0f, 1f)
+    val focusInteraction = remember { MutableInteractionSource() }
+    val kbFocused by focusInteraction.collectIsFocusedAsState()
     val thumbRadiusPx = with(density) { (thumbDiameter / 2).toPx() }
 
     // Mantener siempre la referencia más reciente de los callbacks
@@ -91,7 +108,50 @@ fun SlimSlider(
         Modifier
     }
 
-    BoxWithConstraints(modifier = modifier.height(20.dp).then(interaction)) {
+    BoxWithConstraints(
+        modifier = modifier
+            .height(32.dp)
+            .then(interaction)
+            .then(if (enabled) Modifier.focusable(interactionSource = focusInteraction) else Modifier)
+            .then(
+                if (enabled) {
+                    Modifier.onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) {
+                            false
+                        } else {
+                            val step = 0.02f
+                            when (event.key) {
+                                Key.DirectionRight, Key.DirectionUp -> {
+                                    currentOnValueChange((fraction + step).coerceIn(0f, 1f))
+                                    currentOnValueChangeFinished?.invoke()
+                                    true
+                                }
+                                Key.DirectionLeft, Key.DirectionDown -> {
+                                    currentOnValueChange((fraction - step).coerceIn(0f, 1f))
+                                    currentOnValueChangeFinished?.invoke()
+                                    true
+                                }
+                                Key.MoveHome -> {
+                                    currentOnValueChange(0f)
+                                    currentOnValueChangeFinished?.invoke()
+                                    true
+                                }
+                                Key.MoveEnd -> {
+                                    currentOnValueChange(1f)
+                                    currentOnValueChangeFinished?.invoke()
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
+                    }
+                } else Modifier
+            )
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(current = fraction, range = 0f..1f)
+                if (!enabled) disabled()
+            },
+    ) {
         val widthPx = with(density) { maxWidth.toPx() }
         // Recorrido útil insetado por el radio: el centro del thumb va de radio a
         // ancho-radio, así nunca se recorta en los extremos (antes: centro en 0/ancho).
@@ -105,7 +165,7 @@ fun SlimSlider(
                 .offset { IntOffset(insetPx.roundToInt(), 0) }
                 .width(with(density) { travelPx.toDp() })
                 .height(trackHeight)
-                .clip(RoundedCornerShape(50.dp))
+                .clip(AppShapes.control)
                 .background(inactiveColor)
         )
         val buffered = bufferedFraction.coerceIn(0f, 1f).coerceAtLeast(fraction)
@@ -116,7 +176,7 @@ fun SlimSlider(
                     .offset { IntOffset(insetPx.roundToInt(), 0) }
                     .width(with(density) { (travelPx * buffered).toDp() })
                     .height(trackHeight)
-                    .clip(RoundedCornerShape(50.dp))
+                    .clip(AppShapes.control)
                     .background(bufferedColor)
             )
         }
@@ -126,7 +186,7 @@ fun SlimSlider(
                 .offset { IntOffset(insetPx.roundToInt(), 0) }
                 .width(with(density) { (travelPx * fraction).toDp() })
                 .height(trackHeight)
-                .clip(RoundedCornerShape(50.dp))
+                .clip(AppShapes.control)
                 .background(activeColor)
         )
         if (thumbDiameter > 0.dp) {

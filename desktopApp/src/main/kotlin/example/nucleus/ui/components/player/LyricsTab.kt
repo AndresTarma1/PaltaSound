@@ -232,7 +232,7 @@ private fun LyricsLoadingState() {
                     modifier = Modifier
                         .fillMaxWidth(barFraction)
                         .height(22.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(AppShapes.small)
                         .background(shimmerBrush()),
                 )
             }

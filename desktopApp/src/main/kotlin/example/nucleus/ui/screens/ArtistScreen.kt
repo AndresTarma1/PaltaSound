@@ -104,6 +104,7 @@ fun ArtistScreenRoute(
         onOpenInBrowser = browsableId?.let { id ->
             { NativeDesktop.browse(URI("https://www.youtube.com/channel/$id")) }
         },
+        onRetry = { browseId?.let { viewModel.loadArtist(it) } },
         actions = remember(viewModel, playerViewModel, success) {
             ArtistScreenActions(
                 onToggleSave = { viewModel.toggleSave() },
@@ -141,6 +142,7 @@ fun ArtistScreen(
     onBack: () -> Unit,
     isSaved: Boolean = false,
     onOpenInBrowser: (() -> Unit)? = null,
+    onRetry: () -> Unit = {},
     actions: ArtistScreenActions,
     playerViewModel: PlayerViewModel
 ) {
@@ -170,6 +172,8 @@ fun ArtistScreen(
                     icon = Icons.Default.ErrorOutline,
                     title = stringResource(Res.string.something_went_wrong),
                     subtitle = uiState.message,
+                    actionLabel = stringResource(Res.string.retry),
+                    onAction = onRetry,
                 )
             }
         }

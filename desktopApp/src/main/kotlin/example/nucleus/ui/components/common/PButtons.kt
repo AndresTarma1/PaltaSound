@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.hoverable
@@ -18,6 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -64,13 +68,17 @@ private fun iconButtonContainer(
     baseAlpha: Float?,
     specular: Float?,
     refraction: Float?,
+    tooltip: String? = null,
+    showFocusRing: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     // Default 40dp first so caller .size() wins; M3 minimum disabled so 30dp stays 30dp.
     val hovered by interaction.collectIsHoveredAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val pressed by interaction.collectIsPressedAsState()
-    val base = modifier.then(Modifier.size(40.dp)).clip(shape)
-    val glassModifier = if (useGlass && hazeState != null) {
+    val isSelected = selected
+    val core = Modifier.size(40.dp).clip(shape)
+    val glassCore = if (useGlass && hazeState != null) {
         val style = rememberLiquidGlassControlStyle(
             shape = shape,
             selected = selected,
@@ -80,7 +88,7 @@ private fun iconButtonContainer(
             specular = specular,
             refraction = refraction,
         )
-        base.hazeGlass(
+        core.hazeGlass(
             input = HazeInput.Sources(hazeState),
             style = style,
             interactionSource = interaction,
@@ -88,30 +96,48 @@ private fun iconButtonContainer(
             // Transport appears/disappears with playback; don't morph glass on attach.
             memberTransition = GlassMemberTransition.None,
         )
-    } else base
-    Box(
-        modifier = glassModifier
-            .then(if (!useGlass) Modifier.background(materialContainer, shape) else Modifier)
-            // Hover de Material: el IconButton de M3 lo perdía al usar el contenedor propio.
-            .then(
-                if (!useGlass && enabled && (hovered || pressed)) {
-                    Modifier.background(materialContent.copy(alpha = if (pressed) 0.14f else 0.10f), shape)
-                } else Modifier
-            )
-            .then(if (!useGlass && border != null) Modifier.border(border, shape) else Modifier)
-            .hoverable(interactionSource = interaction, enabled = enabled)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .focusable(enabled = enabled, interactionSource = interaction)
-            .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default),
-        contentAlignment = Alignment.Center,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides materialContent) { content() }
+    } else core
+    // Sin fondo en foco: tras un clic el botón conserva el foco y ese fondo se leía
+    // como "seleccionado" permanente (p. ej. tras cerrar el menú de 3 puntos).
+    // El foco se sigue viendo con el borde inferior.
+    val buttonModifier = glassCore
+        .then(if (!useGlass) Modifier.background(materialContainer, shape) else Modifier)
+        // Hover de Material: el IconButton de M3 lo perdía al usar el contenedor propio.
+        .then(
+            if (!useGlass && enabled && (hovered || pressed)) {
+                Modifier.background(materialContent.copy(alpha = if (pressed) 0.14f else 0.10f), shape)
+            } else Modifier
+        )
+        .then(if (!useGlass && border != null) Modifier.border(border, shape) else Modifier)
+        .hoverable(interactionSource = interaction, enabled = enabled)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            role = Role.Button,
+            onClick = onClick,
+        )
+        .semantics {
+            if (isSelected) this.selected = true
+            if (tooltip != null) contentDescription = tooltip
+        }
+        .focusable(enabled = enabled, interactionSource = interaction)
+        .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
+    Box(modifier = modifier.then(buttonModifier), contentAlignment = Alignment.Center) {
+        if (tooltip != null) {
+            // El TooltipBox va DENTRO del botón: envolverlo por fuera rompía el
+            // align del caller (el parent data quedaba en el wrapper y el botón
+            // caía arriba a la izquierda).
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(tooltip) } },
+                state = rememberTooltipState(),
+            ) {
+                CompositionLocalProvider(LocalContentColor provides materialContent) { content() }
+            }
+        } else {
+            CompositionLocalProvider(LocalContentColor provides materialContent) { content() }
+        }
     }
 }
 
@@ -322,6 +348,8 @@ fun PButtonIcon(
     baseAlpha: Float? = null,
     specular: Float? = null,
     refraction: Float? = null,
+    tooltip: String? = null,
+    showFocusRing: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val shape = AppShapes.control
@@ -346,6 +374,8 @@ fun PButtonIcon(
         baseAlpha = baseAlpha,
         specular = specular,
         refraction = refraction,
+        tooltip = tooltip,
+        showFocusRing = showFocusRing,
         content = content,
     )
 }
@@ -362,6 +392,7 @@ fun PButtonIconFilled(
     selected: Boolean = false,
     glassContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     glassContentColor: Color = MaterialTheme.colorScheme.onSurface,
+    tooltip: String? = null,
     content: @Composable () -> Unit,
 ) {
     val shape = AppShapes.control
@@ -386,6 +417,7 @@ fun PButtonIconFilled(
         baseAlpha = null,
         specular = null,
         refraction = null,
+        tooltip = tooltip,
         content = content,
     )
 }
@@ -402,6 +434,7 @@ fun PButtonIconTonal(
     selected: Boolean = false,
     glassContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     glassContentColor: Color = MaterialTheme.colorScheme.onSurface,
+    tooltip: String? = null,
     content: @Composable () -> Unit,
 ) {
     val shape = AppShapes.control
@@ -426,6 +459,7 @@ fun PButtonIconTonal(
         baseAlpha = null,
         specular = null,
         refraction = null,
+        tooltip = tooltip,
         content = content,
     )
 }
@@ -443,6 +477,7 @@ fun PButtonIconOutline(
     selected: Boolean = false,
     glassContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     glassContentColor: Color = colors.contentColor,
+    tooltip: String? = null,
     content: @Composable () -> Unit,
 ) {
     val shape = AppShapes.control
@@ -467,6 +502,7 @@ fun PButtonIconOutline(
         baseAlpha = null,
         specular = null,
         refraction = null,
+        tooltip = tooltip,
         content = content,
     )
 }

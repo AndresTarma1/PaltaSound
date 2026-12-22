@@ -127,7 +127,7 @@ private fun SearchingContent(state: CsvImportState.Searching, onCancel: () -> Un
         )
         PButtonIcon(
             onClick = onCancel,
-            modifier = Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
         ) {
             Icon(
                 Icons.Default.Close,
@@ -148,13 +148,13 @@ private fun SearchingContent(state: CsvImportState.Searching, onCancel: () -> Un
     Spacer(Modifier.height(8.dp))
     LinearProgressIndicator(
         progress = { progress },
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50.dp)),
+        modifier = Modifier.fillMaxWidth().clip(AppShapes.control),
     )
     Spacer(Modifier.height(6.dp))
     Text(
         stringResource(Res.string.csv_import_found_count, state.found, state.total),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -182,7 +182,7 @@ private fun DoneContent(state: CsvImportState.Done, onDismiss: () -> Unit) {
         }
         PButtonIcon(
             onClick = onDismiss,
-            modifier = Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
         ) {
             Icon(
                 Icons.Default.Close,
@@ -212,7 +212,7 @@ private fun ErrorContent(message: String, onDismiss: () -> Unit) {
         )
         PButtonIcon(
             onClick = onDismiss,
-            modifier = Modifier.size(28.dp).pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.size(40.dp).pointerHoverIcon(PointerIcon.Hand),
         ) {
             Icon(
                 Icons.Default.Close,

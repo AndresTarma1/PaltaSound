@@ -166,7 +166,7 @@ internal fun MiniPlayerCompactRow(
                         )
                     } else {
                         drawArc(
-                            color = colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+                            color = colorScheme.onSurfaceVariant,
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,

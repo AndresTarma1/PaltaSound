@@ -90,8 +90,8 @@ val CollectionWideCoverSize: Dp = 240.dp
 /** Cover compartido en layout compacto. */
 val CollectionCompactCoverSize: Dp = 190.dp
 
-/** Ancho a partir del cual las colecciones usan el layout wide. */
-val CollectionCompactBreakpoint: Dp = 980.dp
+/** Ancho a partir del cual las colecciones usan el layout wide. Se mide sobre el contenido ya recortado por el rail; con ventana mínima de 900dp el valor anterior (980dp) dejaba el layout wide inalcanzable. 720dp = hero 300 + padding 48 + gap 40 + lista mínima ~320. */
+val CollectionCompactBreakpoint: Dp = 720.dp
 
 val CollectionWidePaddingStart: Dp = 48.dp
 val CollectionWidePaddingTop: Dp = 32.dp
@@ -254,7 +254,7 @@ fun CollectionHeroIconButton(
         selected = active,
         hazeState = hazeState,
         onClick = onClick,
-        enabled = enabled || isLoading,
+        enabled = enabled && !isLoading,
         modifier = modifier
             .size(CollectionHeroActionSize)
             .pointerHoverIcon(
@@ -263,8 +263,8 @@ fun CollectionHeroIconButton(
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = containerColor,
-            disabledContentColor = contentColor,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContentColor = contentColor.copy(alpha = 0.38f),
         ),
     ) {
         CollectionHeroIconContent(

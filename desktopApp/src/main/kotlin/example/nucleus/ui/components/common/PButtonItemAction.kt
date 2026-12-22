@@ -1,5 +1,6 @@
 package example.nucleus.ui.components.common
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ fun PButtonItemAction(
     fallbackContainer: Color? = null,
     fallbackContent: Color = contentTint,
     enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
     glass: PButtonGlass = PButtonGlass.Auto,
 ) = PButtonIcon(
     onClick = onClick,
@@ -35,5 +37,7 @@ fun PButtonItemAction(
     fallbackContainer = fallbackContainer ?: Color.Transparent,
     fallbackContent = fallbackContent,
     enabled = enabled,
+    interactionSource = interactionSource,
+    showFocusRing = false,
     glass = glass,
 )

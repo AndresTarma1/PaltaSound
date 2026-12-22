@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.glass
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -45,7 +46,7 @@ fun GlassAlertDialog(
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val useGlass = liquidGlass && hazeState != null
-    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(28.dp)
+    val glassShape = (shape as? RoundedCornerShape) ?: AppShapes.extraLarge
 
     val style = if (useGlass) {
         rememberLiquidGlassStyle(
@@ -95,7 +96,7 @@ fun GlassDialogSurface(
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val useGlass = liquidGlass && hazeState != null
-    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(28.dp)
+    val glassShape = (shape as? RoundedCornerShape) ?: AppShapes.extraLarge
 
     val style = if (useGlass) {
         rememberLiquidGlassStyle(

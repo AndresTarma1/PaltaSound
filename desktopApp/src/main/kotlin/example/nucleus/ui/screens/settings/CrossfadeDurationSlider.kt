@@ -56,7 +56,7 @@ internal fun CrossfadeDurationSlider(
                 text = "$draft s",
                 style = MaterialTheme.typography.labelLarge,
                 color = if (enabled) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Slider(

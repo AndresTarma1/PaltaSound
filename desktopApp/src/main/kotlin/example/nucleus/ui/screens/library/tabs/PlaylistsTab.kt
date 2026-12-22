@@ -1,4 +1,5 @@
 package example.nucleus.ui.screens.library.tabs
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.layout.Arrangement
 import example.nucleus.generated.resources.Res
@@ -65,7 +66,7 @@ fun PlaylistsTab(
     val fullyDownloadedAlbums by downloadViewModel.fullyDownloadedAlbums.collectAsState()
     val fullyDownloadedPlaylists by downloadViewModel.fullyDownloadedPlaylists.collectAsState()
 
-    if (isLoadingYtm && ytmPlaylists.isEmpty()) {
+    if (isLoadingYtm && ytmPlaylists.isEmpty() && playlists.isEmpty()) {
         // Carga unificada: la cabecera de la biblioteca sigue visible; no hay
         // una sección aparte de YouTube Music.
         Column(modifier = Modifier.fillMaxSize()) {
@@ -99,6 +100,8 @@ fun PlaylistsTab(
         val onExport: (() -> Unit)? = null,
     )
 
+    val entryShape = AppShapes.medium
+
     val mergedPlaylists = remember(
         playlists,
         ytmPlaylists,
@@ -123,7 +126,7 @@ fun PlaylistsTab(
                         subtitle = playlist.songCountText ?: playlist.author?.name ?: playlistLabel,
                         thumbnailUrl = playlist.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.Playlist(playlist.id)) },
                         onPlay = {
                             onQuickPlayPlaylist(playlist.id, playlist.playEndpoint, playlist.title) {
@@ -158,7 +161,7 @@ fun PlaylistsTab(
                             subtitle = playlist.songCountText ?: playlist.author?.name ?: playlistLabel,
                             thumbnailUrl = playlist.thumbnail,
                             placeholderType = PlaceholderType.PLAYLIST,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = entryShape,
                             onClick = { onNavigate(ScreenConfig.Playlist(playlist.id)) },
                             onPlay = {
                                 onQuickPlayPlaylist(playlist.id, playlist.playEndpoint, playlist.title) {
@@ -185,7 +188,7 @@ fun PlaylistsTab(
                         subtitle = String.format(nSongsTemplate, downloadedCount),
                         thumbnailUrl = downloadedSongs.firstOrNull()?.thumbnail,
                         placeholderType = PlaceholderType.DOWNLOADS,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.Playlist("LOCAL_DOWNLOADS")) },
                         onPlay = {
                             if (downloadedSongs.isNotEmpty()) {
@@ -216,7 +219,7 @@ fun PlaylistsTab(
                         subtitle = String.format(nSongsTemplate, playlistInfo.downloadedSongCount),
                         thumbnailUrl = playlistInfo.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.Playlist(playlistInfo.playlistId)) },
                         onPlay = {
                             onQuickPlayPlaylist(playlistInfo.playlistId, null, playlistInfo.playlistName) {
@@ -242,7 +245,7 @@ fun PlaylistsTab(
                         subtitle = String.format(nSongsTemplate, albumInfo.songs.size),
                         thumbnailUrl = albumInfo.thumbnail,
                         placeholderType = PlaceholderType.ALBUM,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.collection(albumInfo.albumId)) },
                         isRemovable = false,
                         source = ItemContentSource.LOCAL,

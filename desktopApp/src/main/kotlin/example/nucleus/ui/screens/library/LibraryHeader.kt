@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package example.nucleus.ui.screens.library
+import example.nucleus.ui.themes.expressiveFadeTween
+import example.nucleus.ui.themes.expressiveLayoutTween
+import example.nucleus.utils.LocalAnimationsEnabled
 
 import example.nucleus.ui.components.common.PButtonIcon
 
@@ -453,7 +456,7 @@ internal fun LibraryHeader(
                                     )
                                 }
                             },
-                            shape = RoundedCornerShape(50.dp),
+                            shape = AppShapes.control,
                             showBorder = false,
                         )
                     }
@@ -525,6 +528,7 @@ private fun ExpandingSearchField(
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val animationsEnabled = LocalAnimationsEnabled.current
     LaunchedEffect(expanded) {
         if (expanded) focusRequester.requestFocus()
     }
@@ -545,8 +549,12 @@ private fun ExpandingSearchField(
         }
         AnimatedVisibility(
             visible = expanded || query.isNotBlank(),
-            enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-            exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
+            enter = if (animationsEnabled) {
+                expandHorizontally(animationSpec = expressiveLayoutTween(), expandFrom = Alignment.Start) + fadeIn(expressiveFadeTween())
+            } else fadeIn(),
+            exit = if (animationsEnabled) {
+                shrinkHorizontally(animationSpec = expressiveLayoutTween(), shrinkTowards = Alignment.Start) + fadeOut(expressiveFadeTween())
+            } else fadeOut(),
         ) {
             OutlinedTextField(
                 value = query,
@@ -567,7 +575,7 @@ private fun ExpandingSearchField(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(50.dp),
+                shape = AppShapes.control,
             )
         }
     }

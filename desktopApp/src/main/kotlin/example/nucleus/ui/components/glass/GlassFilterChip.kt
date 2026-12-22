@@ -1,7 +1,9 @@
 package example.nucleus.ui.components.glass
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +50,7 @@ fun GlassFilterChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(50.dp),
+    shape: Shape = AppShapes.control,
     showBorder: Boolean = false,
     colors: Any? = null,
     hazeState: HazeState? = LocalRailHaze.current ?: LocalGlassHaze.current,
@@ -56,7 +58,7 @@ fun GlassFilterChip(
     val liquidGlass = LocalLiquidGlass.current
     val useGlass = liquidGlass && hazeState != null
     val colorScheme = MaterialTheme.colorScheme
-    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(50.dp)
+    val glassShape = (shape as? RoundedCornerShape) ?: AppShapes.control
 
     val glassStyle = if (useGlass) {
         rememberLiquidGlassControlStyle(
@@ -85,11 +87,11 @@ fun GlassFilterChip(
                 },
             )
             .clip(shape)
-            .clickable(
+            .selectable(
+                selected = selected,
                 interactionSource = interactionSource,
-                indication = null,
                 enabled = enabled,
-                role = Role.Button,
+                role = Role.Checkbox,
                 onClick = onClick,
             )
             .focusable(interactionSource = interactionSource)

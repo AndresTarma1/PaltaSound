@@ -70,10 +70,10 @@ fun appScrollContentPadding(
 
 @Composable
 fun appScrollbarStyle() = LocalScrollbarStyle.current.copy(
-    thickness = 6.dp,
+    thickness = 10.dp,
     unhoverColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f),
     hoverColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
-    shape = RoundedCornerShape(3.dp),
+    shape = RoundedCornerShape(5.dp),
 )
 
 private fun Modifier.appVerticalScrollbarModifier(bottomInset: Dp, railEndInset: Dp): Modifier =

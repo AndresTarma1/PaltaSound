@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.glass
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +78,7 @@ val LocalRailHaze = compositionLocalOf<HazeState?> { null }
  */
 @Composable
 fun rememberLiquidGlassStyle(
-    shape: RoundedCornerShape = RoundedCornerShape(50.dp),
+    shape: RoundedCornerShape = AppShapes.control,
     selected: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     // Overrides explícitos (los usa el preview de Ajustes con sus sliders; si
@@ -161,7 +162,7 @@ fun rememberLiquidGlassStyle(
  */
 @Composable
 fun rememberLiquidGlassControlStyle(
-    shape: RoundedCornerShape = RoundedCornerShape(50.dp),
+    shape: RoundedCornerShape = AppShapes.control,
     selected: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     blurDp: Float? = null,

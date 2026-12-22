@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,27 +69,26 @@ fun HoverCornerActionButton(
     modifier: Modifier = Modifier,
     buttonModifier: Modifier = Modifier,
     visible: Boolean = true,
-    size: Dp = 28.dp,
-    iconSize: Dp = 16.dp,
+    size: Dp = 40.dp,
+    iconSize: Dp = 20.dp,
     onButtonHoverChange: (Boolean) -> Unit = {}
 ) {
-    var isButtonHovered by remember { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val isButtonHovered by interaction.collectIsHoveredAsState()
+    LaunchedEffect(isButtonHovered) { onButtonHoverChange(isButtonHovered) }
 
     PButtonItemAction(
         onClick = onClick,
         imageVector = icon,
         contentDescription = contentDescription,
         modifier = modifier.then(buttonModifier)
-            .graphicsLayer { alpha = if (visible) 1f else 0f }
-            .onHover {
-                isButtonHovered = it
-                onButtonHoverChange(it)
-            },
+            .graphicsLayer { alpha = if (visible) 1f else 0f },
         enabled = visible,
         contentTint = Color.White,
         fallbackContainer = if (isButtonHovered) Color.White.copy(alpha = 0.25f)
             else Color.Black.copy(alpha = 0.40f),
         size = size,
         iconSize = iconSize,
+        interactionSource = interaction,
     )
 }

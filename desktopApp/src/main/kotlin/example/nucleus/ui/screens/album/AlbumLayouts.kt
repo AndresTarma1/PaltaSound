@@ -1,4 +1,7 @@
 package example.nucleus.ui.screens.album
+import example.nucleus.ui.themes.contentSpring
+import example.nucleus.ui.themes.uiSpring
+import example.nucleus.utils.LocalAnimationsEnabled
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -79,7 +82,7 @@ internal fun AlbumScreenLayout(
     val playerViewModel = LocalPlayerViewModel.current
     val downloadViewModel = LocalDownloadViewModel.current
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
     val songIds = remember(state.songs) { state.songs.map { it.id } }
     val isFullyDownloadedState = remember(songIds, downloadViewModel) {
@@ -366,10 +369,7 @@ internal fun AlbumCompactLayout(
                     isLocalPlaylist = false,
                     onRemoveFromPlaylist = null,
                     modifier = Modifier.animateItem(
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
+                        placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
                     )
                 )
                 if (index < songs.lastIndex) {
@@ -442,10 +442,7 @@ private fun AlbumSongList(
                     isLocalPlaylist = false,
                     onRemoveFromPlaylist = null,
                     modifier = Modifier.animateItem(
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
+                        placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
                     ),
                 )
                 if (index < songs.lastIndex) {
@@ -567,7 +564,7 @@ internal fun AlbumInfoPanel(
     Text(
         stringResource(Res.string.songs_duration, songs.size, calculateTotalDuration(songs)),
         style = MaterialTheme.typography.bodySmall,
-        color = onSurfaceVariant.copy(alpha = 0.7f)
+        color = onSurfaceVariant
     )
 
     Spacer(Modifier.height(28.dp))

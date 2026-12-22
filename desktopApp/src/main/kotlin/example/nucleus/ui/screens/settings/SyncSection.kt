@@ -43,6 +43,7 @@ fun SyncSettingsGroup(
     val ytmSyncEnabled by viewModel.ytmSyncEnabled.collectAsState()
     val syncState by viewModel.syncState.collectAsState()
     val isSyncing = syncState.overallStatus is example.nucleus.utils.SyncStatus.Syncing
+    val syncError = syncState.overallStatus as? example.nucleus.utils.SyncStatus.Error
     // Sin sesion iniciada no hay nada que sincronizar (cuenta = cookie de YouTube Music).
     val isLoggedIn by remember { AccountManager.loginState }.collectAsState(false)
 
@@ -92,7 +93,11 @@ fun SyncSettingsGroup(
                 shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
                 title = { Text(stringResource(Res.string.sync_now)) },
                 subtitle = {
-                    Text(syncNowSubtitle(isSyncing, syncState.currentOperation))
+                    if (syncError != null) {
+                        Text(syncError.message, color = MaterialTheme.colorScheme.error)
+                    } else {
+                        Text(syncNowSubtitle(isSyncing, syncState.currentOperation))
+                    }
                 },
                 colors = colors,
                 action = {

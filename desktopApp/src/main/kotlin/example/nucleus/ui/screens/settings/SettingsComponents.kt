@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package example.nucleus.ui.screens.settings
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 
 import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.common.PButtonIcon
@@ -122,17 +124,13 @@ internal fun <T> DropdownSelector(
     enabled: Boolean = true,
 ) {
     val colors = LocalSettingsColors.current
-    Box(
-        modifier = Modifier.then(
-            if (enabled) Modifier else Modifier.alpha(0.55f),
-        ),
-    ) {
         SettingsMenuLink(
             icon = { Icon(icon, null) },
             title = { Text(label) },
             subtitle = { Text(currentValue) },
             shapes = segmentedShape,
             colors = colors,
+            enabled = enabled,
             action = {
                 PButtonIcon(
                     onClick = { onExpandedChange(!expanded) },
@@ -173,9 +171,8 @@ internal fun <T> DropdownSelector(
                     }
                 }
             },
-            onClick = { if (enabled) onExpandedChange(!expanded) }
+            onClick = { onExpandedChange(!expanded) }
         )
-    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -194,17 +191,13 @@ internal fun <T> SingleChoiceRow(
 ) {
     val colors = LocalSettingsColors.current
     var showDialog by remember { mutableStateOf(false) }
-    Box(
-        modifier = Modifier.then(
-            if (enabled) Modifier else Modifier.alpha(0.55f),
-        ),
-    ) {
         SettingsMenuLink(
             icon = { Icon(icon, null) },
             title = { Text(label) },
             subtitle = { Text(currentValue) },
             shapes = segmentedShape,
             colors = colors,
+            enabled = enabled,
             action = {
                 PButtonIcon(
                     onClick = { if (enabled) showDialog = true },
@@ -215,7 +208,6 @@ internal fun <T> SingleChoiceRow(
             },
             onClick = { if (enabled) showDialog = true }
         )
-    }
     if (showDialog && enabled) {
         ResponsiveSettingsDialog(
             onDismiss = { showDialog = false },
@@ -448,7 +440,7 @@ internal fun SeekBarStylePickerContent(
                         if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         null,
                         tint = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -480,6 +472,8 @@ internal fun ResponsiveSettingsDialog(
             val dialogWidth = (maxWidth * 0.9f).coerceAtMost(480.dp)
             val maxDialogHeight = maxHeight * 0.85f
 
+            val closeFocusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { closeFocusRequester.requestFocus() }
             GlassDialogSurface(
                 modifier = Modifier
                     .width(dialogWidth)
@@ -503,7 +497,7 @@ internal fun ResponsiveSettingsDialog(
                             Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                             Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                         }
-                        PButtonIcon(onClick = onDismiss) {
+                        PButtonIcon(onClick = onDismiss, modifier = Modifier.focusRequester(closeFocusRequester)) {
                             Icon(Icons.Rounded.Close, stringResource(Res.string.close_label))
                         }
                     }

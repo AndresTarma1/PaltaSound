@@ -41,7 +41,7 @@ fun AlbumsTab(
     header: @Composable () -> Unit = {},
     searchQuery: String = "",
 ) {
-    if (isLoadingYtm && ytmAlbums.isEmpty()) {
+    if (isLoadingYtm && ytmAlbums.isEmpty() && albums.isEmpty()) {
         Column(modifier = Modifier.fillMaxSize()) {
             LibraryLoadingHeader(header)
             LibraryGridSkeleton(count = 8)

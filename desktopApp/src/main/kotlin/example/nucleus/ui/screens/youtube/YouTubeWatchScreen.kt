@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package example.nucleus.ui.screens.youtube
+import example.nucleus.ui.themes.AppShapes
 
 import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.common.PButtonIcon
@@ -580,7 +581,7 @@ private fun RelatedVideoRow(video: YouTubeVideo, onOpenVideo: (String) -> Unit) 
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(5.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(AppShapes.extraSmall)
                         .background(Color.Black.copy(alpha = 0.8f))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 ) {

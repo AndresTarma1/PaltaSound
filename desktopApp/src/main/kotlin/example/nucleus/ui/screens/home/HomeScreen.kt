@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package example.nucleus.ui.screens.home
+import example.nucleus.ui.themes.contentSpring
+import example.nucleus.ui.themes.uiSpring
+import example.nucleus.utils.LocalAnimationsEnabled
 
 import example.nucleus.ui.components.common.PButton
 
@@ -113,6 +116,7 @@ fun HomeScreen(
                         contentPadding = appScrollContentPadding(
                             top = 16.dp,
                             bottom = 16.dp,
+                            end = 20.dp,
                             // Las filas horizontales sangran por debajo del rail
                             // superpuesto; cada header/fila suma su inset abajo.
                             includeRailInset = false,
@@ -195,7 +199,6 @@ fun HomeScreenContent(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-
 
         LazyColumn(
             state = listState,
@@ -384,10 +387,7 @@ private fun HomeSectionRow(
                         onNavigate = onNavigate,
                         playerViewModel = playerViewModel,
                         modifier = Modifier.animateItem(
-                            placementSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            )
+                            placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
                         ),
                     )
                 }

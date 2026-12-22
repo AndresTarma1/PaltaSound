@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.player
+import example.nucleus.ui.components.layout.AppVerticalScrollbar
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -432,6 +433,7 @@ fun SyncedLyricsView(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter,
             ) {
+            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd))
             LazyColumn(
                     state = listState,
                     modifier = Modifier
@@ -499,7 +501,7 @@ fun SyncedLyricsView(
                                 text = stringResource(Res.string.lyrics_provider_credit, source),
                                 modifier = Modifier.padding(top = 20.dp, start = 4.dp),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

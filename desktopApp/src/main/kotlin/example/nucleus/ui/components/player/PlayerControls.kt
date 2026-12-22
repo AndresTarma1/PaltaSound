@@ -224,13 +224,14 @@ fun PlayerTransportRow(
         if (isLoading) {
             PButtonIconFilled(
                 onClick = togglePlayPause,
+                enabled = false,
                 modifier = Modifier
-                    .size(width = 56.dp, height = 48.dp)
-                    .pointerHoverIcon(PointerIcon.Hand),
+                    .size(width = 56.dp, height = 48.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
                 ),
+                tooltip = stringResource(if (isPlaying) Res.string.tray_pause else Res.string.tray_play),
             ) {
                 LoadingIndicator(
                     modifier = Modifier.size(28.dp),
@@ -249,6 +250,7 @@ fun PlayerTransportRow(
                     containerColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
                 ),
+                tooltip = stringResource(if (isPlaying) Res.string.tray_pause else Res.string.tray_play) + " · Space",
             ) {
                 val animationsEnabled = LocalAnimationsEnabled.current
                 AnimatedContent(

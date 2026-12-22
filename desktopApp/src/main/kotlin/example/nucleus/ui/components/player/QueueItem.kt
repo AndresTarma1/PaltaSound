@@ -343,7 +343,7 @@ fun QueueItem(
 
                 if (onPlayNext != null && !isCurrent && !queueLocked) {
                     Box(
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(40.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         androidx.compose.animation.AnimatedVisibility(
@@ -357,7 +357,7 @@ fun QueueItem(
                         ) {
                             PButtonIcon(
                                 onClick = onPlayNext,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
@@ -370,7 +370,7 @@ fun QueueItem(
                 }
 
                 Box(
-                    modifier = Modifier.size(30.dp),
+                    modifier = Modifier.size(40.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     // El botón entra con física (escala + fundido) en vez de
@@ -388,7 +388,7 @@ fun QueueItem(
                     ) {
                         PButtonIcon(
                             onClick = onRemove,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,

@@ -1,6 +1,7 @@
 package example.nucleus.ui.components.common
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,7 @@ fun PButtonIcon(
     onClick: () -> Unit,
     imageVector: ImageVector,
     contentDescription: String?,
+    tooltip: String? = contentDescription,
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
@@ -33,6 +35,8 @@ fun PButtonIcon(
     specular: Float? = null,
     refraction: Float? = null,
     enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+    showFocusRing: Boolean = true,
     glass: PButtonGlass = PButtonGlass.Auto,
     fallbackContainer: Color = Color.Transparent,
     fallbackContent: Color = contentTint,
@@ -42,6 +46,8 @@ fun PButtonIcon(
         onClick = onClick,
         modifier = modifier.size(size),
         enabled = enabled,
+        interactionSource = interactionSource,
+        showFocusRing = showFocusRing,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = fallbackContainer,
             contentColor = tint,
@@ -55,6 +61,7 @@ fun PButtonIcon(
         baseAlpha = baseAlpha,
         specular = specular,
         refraction = refraction,
+        tooltip = tooltip,
     ) {
         Icon(imageVector, contentDescription, modifier = Modifier.size(iconSize))
     }

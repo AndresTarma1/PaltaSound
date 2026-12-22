@@ -1,4 +1,5 @@
 package example.nucleus.ui.youtube
+import example.nucleus.ui.themes.AppShapes
 
 import example.nucleus.ui.components.common.PButtonIcon
 
@@ -61,8 +62,8 @@ fun YouTubeFloatingMiniPlayer(
     Column(
         modifier = modifier
             .width(MINI_WIDTH)
-            .shadow(18.dp, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
+            .shadow(18.dp, AppShapes.large)
+            .clip(AppShapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Box(

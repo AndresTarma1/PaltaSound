@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalComposeUiApi::class)
 
 package example.nucleus.ui.components
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -253,7 +254,7 @@ fun PlayerSeekBar(
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.inverseSurface,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = AppShapes.small,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.35f)),
                     shadowElevation = 4.dp,
                     modifier = Modifier.width(bubbleWidth),

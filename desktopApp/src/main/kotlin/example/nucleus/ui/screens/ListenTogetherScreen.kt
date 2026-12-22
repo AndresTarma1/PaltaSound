@@ -402,12 +402,12 @@ private fun RoomContent(
         ) {
             Surface(
                 shape = AppShapes.extraLarge,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                color = MaterialTheme.colorScheme.surface,
             ) {
                 Text(
                     if (isHost) stringResource(Res.string.lt_host_badge) else stringResource(Res.string.lt_guest_badge),
                     style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }

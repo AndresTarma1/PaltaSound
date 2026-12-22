@@ -1,4 +1,5 @@
 package example.nucleus.ui.components
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -111,7 +112,7 @@ internal fun VisualChoiceGrid(
 
 @Composable
 internal fun DiagramFrame(
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp),
+    shape: androidx.compose.ui.graphics.Shape = AppShapes.small,
     content: @Composable () -> Unit,
 ) {
     Box(

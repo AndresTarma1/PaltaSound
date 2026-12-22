@@ -1,4 +1,10 @@
 package example.nucleus.ui.components.dialogs
+import example.nucleus.ui.components.common.PButtonIcon
+import org.jetbrains.compose.resources.stringResource
+import example.nucleus.generated.resources.Res
+import example.nucleus.generated.resources.close_label
+import androidx.compose.material3.Snackbar
+import androidx.compose.material.icons.filled.Close
 
 import example.nucleus.ui.components.common.PButtonText
 
@@ -51,60 +57,29 @@ fun BoxScope.SnackBar(
             .padding(horizontal = 24.dp)
             .widthIn(max = 480.dp) // Evita que en pantallas gigantes se estire de lado a lado
     ) { snackbarData ->
-        Card(
-            shape = AppShapes.xLarge, // Pill M3 Expressive
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.inverseSurface, // Contraste con el fondo
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Filled.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.inverseOnSurface,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Snackbar(
+                snackbarData = snackbarData,
+                modifier = Modifier.weight(1f),
+                shape = AppShapes.xLarge,
+            )
+            PButtonIcon(
+                onClick = { snackbarData.dismiss() },
+                tooltip = stringResource(Res.string.close_label),
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Start
-                ) {
-                    // Icono informativo opcional (puedes cambiarlo según el mensaje si quieres)
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.inverseOnSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Text(
-                        text = snackbarData.visuals.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        maxLines = 2
-                    )
-                }
-
-                snackbarData.visuals.actionLabel?.let { actionLabel ->
-                    Spacer(modifier = Modifier.width(8.dp))
-                    PButtonText(
-                        onClick = { snackbarData.performAction() },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.inversePrimary
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.labelLargeEmphasized,
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(Res.string.close_label),
+                    tint = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }

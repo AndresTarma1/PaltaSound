@@ -164,6 +164,7 @@ fun YoutubeListItem(
         is AlbumItem -> Modifier.albumCoverElement(item.browseId)
         else -> Modifier
     }
+    val rowInteraction = remember { MutableInteractionSource() }
 
     Box(
         modifier = modifier
@@ -171,8 +172,8 @@ fun YoutubeListItem(
             .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding)
             // State layer de hover + cursor de mano, sin el feedback de escala: la fila se
             // "inflaba" al pasar el ratón y era lo único que sobraba.
-            .desktopInteractiveSurface(shape = rowShape, showHandCursor = true, scaleOnHover = false)
-            .clickable { onClick(item) }
+            .desktopInteractiveSurface(shape = rowShape, showHandCursor = true, scaleOnHover = false, interactionSource = rowInteraction)
+            .clickable(interactionSource = rowInteraction) { onClick(item) }
             .contextMenuArea(
                 enabled = item is SongItem || isEpisodeItem || isCollectionItem || item is ArtistItem,
                 onHoverChange = { isHovered = it },

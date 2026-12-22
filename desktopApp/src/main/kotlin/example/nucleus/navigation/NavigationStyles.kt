@@ -2,6 +2,7 @@ package example.nucleus.navigation
 
 import example.nucleus.ui.components.common.PButtonIcon
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
@@ -602,7 +603,7 @@ private fun HorizontalRailItem(
     }
     Row(
         modifier = Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(bg)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
             .pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -745,7 +746,7 @@ private fun CompactRailItem(
             .then(if (expanded) Modifier.fillMaxWidth() else Modifier.width(46.dp))
             .clip(RoundedCornerShape(50))
             .background(container)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .selectable(selected = selected, interactionSource = interaction, role = Role.Tab, onClick = onClick)
             .pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = if (expanded) 12.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -1,4 +1,6 @@
 package example.nucleus.ui.components.search
+import androidx.compose.foundation.layout.fillMaxHeight
+import example.nucleus.ui.components.layout.AppVerticalScrollbar
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -226,13 +228,14 @@ fun TitleBarSearchDialog(
                 Spacer(Modifier.height(14.dp))
                 when {
                     query.isBlank() -> EmptyHint()
-                    else -> LazyColumn(state = listState, modifier = Modifier.heightIn(max = 460.dp)) {
+                    else -> Box(modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
+                        LazyColumn(state = listState, modifier = Modifier.heightIn(max = 460.dp)) {
                         if (suggestions.isNotEmpty()) {
                             item { SectionLabel(stringResource(Res.string.title_bar_search_suggestions)) }
                             itemsIndexed(suggestions) { index, suggestion ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(AppShapes.medium)
                                         .pointerHoverIcon(PointerIcon.Hand)
                                         .onHover { hovered -> hoveredIndex = if (hovered) index else -1 }
                                         .clickable { onSearch(suggestion) }
@@ -276,6 +279,8 @@ fun TitleBarSearchDialog(
                                 }
                             }
                         }
+                        }
+                        AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                     }
                 }
             }
@@ -292,7 +297,7 @@ private fun EmptyHint() {
     ) {
         Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(34.dp))
         Text(stringResource(Res.string.title_bar_search_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Ctrl+S", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+        Text("Ctrl+S", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -311,7 +316,7 @@ private fun SectionLabel(text: String) {
 private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: (Boolean) -> Unit = {}, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(AppShapes.medium)
             .pointerHoverIcon(PointerIcon.Hand)
             .onHover { hovered -> onHover(hovered) }
             .clickable(onClick = onClick)
@@ -324,7 +329,7 @@ private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: (B
             url = item.thumbnail,
             contentDescription = item.title,
             modifier = Modifier.size(44.dp),
-            shape = RoundedCornerShape(8.dp),
+            shape = AppShapes.small,
             placeholderType = when (item) {
                 is ArtistItem -> PlaceholderType.ARTIST
                 is AlbumItem -> PlaceholderType.ALBUM

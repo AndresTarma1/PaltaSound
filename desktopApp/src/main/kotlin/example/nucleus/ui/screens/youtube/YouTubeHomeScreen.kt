@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package example.nucleus.ui.screens.youtube
+import example.nucleus.ui.themes.AppShapes
 
 import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.common.PButtonIcon
@@ -480,7 +481,7 @@ private fun VideoCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(thumbnailAspectRatio)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(AppShapes.large)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             MusicPlayerImage(
@@ -651,7 +652,7 @@ private fun PlaylistRow(playlist: YouTubePlaylist) {
         MusicPlayerImage(
             url = playlist.thumbnailUrl,
             contentDescription = playlist.name,
-            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(64.dp).clip(AppShapes.small),
             placeholderType = PlaceholderType.PLAYLIST,
             isLowRes = true,
         )

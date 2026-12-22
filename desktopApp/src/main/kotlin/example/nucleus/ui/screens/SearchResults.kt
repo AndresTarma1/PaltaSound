@@ -535,7 +535,7 @@ fun TopResultCard(
     val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
     val scheme = MaterialTheme.colorScheme
     val cardShape = MaterialTheme.shapes.extraLarge
-    val coverShape = if (item is ArtistItem) circleAwareShape() else RoundedCornerShape(20.dp)
+    val coverShape = if (item is ArtistItem) circleAwareShape() else AppShapes.xLarge
 
     Surface(
         modifier = modifier.widthIn(max = 980.dp),
@@ -1028,7 +1028,7 @@ private fun SearchCategoryCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(AppShapes.large)
             .background(fallbackBrush)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick),

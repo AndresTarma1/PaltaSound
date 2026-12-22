@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.AlbumScreenSkeleton
+import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.helpers.CollectionKind
 import example.nucleus.ui.helpers.CollectionPreview
 import example.nucleus.ui.helpers.CollectionPreviewStore
@@ -88,6 +90,7 @@ fun AlbumScreenRoute(
         state = state,
         actions = actions,
         loadingPreview = loadingPreview,
+        onRetry = { requestedBrowseId?.let { viewModel.loadAlbum(it, force = true) } },
     )
 }
 
@@ -98,6 +101,7 @@ fun AlbumScreen(
     state: AlbumScreenState,
     actions: AlbumScreenActions,
     loadingPreview: CollectionPreview? = null,
+    onRetry: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -120,12 +124,13 @@ fun AlbumScreen(
                 state = state,
                 actions = actions,
             )
-            is AlbumState.Error -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(uiState.message, color = MaterialTheme.colorScheme.error)
-            }
+            is AlbumState.Error -> ExpressiveEmptyState(
+                icon = Icons.Default.ErrorOutline,
+                title = stringResource(Res.string.something_went_wrong),
+                subtitle = uiState.message,
+                actionLabel = stringResource(Res.string.retry),
+                onAction = onRetry,
+            )
         }
     }
 }

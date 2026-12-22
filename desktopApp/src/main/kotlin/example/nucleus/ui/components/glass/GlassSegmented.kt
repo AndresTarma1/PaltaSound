@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.glass
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -35,7 +36,7 @@ import dev.chrisbanes.haze.glass.hazeGlass
 fun GlassSegmentTrack(
     hazeState: HazeState,
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(50.dp),
+    shape: RoundedCornerShape = AppShapes.control,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable () -> Unit,
 ) {
@@ -64,7 +65,7 @@ fun GlassSegmentPill(
     onClick: () -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(50.dp),
+    shape: RoundedCornerShape = AppShapes.control,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable RowScope.() -> Unit,
 ) {

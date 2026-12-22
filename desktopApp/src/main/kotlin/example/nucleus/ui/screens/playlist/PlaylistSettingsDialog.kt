@@ -117,8 +117,8 @@ fun PlaylistSettingsDialog(
                             contentDescription = null,
                             modifier = Modifier
                                 .size(52.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                            shape = RoundedCornerShape(12.dp),
+                                .clip(AppShapes.medium),
+                            shape = AppShapes.medium,
                             placeholderType = PlaceholderType.PLAYLIST,
                             iconSize = 22.dp,
                             contentScale = ContentScale.Crop,

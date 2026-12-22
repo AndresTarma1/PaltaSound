@@ -30,6 +30,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import example.nucleus.ui.themes.AppShapes
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -209,10 +222,14 @@ fun EqualizerPanel(
             .height(280.dp)
             .padding(horizontal = 40.dp, vertical = 20.dp)
     ) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+        ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDragStart = { offsetInitial ->
@@ -338,6 +355,46 @@ fun EqualizerPanel(
                     center = point
                 )
             }
+        }
+        Row(Modifier.fillMaxSize()) {
+            localBands.forEachIndexed { index, value ->
+                key(index) {
+                    val bandInteraction = remember { MutableInteractionSource() }
+                    val bandFocused by bandInteraction.collectIsFocusedAsState()
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .focusable(interactionSource = bandInteraction)
+                            .onPreviewKeyEvent { event ->
+                                if (event.type != KeyEventType.KeyDown) {
+                                    false
+                                } else {
+                                    val delta = when (event.key) {
+                                        Key.DirectionUp, Key.DirectionRight -> 1f
+                                        Key.DirectionDown, Key.DirectionLeft -> -1f
+                                        else -> 0f
+                                    }
+                                    if (delta == 0f) {
+                                        false
+                                    } else {
+                                        val updated = localBands.toMutableList().apply {
+                                            this[index] = (value + delta).coerceIn(-12f, 12f)
+                                        }
+                                        localBands = updated
+                                        scheduleDebouncedUpdate(updated)
+                                        true
+                                    }
+                                }
+                            }
+                            .semantics {
+                                contentDescription = eqBandLabels.getOrElse(index) { "Band " + (index + 1) }
+                                progressBarRangeInfo = ProgressBarRangeInfo(current = value, range = -12f..12f)
+                            },
+                    )
+                }
+            }
+        }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

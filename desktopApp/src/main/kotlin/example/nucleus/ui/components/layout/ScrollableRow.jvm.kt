@@ -232,7 +232,7 @@ private fun HorizontalScrollButton(
     ) {
         Surface(
             modifier = Modifier
-                .width(30.dp)
+                .width(40.dp)
                 .height(52.dp)
                 .then(
                     if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,

@@ -123,7 +123,7 @@ fun StatsScreen(onBack: () -> Unit) {
                 .padding(innerPadding),
         ) {
             when {
-                isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                isLoading && totalTime == 0L && uniqueSongs == 0L && topSongs.isEmpty() && topAlbums.isEmpty() && topArtists.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 loadError != null -> Box(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
                     contentAlignment = Alignment.Center,
@@ -137,6 +137,9 @@ fun StatsScreen(onBack: () -> Unit) {
                 else -> {
                     val statsListState = rememberLazyListState()
                     Box(Modifier.fillMaxSize()) {
+                        if (isLoading) {
+                            LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth())
+                        }
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             state = statsListState,

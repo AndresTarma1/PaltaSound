@@ -7,8 +7,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.SystemFont
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.roboto_bold
+import example.nucleus.generated.resources.roboto_extrabold
 import example.nucleus.generated.resources.roboto_medium
 import example.nucleus.generated.resources.roboto_regular
+import example.nucleus.generated.resources.roboto_semibold
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.skia.FontMgr
 
@@ -38,6 +40,7 @@ fun systemFontFamily(name: String): FontFamily {
         SystemFont(name, FontWeight.Medium),
         SystemFont(name, FontWeight.SemiBold),
         SystemFont(name, FontWeight.Bold),
+        SystemFont(name, FontWeight.ExtraBold),
     )
 }
 
@@ -49,5 +52,7 @@ fun systemFontFamily(name: String): FontFamily {
 fun robotoFamily(): FontFamily = FontFamily(
     Font(Res.font.roboto_regular, FontWeight.Normal),
     Font(Res.font.roboto_medium, FontWeight.Medium),
+    Font(Res.font.roboto_semibold, FontWeight.SemiBold),
     Font(Res.font.roboto_bold, FontWeight.Bold),
+    Font(Res.font.roboto_extrabold, FontWeight.ExtraBold),
 )

@@ -1,4 +1,5 @@
 package example.nucleus.ui.screens.library.tabs
+import androidx.compose.foundation.layout.Column
 
 import androidx.compose.foundation.layout.Arrangement
 import example.nucleus.generated.resources.Res
@@ -364,6 +365,14 @@ fun LibraryMixedTab(
                 }
             }
         }
+    }
+
+    if (items.isEmpty() && state.ytmState is YtmLibraryState.Loading) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LibraryLoadingHeader(header)
+            LibraryGridSkeleton(count = 8)
+        }
+        return
     }
 
     if (items.isEmpty()) {

@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.menu
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,7 +25,7 @@ import example.nucleus.ui.components.context.StableDropdownMenuGroup
  * contextuales, para que todos se vean como un solo sistema.
  */
 object AppMenuTokens {
-    val shape: RoundedCornerShape = RoundedCornerShape(20.dp)
+    val shape: RoundedCornerShape @Composable get() = AppShapes.xLarge
     val containerColor: Color @Composable get() = MaterialTheme.colorScheme.surfaceContainer
     val tonalElevation: Dp = 2.dp
     val shadowElevation: Dp = 10.dp

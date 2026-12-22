@@ -362,7 +362,7 @@ fun SearchSection(
                     Text(
                         stringResource(Res.string.search_placeholder),
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 },

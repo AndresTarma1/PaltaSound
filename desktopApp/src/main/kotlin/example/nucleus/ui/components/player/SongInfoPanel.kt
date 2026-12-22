@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.player
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -230,7 +231,7 @@ fun SongInfoPanel(
 @Composable
 private fun InfoCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = AppShapes.xLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {

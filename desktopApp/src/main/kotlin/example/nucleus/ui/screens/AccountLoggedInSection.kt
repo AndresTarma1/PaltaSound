@@ -224,7 +224,7 @@ private fun AccountProfileHeader(accountInfo: com.metrolist.innertube.models.Acc
                     Text(
                         stringResource(Res.string.cookie_info, cookieSize, cookiePath),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

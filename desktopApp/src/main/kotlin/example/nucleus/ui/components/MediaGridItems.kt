@@ -7,6 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -164,6 +167,7 @@ fun YouTubeGridItem(
     // hover/press de escritorio (escala suave), solo el salto de opacidad del scrim.
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
+    val isFocused by pressSource.collectIsFocusedAsState()
     var isHovered by remember { mutableStateOf(false) }
 
     val coverScale by animateDesktopPressScale(pressed = isPressed, hovered = isHovered)
@@ -390,6 +394,7 @@ fun MediaGridItem(
     // hover/press en la portada.
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
+    val isFocused by pressSource.collectIsFocusedAsState()
     val coverScale by animateDesktopPressScale(pressed = isPressed, hovered = isImageHovered)
 
     val actionsVisible = isImageHovered && showImageActions
@@ -469,8 +474,8 @@ fun MediaGridItem(
                                 .align(Alignment.TopEnd)
                                 .padding(6.dp)
                                 .alpha(menuAlpha),
-                            size = 32.dp,
-                            iconSize = 18.dp,
+                            size = 40.dp,
+                            iconSize = 20.dp,
                             contentTint = Color.White,
                             fallbackContainer = Color.Black.copy(alpha = 0.40f),
                         )
@@ -485,7 +490,7 @@ fun MediaGridItem(
                                 .align(Alignment.BottomEnd)
                                 .padding(6.dp)
                                 .alpha(playAlpha),
-                            size = 34.dp,
+                            size = 40.dp,
                             iconSize = 20.dp,
                             contentTint = Color.White,
                             fallbackContainer = Color.Black.copy(alpha = 0.55f),

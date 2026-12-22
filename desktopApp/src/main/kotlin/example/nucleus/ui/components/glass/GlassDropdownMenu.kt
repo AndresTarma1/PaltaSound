@@ -1,4 +1,5 @@
 package example.nucleus.ui.components.glass
+import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
@@ -44,7 +45,7 @@ fun GlassDropdownMenu(
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val useGlass = liquidGlass && hazeState != null
-    val glassShape = (shape as? RoundedCornerShape) ?: RoundedCornerShape(16.dp)
+    val glassShape = (shape as? RoundedCornerShape) ?: AppShapes.large
 
     val style = if (useGlass) {
         rememberLiquidGlassStyle(

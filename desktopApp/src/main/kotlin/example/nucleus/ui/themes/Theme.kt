@@ -420,6 +420,15 @@ private fun ColorScheme.darkened(level: DarkLevel, accent: Color): ColorScheme =
         surfaceContainerHigh = Color(0xFF181818),
         surfaceContainerHighest = Color(0xFF202020),
         surfaceVariant = Color(0xFF1A1A1A),
+        // Pares on* neutros fijos, coherentes con las superficies de arriba:
+        // sin esto, el texto tintado del seed caía sobre grises sin tinte.
+        onBackground = Color(0xFFE2E2E2),
+        onSurface = Color(0xFFE2E2E2),
+        onSurfaceVariant = Color(0xFFC4C7C5),
+        inverseSurface = Color(0xFFE2E2E2),
+        inverseOnSurface = Color(0xFF000000),
+        outline = Color(0xFF8E918F),
+        outlineVariant = Color(0xFF444748),
     )
     DarkLevel.DIM -> {
         fun dark(c: Color) = lerp(c, Color.Black, 0.35f)

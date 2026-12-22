@@ -62,6 +62,8 @@ import example.nucleus.viewmodels.PlayerViewModel
 import com.metrolist.innertube.models.YTItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalAnimationsEnabled
+import example.nucleus.ui.themes.contentSpring
+import example.nucleus.ui.themes.uiSpring
 import example.nucleus.ui.components.layout.appScrollContentPadding
 
 internal val LibraryGridMinCellWidth: Dp @Composable get() =
@@ -74,14 +76,15 @@ internal val LibraryGridSpacing: Dp @Composable get() =
  * encoger la lista los items se deslizan (sin rebote) y funden en vez de
  * teletransportarse. Llamar dentro del scope del item (`items { ... }`).
  */
-private fun libraryPlacementSpec() = spring<androidx.compose.ui.unit.IntOffset>(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessMediumLow,
-)
+@Composable
+private fun libraryPlacementSpec() =
+    uiSpring<androidx.compose.ui.unit.IntOffset>(LocalAnimationsEnabled.current) { contentSpring() }
 
+@Composable
 internal fun LazyItemScope.libraryAnimatedItem(): Modifier =
     Modifier.animateItem(placementSpec = libraryPlacementSpec())
 
+@Composable
 internal fun LazyGridItemScope.libraryAnimatedItem(): Modifier =
     Modifier.animateItem(placementSpec = libraryPlacementSpec())
 

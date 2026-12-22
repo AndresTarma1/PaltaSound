@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalSharedTransitionApi::class)
 
 package example.nucleus.ui.components
+import example.nucleus.ui.themes.AppShapes
 
 import example.nucleus.ui.components.common.PButtonIcon
 import androidx.compose.foundation.layout.widthIn
@@ -70,6 +71,12 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.mp_error
 import example.nucleus.generated.resources.mp_expand
 import example.nucleus.generated.resources.mp_queue
+import example.nucleus.generated.resources.mp_next
+import example.nucleus.generated.resources.mp_previous
+import example.nucleus.generated.resources.mp_repeat
+import example.nucleus.generated.resources.mp_shuffle
+import example.nucleus.generated.resources.tray_pause
+import example.nucleus.generated.resources.tray_play
 
 /** Contenido del estilo Flotante + Compacto: barra con portada, título, transporte, seek y acciones. */
 @Composable
@@ -169,12 +176,12 @@ internal fun MiniPlayerFloatingCompactContent(
                 MusicPlayerImage(
                     url = song.thumbnailUrl,
                     contentDescription = song.title,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).then(expandModifier).heroCoverElement(
+                    modifier = Modifier.size(40.dp).clip(AppShapes.small).then(expandModifier).heroCoverElement(
                         songId = song.id,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedVisibilityScope = animatedVisibilityScope,
                     ),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = AppShapes.small,
                     contentScale = ContentScale.Crop,
                     placeholderType = PlaceholderType.SONG,
                     iconSize = 18.dp,
@@ -208,16 +215,16 @@ internal fun MiniPlayerFloatingCompactContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PButtonIcon(onClick = onToggleShuffle, imageVector = Icons.Rounded.Shuffle, contentDescription = null, contentTint = if (isShuffled) scheme.primary else scheme.onSurfaceVariant, size = 28.dp, iconSize = 16.dp)
-                    PButtonIcon(onClick = onPrevious, imageVector = Icons.Rounded.SkipPrevious, contentDescription = null, contentTint = scheme.onSurface, size = 30.dp, iconSize = 20.dp)
+                    PButtonIcon(onClick = onToggleShuffle, imageVector = Icons.Rounded.Shuffle, contentDescription = stringResource(Res.string.mp_shuffle), contentTint = if (isShuffled) scheme.primary else scheme.onSurfaceVariant, size = 36.dp, iconSize = 16.dp)
+                    PButtonIcon(onClick = onPrevious, imageVector = Icons.Rounded.SkipPrevious, contentDescription = stringResource(Res.string.mp_previous), contentTint = scheme.onSurface, size = 40.dp, iconSize = 20.dp)
 
                     if(isLoading){
                         LoadingIndicator(Modifier.size(24.dp))
                     }else{
-                        PButtonIcon(onClick = onTogglePlay, imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = null, contentTint = scheme.onSurface, size = 34.dp, iconSize = 22.dp)
+                        PButtonIcon(onClick = onTogglePlay, imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = stringResource(if (isPlaying) Res.string.tray_pause else Res.string.tray_play), contentTint = scheme.onPrimary, containerColor = scheme.primary, fallbackContainer = scheme.primary, size = 44.dp, iconSize = 22.dp)
                     }
-                    PButtonIcon(onClick = onNext, imageVector = Icons.Rounded.SkipNext, contentDescription = null, contentTint = scheme.onSurface, size = 30.dp, iconSize = 20.dp)
-                    PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = null, contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 28.dp, iconSize = 16.dp)
+                    PButtonIcon(onClick = onNext, imageVector = Icons.Rounded.SkipNext, contentDescription = stringResource(Res.string.mp_next), contentTint = scheme.onSurface, size = 40.dp, iconSize = 20.dp)
+                    PButtonIcon(onClick = onToggleRepeat, imageVector = if (repeatMode == example.nucleus.viewmodels.RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, contentDescription = stringResource(Res.string.mp_repeat), contentTint = if (repeatMode != example.nucleus.viewmodels.RepeatMode.OFF) scheme.primary else scheme.onSurfaceVariant, size = 36.dp, iconSize = 16.dp)
                 }
                 if (song.isLive) {
                     LivePulseLine(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(3.dp))
