@@ -469,8 +469,13 @@ class PlaylistRepository(
         if (!playlistId.startsWith("LOCAL_")) return@withContext
         val rows = database.playlistSongMapQueries.selectByPlaylist(playlistId).executeAsList()
         if (rows.isEmpty()) return@withContext
-        val bySongId = rows.associateBy { it.songId }
-        val orderedRows = orderedSongIds.mapNotNull { bySongId[it] } + rows.filter { it.songId !in orderedSongIds }
+        // Por ocurrencias: con associateBy, una canción repetida colapsaba
+        // sus filas en una y las no tocadas cambiaban de posición.
+        val pool = rows.toMutableList()
+        val orderedRows = orderedSongIds.mapNotNull { songId ->
+            val idx = pool.indexOfFirst { it.songId == songId }
+            if (idx >= 0) pool.removeAt(idx) else null
+        } + pool
         database.transaction {
             orderedRows.forEachIndexed { index, row ->
                 database.playlistSongMapQueries.updatePlaylistSongPosition(index.toLong(), row.id)

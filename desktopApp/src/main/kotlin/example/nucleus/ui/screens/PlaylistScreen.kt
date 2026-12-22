@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import com.metrolist.innertube.models.SongItem
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import example.nucleus.generated.resources.Res
+import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,7 +87,9 @@ data class PlaylistActions(
     val onRenamePlaylist: ((String) -> Unit)? = null,
     val onAddSuggestion: (SongItem) -> Unit = {},
     val onSortChange: ((PlaylistSortMode) -> Unit)? = null,
-    val onMoveSong: ((Int, Int) -> Unit)? = null,
+    /** Arrastre manual: claves estables "id#ocurrencia" (origen, destino). */
+    val onMoveSong: ((String, String) -> Unit)? = null,
+    val onReorderFinished: (() -> Unit)? = null,
 )
 
 @Composable
@@ -199,7 +203,10 @@ fun PlaylistScreenRoute(
             onAddSuggestion = { song -> viewModel.addSuggestedSong(song) },
             onSortChange = { viewModel.setSortMode(it) },
             onMoveSong = if (canModifyPlaylist && currentPlaylistId?.startsWith("LOCAL_") == true) {
-                { from, to -> viewModel.moveSongInPlaylist(from, to) }
+                { fromKey, toKey -> viewModel.moveSongInPlaylist(fromKey, toKey) }
+            } else null,
+            onReorderFinished = if (canModifyPlaylist && currentPlaylistId?.startsWith("LOCAL_") == true) {
+                { viewModel.persistReorder() }
             } else null,
         )
     }
@@ -267,6 +274,7 @@ fun PlaylistScreenRoute(
         state = state,
         actions = actions,
         loadingPreview = loadingPreview,
+        onRetry = { requestedPlaylistId?.let { viewModel.loadPlaylist(it, force = true) } },
     )
 }
 
@@ -277,6 +285,7 @@ fun PlaylistScreen(
     state: PlaylistScreenState,
     actions: PlaylistActions,
     loadingPreview: CollectionPreview? = null,
+    onRetry: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -298,12 +307,13 @@ fun PlaylistScreen(
                 state = state,
                 actions = actions
             )
-            is PlaylistState.Error -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(uiState.message, color = MaterialTheme.colorScheme.error)
-            }
+            is PlaylistState.Error -> ExpressiveEmptyState(
+                icon = Icons.Default.ErrorOutline,
+                title = stringResource(Res.string.something_went_wrong),
+                subtitle = uiState.message,
+                actionLabel = stringResource(Res.string.retry),
+                onAction = onRetry,
+            )
         }
     }
 }

@@ -411,6 +411,13 @@ class PlaylistManagerViewModel(
         }
     }
 
+    /**
+     * Mixes/Radios de YouTube ("RD..."): su continuación no termina nunca.
+     * Paginarlos enteros al guardar/descargar/refrescar sería una carga infinita;
+     * en su lugar se usa solo lo ya cargado en pantalla.
+     */
+    private fun isMixPlaylist(playlistId: String): Boolean = playlistId.startsWith("RD")
+
     suspend fun fetchAllRemainingPages(): List<SongItem> {
         var token = _continuation.value
         val accumulatedSongs = _songs.value.toMutableList()
@@ -525,10 +532,13 @@ class PlaylistManagerViewModel(
             } else {
                 updateSuccess { copy(isSaving = true) }
                 try {
-                    val allSongs = if (_continuation.value != null) {
+                    val allSongs = if (_continuation.value != null && !isMixPlaylist(playlistId)) {
                         log.info("Cargando todas las páginas antes de guardar...")
                         fetchAllRemainingPages()
                     } else {
+                        if (_continuation.value != null) {
+                            log.info("Mix (continuación infinita): se guarda solo lo ya cargado (${_songs.value.size} canciones)")
+                        }
                         _songs.value
                     }
 
@@ -567,6 +577,7 @@ class PlaylistManagerViewModel(
                         // antes la caché completa se sustituía por la primera página de red y la
                         // lista volvía a modo lazy aunque ya estuviera en BD.
                         val allSongs = if (_continuation.value != null &&
+                            !isMixPlaylist(playlistId) &&
                             repository.isPlaylistSavedOnce(playlistId)
                         ) {
                             fetchAllRemainingPages()
@@ -576,14 +587,18 @@ class PlaylistManagerViewModel(
                         if (_currentPlaylistId.value != playlistId) return@onSuccess
                         // Guardar bajo el id con el que se abrió (no el browseId remoto), para
                         // no partir la caché cuando difieren. Conteo real, no el encabezado de YT.
-                        repository.savePlaylistWithSongs(
-                            playlist = page.playlist.copy(
-                                id = playlistId,
-                                songCountText = "${allSongs.size} canciones"
-                            ),
-                            songs = allSongs
-                        )
-                        _lastSyncedAt.value = repository.getSavedAt(playlistId)
+                        // En mixes no se sobrescribe la copia guardada (parcial, hasta donde
+                        // bajó el usuario) con la primera página del refresco.
+                        if (!isMixPlaylist(playlistId)) {
+                            repository.savePlaylistWithSongs(
+                                playlist = page.playlist.copy(
+                                    id = playlistId,
+                                    songCountText = "${allSongs.size} canciones"
+                                ),
+                                songs = allSongs
+                            )
+                            _lastSyncedAt.value = repository.getSavedAt(playlistId)
+                        }
                         updateSuccess {
                             copy(
                                 isFromCache = false,
@@ -763,24 +778,46 @@ class PlaylistManagerViewModel(
 
     fun downloadPlaylist() {
         viewModelScope.launch(Dispatchers.IO) {
-            val songs = fetchAllRemainingPages()
+            val playlistId = _currentPlaylistId.value
+            val songs = if (playlistId != null && isMixPlaylist(playlistId)) {
+                _songs.value
+            } else {
+                fetchAllRemainingPages()
+            }
             playerCoordinator.downloadSongs(songs)
         }
     }
 
-        /** Reordena una playlist local (arrastre manual): persiste posiciones y refleja el orden ya. */
-    fun moveSongInPlaylist(fromIndex: Int, toIndex: Int) {
+        /** Reordena una playlist local (arrastre manual): solo memoria durante el
+         *  arrastre; la persistencia llega al soltar (ver persistReorder). */
+    fun moveSongInPlaylist(fromKey: String, toKey: String) {
         val playlistId = _currentPlaylistId.value ?: return
         if (!playlistId.startsWith("LOCAL_")) return
-        val displayed = songs.value
-        if (fromIndex !in displayed.indices || toIndex !in displayed.indices) return
-        val newOrder = displayed.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        if (fromKey == toKey) return
+        val current = _songs.value
+        // Índices resueltos contra el estado actual por clave estable, no por
+        // el índice que trae la UI: en arrastre rápido la lista pintada va un
+        // paso por detrás y aplicar índices viejos movía canciones de más.
+        val counts = mutableMapOf<String, Int>()
+        val keys = current.map { song ->
+            val occurrence = counts.getOrDefault(song.id, 0)
+            counts[song.id] = occurrence + 1
+            "${song.id}#${occurrence}"
+        }
+        val fromIndex = keys.indexOf(fromKey)
+        val toIndex = keys.indexOf(toKey)
+        if (fromIndex < 0 || toIndex < 0 || fromIndex == toIndex) return
+        _songs.value = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+    }
+
+    /** Persiste el orden solo al soltar el item (fin del arrastre).
+     *  Mientras dura el arrastre la BD no se toca: solo memoria. */
+    fun persistReorder() {
+        val playlistId = _currentPlaylistId.value ?: return
+        if (!playlistId.startsWith("LOCAL_")) return
+        val orderedIds = _songs.value.map { it.id }
         viewModelScope.launch {
-            repository.reorderPlaylistSongs(playlistId, newOrder.map { it.id })
-            val byId = _songs.value.associateBy { it.id }
-            val ordered = newOrder.mapNotNull { byId[it.id] }
-            val rest = _songs.value.filter { song -> ordered.none { it.id == song.id } }
-            _songs.value = ordered + rest
+            repository.reorderPlaylistSongs(playlistId, orderedIds)
         }
     }
 

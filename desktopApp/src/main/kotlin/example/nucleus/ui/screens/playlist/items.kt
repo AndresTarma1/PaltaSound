@@ -348,7 +348,7 @@ fun ListItem(
         if (!subtitle.isNullOrEmpty()) {
             Text(
                 text = subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -470,7 +470,7 @@ internal fun SongListItem(
                                         Text(
                                             text = albumIndex.toString(),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -549,7 +549,7 @@ internal fun SongListItem(
                                         PButtonItemAction(
                                             onClick = openMenuFromButton,
                                             imageVector = Icons.Default.MoreVert,
-                                            contentDescription = null,
+                                            contentDescription = stringResource(Res.string.options),
                                             modifier = menuButtonModifier,
                                             size = 36.dp,
                                             iconSize = 20.dp,

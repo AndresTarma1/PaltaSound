@@ -1,5 +1,9 @@
 package example.nucleus.ui.screens.playlist
 
+import example.nucleus.ui.themes.contentSpring
+import example.nucleus.ui.themes.uiSpring
+import example.nucleus.utils.LocalAnimationsEnabled
+
 import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.common.PButtonTonal
 
@@ -216,19 +220,22 @@ internal fun PlaylistWideLayout(
                         modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        PlaylistSortButton(sortMode = controls.sortMode, onSortChange = controls.onSortChange)
+                        PlaylistSortButton(
+                            sortMode = controls.sortMode,
+                            onSortChange = controls.onSortChange
+                        )
                     }
                 }
                 PlaylistSongList(
-                modifier = Modifier.weight(1f),
-                listState = listState,
-                state = state,
-                selectedSongIds = selectedSongIds,
-                selectedSongs = selectedSongs,
-                actions = actions,
-                onSelectionChange = onSelectionChange,
-                onClearSelection = onClearSelection,
-                onSongPlay = onSongPlay,
+                    modifier = Modifier.weight(1f),
+                    listState = listState,
+                    state = state,
+                    selectedSongIds = selectedSongIds,
+                    selectedSongs = selectedSongs,
+                    actions = actions,
+                    onSelectionChange = onSelectionChange,
+                    onClearSelection = onClearSelection,
+                    onSongPlay = onSongPlay,
                 )
             }
         }
@@ -311,7 +318,10 @@ internal fun PlaylistCompactLayout(
                         modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        PlaylistSortButton(sortMode = controls.sortMode, onSortChange = controls.onSortChange)
+                        PlaylistSortButton(
+                            sortMode = controls.sortMode,
+                            onSortChange = controls.onSortChange
+                        )
                     }
                 }
             }
@@ -337,10 +347,7 @@ internal fun PlaylistCompactLayout(
                     isLocalPlaylist = actions.isLocalPlaylist,
                     onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
                     modifier = Modifier.animateItem(
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
+                        placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
                     )
                 )
             }
@@ -391,9 +398,21 @@ private fun PlaylistSongList(
     // playlists locales). En compacto no se ofrece: su LazyColumn mezcla el
     // panel superior y los índices dejarían de ser los de la lista.
     val reorderEnabled = state.sortMode == PlaylistSortMode.MANUAL &&
-        actions.onMoveSong != null && selectedSongIds.isEmpty()
+            actions.onMoveSong != null && selectedSongIds.isEmpty()
+    // Identidad estable por ocurrencia: la key NO puede incluir el índice,
+    // o al mover un item su identidad se recrea y el arrastre se corta a un
+    // paso (la cola usa el orden estable de su sesión). Canciones únicas:
+    // "id#0" siempre; duplicadas: se distinguen por nº de ocurrencia.
+    val itemKeys = remember(state.songs) {
+        val counts = mutableMapOf<String, Int>()
+        state.songs.map { song ->
+            val occurrence = counts.getOrDefault(song.id, 0)
+            counts[song.id] = occurrence + 1
+            "${song.id}#$occurrence"
+        }
+    }
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
-        actions.onMoveSong?.invoke(from.index, to.index)
+        actions.onMoveSong?.invoke(from.key.toString(), to.key.toString())
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -408,57 +427,71 @@ private fun PlaylistSongList(
         ) {
             itemsIndexed(
                 items = state.songs,
-                key = { index, song -> if (reorderEnabled) song.id else "${song.id}_$index" },
+                key = { index, _ -> itemKeys[index] },
             ) { index, song ->
                 if (reorderEnabled) {
-                    ReorderableItem(reorderableState, key = song.id) { isDragging ->
-                        SongListItem(
-                    song = song,
-                    onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
-                    onGoToAlbum = { actions.onNavigate(ScreenConfig.collection(it)) },
-                    onPlay = {
-                        if (selectedSongIds.isNotEmpty()) {
-                            onSelectionChange(song.id, song.id !in selectedSongIds)
-                        } else {
-                            onSongPlay(index)
+                    ReorderableItem(reorderableState, key = itemKeys[index]) { isDragging ->
+                        var wasDragging by remember { mutableStateOf(false) }
+                        LaunchedEffect(isDragging) {
+                            if (wasDragging && !isDragging) {
+                                actions.onReorderFinished?.invoke()
+                            }
+                            wasDragging = isDragging
                         }
-                    },
-                    isSelected = song.id in selectedSongIds,
-                    selectionMode = selectedSongIds.isNotEmpty(),
-                    onSelectionChange = { selected -> onSelectionChange(song.id, selected) },
-                    isLocalPlaylist = actions.isLocalPlaylist,
-                    onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
-                    dragHandleModifier = Modifier.draggableHandle(),
-                    modifier = if (isDragging) {
-                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.small)
-                    } else {
-                        Modifier
-                    },
-                )                    }
+                        SongListItem(
+                            song = song,
+                            onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
+                            onGoToAlbum = { actions.onNavigate(ScreenConfig.collection(it)) },
+                            onPlay = {
+                                if (selectedSongIds.isNotEmpty()) {
+                                    onSelectionChange(song.id, song.id !in selectedSongIds)
+                                } else {
+                                    onSongPlay(index)
+                                }
+                            },
+                            isSelected = song.id in selectedSongIds,
+                            selectionMode = selectedSongIds.isNotEmpty(),
+                            onSelectionChange = { selected ->
+                                onSelectionChange(
+                                    song.id,
+                                    selected
+                                )
+                            },
+                            isLocalPlaylist = actions.isLocalPlaylist,
+                            onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
+                            dragHandleModifier = Modifier.draggableHandle(),
+                            modifier = if (isDragging) {
+                                Modifier.background(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    MaterialTheme.shapes.small
+                                )
+                            } else {
+                                Modifier
+                            },
+                        )
+                    }
                 } else {
-                        SongListItem(
-                    song = song,
-                    onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
-                    onGoToAlbum = { actions.onNavigate(ScreenConfig.collection(it)) },
-                    onPlay = {
-                        if (selectedSongIds.isNotEmpty()) {
-                            onSelectionChange(song.id, song.id !in selectedSongIds)
-                        } else {
-                            onSongPlay(index)
-                        }
-                    },
-                    isSelected = song.id in selectedSongIds,
-                    selectionMode = selectedSongIds.isNotEmpty(),
-                    onSelectionChange = { selected -> onSelectionChange(song.id, selected) },
-                    isLocalPlaylist = actions.isLocalPlaylist,
-                    onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
-                    modifier = Modifier.animateItem(
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
+                    SongListItem(
+                        song = song,
+                        onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
+                        onGoToAlbum = { actions.onNavigate(ScreenConfig.collection(it)) },
+                        onPlay = {
+                            if (selectedSongIds.isNotEmpty()) {
+                                onSelectionChange(song.id, song.id !in selectedSongIds)
+                            } else {
+                                onSongPlay(index)
+                            }
+                        },
+                        isSelected = song.id in selectedSongIds,
+                        selectionMode = selectedSongIds.isNotEmpty(),
+                        onSelectionChange = { selected -> onSelectionChange(song.id, selected) },
+                        isLocalPlaylist = actions.isLocalPlaylist,
+                        onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
+                        modifier = Modifier.animateItem(
+                            placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
                         ),
-                    ),
-                )                }
+                    )
+                }
             }
 
             if (state.hasMore) {
@@ -512,7 +545,10 @@ private fun PlaylistSortMode.label(): String = stringResource(
 )
 
 @Composable
-private fun PlaylistSortButton(sortMode: PlaylistSortMode, onSortChange: (PlaylistSortMode) -> Unit) {
+private fun PlaylistSortButton(
+    sortMode: PlaylistSortMode,
+    onSortChange: (PlaylistSortMode) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         // Botón etiquetado (patrón menu-button de M3): se ve el filtro actual
