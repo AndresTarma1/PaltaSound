@@ -21,6 +21,7 @@ import example.nucleus.platform.CsvFilePicker
 import example.nucleus.utils.CsvPlaylistParser
 import example.nucleus.utils.CsvSongRow
 import example.nucleus.utils.visibleInLibrary
+import example.nucleus.utils.withoutMirrorRemotes
 import example.nucleus.utils.withMissingMetadataResolved
 import example.nucleus.innertube.YouTube
 import example.nucleus.innertube.models.AlbumItem
@@ -212,8 +213,15 @@ class LibraryViewModel(
         ) { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val mergedPlaylists = combine(savedPlaylists, ytmState, _sourceFilter) { local, ytm, source ->
-        mergeBySource(local, (ytm as? YtmLibraryState.Success)?.playlists.orEmpty(), source) { it.id }
+    private val mergedPlaylists = combine(
+        savedPlaylists,
+        ytmState,
+        _sourceFilter,
+        playlistRepository.observeMirrorRemoteIds(),
+    ) { local, ytm, source, mirrorRemoteIds ->
+        val remotePlaylists = (ytm as? YtmLibraryState.Success)?.playlists.orEmpty()
+            .withoutMirrorRemotes(mirrorRemoteIds)
+        mergeBySource(local, remotePlaylists, source) { it.id }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Los podcasts se guardan en la cuenta, pero tambien tienen copia local para que

@@ -29,4 +29,11 @@ class SavedPlaylistVisibilityTest {
         val visible = lists.visibleInLibrary(loggedIn = true, privateIds = setOf("PL_private"))
         assertEquals(listOf("PL_public", "PL_private"), visible.map { it.id })
     }
+
+    @Test
+    fun `mirror remotes are hidden while local mirror and ordinary remote stay`() {
+        val lists = listOf(playlist("LOCAL_1"), playlist("PL_mirror"), playlist("PL_other"))
+        val visible = lists.withoutMirrorRemotes(setOf("PL_mirror"))
+        assertEquals(listOf("LOCAL_1", "PL_other"), visible.map { it.id })
+    }
 }
