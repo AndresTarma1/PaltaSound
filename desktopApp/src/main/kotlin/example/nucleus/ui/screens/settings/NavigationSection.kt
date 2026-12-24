@@ -1,6 +1,11 @@
 package example.nucleus.ui.screens.settings
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -35,7 +40,7 @@ import example.nucleus.generated.resources.settings_rail_labels
 import example.nucleus.generated.resources.settings_rail_translucent
 import example.nucleus.generated.resources.settings_rail_translucent_subtitle
 import example.nucleus.ui.components.RailStyleDiagram
-import example.nucleus.ui.components.VisualChoiceGrid
+import example.nucleus.ui.components.VisualChoiceCard
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
 import kotlinx.coroutines.launch
@@ -68,18 +73,34 @@ fun NavigationSettingsGroup() {
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
         )
-        VisualChoiceGrid(
-            count = railStyleOptions.size,
-            selectedIndex = railStyleOptions.indexOf(themeConfig.layout.navigationRailStyle),
-            onSelect = { index ->
-                shellScope.launch {
-                    themeConfigRepository.update { cfg ->
-                        cfg.copy(layout = cfg.layout.copy(navigationRailStyle = railStyleOptions[index]))
-                    }
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            railStyleOptions.forEach { style ->
+                VisualChoiceCard(
+                    label = style.displayName(),
+                    selected = style == themeConfig.layout.navigationRailStyle,
+                    modifier = Modifier.width(116.dp),
+                    diagramHeight = 136.dp,
+                    outlineSelection = true,
+                    onClick = {
+                        shellScope.launch {
+                            themeConfigRepository.update { cfg ->
+                                cfg.copy(layout = cfg.layout.copy(navigationRailStyle = style))
+                            }
+                        }
+                    },
+                ) {
+                    RailStyleDiagram(
+                        style = style,
+                        expanded = themeConfig.layout.navigationRailExpandedByDefault,
+                        showLabels = themeConfig.layout.navigationRailAlwaysShowLabel,
+                        showIndicator = themeConfig.layout.navigationRailShowIndicator,
+                    )
                 }
-            },
-            label = { railStyleOptions[it].displayName() },
-        ) { RailStyleDiagram(railStyleOptions[it]) }
+            }
+        }
         if (themeConfig.layout.navigationRailStyle == NavigationRailStyle.FAB) {
             Text(
                 stringResource(Res.string.design_rail_fab_note),

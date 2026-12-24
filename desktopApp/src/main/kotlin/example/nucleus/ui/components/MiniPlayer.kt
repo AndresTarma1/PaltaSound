@@ -70,6 +70,7 @@ import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
+import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.models.MediaMetadata
 import example.nucleus.player.PlaybackState
 import example.nucleus.viewmodels.PlayerUiState
@@ -126,6 +127,7 @@ fun MiniPlayer(
     floating: Boolean = false,
     /** Estilo Flotante + Compacto: la barra envuelve su contenido en vez de ocupar todo el ancho. */
     compactFloating: Boolean = false,
+    design: MiniPlayerDesign = MiniPlayerDesign.EXPRESSIVE,
     isDocked: Boolean = false,
     backgroundStyle: MiniPlayerBackgroundStyle = MiniPlayerBackgroundStyle.TRANSLUCENT,
     hazeState: HazeState? = LocalGlassHaze.current,
@@ -150,6 +152,11 @@ fun MiniPlayer(
     val artworkColors = LocalArtworkColors.current
 
     val dimens = LocalDimens.current
+    val playerHeight = if (design == MiniPlayerDesign.MINIMAL && !compactFloating) {
+        dimens.miniPlayerMinimalHeight
+    } else {
+        dimens.miniPlayerHeight
+    }
     val chromeSurface = LocalChromeSurface.current
     val square = LocalLayoutMode.current == LayoutMode.SQUARE
     val surfaceShape = RectangleShape
@@ -187,7 +194,7 @@ fun MiniPlayer(
                     liquidGlass = liquidGlass,
                     hazeState = hazeState,
                 )
-            } else {
+            } else if (design == MiniPlayerDesign.EXPRESSIVE) {
                 MiniPlayerWideRow(
                     song = song,
                     state = state,
@@ -204,6 +211,22 @@ fun MiniPlayer(
                     liquidGlass = liquidGlass,
                     hazeState = hazeState,
                 )
+            } else {
+                MiniPlayerAlternativeRow(
+                    design = design,
+                    song = song,
+                    state = state,
+                    isError = isError,
+                    isOnNowPlaying = isOnNowPlaying,
+                    isQueueVisible = isQueueVisible,
+                    onNowPlaying = onNowPlaying,
+                    onToggleQueue = onToggleQueue,
+                    playerViewModel = playerViewModel,
+                    sharedTransitionScope = sharedTransitionScope,
+                    sharedVisibilityScope = sharedVisibilityScope,
+                    liquidGlass = liquidGlass,
+                    hazeState = hazeState,
+                )
             }
         }
         }
@@ -217,7 +240,7 @@ fun MiniPlayer(
             modifier = (if (compactFloating) Modifier.widthIn(min = 720.dp, max = 1000.dp).fillMaxWidth(0.75f) else Modifier.fillMaxWidth())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = dimens.miniPlayerFloatingMargin)
-                .height(if (compactFloating) 66.dp else dimens.miniPlayerHeight)
+                .height(if (compactFloating) dimens.miniPlayerCompactHeight else playerHeight)
                 // Los huecos entre controles no deben dejar pasar clics ni
                 // scroll a la lista de detrás. OJO: no usar blockPointerEventsBehind
                 // aquí: consume en Main y el waitForUpOrCancellation de los botones
@@ -329,7 +352,7 @@ fun MiniPlayer(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(dimens.miniPlayerHeight)
+                .height(playerHeight)
                 // clickable vacío como en flotante: frena a los hermanos de
                 // detrás vía hit-test sin consumir (blockPointerEventsBehind
                 // cancelaba los taps: ver comentario arriba).
@@ -415,7 +438,7 @@ fun MiniPlayer(
             playerContent()
         }
     } else if (square) {
-        Column(modifier = modifier.fillMaxWidth().height(dimens.miniPlayerHeight)) {
+        Column(modifier = modifier.fillMaxWidth().height(playerHeight)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -458,7 +481,7 @@ fun MiniPlayer(
                     } else Modifier
                 )
 
-                .height(dimens.miniPlayerHeight),
+                .height(playerHeight),
             color = if (useGlassBar) Color.Transparent else chromeSurface,
             shape = surfaceShape,
             tonalElevation = 2.dp,

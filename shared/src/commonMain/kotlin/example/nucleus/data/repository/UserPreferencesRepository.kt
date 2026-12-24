@@ -54,9 +54,9 @@ enum class MiniPlayerStyle {
     BAR, FLOATING, FLOATING_COMPACT, DOCKED
 }
 
-/** Diseño interno del mini reproductor (independiente de su posición). EXPRESSIVE = completo actual. COMPACT = fila fina. VINYL = disco giratorio. */
+/** Diseño interno del mini reproductor; Flotante + compacto mantiene su layout propio. */
 enum class MiniPlayerDesign {
-    EXPRESSIVE
+    EXPRESSIVE, CENTERED, MINIMAL
 }
 
 /** Fondo de la tarjeta del mini reproductor flotante. SOLID = color sólido del chrome. COVER = carátula desenfocada con gradiente de sus colores. TRANSLUCENT = semitransparente. */

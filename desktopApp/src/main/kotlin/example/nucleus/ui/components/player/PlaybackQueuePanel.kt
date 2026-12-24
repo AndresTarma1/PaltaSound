@@ -115,7 +115,7 @@ private fun QueueHeader(
                 Icon(
                     imageVector = AutoMotionIcon,
                     contentDescription = stringResource(Res.string.automix),
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

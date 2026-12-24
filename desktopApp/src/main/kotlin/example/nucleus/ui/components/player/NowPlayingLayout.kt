@@ -41,7 +41,6 @@ import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
 import example.nucleus.platform.Platform
-import example.nucleus.ui.components.EqualizerDialog
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.player.canvas.CanvasAmbientFrameState
@@ -55,7 +54,6 @@ import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.SongVideoViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
 import org.koin.compose.koinInject
@@ -76,11 +74,7 @@ fun NowPlayingLayout(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val scope = rememberCoroutineScope()
-    var showMenu by remember { mutableStateOf(false) }
-    var showEqualizer by remember { mutableStateOf(false) }
     val preferencesRepo = LocalUserPreferences.current
-    val equalizerBands by preferencesRepo.equalizerBands.collectAsState(initial = List(5) { 0f })
     val canvasRepository: CanvasRepository = koinInject()
     val canvasEnabled by remember(preferencesRepo) { preferencesRepo.canvasEnabled }.collectAsState(initial = false)
     val animationsEnabled = LocalAnimationsEnabled.current
@@ -125,7 +119,7 @@ fun NowPlayingLayout(
     NowPlayingAutoHideDriver(
         autoHide = autoHide,
         enabled = autoHideEnabled,
-        extraBusy = { showMenu || showEqualizer },
+        extraBusy = { false },
     )
 
     val playerViewModel = LocalPlayerViewModel.current
@@ -279,9 +273,8 @@ fun NowPlayingLayout(
                 .fillMaxSize()
                 .onGloballyPositioned { coverGeometry.bodyBounds = it.boundsInRoot() },
         ) {
-            // En compacto las pestañas no ocupan la barra: flotan sobre el contenido, de
-            // modo que aquí solo queda el menú y el ecualizador.
-            if (isCompact) {
+            // La acción de pantalla completa solo existe para las canciones con vídeo.
+            if (onOpenVideoFullscreen != null && isCompact) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -292,17 +285,11 @@ fun NowPlayingLayout(
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     NowPlayingTopActions(
-                        showMenu = showMenu,
-                        onMenuToggle = { showMenu = it },
-                        onOpenEqualizer = { showEqualizer = true },
                         onOpenVideoFullscreen = onOpenVideoFullscreen,
                     )
                 }
-            } else {
+            } else if (onOpenVideoFullscreen != null) {
                 NowPlayingTopBar(
-                    showMenu = showMenu,
-                    onMenuToggle = { showMenu = it },
-                    onOpenEqualizer = { showEqualizer = true },
                     onOpenVideoFullscreen = onOpenVideoFullscreen,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -381,13 +368,6 @@ fun NowPlayingLayout(
         }
     }
 
-    if (showEqualizer) {
-        EqualizerDialog(
-            bands = equalizerBands,
-            onBandsChange = { scope.launch { preferencesRepo.setEqualizerBands(it) } },
-            onDismiss = { showEqualizer = false },
-        )
-    }
 }
 
 @Composable

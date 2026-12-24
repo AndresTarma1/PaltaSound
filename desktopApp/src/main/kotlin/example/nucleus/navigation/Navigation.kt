@@ -68,6 +68,7 @@ import example.nucleus.data.repository.AppMode
 import example.nucleus.data.repository.BackgroundStyle
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
+import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.data.repository.MiniPlayerStyle
 import example.nucleus.data.theme.MiniPlayerPosition
 import example.nucleus.data.theme.NavigationRailPosition
@@ -186,6 +187,9 @@ fun NavigationDesktop(
     val miniPlayerStyle by userPreferences.miniPlayerStyle.collectAsState(
         initialThemeConfig.components.miniPlayerStyle
     )
+    val miniPlayerDesign by userPreferences.miniPlayerDesign.collectAsState(
+        initialThemeConfig.components.miniPlayerDesign
+    )
     val miniPlayerBackgroundStyle by userPreferences.miniPlayerBackgroundStyle.collectAsState(
         initialThemeConfig.components.miniPlayerBackground
     )
@@ -283,11 +287,16 @@ fun NavigationDesktop(
     // En Now Playing el mini player está oculto (pantalla completa): no hay inset que reservar.
     val miniPlayerAtBottom = miniPlayerPosition == MiniPlayerPosition.BOTTOM
     val miniPlayerAtTop = miniPlayerPosition == MiniPlayerPosition.TOP
+    val playerHeight = if (miniPlayerDesign == MiniPlayerDesign.MINIMAL && !compactFloatingMiniPlayer) {
+        dimens.miniPlayerMinimalHeight
+    } else {
+        dimens.miniPlayerHeight
+    }
     val baseBottomInset = if (isOnNowPlaying || !miniPlayerAtBottom) {
         0.dp
     } else when {
-        floatingMiniPlayer -> (if (compactFloatingMiniPlayer) dimens.miniPlayerCompactHeight else dimens.miniPlayerHeight) + dimens.miniPlayerFloatingMargin * 2
-        dockedMiniPlayer -> dimens.miniPlayerHeight
+        floatingMiniPlayer -> (if (compactFloatingMiniPlayer) dimens.miniPlayerCompactHeight else playerHeight) + dimens.miniPlayerFloatingMargin * 2
+        dockedMiniPlayer -> playerHeight
         else -> 0.dp
     }
     // Con el player arriba el inset se reserva en el borde superior (lo
@@ -295,8 +304,8 @@ fun NavigationDesktop(
     val baseTopInset = if (isOnNowPlaying || !miniPlayerAtTop) {
         0.dp
     } else when {
-        floatingMiniPlayer -> (if (compactFloatingMiniPlayer) dimens.miniPlayerCompactHeight else dimens.miniPlayerHeight) + dimens.miniPlayerFloatingMargin * 2
-        dockedMiniPlayer -> dimens.miniPlayerHeight
+        floatingMiniPlayer -> (if (compactFloatingMiniPlayer) dimens.miniPlayerCompactHeight else playerHeight) + dimens.miniPlayerFloatingMargin * 2
+        dockedMiniPlayer -> playerHeight
         else -> 0.dp
     }
     // El FAB flota encima del contenido (y sobre el player): reservamos su alto
@@ -310,7 +319,7 @@ fun NavigationDesktop(
     val scrollbarBottomInset = if (isOnNowPlaying) {
         0.dp
     } else if (dockedMiniPlayer && miniPlayerAtBottom) {
-        dimens.miniPlayerHeight
+        playerHeight
     } else {
         0.dp
     }
@@ -364,6 +373,7 @@ fun NavigationDesktop(
                             sharedVisibilityScope = visibilityScope,
                             floating = floatingMiniPlayer,
                             compactFloating = compactFloatingMiniPlayer,
+                            design = miniPlayerDesign,
                             isDocked = dockedMiniPlayer,
                             backgroundStyle = miniPlayerBackgroundStyle,
                             liquidGlass = effectiveLiquidGlass,

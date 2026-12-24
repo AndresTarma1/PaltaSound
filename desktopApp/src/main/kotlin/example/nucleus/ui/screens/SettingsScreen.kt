@@ -268,7 +268,7 @@ private fun SettingsSectionList(
                 .onSizeChanged { contentHeight = with(density) { it.height.toDp() } }
                 .padding(
                     start = AppScreenContentHorizontal,
-                    end = AppScreenContentHorizontal,
+                    end = AppScreenContentHorizontal + 8.dp,
                     top = 20.dp + LocalMiniPlayerTopInset.current,
                     bottom = 24.dp + bottomInset,
                 ),
