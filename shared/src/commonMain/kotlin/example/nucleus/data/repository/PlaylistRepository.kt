@@ -1,5 +1,6 @@
 package example.nucleus.data.repository
 
+import example.nucleus.data.account.AccountManager
 import example.nucleus.db.MusicPlayerDatabase
 import example.nucleus.db.Playlist
 import app.cash.sqldelight.coroutines.asFlow
@@ -291,9 +292,53 @@ class PlaylistRepository(
     }
 
     suspend fun removePlaylist(id: String) = withContext(Dispatchers.IO) {
-        database.savedPlaylistQueries.delete(id)
-        database.playlistSongMapQueries.deletePlaylistSongMapsByPlaylist(id)
-        database.accountSyncedQueries.clearPrivatePlaylist(id)
+        database.transaction {
+            database.savedPlaylistQueries.delete(id)
+            database.playlistQueries.deletePlaylist(id)
+            database.playlistSongMapQueries.deletePlaylistSongMapsByPlaylist(id)
+            database.accountSyncedQueries.clearPrivatePlaylist(id)
+        }
+    }
+
+    /** Limpia filas locales de playlists que ya se borraron de la biblioteca. */
+    suspend fun cleanupOrphanLocalPlaylists() = withContext(Dispatchers.IO) {
+        database.playlistQueries.deleteOrphanLocalPlaylists()
+    }
+
+    /**
+     * Quita la playlist de la biblioteca: siempre limpia la copia local (fila, canciones
+     * cacheadas y marcadores) y, si es remota o es el espejo remoto de una local, intenta
+     * eliminarla de la cuenta o quitarla de la biblioteca de YouTube sin bloquear la UI.
+     */
+    suspend fun removePlaylistFromLibrary(id: String) = withContext(Dispatchers.IO) {
+        val row = database.playlistQueries.playlistById(id).executeAsOneOrNull()
+        val isLocal = id.startsWith("LOCAL_") || row?.isLocal == 1L
+        val mirrorBrowseId = if (isLocal) {
+            row?.browseId?.takeIf { it.isNotBlank() && it != id }
+        } else {
+            null
+        }
+        removePlaylist(id)
+
+        if (!AccountManager.isLoggedIn) return@withContext
+        if (!isLocal) {
+            // Sin fila local (p. ej. una playlist que acaba de aparecer en la biblioteca
+            // remota) intentamos borrarla si es propia; la API rechaza el intento si no lo es.
+            removeRemotePlaylistBestEffort(id, editable = row == null || row.isEditable == 1L)
+        }
+        mirrorBrowseId?.let { remoteId ->
+            removeRemotePlaylistBestEffort(remoteId, editable = true)
+        }
+    }
+
+    private suspend fun removeRemotePlaylistBestEffort(playlistId: String, editable: Boolean) {
+        if (editable) {
+            val deleted = YouTube.deletePlaylist(playlistId)
+            if (deleted.isSuccess) return
+            Napier.w("No se pudo eliminar la playlist remota $playlistId: " + (deleted.exceptionOrNull()?.message ?: ""))
+        }
+        YouTube.likePlaylist(playlistId, false)
+            .onFailure { Napier.w("No se pudo quitar la playlist remota de la biblioteca $playlistId: " + (it.message ?: "")) }
     }
 
     /**

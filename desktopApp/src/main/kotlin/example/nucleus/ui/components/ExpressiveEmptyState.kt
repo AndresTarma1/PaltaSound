@@ -1,6 +1,7 @@
 package example.nucleus.ui.components
 
 import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonOutline
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,8 @@ fun ExpressiveEmptyState(
     subtitle: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -89,6 +92,12 @@ fun ExpressiveEmptyState(
                     ),
                 ) {
                     Text(actionLabel, style = MaterialTheme.typography.ctaLabel)
+                }
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                Spacer(Modifier.height(4.dp))
+                PButtonOutline(onClick = onSecondaryAction) {
+                    Text(secondaryActionLabel, style = MaterialTheme.typography.ctaLabel)
                 }
             }
         }

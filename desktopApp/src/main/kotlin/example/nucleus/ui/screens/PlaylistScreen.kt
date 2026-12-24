@@ -29,6 +29,7 @@ import example.nucleus.ui.components.PlaylistScreenSkeleton
 import example.nucleus.ui.helpers.CollectionKind
 import example.nucleus.ui.helpers.CollectionPreview
 import example.nucleus.ui.helpers.CollectionPreviewStore
+import example.nucleus.ui.screens.library.DeletePlaylistDialog
 import example.nucleus.ui.screens.playlist.PlaylistLayout
 import example.nucleus.ui.screens.shared.CollectionLoadingLayout
 import example.nucleus.utils.LocalSnackbarHostState
@@ -81,6 +82,7 @@ data class PlaylistActions(
     val onDownloadPlaylist: () -> Unit,
     val onPlaySong: (Int) -> Unit,
     val onRemoveSongFromPlaylist: ((String) -> Unit)? = null,
+    val onRemovePlaylist: (() -> Unit)? = null,
     val onEditCover: (() -> Unit)? = null,
     val isLocalPlaylist: Boolean = false,
     val onToggleAutoSync: ((Boolean) -> Unit)? = null,
@@ -174,7 +176,7 @@ fun PlaylistScreenRoute(
             (successState?.isSaved == true && (pageEditable || rowEditable == true)))
     val canUploadCover = canUploadCoverBase && canModifyPlaylist
 
-    val actions = remember(viewModel, successState != null, canEditPlaylist, canUploadCover) {
+    val actions = remember(viewModel, requestedPlaylistId, successState != null, canEditPlaylist, canUploadCover) {
         PlaylistActions(
             onBack = onBack,
             onNavigate = onNavigate,
@@ -187,6 +189,13 @@ fun PlaylistScreenRoute(
             onRemoveSongFromPlaylist = if (canModifyPlaylist || currentPlaylistId == "LM") {
                 { songId -> viewModel.removeSongFromPlaylist(songId) }
             } else null,
+            onRemovePlaylist = requestedPlaylistId
+                ?.takeIf { it != "LOCAL_DOWNLOADS" }
+                ?.let { id ->
+                    {
+                        viewModel.removeFromLibrary(id) { onBack() }
+                    }
+                },
             onEditCover = if (canModifyPlaylist && canUploadCover) {
                 { viewModel.pickAndSetCustomThumbnail() }
             } else null,
@@ -289,6 +298,16 @@ fun PlaylistScreen(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    var showRemovePlaylistDialog by remember { mutableStateOf(false) }
+    if (showRemovePlaylistDialog) {
+        DeletePlaylistDialog(
+            onConfirm = {
+                showRemovePlaylistDialog = false
+                actions.onRemovePlaylist?.invoke()
+            },
+            onDismiss = { showRemovePlaylistDialog = false },
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -313,6 +332,10 @@ fun PlaylistScreen(
                 subtitle = uiState.message,
                 actionLabel = stringResource(Res.string.retry),
                 onAction = onRetry,
+                secondaryActionLabel = actions.onRemovePlaylist?.let {
+                    stringResource(Res.string.context_remove_library)
+                },
+                onSecondaryAction = actions.onRemovePlaylist?.let { { showRemovePlaylistDialog = true } },
             )
         }
     }

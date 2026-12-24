@@ -328,6 +328,9 @@ class LibraryViewModel(
     val isRefreshingYtm: StateFlow<Boolean> = _isRefreshingYtm.asStateFlow()
 
     init {
+        viewModelScope.launch(Dispatchers.IO) {
+            playlistRepository.cleanupOrphanLocalPlaylists()
+        }
         // La biblioteca remota se solicita solo cuando el usuario abre Library, no al arrancar.
         loginState?.onEach { isLoggedIn ->
                 if (isLoggedIn) {
@@ -464,7 +467,18 @@ class LibraryViewModel(
     fun removeSong(id: String) { viewModelScope.launch { songRepository.removeSong(id) } }
     fun removeAlbum(browseId: String) { viewModelScope.launch { albumRepository.removeAlbum(browseId) } }
     fun removeArtist(id: String) { viewModelScope.launch { artistRepository.removeArtist(id) } }
-    fun removePlaylist(id: String) { viewModelScope.launch { playlistRepository.removePlaylist(id) } }
+    fun removePlaylist(id: String) {
+        viewModelScope.launch {
+            if (!id.startsWith("LOCAL_")) {
+                _ytmState.value = when (val state = _ytmState.value) {
+                    is YtmLibraryState.Success ->
+                        state.copy(playlists = state.playlists.filterNot { it.id == id })
+                    else -> state
+                }
+            }
+            playlistRepository.removePlaylistFromLibrary(id)
+        }
+    }
 
     /**
      * Crea una nueva playlist local

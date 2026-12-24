@@ -495,6 +495,20 @@ class PlaylistManagerViewModel(
         shuffleEndpoint = shuffleEndpoint,
     )
 
+    /** Quita la playlist actual de la biblioteca, incluso si YouTube ya no puede cargarla. */
+    fun removeFromLibrary(playlistId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                repository.removePlaylistFromLibrary(playlistId)
+                if (_currentPlaylistId.value == playlistId) {
+                    _messages.tryEmit("Playlist eliminada de la biblioteca")
+                }
+            } finally {
+                onDone()
+            }
+        }
+    }
+
     fun toggleSave() {
         val playlistId = _currentPlaylistId.value ?: return
         val state = _uiState.value as? PlaylistState.Success ?: return

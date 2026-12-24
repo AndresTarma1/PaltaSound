@@ -236,7 +236,7 @@ fun LibraryMixedTab(
                                 onNavigate(ScreenConfig.Playlist(playlist.id))
                             }
                         },
-                        isRemovable = !isYtm,
+                        isRemovable = true,
                         onRemove = { onRemovePlaylist(playlist.id) },
                         onExport = {
                             exportPlaylistWithFeedback(scope, snackbar) { onResult ->

@@ -53,6 +53,9 @@ DELETE FROM Playlist WHERE id = ?;
 deleteRemotePlaylists:
 DELETE FROM Playlist WHERE isLocal = 0;
 
+deleteOrphanLocalPlaylists:
+DELETE FROM Playlist WHERE id LIKE 'LOCAL_%' AND id NOT IN (SELECT id FROM SavedPlaylist);
+
 playlistExists:
 SELECT COUNT(*) > 0 FROM Playlist WHERE id = ?;
 

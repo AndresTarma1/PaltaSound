@@ -173,7 +173,8 @@ fun PlaylistsTab(
                                     onNavigate(ScreenConfig.Playlist(playlist.id))
                                 }
                             },
-                            isRemovable = false,
+                            isRemovable = true,
+                            onRemove = { onRemove(playlist.id) },
                             source = ItemContentSource.YOUTUBE,
                         )
                     )
@@ -290,6 +291,9 @@ fun PlaylistsTab(
             }
         }
         val sourcesById = remember(listRows) { listRows.associate { (item, source) -> item.id to source } }
+        val removablePlaylistIds = remember(mergedPlaylists) {
+            mergedPlaylists.filter { it.isRemovable }.mapNotNull { it.item?.id }.toSet()
+        }
         LibraryListRows(
             header = header,
             items = listRows.map { it.first },
@@ -297,7 +301,7 @@ fun PlaylistsTab(
             playerViewModel = playerViewModel,
             sourceFor = { sourcesById[it.id] ?: ItemContentSource.YOUTUBE },
             onRemoveCollection = { item ->
-                if (item is PlaylistItem && playlists.any { it.id == item.id }) onRemove(item.id)
+                if (item is PlaylistItem && item.id in removablePlaylistIds) onRemove(item.id)
             },
         )
         return
