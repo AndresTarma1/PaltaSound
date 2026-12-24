@@ -848,6 +848,8 @@
 
     <!-- Navigation rail (missing EN) -->
     <string name="navigation_rail">Navigation rail</string>
+    <string name="toggle_rail">Show or hide navigation rail</string>
+    <string name="toggle_side_panel">Show or hide side panel</string>
     <string name="navigation_rail_style">Navigation rail style</string>
     <string name="navigation_rail_compact">Compact</string>
 
@@ -1055,8 +1057,6 @@
     <string name="ui_density_compact">Compact</string>
     <string name="settings_rail_labels">Show rail labels</string>
     <string name="settings_rail_indicator">Show selection indicator</string>
-    <string name="settings_rail_autohide">Auto-hide rail</string>
-    <string name="settings_rail_autohide_subtitle">Reveals when the pointer nears the edge</string>
     <string name="settings_rail_translucent">Translucent rail</string>
     <string name="settings_rail_translucent_subtitle">Blurred background independent from content</string>
     <string name="settings_sec_home">Home</string>

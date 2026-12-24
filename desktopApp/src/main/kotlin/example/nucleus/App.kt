@@ -104,7 +104,9 @@ import example.nucleus.generated.resources.ytm_sync_warning_message
 import example.nucleus.generated.resources.ytm_sync_warning_title
 import example.nucleus.navigation.NavigationDesktop
 import example.nucleus.data.repository.NavigationRailStyle
+import example.nucleus.data.repository.SidePanelKind
 import example.nucleus.navigation.RootComponent
+import example.nucleus.navigation.SidePanelState
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.platform.Platform
 import example.nucleus.player.PlaybackState
@@ -452,6 +454,10 @@ fun NucleusApplicationScope.App(
         ThemeMode.SYSTEM
     )
     val appMode by remember(userPreferences) { userPreferences.appMode }.collectAsState(AppMode.MUSIC)
+    val sidePanelLastPref by remember(userPreferences) { userPreferences.sidePanelLast }
+        .collectAsState(SidePanelKind.QUEUE)
+    val sidePanelOpenPref by remember(userPreferences) { userPreferences.sidePanelOpen }
+        .collectAsState(false)
     val youtubeRegion by remember(userPreferences) { userPreferences.youtubeRegion }.collectAsState(
         YouTubeRegion.SYSTEM
     )
@@ -573,10 +579,11 @@ fun NucleusApplicationScope.App(
             userPreferences.highContrast,
             userPreferences.tintIntensity,
             userPreferences.uiDensity,
-            userPreferences.navigationRailAutoHide,
             userPreferences.navigationRailTranslucent,
             userPreferences.appMode,
             userPreferences.titleBarCenter,
+            userPreferences.sidePanelLast,
+            userPreferences.sidePanelOpen,
         ).forEach { it.first() }
         // Deja que collectAsState consuma las primeras emisiones antes de
         // permitir que el shell se componga.
@@ -592,8 +599,20 @@ fun NucleusApplicationScope.App(
                 .collectAsState(TitleBarCenterContent.NOW_PLAYING)
             val songsOnly by remember { userPreferences.hideVideoSongs }.collectAsState(false)
             var showSearchDialog by remember { mutableStateOf(false) }
-            var listenTogetherPanelOpen by remember { mutableStateOf(false) }
             var titleBarMenuExpanded by remember { mutableStateOf(false) }
+            var railVisible by remember { mutableStateOf(true) }
+            val sidePanelState = remember {
+                SidePanelState(
+                    initialLast = sidePanelLastPref,
+                    initiallyOpen = sidePanelOpenPref && appMode == AppMode.MUSIC,
+                    onPersist = { last, open ->
+                        scope.launch {
+                            userPreferences.setSidePanelLast(last)
+                            userPreferences.setSidePanelOpen(open)
+                        }
+                    },
+                )
+            }
             val openSearchOverlay = { showSearchDialog = true }
             val submitSearch: (String) -> Unit = { q ->
                 showSearchDialog = false
@@ -846,7 +865,7 @@ fun NucleusApplicationScope.App(
                                             titleBarCenter
                                         },
                                         onOpenSearch = openSearchOverlay,
-                                        onOpenListenTogether = { listenTogetherPanelOpen = !listenTogetherPanelOpen },
+                                        onOpenListenTogether = { sidePanelState.toggle(SidePanelKind.LISTEN_TOGETHER) },
                                         onOpenAccount = { rootComponent.switchTab(ScreenConfig.Account) },
                                         onOpenSettings = { rootComponent.switchTab(ScreenConfig.Settings) },
                                         isPlaying = isPlaying && appMode == AppMode.MUSIC,
@@ -882,6 +901,10 @@ fun NucleusApplicationScope.App(
                                             scope.launch { userPreferences.setYtmSyncEnabled(enabled) }
                                         },
                                         onSyncNow = { syncUtils.performFullSync() },
+                                        isRailVisible = railVisible,
+                                        onToggleRail = { railVisible = !railVisible },
+                                        isSidePanelOpen = sidePanelState.isOpen,
+                                        onToggleSidePanel = { sidePanelState.toggleLast() },
                                     )
                                 }
                             }
@@ -937,8 +960,8 @@ fun NucleusApplicationScope.App(
                                                     nowPlayingOverlay = it
                                                 },
                                                 videoOverlayVisible = videoOverlayVisible,
-                                                listenTogetherPanelOpen = listenTogetherPanelOpen,
-                                                onListenTogetherPanelOpenChange = { listenTogetherPanelOpen = it },
+                                                railVisible = railVisible,
+                                                sidePanelState = sidePanelState,
                                             )
                                         }
                                     }

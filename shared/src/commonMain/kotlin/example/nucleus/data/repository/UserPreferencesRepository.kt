@@ -69,6 +69,11 @@ enum class NavigationRailStyle{
     DEFAULT, WIDE, COMPACT, FAB
 }
 
+/** Panel lateral derecho: Cola, Letras o Listen Together. */
+enum class SidePanelKind {
+    HIDDEN, QUEUE, LYRICS, LISTEN_TOGETHER
+}
+
 /**
  * Cuánto se redondean los componentes: botones, cards, chips, menús, campos.
  *
@@ -354,8 +359,9 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val TINT_INTENSITY = stringPreferencesKey("tint_intensity")
         val MOTION_PROFILE = stringPreferencesKey("motion_profile")
         val UI_DENSITY = stringPreferencesKey("ui_density")
-        val RAIL_AUTO_HIDE = booleanPreferencesKey("rail_auto_hide")
         val RAIL_TRANSLUCENT = booleanPreferencesKey("rail_translucent")
+        val SIDE_PANEL_LAST = stringPreferencesKey("side_panel_last")
+        val SIDE_PANEL_OPEN = booleanPreferencesKey("side_panel_open")
         val NOW_PLAYING_COVER_SIZE = stringPreferencesKey("now_playing_cover_size")
         val NOW_PLAYING_COVER_SHADOW = booleanPreferencesKey("now_playing_cover_shadow")
         val NOW_PLAYING_COVER_REFLECTION = booleanPreferencesKey("now_playing_cover_reflection")
@@ -936,16 +942,31 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[PreferencesKeys.UI_DENSITY] = density.name }
     }
 
-    val navigationRailAutoHide: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.RAIL_AUTO_HIDE] ?: false }
-
-    suspend fun setNavigationRailAutoHide(enabled: Boolean) {
-        dataStore.edit { it[PreferencesKeys.RAIL_AUTO_HIDE] = enabled }
-    }
-
     val navigationRailTranslucent: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.RAIL_TRANSLUCENT] ?: true }
 
     suspend fun setNavigationRailTranslucent(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.RAIL_TRANSLUCENT] = enabled }
+    }
+
+    /** Ultimo panel lateral abierto (Cola por defecto), persistido entre sesiones. */
+    val sidePanelLast: Flow<SidePanelKind> = dataStore.data.map { pref ->
+        when (pref[PreferencesKeys.SIDE_PANEL_LAST]) {
+            SidePanelKind.LYRICS.name -> SidePanelKind.LYRICS
+            SidePanelKind.LISTEN_TOGETHER.name -> SidePanelKind.LISTEN_TOGETHER
+            else -> SidePanelKind.QUEUE
+        }
+    }
+
+    suspend fun setSidePanelLast(kind: SidePanelKind) {
+        if (kind == SidePanelKind.HIDDEN) return
+        dataStore.edit { it[PreferencesKeys.SIDE_PANEL_LAST] = kind.name }
+    }
+
+    /** Si el panel lateral estaba visible al cerrar la app. */
+    val sidePanelOpen: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.SIDE_PANEL_OPEN] ?: false }
+
+    suspend fun setSidePanelOpen(open: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SIDE_PANEL_OPEN] = open }
     }
 
     val nowPlayingCoverSize: Flow<NowPlayingCoverSize> = dataStore.data.map { pref ->

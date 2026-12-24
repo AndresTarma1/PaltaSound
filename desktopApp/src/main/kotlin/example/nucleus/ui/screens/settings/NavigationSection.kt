@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Label
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -33,8 +32,6 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.design_rail_fab_note
 import example.nucleus.generated.resources.navigation_rail
 import example.nucleus.generated.resources.navigation_rail_style
-import example.nucleus.generated.resources.settings_rail_autohide
-import example.nucleus.generated.resources.settings_rail_autohide_subtitle
 import example.nucleus.generated.resources.settings_rail_indicator
 import example.nucleus.generated.resources.settings_rail_labels
 import example.nucleus.generated.resources.settings_rail_translucent
@@ -56,7 +53,6 @@ fun NavigationSettingsGroup() {
     val themeConfigRepository: ThemeConfigRepository = koinInject()
     val themeConfig by themeConfigRepository.config.collectAsState()
     val shellScope = rememberCoroutineScope()
-    val railAutoHide by viewModel.navigationRailAutoHide.collectAsState()
     val railTranslucent by viewModel.navigationRailTranslucent.collectAsState()
     SettingsGroup(
         title = {
@@ -112,7 +108,7 @@ fun NavigationSettingsGroup() {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.Label, null) },
             title = { Text(stringResource(Res.string.settings_rail_labels)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             colors = colors,
             state = themeConfig.layout.navigationRailAlwaysShowLabel,
             onCheckedChange = { enabled ->
@@ -126,7 +122,7 @@ fun NavigationSettingsGroup() {
         SettingsSwitch(
             icon = { Icon(Icons.Rounded.CheckCircle, null) },
             title = { Text(stringResource(Res.string.settings_rail_indicator)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
             colors = colors,
             state = themeConfig.layout.navigationRailShowIndicator,
             onCheckedChange = { enabled ->
@@ -138,19 +134,10 @@ fun NavigationSettingsGroup() {
             },
         )
         SettingsSwitch(
-            icon = { Icon(Icons.Rounded.VisibilityOff, null) },
-            title = { Text(stringResource(Res.string.settings_rail_autohide)) },
-            subtitle = { Text(stringResource(Res.string.settings_rail_autohide_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-            colors = colors,
-            state = railAutoHide,
-            onCheckedChange = { viewModel.setNavigationRailAutoHide(it) },
-        )
-        SettingsSwitch(
             icon = { Icon(Icons.Rounded.BlurOn, null) },
             title = { Text(stringResource(Res.string.settings_rail_translucent)) },
             subtitle = { Text(stringResource(Res.string.settings_rail_translucent_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
             colors = colors,
             state = railTranslucent,
             onCheckedChange = { viewModel.setNavigationRailTranslucent(it) },

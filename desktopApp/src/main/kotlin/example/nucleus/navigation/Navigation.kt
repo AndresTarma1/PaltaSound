@@ -8,8 +8,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -23,9 +21,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,7 +41,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -73,6 +68,7 @@ import example.nucleus.data.repository.MiniPlayerStyle
 import example.nucleus.data.theme.MiniPlayerPosition
 import example.nucleus.data.theme.NavigationRailPosition
 import example.nucleus.data.repository.NavigationRailStyle
+import example.nucleus.data.repository.SidePanelKind
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.ui.components.MiniPlayer
 import example.nucleus.ui.components.glass.LocalLiquidGlass
@@ -112,8 +108,6 @@ import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalAnimationsEnabled
 
-private enum class SidePanelKind { HIDDEN, QUEUE, LYRICS, LISTEN_TOGETHER }
-
 data class TabInfo(
     val config: ScreenConfig,
     val icon: ImageVector
@@ -140,8 +134,8 @@ fun NavigationDesktop(
     nowPlayingOverlay: Boolean = false,
     onNowPlayingOverlayChange: (Boolean) -> Unit = {},
     videoOverlayVisible: Boolean = false,
-    listenTogetherPanelOpen: Boolean = false,
-    onListenTogetherPanelOpenChange: (Boolean) -> Unit = {},
+    railVisible: Boolean = true,
+    sidePanelState: SidePanelState,
 ) {
     val childStack by rootComponent.childStack.subscribeAsState()
 
@@ -205,7 +199,6 @@ fun NavigationDesktop(
     val appBgStyle by userPreferences.appBackgroundStyle.collectAsState(
         initialThemeConfig.surface.appBackground
     )
-    val railAutoHide by userPreferences.navigationRailAutoHide.collectAsState(false)
     val railTranslucent by userPreferences.navigationRailTranslucent.collectAsState(true)
     val reduceTransparency by userPreferences.reduceTransparency.collectAsState(false)
     val highContrast by userPreferences.highContrast.collectAsState(false)
@@ -215,9 +208,9 @@ fun NavigationDesktop(
             liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR && !forceSolid
 
     val playerState by playerViewModel.uiState.collectAsState()
-    var sidePanel by remember { mutableStateOf(SidePanelKind.HIDDEN) }
-    // Ultimo panel visible: conserva su contenido mientras corre la animacion de salida.
-    var sidePanelShowing by remember { mutableStateOf(SidePanelKind.QUEUE) }
+    val sidePanel = sidePanelState.current
+    // El estado conserva el ultimo panel visible mientras corre la animacion de salida.
+    val sidePanelShowing = sidePanelState.last
 
     val isOnNowPlaying = activeConfig is ScreenConfig.NowPlaying || nowPlayingOverlay
     // Cerrar el overlay también saca la ruta legacy de la pila si quedó ahí.
@@ -240,7 +233,7 @@ fun NavigationDesktop(
     val railHazeState = if (effectiveRailTranslucent) railContentHazeState else null
 
     LaunchedEffect(appMode) {
-        if (!musicChrome) { sidePanel = SidePanelKind.HIDDEN; onListenTogetherPanelOpenChange(false) }
+        if (!musicChrome) sidePanelState.close()
     }
 
     val currentSong = playerState.currentSong
@@ -266,24 +259,8 @@ fun NavigationDesktop(
     // romper sus bordes.
     val railOverlay = !railHorizontal && !square
     var railWidthPx by remember { mutableStateOf(0) }
-    val railHoverInteraction = remember { MutableInteractionSource() }
-    val railHovered by railHoverInteraction.collectIsHoveredAsState()
-    val railAutoHidden = railAutoHide && railOverlay && !isOnNowPlaying && !railHovered
-    val railRevealFraction by animateFloatAsState(
-        targetValue = if (railAutoHidden) 0f else 1f,
-        animationSpec = if (animationsEnabled) expressiveLayoutTween() else snap(),
-        label = "railAutoHide",
-    )
     val railInsetDp = with(LocalDensity.current) {
-        if (railOverlay && !isOnNowPlaying) {
-            val fullInset = railWidthPx.toDp()
-            // Con el auto-ocultado activo, el inset sigue al rail: 0.dp cuando está
-            // escondido y ancho completo al revelarse, para que el contenido ocupe
-            // el hueco liberado en vez de dejar una franja vacía.
-            if (railAutoHide) fullInset * railRevealFraction else fullInset
-        } else {
-            0.dp
-        }
+        if (railOverlay && railVisible && !isOnNowPlaying) railWidthPx.toDp() else 0.dp
     }
     val contentStartInset =
         if (railOverlay && railPosition == NavigationRailPosition.LEFT) railInsetDp else 0.dp
@@ -358,27 +335,16 @@ fun NavigationDesktop(
                                 if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
                                     closeNowPlaying()
                                 } else if (currentSong != null) {
-                                    sidePanel = SidePanelKind.HIDDEN
-                                    onListenTogetherPanelOpenChange(false)
+                                    sidePanelState.close()
                                     onNowPlayingOverlayChange(true)
                                 }
                             },
                             onToggleQueue = {
                                 // Cola y Letras comparten el hueco con Listen Together.
-                                if (listenTogetherPanelOpen) onListenTogetherPanelOpenChange(false)
-                                sidePanel = if (sidePanel == SidePanelKind.QUEUE) {
-                                    SidePanelKind.HIDDEN
-                                } else {
-                                    SidePanelKind.QUEUE.also { sidePanelShowing = it }
-                                }
+                                sidePanelState.toggle(SidePanelKind.QUEUE)
                             },
                             onToggleLyrics = {
-                                if (listenTogetherPanelOpen) onListenTogetherPanelOpenChange(false)
-                                sidePanel = if (sidePanel == SidePanelKind.LYRICS) {
-                                    SidePanelKind.HIDDEN
-                                } else {
-                                    SidePanelKind.LYRICS.also { sidePanelShowing = it }
-                                }
+                                sidePanelState.toggle(SidePanelKind.LYRICS)
                             },
                             isQueueVisible = sidePanel == SidePanelKind.QUEUE && !isOnNowPlaying,
                             isLyricsVisible = sidePanel == SidePanelKind.LYRICS && !isOnNowPlaying,
@@ -398,7 +364,7 @@ fun NavigationDesktop(
                 // coloca segun la posicion de la config (4 bordes).
                 val railSlot: @Composable () -> Unit = {
                     AnimatedVisibility(
-                        visible = !isOnNowPlaying && (!glassNavVisible || fabMenuVisible),
+                        visible = railVisible && !isOnNowPlaying && (!glassNavVisible || fabMenuVisible),
                         enter = if (animationsEnabled) {
                             fadeIn(expressiveFadeTween()) + if (railHorizontal) {
                                 expandVertically(expressiveLayoutTween())
@@ -451,9 +417,7 @@ fun NavigationDesktop(
                             HorizontalNavigationRail(
                                 activeConfig = activeConfig,
                                 changeQueueVisible = { visible ->
-                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
-                                        sidePanel = SidePanelKind.HIDDEN
-                                    }
+                                    if (!visible) sidePanelState.hideIfNotListenTogether()
                                 },
                                 rootComponent = rootComponent,
                                 mainTabs = musicMainTabs,
@@ -465,9 +429,7 @@ fun NavigationDesktop(
                                     NavigationRailDefault(
                                         activeConfig = activeConfig,
                                         changeQueueVisible = { visible ->
-                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
-                                        sidePanel = SidePanelKind.HIDDEN
-                                    }
+                                    if (!visible) sidePanelState.hideIfNotListenTogether()
                                 },
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
@@ -480,9 +442,7 @@ fun NavigationDesktop(
                                     CompactNavigationRail(
                                         activeConfig = activeConfig,
                                         changeQueueVisible = { visible ->
-                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
-                                        sidePanel = SidePanelKind.HIDDEN
-                                    }
+                                    if (!visible) sidePanelState.hideIfNotListenTogether()
                                 },
                                         rootComponent = rootComponent,
                                         hazeState = railHazeState,
@@ -492,9 +452,7 @@ fun NavigationDesktop(
                                     WideNavigationRail(
                                         activeConfig = activeConfig,
                                         changeQueueVisible = { visible ->
-                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
-                                        sidePanel = SidePanelKind.HIDDEN
-                                    }
+                                    if (!visible) sidePanelState.hideIfNotListenTogether()
                                 },
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
@@ -579,16 +537,6 @@ fun NavigationDesktop(
 
                         val windowWidth = maxWidth
                         val queueDocked = maxWidth - queueWidth >= 320.dp
-                        // Listen Together vive en el mismo hueco que Cola y Letras.
-                        LaunchedEffect(listenTogetherPanelOpen) {
-                            if (listenTogetherPanelOpen) {
-                                sidePanel = SidePanelKind.LISTEN_TOGETHER
-                                sidePanelShowing = SidePanelKind.LISTEN_TOGETHER
-                            } else if (sidePanel == SidePanelKind.LISTEN_TOGETHER) {
-                                sidePanel = SidePanelKind.HIDDEN
-                            }
-                        }
-
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (railPosition == NavigationRailPosition.TOP) railSlot()
                             if (miniPlayerPosition == MiniPlayerPosition.TOP) barSlot()
@@ -740,7 +688,7 @@ fun NavigationDesktop(
                                         }
 
                                         AnimatedVisibility(
-                                            visible = sidePanel != SidePanelKind.HIDDEN && !isOnNowPlaying,
+                                            visible = musicChrome && sidePanel != SidePanelKind.HIDDEN && !isOnNowPlaying,
                                             enter = if (animationsEnabled) fadeIn(
                                                 expressiveFadeTween()
                                             ) + expandHorizontally(expressiveLayoutTween()) else EnterTransition.None,
@@ -780,7 +728,7 @@ fun NavigationDesktop(
 
                                                     when (sidePanelShowing) {
                                                         SidePanelKind.LISTEN_TOGETHER -> ListenTogetherPanel(
-                                                            onClose = { onListenTogetherPanelOpenChange(false) },
+                                                            onClose = { sidePanelState.close() },
                                                             modifier = Modifier
                                                                 .fillMaxHeight()
                                                                 .width(queueWidth)
@@ -818,14 +766,13 @@ fun NavigationDesktop(
                                                                 },
                                                                 indication = null,
                                                                 onClick = {
-                                                                    sidePanel = SidePanelKind.HIDDEN
-                                                                    if (listenTogetherPanelOpen) onListenTogetherPanelOpenChange(false)
+                                                                    sidePanelState.close()
                                                                 },
                                                             ),
                                                     )
                                                     when (sidePanelShowing) {
                                                         SidePanelKind.LISTEN_TOGETHER -> ListenTogetherPanel(
-                                                            onClose = { onListenTogetherPanelOpenChange(false) },
+                                                            onClose = { sidePanelState.close() },
                                                             modifier = Modifier
                                                                 .align(Alignment.CenterEnd)
                                                                 .fillMaxHeight()
@@ -865,14 +812,7 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterStart)
                                         .fillMaxHeight()
-                                        .onSizeChanged { railWidthPx = it.width }
-                                        .hoverable(railHoverInteraction)
-                                        .graphicsLayer {
-                                            if (railAutoHide && !isOnNowPlaying) {
-                                                alpha = railRevealFraction
-                                                translationX = -railWidthPx * (1f - railRevealFraction)
-                                            }
-                                        },
+                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
@@ -881,14 +821,7 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
                                         .fillMaxHeight()
-                                        .onSizeChanged { railWidthPx = it.width }
-                                        .hoverable(railHoverInteraction)
-                                        .graphicsLayer {
-                                            if (railAutoHide && !isOnNowPlaying) {
-                                                alpha = railRevealFraction
-                                                translationX = railWidthPx * (1f - railRevealFraction)
-                                            }
-                                        },
+                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }

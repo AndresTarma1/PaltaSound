@@ -52,9 +52,6 @@ class AppearanceSettingsViewModel(
     val uiDensity: StateFlow<UiDensity> = preferencesRepository.uiDensity
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiDensity.COMFORTABLE)
 
-    val navigationRailAutoHide: StateFlow<Boolean> = preferencesRepository.navigationRailAutoHide
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
     val navigationRailTranslucent: StateFlow<Boolean> = preferencesRepository.navigationRailTranslucent
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
@@ -140,10 +137,6 @@ class AppearanceSettingsViewModel(
 
     fun setUiDensity(density: UiDensity) {
         viewModelScope.launch { preferencesRepository.setUiDensity(density) }
-    }
-
-    fun setNavigationRailAutoHide(enabled: Boolean) {
-        viewModelScope.launch { preferencesRepository.setNavigationRailAutoHide(enabled) }
     }
 
     fun setNavigationRailTranslucent(enabled: Boolean) {

@@ -40,6 +40,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,8 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,6 +98,32 @@ private fun TitleBarNavButton(
     )
 }
 
+@Composable
+private fun TitleBarSidebarButton(
+    mirrored: Boolean,
+    selected: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    PButtonIcon(
+        onClick = onClick,
+        modifier = Modifier.size(30.dp),
+        selected = selected,
+        colors = IconButtonDefaults.iconButtonColors(contentColor = tint),
+        hazeState = LocalContentHaze.current,
+        glassContentColor = tint,
+        tooltip = contentDescription,
+    ) {
+        Icon(
+            imageVector = if (mirrored) SidebarRightIcon else SidebarLeftIcon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TitleBarScope.DesktopTitleBar(
@@ -124,12 +149,22 @@ fun TitleBarScope.DesktopTitleBar(
     onToggleOfflineMode: (Boolean) -> Unit,
     onToggleSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
+    isRailVisible: Boolean = true,
+    onToggleRail: () -> Unit = {},
+    isSidePanelOpen: Boolean = false,
+    onToggleSidePanel: () -> Unit = {},
 ) {
     Row(
         modifier = Modifier.align(Alignment.Start).padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        TitleBarSidebarButton(
+            mirrored = false,
+            selected = isRailVisible,
+            contentDescription = stringResource(Res.string.toggle_rail),
+            onClick = onToggleRail,
+        )
         TitleBarNavButton(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(Res.string.back),
@@ -152,14 +187,22 @@ fun TitleBarScope.DesktopTitleBar(
 
     // Cuenta + menú. Sin sesión el menú sigue disponible (volver a Música si
     // hiciera falta); el bloque de sincronización se oculta.
-    Row(
+    // El menu vive fuera de la Row para que abrirse no desplace al boton de cuenta.
+    Box(
         modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        contentAlignment = Alignment.CenterEnd,
     ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
         PButtonIcon(
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.size(30.dp),
             onClick = { onTitleBarMenuExpandedChange(true) },
+            hazeState = LocalContentHaze.current,
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
         ) {
             if (isSyncing) {
                 LoadingIndicator(Modifier.size(14.dp))
@@ -184,6 +227,15 @@ fun TitleBarScope.DesktopTitleBar(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        if (appMode == AppMode.MUSIC) {
+            TitleBarSidebarButton(
+                mirrored = true,
+                selected = isSidePanelOpen,
+                contentDescription = stringResource(Res.string.toggle_side_panel),
+                onClick = onToggleSidePanel,
+            )
+        }
         }
         AppMenu(
             expanded = titleBarMenuExpanded,
