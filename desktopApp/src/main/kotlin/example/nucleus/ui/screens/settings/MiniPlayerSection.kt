@@ -41,6 +41,7 @@ fun MiniPlayerSettingsGroup() {
     val colors = LocalSettingsColors.current
     val viewModel: MiniPlayerSettingsViewModel = koinInject()
     val miniPlayerStyle by viewModel.miniPlayerStyle.collectAsState()
+    val miniPlayerDesign by viewModel.miniPlayerDesign.collectAsState()
     val miniPlayerBackgroundStyle by viewModel.miniPlayerBackgroundStyle.collectAsState()
     val seekBarStyle by viewModel.seekBarStyle.collectAsState()
 
@@ -80,6 +81,22 @@ fun MiniPlayerSettingsGroup() {
                 options = MiniPlayerBackgroundStyle.entries.map { it to it.displayName() },
                 isSelected = { it == miniPlayerBackgroundStyle },
                 onSelect = { viewModel.setMiniPlayerBackgroundStyle(it); showMiniPlayerBgStyleDropdown = false },
+            )
+        }
+    }
+    if (miniPlayerStyle != MiniPlayerStyle.FLOATING_COMPACT) {
+        SettingsGroup(
+            title = {
+                Text(
+                    stringResource(Res.string.mini_player_design),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+            },
+            colors = colors,
+        ) {
+            MiniPlayerDesignPicker(
+                selected = miniPlayerDesign,
+                onSelect = viewModel::setMiniPlayerDesign,
             )
         }
     }

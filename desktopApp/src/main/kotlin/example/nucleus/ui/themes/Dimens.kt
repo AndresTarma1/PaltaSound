@@ -42,6 +42,8 @@ data class Dimens(
     val miniPlayerFloatingMargin: Dp = 8.dp,
     /** Height of the floating compact pill (shorter than the floating card). */
     val miniPlayerCompactHeight: Dp = 66.dp,
+    /** Shorter internal minimal design; independent from the floating + compact preset. */
+    val miniPlayerMinimalHeight: Dp = 68.dp,
 )
 
 fun dimensFor(

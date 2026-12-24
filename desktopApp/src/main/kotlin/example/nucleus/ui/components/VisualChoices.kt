@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +31,8 @@ internal fun VisualChoiceCard(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    diagramHeight: Dp = 54.dp,
+    outlineSelection: Boolean = false,
     onClick: () -> Unit,
     diagram: @Composable () -> Unit,
 ) {
@@ -39,7 +40,7 @@ internal fun VisualChoiceCard(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (selected) {
+        color = if (selected && !outlineSelection) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer
@@ -58,7 +59,7 @@ internal fun VisualChoiceCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(diagramHeight),
                 contentAlignment = Alignment.Center,
             ) {
                 diagram()
@@ -67,7 +68,7 @@ internal fun VisualChoiceCard(
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) {
+                color = if (selected && !outlineSelection) {
                     MaterialTheme.colorScheme.onSecondaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurface
@@ -86,6 +87,7 @@ internal fun VisualChoiceGrid(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     columns: Int = 2,
+    diagramHeight: Dp = 54.dp,
     label: @Composable (Int) -> String,
     diagram: @Composable (Int) -> Unit,
 ) {
@@ -97,6 +99,7 @@ internal fun VisualChoiceGrid(
                         label = label(index),
                         selected = index == selectedIndex,
                         modifier = Modifier.weight(1f),
+                        diagramHeight = diagramHeight,
                         onClick = { onSelect(index) },
                     ) {
                         diagram(index)
@@ -133,69 +136,88 @@ internal fun DiagramDot(size: Dp = 6.dp) {
 }
 
 @Composable
-internal fun RailStyleDiagram(style: NavigationRailStyle) {
-    val railColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    DiagramFrame {
-        when (style) {
-            NavigationRailStyle.DEFAULT -> Row(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.width(20.dp).fillMaxHeight().background(railColor)
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    repeat(3) { DiagramDot() }
-                    Spacer(Modifier.weight(1f))
-                    DiagramDot()
+internal fun RailStyleDiagram(
+    style: NavigationRailStyle,
+    expanded: Boolean = false,
+    showLabels: Boolean = false,
+    showIndicator: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    // A tiny app canvas gives the rail a scale and context. The four silhouettes
+    // stay distinguishable even when the user's current rail options are identical.
+    val wide = style == NavigationRailStyle.WIDE
+    val pill = style == NavigationRailStyle.COMPACT || style == NavigationRailStyle.FAB
+    val railWidth = if (wide) 42.dp else 24.dp
+    val railShape = if (pill) AppShapes.extraLarge else AppShapes.small
+    val railHeight = if (style == NavigationRailStyle.FAB) 86.dp else 120.dp
+    Box(
+        modifier = Modifier.fillMaxSize().clip(AppShapes.small)
+            .background(scheme.surfaceContainerLowest),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.width(railWidth).height(railHeight)
+                    .clip(railShape)
+                    .background(scheme.surfaceContainerHigh)
+                    .padding(horizontal = 3.dp, vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (style != NavigationRailStyle.DEFAULT && style != NavigationRailStyle.FAB) {
+                    RailPreviewItem(selected = false, expanded = wide, showIndicator = false)
+                    Spacer(Modifier.height(3.dp))
                 }
-                Box(modifier = Modifier.weight(1f))
+                RailPreviewItem(selected = true, expanded = wide,
+                    showIndicator = showIndicator || style == NavigationRailStyle.FAB,
+                    showLabels = wide || (expanded && showLabels))
+                RailPreviewItem(selected = false, expanded = wide, showIndicator = false, showLabels = wide)
+                RailPreviewItem(selected = false, expanded = wide, showIndicator = false, showLabels = wide)
+                if (style != NavigationRailStyle.FAB) Spacer(Modifier.weight(1f))
+                RailPreviewItem(selected = false, expanded = wide, showIndicator = false, showLabels = wide)
             }
-            NavigationRailStyle.WIDE -> Row(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.width(38.dp).fillMaxHeight().background(railColor)
-                        .padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    DiagramDot(8.dp)
-                    repeat(3) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            DiagramDot()
-                            Box(
-                                modifier = Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
-                            )
-                        }
-                    }
-                }
-                Box(modifier = Modifier.weight(1f))
-            }
-            NavigationRailStyle.COMPACT -> Box(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 7.dp)
-                        .width(18.dp).clip(RoundedCornerShape(50))
-                        .background(railColor).padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    repeat(3) { DiagramDot() }
-                    Spacer(Modifier.height(14.dp))
-                    DiagramDot()
-                }
-            }
-            NavigationRailStyle.FAB -> Box(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.align(Alignment.BottomStart).padding(7.dp)
-                        .width(18.dp).clip(RoundedCornerShape(50))
-                        .background(railColor).padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    repeat(3) { DiagramDot() }
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight().padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.fillMaxWidth(0.8f).height(5.dp).clip(AppShapes.small)
+                    .background(scheme.onSurfaceVariant.copy(alpha = 0.45f)))
+                Box(Modifier.fillMaxWidth().height(30.dp).clip(AppShapes.small)
+                    .background(scheme.surfaceContainer))
+                repeat(2) {
+                    Box(Modifier.fillMaxWidth(if (it == 0) 0.9f else 0.65f).height(4.dp)
+                        .clip(AppShapes.small)
+                        .background(scheme.onSurfaceVariant.copy(alpha = 0.25f)))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RailPreviewItem(
+    selected: Boolean,
+    expanded: Boolean,
+    showIndicator: Boolean,
+    showLabels: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().height(12.dp)
+            .clip(AppShapes.large)
+            .background(if (selected && showIndicator) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+            .padding(horizontal = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Box(Modifier.size(5.dp).clip(CircleShape)
+            .background(if (selected) scheme.primary else scheme.onSurfaceVariant))
+        if (expanded && showLabels) {
+            Box(Modifier.weight(1f).height(2.dp).clip(AppShapes.small)
+                .background(if (selected) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.7f)))
         }
     }
 }

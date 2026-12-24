@@ -585,6 +585,11 @@
     <string name="mini_player_bg_translucent">Semi-transparent</string>
     <string name="mini_player_design">Mini player design</string>
     <string name="mini_player_design_expressive">Expressive</string>
+    <string name="mini_player_design_classic">Classic</string>
+    <string name="mini_player_design_centered">Centered</string>
+    <string name="mini_player_design_minimal">Minimal</string>
+    <string name="mini_player_design_centered_desc">Centered info and progress</string>
+    <string name="mini_player_design_minimal_desc">Only info and essential controls</string>
     <string name="mini_player_design_expressive_desc">Full: artwork, transport and volume</string>
     <string name="mini_player_design_compact">Compact</string>
     <string name="mini_player_design_compact_desc">Single row: artwork, title and essential controls</string>

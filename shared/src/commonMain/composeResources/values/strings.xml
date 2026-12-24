@@ -594,6 +594,11 @@
     <string name="mini_player_bg_translucent">Semitransparente</string>
     <string name="mini_player_design">Diseño del mini reproductor</string>
     <string name="mini_player_design_expressive">Expresivo</string>
+    <string name="mini_player_design_classic">Clásica</string>
+    <string name="mini_player_design_centered">Centrada</string>
+    <string name="mini_player_design_minimal">Mínima</string>
+    <string name="mini_player_design_centered_desc">Información y progreso al centro</string>
+    <string name="mini_player_design_minimal_desc">Solo información y controles esenciales</string>
     <string name="mini_player_design_expressive_desc">Completo: portada, transporte y volumen</string>
     <string name="mini_player_design_compact">Compacto</string>
     <string name="mini_player_design_compact_desc">Una fila: portada, título y controles esenciales</string>

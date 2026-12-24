@@ -41,10 +41,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun NowPlayingTopBar(
-    showMenu: Boolean,
-    onMenuToggle: (Boolean) -> Unit,
-    onOpenEqualizer: () -> Unit,
-    onOpenVideoFullscreen: (() -> Unit)? = null,
+    onOpenVideoFullscreen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -55,9 +52,6 @@ internal fun NowPlayingTopBar(
         Spacer(Modifier.weight(1f))
 
         NowPlayingTopActions(
-            showMenu = showMenu,
-            onMenuToggle = onMenuToggle,
-            onOpenEqualizer = onOpenEqualizer,
             onOpenVideoFullscreen = onOpenVideoFullscreen,
         )
     }

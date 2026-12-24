@@ -45,11 +45,14 @@ import kotlin.math.abs
 val AppScrollbarTrackWidth = 10.dp
 val AppScrollbarTrackHeight = 10.dp
 val AppScreenContentHorizontal = 20.dp
+/** Space between scrolling items and the overlaid vertical scrollbar. */
+val AppScrollbarContentGutter = 16.dp
 
 /**
  * Padding estándar de contenido scrolleable. El inset inferior local reserva
  * la altura del mini player cuando va abajo para que el último elemento
- * siempre quede visible y scrolleable. Con el player arriba el inset superior
+ * siempre quede visible y scrolleable. El margen derecho separa el contenido
+ * del scrollbar superpuesto sin desplazar el carril. Con el player arriba el inset superior
  * lo aplica el shell como padding del contenido (cubre también cabeceras).
  */
 @Composable
@@ -64,7 +67,7 @@ fun appScrollContentPadding(
 ): PaddingValues = PaddingValues(
     start = start + if (includeRailInset) LocalContentStartInset.current else 0.dp,
     top = top + if (includeMiniPlayerTopInset) LocalMiniPlayerTopInset.current else 0.dp,
-    end = end + if (includeRailInset) LocalContentEndInset.current else 0.dp,
+    end = end + AppScrollbarContentGutter + if (includeRailInset) LocalContentEndInset.current else 0.dp,
     bottom = bottom + if (includeMiniPlayerInset) LocalMiniPlayerInset.current else 0.dp,
 )
 
