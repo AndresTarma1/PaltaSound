@@ -68,6 +68,36 @@ class SyncedLyricsTimingTest {
     }
 
     @Test
+    fun inlineParentheticalBackgroundDoesNotDelayMainLineSweep() {
+        val lines = SyncedLyrics.parse(
+            "[00:01.00]Lead phrase (background shout) (echo)\n" +
+                "[00:03.00]Next lead\n"
+        )
+        assertEquals(listOf(false, true, false), lines.map { it.isBackground })
+        assertEquals("Lead phrase", lines[0].text)
+        assertEquals("background shout echo", lines[1].text)
+        assertEquals(0, activePrimaryLyricIndex(lines, 2_500))
+        assertEquals(2, activePrimaryLyricIndex(lines, 3_000))
+    }
+
+    @Test
+    fun inlineBackgroundSplitsTimedWordsWithoutBreakingMainKaraoke() {
+        val lines = SyncedLyrics.parse(
+            "[00:01.00]Hello (echo) world\n" +
+                "<Hello:1.0:1.2|(echo):1.2:1.4|world:1.4:1.6>\n" +
+                "[00:03.00]Next\n" +
+                "<Next:3.0:3.5>\n"
+        )
+        val main = lines.first()
+        assertEquals("Hello world", main.text)
+        assertEquals(listOf("Hello", "world"), main.words.map { it.text.trim() })
+        assertTrue(main.hasUsableWordTimings())
+        assertEquals(listOf("Hello ", "world"), main.timedWordSegments())
+        assertTrue(lines[1].isBackground)
+        assertEquals("echo", lines[1].text)
+    }
+
+    @Test
     fun taggedBackgroundsAndLeadWorkWithoutParentheses() {
         val lines = SyncedLyrics.parse(
             "[00:01.00]{lead}Lead\n" +

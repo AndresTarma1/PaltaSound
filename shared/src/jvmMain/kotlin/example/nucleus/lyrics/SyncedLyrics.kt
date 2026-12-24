@@ -110,12 +110,114 @@ object SyncedLyrics {
             }
 
             if (text.isEmpty() && words.isEmpty()) continue
+            val inline = if (isBackground) null else splitInlineParenthetical(text, words)
+            val mainText = inline?.mainText ?: text
+            val mainWords = inline?.mainWords ?: words
             for (m in matches) {
-                out.add(LyricLine(timeMsOf(m), text, words, isBackground, voice))
+                val timeMs = timeMsOf(m)
+                out.add(LyricLine(timeMs, mainText, mainWords, isBackground, voice))
+                inline?.backgrounds?.forEach { background ->
+                    out.add(background.copy(timeMs = timeMs))
+                }
             }
             if (!isBackground) hasLead = true
         }
         return out.sortedBy { it.timeMs }
+    }
+
+    private data class InlineSplit(
+        val mainText: String,
+        val mainWords: List<LyricWord>,
+        val backgrounds: List<LyricLine>,
+    )
+
+    /**
+     * Las aclaraciones entre parentesis de una linea principal (ecos, coros, gritos)
+     * no deben alargar el barrido ni competir por el foco. Se separan como una linea
+     * de fondo, igual que las voces `x-bg` de TTML.
+     */
+    private fun splitInlineParenthetical(text: String, words: List<LyricWord>): InlineSplit? {
+        val ranges = parentheticalRanges(text)
+        if (ranges.isEmpty()) return null
+        val mainText = removeRangesAndCollapseSpaces(text, ranges)
+        if (mainText.isEmpty()) return null
+        val backgroundTexts = ranges.mapNotNull { range ->
+            text.substring(range.first + 1, range.last).trim().takeIf { it.isNotEmpty() }
+        }
+        if (backgroundTexts.isEmpty()) return null
+        val (mainWords, backgroundWords) = if (words.isEmpty()) {
+            emptyList<LyricWord>() to emptyList()
+        } else {
+            splitWordsByRanges(text, words, ranges)
+        }
+        return InlineSplit(
+            mainText = mainText,
+            mainWords = mainWords,
+            backgrounds = listOf(
+                LyricLine(
+                    timeMs = 0L,
+                    text = backgroundTexts.joinToString(" "),
+                    words = backgroundWords,
+                    isBackground = true,
+                    voice = LyricVoice.LEAD,
+                ),
+            ),
+        )
+    }
+
+    private fun parentheticalRanges(text: String): List<IntRange> {
+        val ranges = mutableListOf<IntRange>()
+        var depth = 0
+        var start = -1
+        for (i in text.indices) {
+            when (text[i]) {
+                '(', '（' -> {
+                    if (depth == 0) start = i
+                    depth++
+                }
+                ')', '）' -> if (depth > 0) {
+                    depth--
+                    if (depth == 0 && start >= 0) {
+                        ranges.add(start..i)
+                        start = -1
+                    }
+                }
+            }
+        }
+        return ranges
+    }
+
+    private fun removeRangesAndCollapseSpaces(text: String, ranges: List<IntRange>): String {
+        val builder = StringBuilder()
+        var cursor = 0
+        for (range in ranges) {
+            if (range.first > cursor) builder.append(text, cursor, range.first)
+            if (builder.isNotEmpty() && builder.last() != ' ') builder.append(' ')
+            cursor = range.last + 1
+        }
+        if (cursor < text.length) builder.append(text, cursor, text.length)
+        return builder.toString().replace(Regex("\\s+"), " ").trim()
+    }
+
+    private fun splitWordsByRanges(
+        text: String,
+        words: List<LyricWord>,
+        ranges: List<IntRange>,
+    ): Pair<List<LyricWord>, List<LyricWord>> {
+        val main = mutableListOf<LyricWord>()
+        val background = mutableListOf<LyricWord>()
+        var cursor = 0
+        for (word in words) {
+            val token = word.text.trim()
+            if (token.isEmpty()) continue
+            val start = text.indexOf(token, cursor)
+            if (start < 0) return words to emptyList()
+            val end = start + token.length
+            cursor = end
+            val insideParenthetical = ranges.any { start >= it.first && end - 1 <= it.last }
+            if (insideParenthetical) background.add(word) else main.add(word)
+        }
+        return main to background
     }
 
     private fun timeMsOf(m: MatchResult): Long {
