@@ -391,7 +391,6 @@ fun SearchSection(
             modifier = Modifier.fillMaxSize(),
             contentPadding = appScrollContentPadding(
                 start = 16.dp,
-                end = 16.dp,
                 top = 16.dp,
                 bottom = 16.dp,
                 includeMiniPlayerTopInset = false,

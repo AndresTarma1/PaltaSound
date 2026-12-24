@@ -111,7 +111,6 @@ internal fun LibraryLoadingHeader(header: @Composable () -> Unit) {
 @Composable
 internal fun libraryGridContentPadding(includeMiniPlayerInset: Boolean = true): PaddingValues = appScrollContentPadding(
     start = 20.dp,
-    end = 20.dp,
     // Las barras fijas (título + tabs) flotan sobre el contenido: el top inset
     // hace que la primera fila arranque debajo y que al scrollear el contenido
     // pase por detrás del difuminado.
@@ -164,7 +163,6 @@ internal fun LibraryGridSkeleton(count: Int = 4, isCircle: Boolean = false) {
         columns = GridCells.Adaptive(minSize = 160.dp),
         contentPadding = appScrollContentPadding(
             start = 20.dp,
-            end = 20.dp,
             top = 8.dp,
             bottom = 16.dp,
             includeMiniPlayerTopInset = false,

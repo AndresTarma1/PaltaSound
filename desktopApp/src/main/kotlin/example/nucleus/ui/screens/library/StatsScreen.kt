@@ -155,7 +155,6 @@ fun StatsScreen(onBack: () -> Unit) {
                             state = statsListState,
                             contentPadding = appScrollContentPadding(
                                 start = 20.dp,
-                                end = 20.dp,
                                 top = 12.dp,
                                 bottom = 24.dp,
                             ),

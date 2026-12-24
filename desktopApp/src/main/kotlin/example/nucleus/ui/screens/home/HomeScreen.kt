@@ -116,7 +116,6 @@ fun HomeScreen(
                         contentPadding = appScrollContentPadding(
                             top = 16.dp,
                             bottom = 16.dp,
-                            end = 20.dp,
                             // Las filas horizontales sangran por debajo del rail
                             // superpuesto; cada header/fila suma su inset abajo.
                             includeRailInset = false,

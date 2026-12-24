@@ -888,19 +888,16 @@ fun SearchChartsContent(
 
     Box(Modifier.fillMaxSize()) {
         val chartsScroll = rememberLazyGridState()
-        val railStartInset = LocalContentStartInset.current
-        val railEndInset = LocalContentEndInset.current
         LazyVerticalGrid(
             state = chartsScroll,
             columns = GridCells.Adaptive(minSize = 300.dp),
             modifier = Modifier.fillMaxSize(),
             contentPadding = appScrollContentPadding(
-                start = 34.dp + railStartInset,
-                end = 34.dp + railEndInset,
+                start = 34.dp,
                 top = 16.dp + topInset,
                 bottom = 16.dp,
                 includeMiniPlayerTopInset = false,
-                includeRailInset = false,
+                includeRailInset = true,
             ),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

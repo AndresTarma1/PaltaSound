@@ -441,7 +441,6 @@ private fun SettingsCategoryDetail(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = appScrollContentPadding(
                     start = AppScreenContentHorizontal + 4.dp,
-                    end = AppScreenContentHorizontal,
                     top = contentTopPadding,
                     bottom = 24.dp,
                     includeRailInset = false,
