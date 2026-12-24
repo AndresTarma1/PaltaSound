@@ -119,11 +119,8 @@
     <string name="stats_top_songs">Canciones más reproducidas</string>
     <string name="stats_top_albums">Álbumes más reproducidos</string>
     <string name="stats_top_artists">Artistas más reproducidos</string>
-    <string name="lyrics_animation_style">Animación de letras</string>
-    <string name="lyrics_animation_none">Ninguna</string>
-    <string name="lyrics_animation_fade">Desvanecido</string>
-    <string name="lyrics_animation_karaoke">Karaoke</string>
-    <string name="lyrics_animation_glow">Resplandor</string>
+    <string name="lyrics_karaoke_enabled">Letras karaoke</string>
+    <string name="lyrics_blur_enabled">Desenfocar líneas inactivas</string>
     <string name="lyrics_text_size">Tamaño de letras</string>
     <string name="lyrics_line_spacing">Espaciado de líneas</string>
     <string name="lyrics_romanize">Romanizar letras</string>

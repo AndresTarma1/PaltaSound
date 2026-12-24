@@ -35,7 +35,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import example.nucleus.utils.LocalUserPreferences
-import example.nucleus.utils.upscaleThumbnailUrl
+import example.nucleus.utils.thumbnailUrlCandidates
 
 enum class PlaceholderType {
     SONG, ALBUM, ARTIST, PLAYLIST, DOWNLOADS
@@ -91,13 +91,20 @@ fun MusicPlayerImage(
         val effectiveLowRes = isLowRes || !highResEnabled
 
         val coilSize = remember(url, coilSizeOverride, isLowRes, highResEnabled) {
-            coilSizeOverride ?: if (isListItem) 64 else if (effectiveLowRes) 128 else 384
+            val fallback = if (isListItem) 64 else if (effectiveLowRes) 128 else 384
+            if (coilSizeOverride != null) {
+                if (highResEnabled) coilSizeOverride else minOf(coilSizeOverride, fallback)
+            } else {
+                fallback
+            }
         }
-        val effectiveUrl = remember(url, coilSize) { upscaleThumbnailUrl(url, coilSize) }
+        val candidates = remember(url, coilSize) { thumbnailUrlCandidates(url, coilSize) }
+        var candidateIndex by remember(candidates) { mutableIntStateOf(0) }
+        val effectiveUrl = candidates.getOrElse(candidateIndex) { candidates.lastOrNull().orEmpty() }
         // Si la entrada de la caché de disco está corrupta/truncada (descarga cortada),
         // Coil falla al decodificarla para siempre. Un reintento con WRITE_ONLY ignora
         // la lectura corrupta, vuelve a pedirla a red y reescribe la entrada.
-        var retryCount by remember(effectiveUrl) { mutableIntStateOf(0) }
+        var retryCount by remember(candidates, candidateIndex) { mutableIntStateOf(0) }
 
         key(effectiveUrl, retryCount) {
             AsyncImage(
@@ -123,6 +130,9 @@ fun MusicPlayerImage(
                 onError = {
                     if (retryCount == 0) {
                         retryCount = 1
+                    } else if (candidateIndex + 1 < candidates.size) {
+                        candidateIndex += 1
+                        retryCount = 0
                     } else {
                         onError?.invoke()
                     }

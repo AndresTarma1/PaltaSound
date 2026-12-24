@@ -30,4 +30,39 @@ class ThumbnailUtilsTest {
             "https://lh3.googleusercontent.com/abc=s800".resize(544, 544),
         )
     }
+
+    @Test
+    fun largeYoutubeCoversPreferMaxResolutionWithFallbacks() {
+        val signed = "https://i.ytimg.com/vi/0VR3dfZf9Yg/hqdefault.jpg?sqp=abc&rs=def=w544-h544"
+        assertEquals(
+            "https://i.ytimg.com/vi/0VR3dfZf9Yg/maxresdefault.jpg",
+            upscaleThumbnailUrl(signed, 640),
+        )
+        assertEquals(
+            "https://i.ytimg.com/vi/0VR3dfZf9Yg/hqdefault.jpg",
+            upscaleThumbnailUrl(signed, 128),
+        )
+        assertEquals(
+            listOf(
+                "https://i.ytimg.com/vi/0VR3dfZf9Yg/maxresdefault.jpg",
+                "https://i.ytimg.com/vi/0VR3dfZf9Yg/hq720.jpg",
+                "https://i.ytimg.com/vi/0VR3dfZf9Yg/sddefault.jpg",
+                "https://i.ytimg.com/vi/0VR3dfZf9Yg/hqdefault.jpg",
+            ),
+            thumbnailUrlCandidates(signed, 640),
+        )
+        assertEquals(
+            listOf("https://i.ytimg.com/vi/0VR3dfZf9Yg/hqdefault.jpg"),
+            thumbnailUrlCandidates(signed, 128),
+        )
+    }
+
+    @Test
+    fun googleusercontentCandidatesKeepOriginalAsFallback() {
+        val url = "https://yt3.googleusercontent.com/abc=w120-h120-l90-rj"
+        assertEquals(
+            listOf("https://yt3.googleusercontent.com/abc=w640-h640-l90-rj", url),
+            thumbnailUrlCandidates(url, 640),
+        )
+    }
 }

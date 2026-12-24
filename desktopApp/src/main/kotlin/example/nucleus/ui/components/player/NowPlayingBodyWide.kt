@@ -78,8 +78,10 @@ internal fun NowPlayingWideBody(
         animationSpec = splitSpec,
         label = "nowPlayingSplit",
     )
-    val leftWeight = lerp(1f, 0.45f, splitFrac)
-    val panelWeight = lerp(0f, 0.55f, splitFrac).coerceAtLeast(0.001f)
+    // La letra necesita más aire que la carátula. Sin panel, la portada recupera
+    // toda la anchura; con panel, el texto marca el ritmo visual de la pantalla.
+    val leftWeight = lerp(1f, 0.40f, splitFrac)
+    val panelWeight = lerp(0f, 0.60f, splitFrac).coerceAtLeast(0.001f)
 
     // Diseño de escritorio tipo Apple Music / Spotify:
     // izquierda = carátula + metadatos + progreso + transporte; derecha = panel de
@@ -89,22 +91,22 @@ internal fun NowPlayingWideBody(
         modifier = Modifier
             .fillMaxSize()
             .padding(vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+        horizontalArrangement = Arrangement.spacedBy(40.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
     Row(
         modifier = Modifier
             .weight(leftWeight)
             .fillMaxHeight()
-            .zIndex(1f),
+            .zIndex(1f)
+            .onGloballyPositioned { coverGeometry.sideBounds = it.boundsInRoot() },
         verticalAlignment = Alignment.Bottom,
     ) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .zIndex(1f)
-                .onGloballyPositioned { coverGeometry.sideBounds = it.boundsInRoot() },
+                .zIndex(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BoxWithConstraints(
@@ -116,7 +118,7 @@ internal fun NowPlayingWideBody(
                 contentAlignment = Alignment.Center,
             ) {
                 // La carátula cede espacio a los metadatos para no desbordar la columna
-                val coverScale = 1.15f
+                val coverScale = if (hasPanel) 1f else 1.15f
                 // Con panel, los controles van dentro de este bloque: reservarles
                 // sitio para que la portada no desborde la columna.
                 val belowCoverReserve = if (hasPanel) 260.dp else 170.dp
@@ -128,7 +130,7 @@ internal fun NowPlayingWideBody(
                 val maxCover = minOf(
                     maxWidth * 0.86f,
                     (maxHeight - belowCoverReserve).coerceAtLeast(96.dp),
-                    430.dp,
+                    if (hasPanel) 340.dp else 430.dp,
                 ).coerceAtLeast(96.dp)
                 val coverDimension = (baseCover * coverScale).coerceAtMost(maxCover).coerceAtLeast(96.dp)
 
@@ -178,15 +180,19 @@ internal fun NowPlayingWideBody(
         }
 
 
-        // Componente del volumen
-        PlayerVolumeVertical(
-            modifier = Modifier
-                .padding(end = 12.dp, bottom = if (hasPanel) 12.dp else 40.dp)
-                .autoHideChrome(autoHide, sink = 18.dp)
-                .onHover { autoHide.chromeHover = it },
-            trackHeight = 88.dp,
-            onBusyChange = { autoHide.volumePopup = it },
-        )
+        // Componente del volumen. El padding va fuera del TooltipBox para que el
+        // popup se centre sobre el icono y no sobre la caja ensanchada por el margen.
+        Box(
+            modifier = Modifier.padding(end = 12.dp, bottom = if (hasPanel) 12.dp else 40.dp),
+        ) {
+            PlayerVolumeVertical(
+                modifier = Modifier
+                    .autoHideChrome(autoHide, sink = 18.dp)
+                    .onHover { autoHide.chromeHover = it },
+                trackHeight = 88.dp,
+                onBusyChange = { autoHide.volumePopup = it },
+            )
+        }
     }
 
     // Columna derecha: solo con panel abierto. Sin panel la columna izquierda ya

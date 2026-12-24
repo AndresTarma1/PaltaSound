@@ -119,11 +119,8 @@
     <string name="stats_top_songs">Most played songs</string>
     <string name="stats_top_albums">Most played albums</string>
     <string name="stats_top_artists">Most played artists</string>
-    <string name="lyrics_animation_style">Lyrics animation</string>
-    <string name="lyrics_animation_none">None</string>
-    <string name="lyrics_animation_fade">Fade</string>
-    <string name="lyrics_animation_karaoke">Karaoke</string>
-    <string name="lyrics_animation_glow">Glow</string>
+    <string name="lyrics_karaoke_enabled">Karaoke lyrics</string>
+    <string name="lyrics_blur_enabled">Blur inactive lines</string>
     <string name="lyrics_text_size">Lyrics size</string>
     <string name="lyrics_line_spacing">Line spacing</string>
     <string name="lyrics_romanize">Romanize lyrics</string>

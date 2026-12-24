@@ -7,7 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -40,7 +40,7 @@ internal val rememberedNowPlayingTab = mutableStateOf(NowPlayingTab.COVER)
 
 internal fun tabIcon(tab: NowPlayingTab) = when (tab) {
     NowPlayingTab.COVER -> Icons.Rounded.Album
-    NowPlayingTab.LYRICS -> Icons.Rounded.Lyrics
+    NowPlayingTab.LYRICS -> Icons.Rounded.Mic
     NowPlayingTab.QUEUE -> Icons.AutoMirrored.Filled.QueueMusic
     NowPlayingTab.INFO -> Icons.Rounded.Info
 }

@@ -1,6 +1,6 @@
 package example.nucleus.models
 
-import example.nucleus.utils.resize
+import example.nucleus.utils.upscaleThumbnailUrl
 import example.nucleus.innertube.models.SongItem
 
 fun SongItem.toMediaMetadata(): MediaMetadata = MediaMetadata(
@@ -13,7 +13,7 @@ fun SongItem.toMediaMetadata(): MediaMetadata = MediaMetadata(
         )
     },
     duration = duration ?: -1,
-    thumbnailUrl = thumbnail.resize(544, 544),
+    thumbnailUrl = upscaleThumbnailUrl(thumbnail, 544),
     album = album?.let {
         MediaMetadata.Album(
             id = it.id,

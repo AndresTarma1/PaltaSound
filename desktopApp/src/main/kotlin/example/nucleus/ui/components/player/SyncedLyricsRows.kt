@@ -43,7 +43,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,8 +53,9 @@ import example.nucleus.data.repository.LYRICS_FRAME_WIDTH
 import example.nucleus.data.repository.LYRICS_LINE_SPACING_DEFAULT
 import example.nucleus.data.repository.LYRICS_TEXT_SCALE_DEFAULT
 import example.nucleus.data.repository.LYRICS_TEXT_SIZE_BASE
-import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.lyrics.LyricLine
+import example.nucleus.lyrics.LyricVoice
+import example.nucleus.lyrics.timedWordSegments
 import example.nucleus.lyrics.Romanizer
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.lyrics_instrumental
@@ -73,23 +73,96 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
+// PlayerService polls mpv every 400 ms. Reconstruct only the active verse's
+// visual clock between polls; never extrapolate indefinitely on a stall.
+internal const val LYRICS_SAMPLE_PERIOD_MS = 400
+internal fun lyricsClockNeedsSnap(sampleMs: Float, visibleMs: Float): Boolean =
+    sampleMs < visibleMs - 120f || sampleMs > visibleMs + 250f
+
+internal fun lyricsSweepEdge(progress: Float, edge: Float): Pair<Float, Float> {
+    val fraction = progress.coerceIn(0f, 1f)
+    val softness = minOf(edge.coerceAtLeast(0f), fraction, 1f - fraction)
+    return (fraction - softness) to (fraction + softness)
+}
+
+/** How far a fully sung word rises above its line, relative to the verse size. */
+internal const val LYRICS_WORD_RISE_EM = 0.07f
+/** Minimum travel time of a word's rise; longer syllables stretch it to match. */
+internal const val LYRICS_RISE_LEAST_MS = 1_100L
+
+/** Visible word tokens for FlowRow; trailing gaps are measured separately. */
+internal fun lyricsFlowTokens(segments: List<String>): List<String> = segments.map { it.trim() }
+
+/** Tokens for a line without word timings, so a wrapped phrase sweeps in reading order. */
+internal fun lyricsPlainFlowTokens(text: String): List<String> {
+    val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (words.size == 1) {
+        val only = words.single()
+        val wideScript = only.any {
+            it.code in 0x3040..0x30FF || it.code in 0x3400..0x9FFF || it.code in 0xAC00..0xD7AF
+        }
+        if (wideScript && only.length > 1) return only.map { it.toString() }
+    }
+    return words
+}
+
+/** Character-width shares [start, end) for each plain token; gaps never overlap. */
+internal fun lyricsPlainTokenFractions(tokens: List<String>): List<Pair<Float, Float>> {
+    if (tokens.isEmpty()) return emptyList()
+    val total = tokens.sumOf { it.length } + (tokens.size - 1)
+    var cursor = 0
+    return tokens.map { token ->
+        val start = cursor.toFloat() / total
+        val end = (cursor + token.length).toFloat() / total
+        cursor += token.length + 1
+        start to end
+    }
+}
+
+/** Maximum leading between wrapped lines of the same phrase. */
+internal const val LYRICS_WRAPPED_LINE_HEIGHT_MAX = 1.15f
+
+/** Internal leading stays compact; the spacing setting adds room between phrases. */
+internal fun lyricsWrappedLineHeightSp(fontSizeSp: Float, lineSpacingRatio: Float): Float =
+    fontSizeSp * lineSpacingRatio.coerceIn(1f, LYRICS_WRAPPED_LINE_HEIGHT_MAX)
+
+/** Extra top room for a new phrase, driven by the line spacing preference. */
+internal fun lyricsPhraseTopPaddingSp(verseSp: Float, lineSpacingRatio: Float): Float =
+    verseSp * (0.36f + (lineSpacingRatio - 1f).coerceAtLeast(0f) * 0.35f)
+
+/** Eased 0..1 lift of a word: starts with its sweep and keeps travelling smoothly. */
+internal fun lyricsWordRise(
+    wordStartMs: Long,
+    wordEndMs: Long,
+    positionMs: Float,
+    minRiseMs: Long = LYRICS_RISE_LEAST_MS,
+): Float {
+    val held = (wordEndMs - wordStartMs).coerceAtLeast(0L).toFloat()
+    val span = maxOf(held, minRiseMs.toFloat()).coerceAtLeast(1f)
+    val progress = ((positionMs - wordStartMs) / span).coerceIn(0f, 1f)
+    return 1f - (1f - progress) * (1f - progress)
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun LyricLineRow(
     line: LyricLine,
     positionMs: Long,
+    isPlaying: Boolean,
     isActive: Boolean,
+    isBackground: Boolean,
+    isGroupActive: Boolean,
     isPast: Boolean,
     distanceFromActive: Int,
     startAligned: Boolean,
     activeTextSize: Float,
     lineSpacing: Float,
-    animationStyle: LyricsAnimationStyle,
+    emphasisColor: Color,
+    karaokeEnabled: Boolean,
+    blurEnabled: Boolean,
     romanize: Boolean,
-    /** Inicio de la siguiente linea: tope de la ventana de barrido y de la pausa instrumental. */
+    /** Next line or song end: the phrase's last known time window. */
     windowEndMs: Long?,
-    /** Ancho maximo real del texto en px (columna menos rellenos), para medir el verso. */
-    maxTextWidthPx: Int,
     /** Desfase de la cascada en px. Se lee en la capa, nunca en la composición. */
     lagOffsetPx: () -> Float = { 0f },
     onClick: () -> Unit,
@@ -99,13 +172,54 @@ fun LyricLineRow(
     val isHovered by interactionSource.collectIsHoveredAsState()
     val animationsEnabled = LocalAnimationsEnabled.current
 
-    val sungColor = MaterialTheme.colorScheme.primary
-    val activeColor = MaterialTheme.colorScheme.onSurface
+    val alignEnd = line.voice == LyricVoice.COUNTER && !isBackground
+    val textAlign = when {
+        alignEnd -> TextAlign.End
+        startAligned -> TextAlign.Start
+        else -> TextAlign.Center
+    }
+    val horizontalAlignment = when {
+        alignEnd -> Alignment.End
+        startAligned -> Alignment.Start
+        else -> Alignment.CenterHorizontally
+    }
+    val baseArrangement = when {
+        alignEnd -> Arrangement.End
+        startAligned -> Arrangement.Start
+        else -> Arrangement.Center
+    }
+    val sungColor = emphasisColor
+    val activeColor = when {
+        isBackground && isGroupActive -> emphasisColor
+        isBackground -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
-    val useScale = animationStyle.usesScale
-    val useAlpha = animationStyle != LyricsAnimationStyle.NONE
-    val useSweep = animationStyle.usesSweep
-    val useBlur = animationStyle.usesBlur
+    // One presentation; the two settings control effects, not competing styles.
+    val useSweep = animationsEnabled && karaokeEnabled
+    val useBlur = blurEnabled
+    val wordSegments = remember(line) { line.timedWordSegments() }
+    val wordTimed = wordSegments != null
+
+    // The underlying position is sampled at 2.5 Hz. A per-verse clock runs
+    // through each interval at display refresh rate, avoiding the instant
+    // unsung -> sung swap when a whole short word fits between two samples.
+    // A seek, pause or large drift snaps back to the real audio position.
+    val sweepClock = remember(line.timeMs) { Animatable(positionMs.toFloat()) }
+    LaunchedEffect(positionMs, isActive, isPlaying, useSweep) {
+        if (!isActive || !isPlaying || !useSweep) {
+            sweepClock.snapTo(positionMs.toFloat())
+        } else {
+            if (lyricsClockNeedsSnap(positionMs.toFloat(), sweepClock.value)) {
+                sweepClock.snapTo(positionMs.toFloat())
+            }
+            sweepClock.animateTo(
+                positionMs.toFloat() + LYRICS_SAMPLE_PERIOD_MS,
+                animationSpec = tween(LYRICS_SAMPLE_PERIOD_MS, easing = LinearEasing),
+            )
+        }
+    }
+    val renderPosition = if (isActive && isPlaying && useSweep) sweepClock.value else positionMs.toFloat()
 
     val motionSpec = uiTween<Float>(animationsEnabled, durationMillis = 280)
 
@@ -116,9 +230,9 @@ fun LyricLineRow(
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val distanceStep = distanceAlpha(distanceFromActive, isPast, darkTheme)
     val targetAlpha = when {
-        !useAlpha -> 1f
         isActive -> 1f
         isHovered -> maxOf(distanceStep, 0.90f)
+        isBackground && isGroupActive -> 0.82f
         else -> distanceStep
     }
 
@@ -141,7 +255,11 @@ fun LyricLineRow(
     // Poner la opacidad en el color no necesita capa: el texto se dibuja con el color ya
     // translucido, la escala es una transformacion de canvas normal y las letras se vuelven a
     // componer al tamano nuevo. Visualmente es el mismo desvanecido, pero sin el re-muestreo.
-    val dimActive = activeColor.copy(alpha = activeColor.alpha * rowAlpha)
+    // Sung words take the song's accessible artwork accent; the unsung tail
+    // stays neutral and quieter so the sweep remains the clear focal point.
+    val dimActive = activeColor.copy(
+        alpha = activeColor.alpha * rowAlpha * if (isActive && useSweep) 0.72f else 1f,
+    )
     val dimSung = sungColor.copy(alpha = sungColor.alpha * rowAlpha)
 
     // El tamano del texto NO cambia con el estado: se mide siempre con el mayor y el
@@ -149,32 +267,28 @@ fun LyricLineRow(
     // volveria a medir, una linea de una sola linea pasaria a ocupar dos y el alto de la
     // fila cambiaria. El LazyColumn recolocaria entonces todo lo que hay debajo y el
     // cambio se veria como un desborde, y al volver, igual. Es layout, no animacion.
-    val fontSizeSp = activeTextSize
-    val lineHeightSp = lineSpacing
+    val spacingRatio = if (activeTextSize > 0f) lineSpacing / activeTextSize else 1.25f
+    val fontSizeSp = activeTextSize * if (isBackground) 0.62f else 1f
+    val lineHeightSp = lyricsWrappedLineHeightSp(fontSizeSp, spacingRatio)
+    val phraseTopPadding = if (isBackground) 0.dp else with(LocalDensity.current) {
+        lyricsPhraseTopPaddingSp(activeTextSize, spacingRatio).sp.toDp()
+    }
 
     // Reducir en la capa no toca layout: el ancho disponible y el numero de lineas son
     // los mismos antes y despues, asi que la fila no se mueve al activarse. El 0.95 es
     // timido a proposito (Apple): la jerarquia la lleva la opacidad, no el tamano.
     val emphasisScale by animateFloatAsState(
-        targetValue = if (isActive || !useScale) 1f else LYRICS_INACTIVE_SCALE,
+        targetValue = if (isActive) 1f else LYRICS_INACTIVE_SCALE,
         animationSpec = motionSpec,
         label = "lyricEmphasis",
     )
 
-    // Halo de la activa. GLOW lo tine con el primario (el preset completo); el resto de
-    // estilos usan una sombra negra muy baja para despegar la linea del fondo difuminado
-    // sin colorearla. Sin offset: es un halo, no una sombra proyectada.
-    val activeShadow = when {
-        !isActive -> null
-        animationStyle.usesGlow -> Shadow(
-            color = sungColor.copy(alpha = 0.30f),
-            blurRadius = 20f,
-        )
-        else -> Shadow(
-            color = Color.Black.copy(alpha = if (darkTheme) 0.35f else 0.18f),
-            blurRadius = 14f,
-        )
-    }
+    // La línea activa usa una sombra neutra suave para seguir legible
+    // sobre el ambiente de la portada, sin colorear la letra.
+    val activeShadow = if (isActive) Shadow(
+        color = Color.Black.copy(alpha = if (darkTheme) 0.35f else 0.18f),
+        blurRadius = 14f,
+    ) else null
 
     // El peso tampoco cambia: el bold es mas ancho y por si solo puede anadir una linea.
     // La jerarquia la llevan la opacidad y la escala.
@@ -186,11 +300,9 @@ fun LyricLineRow(
         shadow = activeShadow,
     )
 
-    // Blur de las inactivas: la activa va nitida y el resto desenfocado; el hover enfoca
-    // la fila bajo el puntero para leerla sin saltar a ella, y al salir vuelve. Solo en
-    // los estilos animados: NONE/FADE son listas planas y difuminarlas cambiaria lo que
-    // prometen. Se lee en la capa (renderEffect), nunca por recomposición.
-    val blurTarget = if (useBlur && !isActive && !isHovered) LYRICS_INACTIVE_BLUR_PX else 0f
+    // La activa va nítida; el hover enfoca la línea bajo el puntero.
+    // El ajuste de desenfoque se aplica en la capa, sin cambiar el layout.
+    val blurTarget = if (useBlur && !isActive && !isGroupActive && !isHovered) LYRICS_INACTIVE_BLUR_PX else 0f
     val blurRadius by animateFloatAsState(
         targetValue = blurTarget,
         animationSpec = motionSpec,
@@ -214,7 +326,7 @@ fun LyricLineRow(
             // capa, el texto se rasteriza a textura y se ve borroso al escalarlo.
             // Hover y emphasize se combinan en una sola escala: sumarlos por separado
             // haria que la fila creciera dos veces al pasar por la activa con el raton.
-            val hoverScale = if (useScale && isHovered) 1.008f else 1f
+            val hoverScale = if (isHovered) 1.008f else 1f
             val totalScale = emphasisScale * hoverScale
             scaleX = totalScale
             scaleY = totalScale
@@ -225,13 +337,11 @@ fun LyricLineRow(
             // (sin el, la fila se dibuja directa y no paga el pase offscreen).
             renderEffect = if (blurRadius > 0.05f) BlurEffect(blurRadius, blurRadius) else null
         }
-        .padding(horizontal = 16.dp, vertical = 10.dp)
+        .padding(horizontal = 12.dp, vertical = if (isBackground) 2.dp else 5.dp)
 
     // La fila no lleva caja ni relieve propio: el peso visual lo llevan escala y
     // opacidad, y el halo vive en el estilo del texto (activo), no en un contenedor.
     val rowModifier = baseModifier
-
-    val horizontalArrangement = if (startAligned) Arrangement.Start else Arrangement.Center
 
     // Romanizacion cacheada por linea; si se activa para muchas lineas es CPU-bound pero
     // se hace una sola vez por linea gracias a remember (no por frame).
@@ -242,8 +352,8 @@ fun LyricLineRow(
     val isInstrumental = line.text.isBlank() || line.text.trim() == "♪" || line.text.trim().lowercase() == "[instrumental]"
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = if (startAligned) Alignment.Start else Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(top = phraseTopPadding),
+        horizontalAlignment = horizontalAlignment,
     ) {
         if (isInstrumental) {
             InstrumentalLineRow(
@@ -261,47 +371,111 @@ fun LyricLineRow(
         // texto se re-median y envolvia de otra manera: una linea de una sola linea
         // saltaba a dos y todo lo de abajo se recolocaba. Estructura fija, y la fila no
         // cambia de alto al cambiar de estado.
-        } else if (line.words.isNotEmpty() && useSweep) {
+        } else if (useSweep && line.text.isNotBlank()) {
+            // Tokenizar para FlowRow sin arrastrar el espacio final: si el espacio vive
+            // dentro del bloque de texto, ocupa ancho al final de cada fila y falsea el
+            // salto de una frase de dos lineas. El hueco se mide aparte y solo se pone
+            // entre palabras, nunca despues de la ultima de la fila.
+            val textMeasurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            val plainTokens = remember(line.text) { lyricsPlainFlowTokens(line.text) }
+            val displayWords = remember(wordSegments, plainTokens) {
+                if (wordSegments != null) lyricsFlowTokens(wordSegments) else plainTokens
+            }
+            val hasWordSpaces = remember(wordSegments, plainTokens, line.text) {
+                if (wordSegments != null) {
+                    wordSegments.dropLast(1).any { it.lastOrNull()?.isWhitespace() == true }
+                } else {
+                    displayWords.size > 1 && line.text.any { it.isWhitespace() }
+                }
+            }
+            val plainFractions = remember(plainTokens) { lyricsPlainTokenFractions(plainTokens) }
+            val plainWindowEnd = if (isActive && wordSegments == null && line.text.isNotBlank()) {
+                windowEndMs
+                    ?.takeIf { it > line.timeMs }
+                    ?.coerceAtMost(line.timeMs + LYRICS_LINE_SWEEP_MAX_MS)
+            } else null
+            val plainFraction = if (plainWindowEnd != null) {
+                ((renderPosition - line.timeMs) / (plainWindowEnd - line.timeMs).toFloat())
+                    .coerceIn(0f, 1f)
+            } else 0f
+            val wordSpacing = remember(style, density, textMeasurer) {
+                with(density) {
+                    textMeasurer.measure(AnnotatedString(" "), style).size.width.toDp()
+                }
+            }
+            val wordArrangement = if (hasWordSpaces) {
+                Arrangement.spacedBy(wordSpacing, horizontalAlignment)
+            } else {
+                baseArrangement
+            }
             // Ancho real de cada palabra, medido una vez al activarse la linea: el borde
             // del barrido se calcula en px y sin la medida habria que adivinar que
-            // fraccion de una palabra corta y de una larga es el mismo pixelaje. Solo se
-            // mide la activa; no es por frame.
-            val textMeasurer = rememberTextMeasurer()
-            val wordWidths = remember(line.words, style, isActive) {
+            // fraccion de una palabra corta y de una larga es el mismo pixelaje.
+            val wordWidths = remember(displayWords, style, isActive, textMeasurer) {
                 if (isActive) {
-                    line.words.map { w ->
-                        textMeasurer.measure(AnnotatedString(w.text + " "), style).size.width.toFloat()
+                    displayWords.map { token ->
+                        textMeasurer.measure(AnnotatedString(token), style).size.width.toFloat()
                     }
                 } else {
                     emptyList()
                 }
             }
-            val sweepEdgePx = with(LocalDensity.current) {
+            val sweepEdgePx = with(density) {
                 (activeTextSize.sp.toPx() * LYRICS_SWEEP_EDGE_EM)
                     .coerceIn(LYRICS_SWEEP_EDGE_MIN_PX, LYRICS_SWEEP_EDGE_MAX_PX)
+            }
+            val risePx = with(density) {
+                (activeTextSize * LYRICS_WORD_RISE_EM).sp.toPx()
             }
 
             FlowRow(
                 modifier = rowModifier,
-                horizontalArrangement = horizontalArrangement,
+                horizontalArrangement = wordArrangement,
             ) {
-                line.words.forEachIndexed { wi, w ->
+                displayWords.forEachIndexed { wi, token ->
+                    val word = line.words.getOrNull(wi)
+                    val tokenProgress = when {
+                        word != null -> when {
+                            renderPosition >= word.endMs -> 1f
+                            renderPosition > word.startMs -> ((renderPosition - word.startMs) /
+                                (word.endMs - word.startMs).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                            else -> 0f
+                        }
+                        plainWindowEnd != null -> {
+                            val (from, to) = plainFractions.getOrElse(wi) { 0f to 1f }
+                            val span = (to - from).coerceAtLeast(0.0001f)
+                            ((plainFraction - from) / span).coerceIn(0f, 1f)
+                        }
+                        else -> 0f
+                    }
+                    val rise = if (isActive && word != null) {
+                        lyricsWordRise(word.startMs, word.endMs, renderPosition)
+                    } else {
+                        0f
+                    }
+                    val riseModifier = if (rise > 0f) {
+                        Modifier.graphicsLayer { translationY = -risePx * rise }
+                    } else {
+                        Modifier
+                    }
                     // El relleno solo tiene sentido en la linea que canta: en las demas,
-                    // pintar lo ya cantado en `primary` las haria competir con la activa
+                    // pintar lo ya cantado en primer plano las haria competir con la activa
                     // en vez de cederle el foco. dimActive/dimSung llevan ya la opacidad
                     // de la fila, para no volver a aplicarla en la capa.
                     when {
                         !isActive -> Text(
-                            text = w.text + " ",
+                            text = token,
                             style = style,
                             color = dimActive,
                         )
-                        positionMs >= w.endMs -> Text(
-                            text = w.text + " ",
+                        tokenProgress >= 1f -> Text(
+                            text = token,
                             style = style,
                             color = dimSung,
+                            modifier = riseModifier,
                         )
-                        positionMs >= w.startMs -> {
+                        tokenProgress > 0f -> {
                             // Barrido estilo Apple Music: la palabra se rellena de
                             // izquierda a derecha con un borde de degradado suave, no
                             // salta de color. El margen sale del ancho medido (con topes)
@@ -312,20 +486,23 @@ fun LyricLineRow(
                             } else {
                                 0.12f
                             }
-                            val frac = ((positionMs - w.startMs).toFloat() /
-                                (w.endMs - w.startMs).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                            val (start, end) = lyricsSweepEdge(tokenProgress, edge)
                             val sweep = Brush.horizontalGradient(
                                 colorStops = arrayOf(
                                     0f to dimSung,
-                                    (frac - edge).coerceIn(0f, 1f) to dimSung,
-                                    (frac + edge).coerceIn(0f, 1f) to dimActive,
+                                    start to dimSung,
+                                    end to dimActive,
                                     1f to dimActive,
                                 ),
                             )
-                            Text(text = w.text + " ", style = style.copy(brush = sweep))
+                            Text(
+                                text = token,
+                                style = style.copy(brush = sweep),
+                                modifier = riseModifier,
+                            )
                         }
                         else -> Text(
-                            text = w.text + " ",
+                            text = token,
                             style = style,
                             color = dimActive,
                         )
@@ -333,55 +510,12 @@ fun LyricLineRow(
                 }
             }
         } else {
-            // Sin timings por palabra (LRC plano) el barrido baja a nivel de linea: de
-            // `timeMs` a la siguiente, con tope para que un hueco instrumental de treinta
-            // segundos no deje el verso rellenandose media cancion. Solo aplica si el
-            // verso ocupa una sola linea fisica: en un bloque envuelto el gradiente
-            // horizontal cubriria el alto completo y las dos lineas se rellenarian a la
-            // vez, que se lee raro. La medicion solo corre con la linea activa y su
-            // estilo (que ya cambia al activarse por el halo), asi que no es por frame.
-            val textMeasurer = rememberTextMeasurer()
-            val sweepWindowEnd = if (isActive && useSweep && line.text.isNotBlank()) {
-                windowEndMs
-                    ?.takeIf { it > line.timeMs }
-                    ?.coerceAtMost(line.timeMs + LYRICS_LINE_SWEEP_MAX_MS)
-            } else {
-                null
-            }
-            val singleLine = remember(line.text, style, maxTextWidthPx) {
-                if (sweepWindowEnd != null) {
-                    textMeasurer.measure(
-                        text = AnnotatedString(line.text),
-                        style = style,
-                        constraints = Constraints(maxWidth = maxTextWidthPx),
-                    ).lineCount <= 1
-                } else {
-                    false
-                }
-            }
-            val lineSweep = if (sweepWindowEnd != null && singleLine) {
-                val frac = ((positionMs - line.timeMs).toFloat() /
-                    (sweepWindowEnd - line.timeMs).toFloat()).coerceIn(0f, 1f)
-                // Borde ancho en fraccion del verso entero: en una linea completa (~600px)
-                // son ~24px, la misma suavidad que el borde por palabra.
-                val edge = 0.04f
-                Brush.horizontalGradient(
-                    colorStops = arrayOf(
-                        0f to dimSung,
-                        (frac - edge).coerceIn(0f, 1f) to dimSung,
-                        (frac + edge).coerceIn(0f, 1f) to dimActive,
-                        1f to dimActive,
-                    ),
-                )
-            } else {
-                null
-            }
             Text(
                 text = line.text,
-                style = if (lineSweep != null) style.copy(brush = lineSweep) else style,
-                color = if (lineSweep != null) Color.Unspecified else dimActive,
+                style = style,
+                color = dimActive,
                 modifier = rowModifier,
-                textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+                textAlign = textAlign,
             )
         }
 
@@ -395,7 +529,7 @@ fun LyricLineRow(
                 text = romanized,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = romanSize.sp,
-                    lineHeight = (romanSize * lineSpacing / activeTextSize).sp,
+                    lineHeight = lyricsWrappedLineHeightSp(romanSize, spacingRatio).sp,
                     fontWeight = FontWeight.Normal,
                 ),
                 // El 0.82/0.45 es el desvanecido propio de la romanizacion, compuesto con el de la fila.
@@ -403,7 +537,7 @@ fun LyricLineRow(
                 else MaterialTheme.colorScheme.onSurface.copy(
                     alpha = MaterialTheme.colorScheme.onSurface.alpha * 0.45f * rowAlpha
                 ),
-                textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+                textAlign = textAlign,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 2.dp),

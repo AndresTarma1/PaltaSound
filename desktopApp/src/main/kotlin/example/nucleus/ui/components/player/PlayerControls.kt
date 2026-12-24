@@ -67,11 +67,7 @@ import example.nucleus.generated.resources.mp_volume
 import example.nucleus.generated.resources.tray_pause
 import example.nucleus.generated.resources.tray_play
 import example.nucleus.player.PlaybackState
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.glass.GlassStyle
-import example.nucleus.ui.components.glass.rememberLiquidGlassStyle
-import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.ui.components.PlayerSeekBar
 import example.nucleus.ui.components.TimeText
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -92,6 +88,12 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import example.nucleus.ui.themes.rememberInteractionSpring
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -539,10 +541,8 @@ fun PlayerVolumeTooltip(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                PlainTooltip {
-                    Text("$volumePercent%")
-                }
                 VolumeTrackCard(
+                    volumePercent = volumePercent,
                     fraction = fraction,
                     isMuted = isMuted,
                     isHovered = isCardHovered,
@@ -551,13 +551,11 @@ fun PlayerVolumeTooltip(
                     onHoverChange = { isCardHovered = it },
                     onDragStateChange = { isDragging = it },
                     onVolumeChange = { playerViewModel.setVolume(it) },
-                    liquidGlass = liquidGlass,
-                    hazeState = hazeState,
                 )
             }
         },
     ) {
-        PButtonIconTonal(
+        PButtonIcon(
             hazeState = hazeState,
             glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
             onClick = { playerViewModel.toggleMute() },
@@ -570,17 +568,9 @@ fun PlayerVolumeTooltip(
                     onValueChange = { playerViewModel.setVolume(it) },
                 )
                 .pointerHoverIcon(PointerIcon.Hand),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = if (isButtonHovered || isVisible) {
-                    colorScheme.secondaryContainer
-                } else {
-                    Color.Transparent
-                },
-                contentColor = when {
-                    isMuted -> colorScheme.error
-                    isButtonHovered || isVisible -> colorScheme.onSecondaryContainer
-                    else -> colorScheme.onSurfaceVariant
-                },
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = Color.Transparent,
+                contentColor = if (isMuted) colorScheme.error else colorScheme.onSurfaceVariant,
             ),
         ) {
             Icon(
@@ -605,6 +595,7 @@ fun PlayerVolumeTooltip(
  */
 @Composable
 private fun VolumeTrackCard(
+    volumePercent: Int,
     fraction: Float,
     isMuted: Boolean,
     isHovered: Boolean,
@@ -613,33 +604,25 @@ private fun VolumeTrackCard(
     onHoverChange: (Boolean) -> Unit,
     onDragStateChange: (Boolean) -> Unit,
     onVolumeChange: (Int) -> Unit,
-    liquidGlass: Boolean = false,
-    hazeState: HazeState? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val useGlass = liquidGlass && hazeState != null
-    val cardShape = AppShapes.large
-    val glassStyle = if (useGlass) {
-        rememberLiquidGlassStyle(
-            shape = cardShape,
-            containerColor = colorScheme.surfaceContainer,
-        )
-    } else null
-
+    // A single surface keeps the value attached to the track and its hover area.
     Surface(
-        modifier = Modifier
-            .onHover(onHoverChange)
-            .then(
-                Modifier,
-            ),
-        shape = cardShape,
-        color = if (useGlass) Color.Transparent else colorScheme.surfaceContainerHigh,
-        tonalElevation = if (useGlass) 0.dp else 6.dp,
+        modifier = Modifier.onHover(onHoverChange),
+        shape = AppShapes.large,
+        color = colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            Text(
+                text = "$volumePercent%",
+                style = MaterialTheme.typography.labelMedium,
+                color = colorScheme.onSurface,
+            )
             val density = LocalDensity.current
             val trackHeightPx = with(density) { trackHeight.toPx() }
 
@@ -663,8 +646,15 @@ private fun VolumeTrackCard(
                 modifier = Modifier
                     // 24dp de zona tactil, no de pista visible: la guia de targets pide 32-48dp y
                     // el resto se come el padding de la tarjeta.
-                    .width(24.dp)
+                    .width(40.dp)
                     .height(trackHeight)
+                    .semantics {
+                        progressBarRangeInfo = ProgressBarRangeInfo(volumePercent.toFloat(), 0f..100f)
+                        setProgress { value ->
+                            onVolumeChange(value.roundToInt().coerceIn(0, 100))
+                            true
+                        }
+                    }
                     .pointerHoverIcon(PointerIcon.Hand)
                     .pointerInput(Unit) {
                         detectTapGestures { offset -> setFromPosition(offset.y) }
@@ -763,42 +753,16 @@ fun LikeToggle(
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val animationsEnabled = LocalAnimationsEnabled.current
-    val pop = remember { Animatable(1f) }
-    var previousLiked by remember { mutableStateOf(liked) }
-    LaunchedEffect(liked) {
-        if (liked != previousLiked) {
-            previousLiked = liked
-            if (animationsEnabled) {
-                pop.snapTo(if (liked) 0.72f else 0.86f)
-                pop.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = 0.42f,
-                        stiffness = Spring.StiffnessMedium,
-                    ),
-                )
-            } else {
-                pop.snapTo(1f)
-            }
-        }
-    }
-    Box(
-        modifier = modifier.graphicsLayer {
-            scaleX = pop.value
-            scaleY = pop.value
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        PlayerIconToggle(
-            hazeState = hazeState,
-            glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
-            selected = liked,
-            onClick = onToggle,
-            imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(Res.string.mp_like),
-            selectedContent = colorScheme.error,
-            unselectedContent = colorScheme.onSurfaceVariant,
-        )
-    }
+    // Selection lives only in the heart's ink. Never enlarge or recolor its hit area.
+    PlayerIconToggle(
+        modifier = modifier.semantics { toggleableState = if (liked) ToggleableState.On else ToggleableState.Off },
+        hazeState = hazeState,
+        glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+        selected = false,
+        onClick = onToggle,
+        imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+        contentDescription = stringResource(Res.string.mp_like),
+        selectedContent = colorScheme.error,
+        unselectedContent = if (liked) colorScheme.error else colorScheme.onSurfaceVariant,
+    )
 }

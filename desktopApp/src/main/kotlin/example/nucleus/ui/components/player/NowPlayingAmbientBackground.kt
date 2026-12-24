@@ -113,14 +113,14 @@ fun NowPlayingAmbientBackground(
     // En claro los orbes van mas apagados: el fondo ya es luminoso y el contraste lo
     // da el texto, no el velo. Valores contenidos a proposito: esto es un lavado de
     // fondo, no focos; el velo los apaga otro tanto por encima.
-    val glowAlpha = if (dark) 0.24f else 0.15f
-    val veilAlpha = if (dark) 0.42f else 0.48f
+    val glowAlpha = if (dark) 0.32f else 0.14f
+    val veilAlpha = if (dark) 0.42f else 0.60f
 
     // Tres fases desincronizadas para que el movimiento no se lea como un bucle.
     // Solo animan mientras suena: en pausa la transición se dispone y la escena
     // queda idle para que el reclaim de GPU de Tao pueda actuar.
     val phases = if (animationsEnabled && isPlaying) ambientPhases() else Triple(0.5f, 0.5f, 0.5f)
-    val (pa, pb, pc) = phases
+    val (pa, pb) = phases
 
     // Si la paleta de la portada está lista, los orbes toman sus colores para que el
     // ambiente cambie con cada canción (con crossfade si hay animaciones).
@@ -134,21 +134,6 @@ fun NowPlayingAmbientBackground(
         targetValue = if (artwork.resolved) artwork.vibrant else scheme.tertiary,
         animationSpec = colorSpec,
         label = "ambient_orb_1",
-    )
-    val orb2Color by animateColorAsState(
-        targetValue = if (artwork.resolved) artwork.dominant else scheme.primary,
-        animationSpec = colorSpec,
-        label = "ambient_orb_2",
-    )
-    val orb3Color by animateColorAsState(
-        targetValue = if (artwork.resolved) artwork.muted else scheme.secondary,
-        animationSpec = colorSpec,
-        label = "ambient_orb_3",
-    )
-    val orb4Color by animateColorAsState(
-        targetValue = if (artwork.resolved) artwork.vibrant else scheme.primary,
-        animationSpec = colorSpec,
-        label = "ambient_orb_4",
     )
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -171,36 +156,14 @@ fun NowPlayingAmbientBackground(
             )
         }
 
-        // Violeta arriba-izquierda, magenta a la derecha, azul abajo-derecha: la misma
-        // composición de resplandores de la referencia. Diametros contenidos para que el
-        // centro quede oscuro y el resplandor viva en los bordes.
+        // Un solo reflejo tomado de la carátula: el fondo acompaña la música sin
+        // competir con las letras ni convertirse en un patrón de luces decorativo.
         AmbientOrb(
             color = orb1Color,
             alpha = glowAlpha,
-            diameterPx = unit * 0.95f,
-            centerX = widthPx * (0.08f + (pa - 0.5f) * 0.12f),
-            centerY = heightPx * (0.10f + (pb - 0.5f) * 0.10f),
-        )
-        AmbientOrb(
-            color = orb2Color,
-            alpha = glowAlpha * 0.85f,
-            diameterPx = unit * 1.05f,
-            centerX = widthPx * (0.88f + (pb - 0.5f) * 0.12f),
-            centerY = heightPx * (0.32f + (pc - 0.5f) * 0.12f),
-        )
-        AmbientOrb(
-            color = orb3Color,
-            alpha = glowAlpha,
-            diameterPx = unit * 0.9f,
-            centerX = widthPx * (0.82f + (pc - 0.5f) * 0.12f),
-            centerY = heightPx * (0.92f + (pa - 0.5f) * 0.10f),
-        )
-        AmbientOrb(
-            color = orb4Color,
-            alpha = glowAlpha * 0.45f,
-            diameterPx = unit * 0.75f,
-            centerX = widthPx * (0.10f + (pc - 0.5f) * 0.10f),
-            centerY = heightPx * (0.90f + (pb - 0.5f) * 0.08f),
+            diameterPx = unit * 1.35f,
+            centerX = widthPx * (0.40f + (pa - 0.5f) * 0.06f),
+            centerY = heightPx * (0.30f + (pb - 0.5f) * 0.06f),
         )
 
         // Velo plano del fondo: apaga los orbes sin teñir, en ambos temas.

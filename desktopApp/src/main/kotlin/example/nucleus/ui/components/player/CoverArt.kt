@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import example.nucleus.models.MediaMetadata
@@ -36,6 +37,7 @@ import example.nucleus.viewmodels.SongVideoViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
+import kotlin.math.roundToInt
 
 @Composable
 fun CoverArt(
@@ -49,6 +51,7 @@ fun CoverArt(
     videoActive: Boolean = false,
     videoContent: (@Composable BoxScope.() -> Unit)? = null,
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
+    decodeSizePx: Int? = null,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
 
@@ -84,6 +87,7 @@ fun CoverArt(
                         modifier = Modifier.fillMaxSize(),
                         placeholderType = PlaceholderType.SONG,
                         contentScale = ContentScale.Crop,
+                        coilSizeOverride = decodeSizePx,
                     )
                 }
             } else {
@@ -94,6 +98,7 @@ fun CoverArt(
                         .fillMaxSize(),
                     placeholderType = PlaceholderType.SONG,
                     contentScale = ContentScale.Crop,
+                    coilSizeOverride = decodeSizePx,
                 )
             }
             if (!videoActive && !canvasUrl.isNullOrBlank()) {
@@ -138,6 +143,12 @@ internal fun NowPlayingCover(
         preferences.songVideoEnabled
     }.collectAsState(initial = true)
     val embedded by videoViewModel.embedded.collectAsState()
+    val density = LocalDensity.current
+    // Decode at the real display size (with headroom for scaling) so the large
+    // Now Playing cover is not limited to the 384 px thumbnail/list budget.
+    val artworkDecodeSize = remember(coverSize, density) {
+        (with(density) { coverSize.toPx() } * 1.1f).roundToInt().coerceIn(512, 1024)
+    }
     val videoSongId by remember(videoViewModel) {
         videoViewModel.state.map { it.songId }.distinctUntilChanged()
     }.collectAsState(initial = null)
@@ -190,6 +201,7 @@ internal fun NowPlayingCover(
                 null
             },
             overlayContent = coverVideoOverlay,
+            decodeSizePx = artworkDecodeSize,
         )
         if (showReflection && !embeddedActive) {
             Spacer(Modifier.height(2.dp))
@@ -211,6 +223,7 @@ internal fun NowPlayingCover(
                         },
                     placeholderType = PlaceholderType.SONG,
                     contentScale = ContentScale.Crop,
+                    coilSizeOverride = artworkDecodeSize,
                 )
                 Box(
                     modifier = Modifier

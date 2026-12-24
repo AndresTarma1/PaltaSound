@@ -11,12 +11,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -32,11 +34,15 @@ import example.nucleus.generated.resources.lyrics_not_found
 import example.nucleus.generated.resources.lyrics_not_found_retry
 import example.nucleus.generated.resources.lyrics_provider_credit
 import example.nucleus.generated.resources.lyrics_retry
+import example.nucleus.generated.resources.tab_lyrics
 import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.ExpressiveEmptyState
+import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.utils.LocalAnimationsEnabled
+import dev.chrisbanes.haze.hazeSource
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.SongVideoViewModel
@@ -66,6 +72,7 @@ fun LyricsContent(
 
     val uiState by playerViewModel.uiState.collectAsState()
     val currentSongId = uiState.currentSong?.id
+    val currentArtworkUrl = uiState.currentSong?.thumbnailUrl
     val videoEmbedded by remember(videoViewModel) { videoViewModel.embedded }
         .collectAsState(initial = false)
     val videoState by videoViewModel.state.collectAsState()
@@ -107,6 +114,9 @@ fun LyricsContent(
                 textAlign = textAlign == TextAlign.Start,
                 provider = providerCredit,
                 isPlaying = effectiveIsPlaying,
+                songEndMs = (if (videoActiveForSong) videoState.durationMs else progress.durationMs)
+                    .takeIf { it > 0L },
+                artworkUrl = currentArtworkUrl,
             )
         }
         loading -> {
@@ -145,20 +155,17 @@ fun LyricsContent(
                             bottom = 120.dp,
                         )
                 ) {
-                    Surface(
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .widthIn(max = 920.dp)
+                            .widthIn(max = 680.dp)
                             .align(if (textAlign == TextAlign.Start) Alignment.Start else Alignment.CenterHorizontally),
-                        shape = AppShapes.xLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
                     ) {
                         Text(
                             text = lyrics,
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
                             style = immersiveLyricsStyle,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.94f),
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = textAlign,
                         )
                     }
@@ -181,6 +188,55 @@ fun LyricsContent(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+/** Panel lateral de Letras en el hueco acoplable de Cola / Escuchar juntos. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun PlaybackLyricsPanel(modifier: Modifier = Modifier) {
+    val playerViewModel = LocalPlayerViewModel.current
+    val lyrics by playerViewModel.currentLyrics.collectAsState()
+    val contentHaze = LocalContentHaze.current
+    val panelColor = if (LocalIsSolidBackground.current) {
+        MaterialTheme.colorScheme.background
+    } else {
+        Color.Transparent
+    }
+    Surface(
+        modifier = modifier.then(contentHaze?.let { Modifier.hazeSource(it) } ?: Modifier),
+        color = panelColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Mic,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = stringResource(Res.string.tab_lyrics),
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                LyricsContent(
+                    lyrics = lyrics,
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.headlineMedium,
                 )
             }
         }
