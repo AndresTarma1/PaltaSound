@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
@@ -55,6 +56,7 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.mp_error
 import example.nucleus.generated.resources.mp_expand
 import example.nucleus.generated.resources.mp_queue
+import example.nucleus.generated.resources.tab_lyrics
 import example.nucleus.generated.resources.mp_repeat
 import example.nucleus.generated.resources.mp_shuffle
 import example.nucleus.generated.resources.mp_previous
@@ -93,8 +95,10 @@ internal fun MiniPlayerAlternativeRow(
     isError: Boolean,
     isOnNowPlaying: Boolean,
     isQueueVisible: Boolean,
+    isLyricsVisible: Boolean,
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
+    onToggleLyrics: () -> Unit,
     playerViewModel: PlayerViewModel,
     sharedTransitionScope: SharedTransitionScope?,
     sharedVisibilityScope: AnimatedVisibilityScope?,
@@ -166,6 +170,16 @@ internal fun MiniPlayerAlternativeRow(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            PlayerIconToggle(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isLyricsVisible,
+                onClick = onToggleLyrics,
+                imageVector = Icons.Rounded.Mic,
+                contentDescription = stringResource(Res.string.tab_lyrics),
+                size = 36.dp,
+                iconSize = 20.dp,
+            )
             PlayerIconToggle(
                 hazeState = hazeState,
                 glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
