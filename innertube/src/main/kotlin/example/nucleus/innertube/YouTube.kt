@@ -61,6 +61,7 @@ import example.nucleus.innertube.pages.HistoryPage
 import example.nucleus.innertube.pages.HomePage
 import example.nucleus.innertube.pages.LibraryContinuationPage
 import example.nucleus.innertube.pages.LibraryPage
+import example.nucleus.innertube.pages.matchesSearchFilter
 import example.nucleus.innertube.pages.MoodAndGenres
 import example.nucleus.innertube.pages.NewReleaseAlbumPage
 import example.nucleus.innertube.pages.NextPage
@@ -347,15 +348,20 @@ object YouTube {
                 }
 
             SearchResult(
-                items = searchItems.distinctBy { it.id },
+                items = searchItems
+                    .filter { it.matchesSearchFilter(filter) }
+                    .distinctBy { it.id },
                 continuation = searchContinuation,
             )
         }
 
-    suspend fun searchContinuation(continuation: String): Result<SearchResult> =
+    suspend fun searchContinuation(
+        continuation: String,
+        filter: SearchFilter? = null,
+    ): Result<SearchResult> =
         runCatching {
             val response = innerTube.search(WEB_REMIX, continuation = continuation).body<SearchResponse>()
-            val items =
+            val rawItems =
                 response.continuationContents
                     ?.musicShelfContinuation
                     ?.contents
@@ -363,9 +369,9 @@ object YouTube {
                         SearchPage.toYTItem(it.musicResponsiveListItemRenderer)
                     } ?: emptyList()
             SearchResult(
-                items = items,
+                items = rawItems.filter { it.matchesSearchFilter(filter) },
                 continuation =
-                    if (items.isEmpty()) {
+                    if (rawItems.isEmpty()) {
                         null
                     } else {
                         response.continuationContents

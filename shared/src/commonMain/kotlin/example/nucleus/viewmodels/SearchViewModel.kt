@@ -209,10 +209,11 @@ class SearchViewModel(
         if (current.continuation == null) return
 
         continuationJob?.cancel()
+        val filter = _filter.value
         continuationJob = viewModelScope.launch {
             _uiState.value = current.copy(isLoadingMore = true)
 
-            YouTube.searchContinuation(current.continuation)
+            YouTube.searchContinuation(current.continuation, filter)
                 .onSuccess { response ->
                     val latest = _uiState.value
                     if (latest !is SearchState.Success || !latest.isLoadingMore) return@onSuccess
