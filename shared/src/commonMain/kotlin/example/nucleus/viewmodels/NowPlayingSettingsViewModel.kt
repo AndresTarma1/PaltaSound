@@ -3,7 +3,8 @@ package example.nucleus.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.BackgroundStyle
-import example.nucleus.data.repository.LyricsAnimationStyle
+import example.nucleus.data.repository.LYRICS_LINE_SPACING_DEFAULT
+import example.nucleus.data.repository.LYRICS_TEXT_SCALE_DEFAULT
 import example.nucleus.data.repository.NowPlayingDesign
 import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
@@ -31,13 +32,16 @@ class NowPlayingSettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NowPlayingDesign.YOUTUBE_MUSIC)
 
     val lyricsTextSize: StateFlow<Float> = preferencesRepository.lyricsTextSize
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 40f)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LYRICS_TEXT_SCALE_DEFAULT)
 
     val lyricsLineSpacing: StateFlow<Float> = preferencesRepository.lyricsLineSpacing
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 54f)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LYRICS_LINE_SPACING_DEFAULT)
 
-    val lyricsAnimationStyle: StateFlow<LyricsAnimationStyle> = preferencesRepository.lyricsAnimationStyle
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LyricsAnimationStyle.KARAOKE)
+    val lyricsKaraokeEnabled: StateFlow<Boolean> = preferencesRepository.lyricsKaraokeEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val lyricsBlurEnabled: StateFlow<Boolean> = preferencesRepository.lyricsBlurEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val lyricsRomanize: StateFlow<Boolean> = preferencesRepository.lyricsRomanize
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
@@ -83,8 +87,12 @@ class NowPlayingSettingsViewModel(
         viewModelScope.launch { preferencesRepository.setLyricsLineSpacing(spacing) }
     }
 
-    fun setLyricsAnimationStyle(style: LyricsAnimationStyle) {
-        viewModelScope.launch { preferencesRepository.setLyricsAnimationStyle(style) }
+    fun setLyricsKaraokeEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setLyricsKaraokeEnabled(enabled) }
+    }
+
+    fun setLyricsBlurEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setLyricsBlurEnabled(enabled) }
     }
 
     fun setLyricsRomanize(enabled: Boolean) {

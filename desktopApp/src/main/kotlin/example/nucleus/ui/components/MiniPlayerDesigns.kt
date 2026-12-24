@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.Mic
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -71,6 +72,7 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.mp_error
 import example.nucleus.generated.resources.mp_expand
 import example.nucleus.generated.resources.mp_queue
+import example.nucleus.generated.resources.tab_lyrics
 import example.nucleus.generated.resources.mp_next
 import example.nucleus.generated.resources.mp_previous
 import example.nucleus.generated.resources.mp_repeat
@@ -86,6 +88,8 @@ internal fun MiniPlayerFloatingCompactLive(
     isError: Boolean,
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    isLyricsVisible: Boolean,
     playerViewModel: PlayerViewModel,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -119,6 +123,8 @@ internal fun MiniPlayerFloatingCompactLive(
         onToggleRepeat = { playerViewModel.toggleRepeat() },
         onToggleLike = { playerViewModel.toggleLike() },
         onToggleQueue = onToggleQueue,
+        onToggleLyrics = onToggleLyrics,
+        isLyricsVisible = isLyricsVisible,
         onExpand = onNowPlaying,
         onSeek = { frac -> if (progress.durationMs > 0) playerViewModel.seekTo((frac * progress.durationMs).toLong()) },
         modifier = modifier,
@@ -149,6 +155,8 @@ internal fun MiniPlayerFloatingCompactContent(
     onToggleRepeat: () -> Unit,
     onToggleLike: () -> Unit,
     onToggleQueue: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    isLyricsVisible: Boolean,
     onExpand: () -> Unit,
     onSeek: ((Float) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -271,6 +279,7 @@ internal fun MiniPlayerFloatingCompactContent(
                 horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
             ) {
                 if (!compact) {
+                    PButtonIcon(onClick = onToggleLyrics, imageVector = Icons.Rounded.Mic, contentDescription = stringResource(Res.string.tab_lyrics), contentTint = if (isLyricsVisible) scheme.primary else scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
                     PButtonIcon(onClick = onToggleQueue, imageVector = Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.mp_queue), contentTint = scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)
                     PlayerVolumeControl(modifier = Modifier.size(32.dp))
                     PButtonIcon(onClick = onExpand, imageVector = Icons.Rounded.ExpandLess, contentDescription = stringResource(Res.string.mp_expand), contentTint = scheme.onSurfaceVariant, size = 32.dp, iconSize = 18.dp)

@@ -1,8 +1,9 @@
 package example.nucleus.ui.screens.settings
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Image
@@ -24,7 +25,6 @@ import example.nucleus.viewmodels.NowPlayingSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import example.nucleus.ui.screens.shared.displayName
-import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import kotlin.math.roundToInt
@@ -230,10 +230,10 @@ fun LyricsSettingsGroup() {
     val viewModel: NowPlayingSettingsViewModel = koinInject()
     val lyricsTextSize by viewModel.lyricsTextSize.collectAsState()
     val lyricsLineSpacing by viewModel.lyricsLineSpacing.collectAsState()
-    val lyricsAnimationStyle by viewModel.lyricsAnimationStyle.collectAsState()
+    val karaokeEnabled by viewModel.lyricsKaraokeEnabled.collectAsState()
+    val blurEnabled by viewModel.lyricsBlurEnabled.collectAsState()
     val lyricsRomanize by viewModel.lyricsRomanize.collectAsState()
     val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsState()
-    var showAnimationDropdown by remember { mutableStateOf(false) }
 
     SettingsGroup(
         title = {
@@ -255,22 +255,27 @@ fun LyricsSettingsGroup() {
         },
         colors = colors,
     ) {
-        DropdownSelector(
-            label = stringResource(Res.string.lyrics_animation_style),
-            icon = Icons.Rounded.AutoAwesome,
-            currentValue = lyricsAnimationStyle.displayName(),
-            expanded = showAnimationDropdown,
-            onExpandedChange = { showAnimationDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 5),
-            options = LyricsAnimationStyle.entries.map { it to it.displayName() },
-            isSelected = { it == lyricsAnimationStyle },
-            onSelect = { viewModel.setLyricsAnimationStyle(it); showAnimationDropdown = false },
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Mic, null) },
+            title = { Text(stringResource(Res.string.lyrics_karaoke_enabled)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 6),
+            colors = colors,
+            state = karaokeEnabled,
+            onCheckedChange = { viewModel.setLyricsKaraokeEnabled(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.BlurOn, null) },
+            title = { Text(stringResource(Res.string.lyrics_blur_enabled)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 6),
+            colors = colors,
+            state = blurEnabled,
+            onCheckedChange = { viewModel.setLyricsBlurEnabled(it) },
         )
         SingleChoiceRow(
             label = stringResource(Res.string.lyrics_text_size),
             icon = Icons.Rounded.FormatSize,
             currentValue = formatLyricsScale(lyricsTextSize),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 6),
             options = LYRICS_SCALE_OPTIONS.map { it to formatLyricsScale(it) },
             isSelected = { it == lyricsTextSize },
             onSelect = { viewModel.setLyricsTextSize(it) },
@@ -279,7 +284,7 @@ fun LyricsSettingsGroup() {
             label = stringResource(Res.string.lyrics_line_spacing),
             icon = Icons.Rounded.TextFields,
             currentValue = formatLyricsScale(lyricsLineSpacing),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 6),
             options = LYRICS_SPACING_OPTIONS.map { it to formatLyricsScale(it) },
             isSelected = { it == lyricsLineSpacing },
             onSelect = { viewModel.setLyricsLineSpacing(it) },
@@ -288,7 +293,7 @@ fun LyricsSettingsGroup() {
             icon = { Icon(Icons.Rounded.Translate, null) },
             title = { Text(stringResource(Res.string.lyrics_romanize)) },
             subtitle = { Text(stringResource(Res.string.lyrics_romanize_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 6),
             colors = colors,
             state = lyricsRomanize,
             onCheckedChange = { viewModel.setLyricsRomanize(it) }
@@ -300,7 +305,7 @@ fun LyricsSettingsGroup() {
             label = stringResource(Res.string.lyrics_offset_settings),
             icon = Icons.Rounded.Timer,
             currentValue = stringResource(Res.string.lyrics_offset_value, lyricsOffsetMs),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 5, count = 6),
             options = offsetOptions.map { it to stringResource(Res.string.lyrics_offset_value, it) },
             isSelected = { it == lyricsOffsetMs },
             onSelect = { viewModel.setLyricsOffsetMs(it) },
@@ -348,6 +353,7 @@ private fun AnimatedLyricsPreview() {
             onSeek = { positionMs = it },
             modifier = Modifier.fillMaxSize(),
             isPlaying = true,
+            songEndMs = 24_000L,
         )
     }
 }

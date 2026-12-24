@@ -44,6 +44,37 @@ private fun String?.isYtImgVideoThumbnail(): Boolean {
     return url.contains("i.ytimg.com/vi/") || url.contains("img.ytimg.com/vi/")
 }
 
+private val ytVideoThumbnailRegex =
+    Regex("""^https?://(?:i|img)\.ytimg\.com/vi/([^/?#]+)/""", RegexOption.IGNORE_CASE)
+
+/** Target decode size from which a YouTube video thumbnail deserves a high-res variant. */
+const val YT_HIGH_RES_THUMBNAIL_MIN_PX = 512
+
+fun ytVideoIdFromThumbnailUrl(url: String?): String? =
+    url?.let { ytVideoThumbnailRegex.find(it)?.groupValues?.get(1) }
+
+private fun ytVideoThumbnail(id: String, variant: String): String =
+    "https://i.ytimg.com/vi/$id/$variant.jpg"
+
+/**
+ * Candidate URLs ordered from best available quality to the guaranteed fallback.
+ * maxresdefault/hq720 are much sharper than hqdefault for video songs, but old
+ * uploads can answer 404, so callers must retry the following candidates.
+ */
+fun thumbnailUrlCandidates(url: String?, targetSize: Int): List<String> {
+    if (url.isNullOrBlank()) return emptyList()
+    val videoId = ytVideoIdFromThumbnailUrl(url)
+    if (videoId != null) {
+        val variants = if (targetSize >= YT_HIGH_RES_THUMBNAIL_MIN_PX) {
+            listOf("maxresdefault", "hq720", "sddefault", "hqdefault")
+        } else {
+            listOf("hqdefault")
+        }
+        return variants.map { ytVideoThumbnail(videoId, it) }.distinct()
+    }
+    return listOfNotNull(upscaleThumbnailUrl(url, targetSize), url).distinct()
+}
+
 /**
  * Resizes a YouTube thumbnail URL by appending/replacing width and height parameters.
  */
@@ -69,6 +100,11 @@ fun String?.resize(width: Int, height: Int): String? {
  */
 fun upscaleThumbnailUrl(url: String?, targetSize: Int): String? {
     if (url == null) return null
+    val videoId = ytVideoIdFromThumbnailUrl(url)
+    if (videoId != null) {
+        val variant = if (targetSize >= YT_HIGH_RES_THUMBNAIL_MIN_PX) "maxresdefault" else "hqdefault"
+        return ytVideoThumbnail(videoId, variant)
+    }
     if (url.isYtImgVideoThumbnail()) return url
     return url
         .replace(Regex("w\\d+-h\\d+"), "w${targetSize}-h${targetSize}")

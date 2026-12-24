@@ -7,6 +7,7 @@ import com.metrolist.lrclib.LrcLib
 import example.nucleus.lyrics.BetterLyrics
 import example.nucleus.lyrics.LyricLine
 import example.nucleus.lyrics.SyncedLyrics
+import example.nucleus.lyrics.hasUsableWordTimings
 import example.nucleus.lyrics.Unison
 import example.nucleus.models.MediaMetadata
 import io.github.aakira.napier.Napier
@@ -197,14 +198,20 @@ internal class PlayerLyricsCoordinator(
         val artist = song.artists.joinToString(", ") { it.name }
         val album = song.album?.title
 
-        // Intentar proveedores sincronizados en orden de fiabilidad. El primer LRC utilizable gana.
-        //   1) BetterLyrics — sincronizado por palabras (Apple Music); su API publica ya solo
-        //      sirve consultas que esten en su cache (el resto exige una key privada)
-        //   2) BetterLyrics Portato — karaoke de QQ Music por el mismo host, sin key
-        //   3) LrcLib  — gratuito, confiable, sincronizado por líneas
-        //   4) KuGou   — sincronizado por líneas
-        //   5) Unison  — base comunitaria de Better Lyrics; por videoId exacto y con sync rico
-        //   6) YouTube lyrics endpoint
+        // Prefer word-synced lyrics when available; keep the first usable
+        // line-synced/plain response so a richer provider never causes data loss.
+        var fallback: RemoteLyrics? = null
+        fun preferTimedWords(raw: String?, provider: String): RemoteLyrics? {
+            if (raw.isNullOrBlank()) return null
+            val candidate = RemoteLyrics(raw, provider)
+            val parsed = if (SyncedLyrics.isSynced(raw)) SyncedLyrics.parse(raw) else emptyList()
+            if (parsed.any { it.hasUsableWordTimings() }) return candidate
+            if (fallback == null || (parsed.isNotEmpty() && !SyncedLyrics.isSynced(fallback!!.raw))) {
+                fallback = candidate
+            }
+            return null
+        }
+
         suspend fun <T> attempt(block: suspend () -> T): T? = try {
             block()
         } catch (e: CancellationException) {
@@ -213,22 +220,24 @@ internal class PlayerLyricsCoordinator(
             null
         }
 
-        attempt { BetterLyrics.getLyrics(song.title, artist, song.duration, album) }
-            ?.let { return RemoteLyrics(it, "BetterLyrics") }
-        attempt { BetterLyrics.getPortatoLyrics(song.title, artist, song.duration, album) }
-            ?.let { return RemoteLyrics(it, "BetterLyrics Portato") }
+        preferTimedWords(attempt { BetterLyrics.getLyrics(song.title, artist, song.duration, album) }, "BetterLyrics")
+            ?.let { return it }
+        preferTimedWords(attempt { BetterLyrics.getPortatoLyrics(song.title, artist, song.duration, album) }, "BetterLyrics Portato")
+            ?.let { return it }
+        preferTimedWords(attempt { Unison.getLyrics(song.id) }, "Unison")
+            ?.let { return it }
+        fallback?.takeIf { SyncedLyrics.parse(it.raw).isNotEmpty() }?.let { return it }
+
         attempt { LrcLib.getLyrics(song.title, artist, song.duration, album).getOrNull() }
-            ?.let { return RemoteLyrics(it, "LrcLib") }
+            ?.takeIf { it.isNotBlank() }?.let { return RemoteLyrics(it, "LrcLib") }
         attempt { KuGou.getLyrics(song.title, artist, song.duration, album).getOrNull() }
-            ?.let { return RemoteLyrics(it, "KuGou") }
-        attempt { Unison.getLyrics(song.id) }
-            ?.let { return RemoteLyrics(it, "Unison") }
+            ?.takeIf { it.isNotBlank() }?.let { return RemoteLyrics(it, "KuGou") }
 
         val nextResult = attempt { YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull() }
-            ?: return null
-        val endpoint = nextResult.lyricsEndpoint ?: return null
-        val lyrics = attempt { YouTube.lyrics(endpoint).getOrNull() } ?: return null
-        return RemoteLyrics(lyrics, "YouTube")
+            ?: return fallback
+        val endpoint = nextResult.lyricsEndpoint ?: return fallback
+        val lyrics = attempt { YouTube.lyrics(endpoint).getOrNull() }
+        return lyrics?.takeIf { it.isNotBlank() }?.let { RemoteLyrics(it, "YouTube") } ?: fallback
     }
 
     /** Prefetch de la siguiente canción de la cola (no bloquea UI ni pisa estado actual). */

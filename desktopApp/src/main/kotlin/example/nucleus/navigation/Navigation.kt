@@ -79,6 +79,7 @@ import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.dialogs.SnackBar
 import example.nucleus.ui.components.player.PlaybackQueuePanel
 import example.nucleus.ui.components.player.HeroCoverMorphMs
+import example.nucleus.ui.components.player.PlaybackLyricsPanel
 import example.nucleus.ui.screens.library.CsvImportProgressOverlay
 import example.nucleus.ui.screens.library.StatsScreen
 import example.nucleus.viewmodels.LibraryPlaylistsViewModel
@@ -110,6 +111,8 @@ import example.nucleus.ui.themes.LocalScrollbarBottomInset
 import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalAnimationsEnabled
+
+private enum class SidePanelKind { HIDDEN, QUEUE, LYRICS, LISTEN_TOGETHER }
 
 data class TabInfo(
     val config: ScreenConfig,
@@ -212,7 +215,9 @@ fun NavigationDesktop(
             liquidGlassEnabled && appBgStyle == BackgroundStyle.SOLID_COLOR && !forceSolid
 
     val playerState by playerViewModel.uiState.collectAsState()
-    var isQueueVisible by remember { mutableStateOf(false) }
+    var sidePanel by remember { mutableStateOf(SidePanelKind.HIDDEN) }
+    // Ultimo panel visible: conserva su contenido mientras corre la animacion de salida.
+    var sidePanelShowing by remember { mutableStateOf(SidePanelKind.QUEUE) }
 
     val isOnNowPlaying = activeConfig is ScreenConfig.NowPlaying || nowPlayingOverlay
     // Cerrar el overlay también saca la ruta legacy de la pila si quedó ahí.
@@ -235,7 +240,7 @@ fun NavigationDesktop(
     val railHazeState = if (effectiveRailTranslucent) railContentHazeState else null
 
     LaunchedEffect(appMode) {
-        if (!musicChrome) { isQueueVisible = false; onListenTogetherPanelOpenChange(false) }
+        if (!musicChrome) { sidePanel = SidePanelKind.HIDDEN; onListenTogetherPanelOpenChange(false) }
     }
 
     val currentSong = playerState.currentSong
@@ -353,21 +358,30 @@ fun NavigationDesktop(
                                 if (nowPlayingOverlay || activeConfig is ScreenConfig.NowPlaying) {
                                     closeNowPlaying()
                                 } else if (currentSong != null) {
-                                    isQueueVisible = false
+                                    sidePanel = SidePanelKind.HIDDEN
                                     onListenTogetherPanelOpenChange(false)
                                     onNowPlayingOverlayChange(true)
                                 }
                             },
                             onToggleQueue = {
-                                // Con Listen Together abierto, la cola lo reemplaza en el panel.
-                                if (listenTogetherPanelOpen) {
-                                    onListenTogetherPanelOpenChange(false)
-                                    isQueueVisible = true
+                                // Cola y Letras comparten el hueco con Listen Together.
+                                if (listenTogetherPanelOpen) onListenTogetherPanelOpenChange(false)
+                                sidePanel = if (sidePanel == SidePanelKind.QUEUE) {
+                                    SidePanelKind.HIDDEN
                                 } else {
-                                    isQueueVisible = !isQueueVisible
+                                    SidePanelKind.QUEUE.also { sidePanelShowing = it }
                                 }
                             },
-                            isQueueVisible = isQueueVisible && !isOnNowPlaying,
+                            onToggleLyrics = {
+                                if (listenTogetherPanelOpen) onListenTogetherPanelOpenChange(false)
+                                sidePanel = if (sidePanel == SidePanelKind.LYRICS) {
+                                    SidePanelKind.HIDDEN
+                                } else {
+                                    SidePanelKind.LYRICS.also { sidePanelShowing = it }
+                                }
+                            },
+                            isQueueVisible = sidePanel == SidePanelKind.QUEUE && !isOnNowPlaying,
+                            isLyricsVisible = sidePanel == SidePanelKind.LYRICS && !isOnNowPlaying,
                             modifier = m,
                             sharedTransitionScope = sharedTransitionScope,
                             sharedVisibilityScope = visibilityScope,
@@ -436,7 +450,11 @@ fun NavigationDesktop(
 
                             HorizontalNavigationRail(
                                 activeConfig = activeConfig,
-                                changeQueueVisible = { isQueueVisible = it },
+                                changeQueueVisible = { visible ->
+                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
+                                        sidePanel = SidePanelKind.HIDDEN
+                                    }
+                                },
                                 rootComponent = rootComponent,
                                 mainTabs = musicMainTabs,
                                 bottomTabs = musicBottomTabs,
@@ -446,7 +464,11 @@ fun NavigationDesktop(
                                 NavigationRailStyle.DEFAULT -> {
                                     NavigationRailDefault(
                                         activeConfig = activeConfig,
-                                        changeQueueVisible = { isQueueVisible = it },
+                                        changeQueueVisible = { visible ->
+                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
+                                        sidePanel = SidePanelKind.HIDDEN
+                                    }
+                                },
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
@@ -457,7 +479,11 @@ fun NavigationDesktop(
                                 NavigationRailStyle.COMPACT -> {
                                     CompactNavigationRail(
                                         activeConfig = activeConfig,
-                                        changeQueueVisible = { isQueueVisible = it },
+                                        changeQueueVisible = { visible ->
+                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
+                                        sidePanel = SidePanelKind.HIDDEN
+                                    }
+                                },
                                         rootComponent = rootComponent,
                                         hazeState = railHazeState,
                                     )
@@ -465,7 +491,11 @@ fun NavigationDesktop(
                                 NavigationRailStyle.WIDE -> {
                                     WideNavigationRail(
                                         activeConfig = activeConfig,
-                                        changeQueueVisible = { isQueueVisible = it },
+                                        changeQueueVisible = { visible ->
+                                    if (!visible && sidePanel != SidePanelKind.LISTEN_TOGETHER) {
+                                        sidePanel = SidePanelKind.HIDDEN
+                                    }
+                                },
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
@@ -549,13 +579,14 @@ fun NavigationDesktop(
 
                         val windowWidth = maxWidth
                         val queueDocked = maxWidth - queueWidth >= 320.dp
-                        // Al cerrar Listen Together, el AnimatedVisibility compartido sigue
-                        // montado durante la animación de salida: sin esta guarda el
-                        // contenido se intercambia a la cola y se ve un parpadeo de la
-                        // cola antes de cerrarse.
-                        var ltClosing by remember { mutableStateOf(false) }
+                        // Listen Together vive en el mismo hueco que Cola y Letras.
                         LaunchedEffect(listenTogetherPanelOpen) {
-                            if (listenTogetherPanelOpen) ltClosing = false
+                            if (listenTogetherPanelOpen) {
+                                sidePanel = SidePanelKind.LISTEN_TOGETHER
+                                sidePanelShowing = SidePanelKind.LISTEN_TOGETHER
+                            } else if (sidePanel == SidePanelKind.LISTEN_TOGETHER) {
+                                sidePanel = SidePanelKind.HIDDEN
+                            }
                         }
 
                         Column(modifier = Modifier.fillMaxSize()) {
@@ -709,7 +740,7 @@ fun NavigationDesktop(
                                         }
 
                                         AnimatedVisibility(
-                                            visible = (isQueueVisible || listenTogetherPanelOpen) && !isOnNowPlaying,
+                                            visible = sidePanel != SidePanelKind.HIDDEN && !isOnNowPlaying,
                                             enter = if (animationsEnabled) fadeIn(
                                                 expressiveFadeTween()
                                             ) + expandHorizontally(expressiveLayoutTween()) else EnterTransition.None,
@@ -717,9 +748,6 @@ fun NavigationDesktop(
                                                 expressiveFadeTween()
                                             ) + shrinkHorizontally(expressiveLayoutTween()) else ExitTransition.None,
                                         ) {
-                                            LaunchedEffect(isQueueVisible || listenTogetherPanelOpen) {
-                                                if (!isQueueVisible && !listenTogetherPanelOpen) ltClosing = false
-                                            }
                                             if (queueDocked) {
                                                 Row(modifier = Modifier.fillMaxHeight()) {
                                                     // Hueco entre el contenido y la cola: asa de
@@ -750,16 +778,21 @@ fun NavigationDesktop(
                                                         )
                                                     }
 
-                                                    if (listenTogetherPanelOpen || ltClosing) {
-                                                        ListenTogetherPanel(
-                                                            onClose = { ltClosing = true; onListenTogetherPanelOpenChange(false) },
+                                                    when (sidePanelShowing) {
+                                                        SidePanelKind.LISTEN_TOGETHER -> ListenTogetherPanel(
+                                                            onClose = { onListenTogetherPanelOpenChange(false) },
                                                             modifier = Modifier
                                                                 .fillMaxHeight()
                                                                 .width(queueWidth)
                                                                 .clip(contentShape),
                                                         )
-                                                    } else {
-                                                        PlaybackQueuePanel(
+                                                        SidePanelKind.LYRICS -> PlaybackLyricsPanel(
+                                                            modifier = Modifier
+                                                                .fillMaxHeight()
+                                                                .width(queueWidth)
+                                                                .clip(contentShape),
+                                                        )
+                                                        else -> PlaybackQueuePanel(
                                                             state = playerState,
                                                             modifier = Modifier
                                                                 .fillMaxHeight()
@@ -785,21 +818,28 @@ fun NavigationDesktop(
                                                                 },
                                                                 indication = null,
                                                                 onClick = {
-                                                                    isQueueVisible = false
+                                                                    sidePanel = SidePanelKind.HIDDEN
+                                                                    if (listenTogetherPanelOpen) onListenTogetherPanelOpenChange(false)
                                                                 },
                                                             ),
                                                     )
-                                                    if (listenTogetherPanelOpen || ltClosing) {
-                                                        ListenTogetherPanel(
-                                                            onClose = { ltClosing = true; onListenTogetherPanelOpenChange(false) },
+                                                    when (sidePanelShowing) {
+                                                        SidePanelKind.LISTEN_TOGETHER -> ListenTogetherPanel(
+                                                            onClose = { onListenTogetherPanelOpenChange(false) },
                                                             modifier = Modifier
                                                                 .align(Alignment.CenterEnd)
                                                                 .fillMaxHeight()
                                                                 .width(windowWidth.coerceAtMost(queueWidth))
                                                                 .clip(contentShape),
                                                         )
-                                                    } else {
-                                                        PlaybackQueuePanel(
+                                                        SidePanelKind.LYRICS -> PlaybackLyricsPanel(
+                                                            modifier = Modifier
+                                                                .align(Alignment.CenterEnd)
+                                                                .fillMaxHeight()
+                                                                .width(windowWidth.coerceAtMost(queueWidth))
+                                                                .clip(contentShape),
+                                                        )
+                                                        else -> PlaybackQueuePanel(
                                                             state = playerState,
                                                             modifier = Modifier
                                                                 .align(Alignment.CenterEnd)

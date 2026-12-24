@@ -315,27 +315,22 @@ object TTMLParser {
             }
         }
 
-        if (agentMap.containsKey("v1000") && agentMap.containsKey("v1")) agentMap["v1000"] = "v2"
-
         val hasBackgroundLine = lines.any { it.isBackground }
         val multi = agentMap.size > 1 ||
             (agentMap.size == 1 && !agentMap.containsKey("v1")) ||
             (hasBackgroundLine && agentMap.size == 1 && agentMap.containsKey("v1"))
 
         val sb = StringBuilder(lines.size * 128)
-        var lastBg = false
         lines.forEach { line ->
             val time = formatLrcTime(line.startTime)
             val isBg = line.isBackground
-            if (!isBg) lastBg = false
 
             val agentId = agentMap[line.agent?.lowercase()]
             val tag = when {
-                isBg -> if (lastBg) "" else "{bg}"
+                isBg -> "{bg}"
                 multi && agentId != null -> "{agent:$agentId}"
-                else -> ""
+                else -> "{lead}"
             }
-            if (isBg) lastBg = true
 
             sb.append(time).append(tag).append(line.text).append('\n')
             if (line.words.isNotEmpty()) {
@@ -347,9 +342,7 @@ object TTMLParser {
                 sb.append(">\n")
             }
             line.backgroundLines.forEach { bg ->
-                val bTag = if (lastBg) "" else "{bg}"
-                sb.append(formatLrcTime(bg.startTime)).append(bTag).append(bg.text).append('\n')
-                lastBg = true
+                sb.append(formatLrcTime(bg.startTime)).append("{bg}").append(bg.text).append('\n')
                 if (bg.words.isNotEmpty()) {
                     sb.append('<')
                     bg.words.forEachIndexed { i, w ->

@@ -2,6 +2,7 @@ package example.nucleus.ui.components.player
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -54,9 +56,11 @@ import example.nucleus.data.repository.LYRICS_FRAME_WIDTH
 import example.nucleus.data.repository.LYRICS_LINE_SPACING_DEFAULT
 import example.nucleus.data.repository.LYRICS_TEXT_SCALE_DEFAULT
 import example.nucleus.data.repository.LYRICS_TEXT_SIZE_BASE
-import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.lyrics.LyricLine
+import example.nucleus.lyrics.activePrimaryLyricIndex
 import example.nucleus.lyrics.Romanizer
+import example.nucleus.ui.components.artwork.ArtworkColors
+import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.lyrics_instrumental
 import example.nucleus.generated.resources.lyrics_line_copied
@@ -70,6 +74,7 @@ import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.utils.LocalUserPreferences
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -163,7 +168,7 @@ const val LYRICS_INACTIVE_SCALE = 0.95f
 /**
  * Blur de las lineas inactivas: la activa va nitida y el resto desenfocado; el hover
  * enfoca la fila bajo el puntero para leerla sin saltar a ella. Sobre la tipografia
- * base (~27sp) 3px desenfoca de sobra sin volverla ilegible; es el unico mando.
+ * base (~27sp) 3px dejan el verso cercano presente pero fuera de foco.
  */
 const val LYRICS_INACTIVE_BLUR_PX = 3f
 
@@ -177,6 +182,44 @@ const val LYRICS_INTERLUDE_GAP_MS = 8_000L
 
 /** Tope del barrido de linea sin timings por palabra: rellenar un hueco de 30s se lee raro. */
 const val LYRICS_LINE_SWEEP_MAX_MS = 10_000L
+
+/** Contraste minimo del acento de la portada sobre el fondo (AA para texto grande). */
+const val LYRICS_ACCENT_CONTRAST = 4.5f
+
+internal fun lyricsContrastRatio(a: Color, b: Color): Float {
+    val first = a.luminance()
+    val second = b.luminance()
+    return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
+}
+
+/**
+ * Acento de la cancion para las palabras ya cantadas. Si el color vibrante de la
+ * portada no contrasta con el fondo, se mezcla hacia el color de texto hasta que
+ * se lee con comodidad sin perder el matiz de la caratula.
+ */
+internal fun lyricsAccentColor(
+    artwork: ArtworkColors,
+    fallback: Color,
+    onSurface: Color,
+    background: Color,
+): Color {
+    val accent = if (artwork.resolved) artwork.vibrant else fallback
+    if (lyricsContrastRatio(accent, background) >= LYRICS_ACCENT_CONTRAST) return accent
+    var low = 0f
+    var high = 1f
+    var best = lerpColor(accent, onSurface, 1f)
+    repeat(12) {
+        val mid = (low + high) / 2f
+        val mixed = lerpColor(accent, onSurface, mid)
+        if (lyricsContrastRatio(mixed, background) >= LYRICS_ACCENT_CONTRAST) {
+            best = mixed
+            high = mid
+        } else {
+            low = mid
+        }
+    }
+    return best
+}
 
 /**
  * Muelle del desplazamiento, con los valores de Sonora (`Springs::LYRICS_SCROLL`,
@@ -233,6 +276,8 @@ fun SyncedLyricsView(
     textAlign: Boolean = true, // true = alineado al inicio (estilo Spotify/Metrolist), false = centrado
     provider: String? = null, // fuente de las letras, acreditada al final de la lista
     isPlaying: Boolean = false,
+    songEndMs: Long? = null,
+    artworkUrl: String? = null,
 ) {
     val userPreferences = LocalUserPreferences.current
     val clipboardManager = LocalClipboardManager.current
@@ -244,10 +289,22 @@ fun SyncedLyricsView(
     // la letra aparece a un tamaño que el usuario nunca eligio.
     val textScale by userPreferences.lyricsTextSize.collectAsState(LYRICS_TEXT_SCALE_DEFAULT)
     val lineSpacingRatio by userPreferences.lyricsLineSpacing.collectAsState(LYRICS_LINE_SPACING_DEFAULT)
-    val animationStyle by userPreferences.lyricsAnimationStyle.collectAsState(LyricsAnimationStyle.KARAOKE)
+    val karaokeEnabled by userPreferences.lyricsKaraokeEnabled.collectAsState(true)
+    val blurEnabled by userPreferences.lyricsBlurEnabled.collectAsState(true)
     val romanizeEnabled by userPreferences.lyricsRomanize.collectAsState(false)
     val animationsEnabled = LocalAnimationsEnabled.current
     val coroutineScope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    val artworkColors = rememberArtworkColors(artworkUrl)
+    val targetAccent = remember(artworkColors, colors.background, colors.onSurface, colors.primary) {
+        lyricsAccentColor(artworkColors, colors.primary, colors.onSurface, colors.background)
+    }
+    val accentSpec = if (animationsEnabled) tween<Color>(durationMillis = 420) else snap()
+    val emphasisColor by animateColorAsState(
+        targetValue = targetAccent,
+        animationSpec = accentSpec,
+        label = "lyrics_emphasis_color",
+    )
 
     val listState = rememberLazyListState()
     val linesIdentity = remember(lines) { lines.firstOrNull()?.timeMs to lines.size }
@@ -264,19 +321,24 @@ fun SyncedLyricsView(
     val cascadeJumpPx = remember { mutableFloatStateOf(0f) }
     val scrollProgress = remember { Animatable(1f) }
 
-    // Última línea con timeMs <= positionMs (binario O(log n) vs lineal; evita escanear 300 lineas a 10 Hz).
-    val activeIndex = remember(lines, positionMs) {
-        if (lines.isEmpty()) -1 else {
-            val idx = lines.binarySearchBy(positionMs) { it.timeMs }
-            if (idx >= 0) {
-                var last = idx
-                while (last + 1 < lines.size && lines[last + 1].timeMs <= positionMs) last++
-                last
-            } else {
-                val insertion = -idx - 1
-                insertion - 1
-            }
+    // Backing vocals remain visible but never take focus from the lead verse.
+    val primaryAnchors = remember(lines) {
+        var lead = -1
+        lines.mapIndexed { index, line ->
+            if (!line.isBackground) lead = index
+            lead
         }
+    }
+    val nextPrimaryTimes = remember(lines) {
+        var next: Long? = null
+        lines.indices.reversed().map { index ->
+            val result = next
+            if (!lines[index].isBackground) next = lines[index].timeMs
+            result
+        }.reversed()
+    }
+    val activeIndex = remember(lines, positionMs) {
+        activePrimaryLyricIndex(lines, positionMs)
     }
 
     // Estado para saber si el usuario hizo scroll manual y se alejó del renglón activo
@@ -346,15 +408,6 @@ fun SyncedLyricsView(
             // y la caja deja de leerse como una columna (aside.rs:70-72).
             val reach = verseSp * LYRICS_VERSE_REACH_EM
 
-            // Ancho maximo real del texto de una fila en px: la columna (acotada por reach)
-            // menos los rellenos (16+16 de la lista, 16+16 de la fila). Lo usa la medicion
-            // del verso para decidir si el barrido de linea aplica: un bloque envuelto a
-            // dos lineas fisicas no barre, porque el degradado horizontal cubriria el alto
-            // completo y ambas se rellenarian a la vez.
-            val maxTextWidthPx = with(LocalDensity.current) {
-                (minOf(maxWidth, reach.dp) - 64.dp).toPx().toInt().coerceAtLeast(1)
-            }
-
             /**
              * Pixeles que faltan (o sobran) para dejar [target] en el ancla, o `null` si la
              * fila aun no esta medida. Coloca la fila sin animar para poder medirla.
@@ -395,7 +448,7 @@ fun SyncedLyricsView(
                 // Ambas avanzan a la vez y con el mismo muelle, asi que su resta es
                 // exactamente el retardo de la fila. En paralelo y no en serie: en serie una
                 // de las dos estaria avanzada cuando la otra arranca.
-                launch {
+                coroutineScope {
                     launch { scrollProgress.animateTo(1f, lyricsScrollSpring()) }
                     listState.animateScrollBy(jump, animationSpec = lyricsScrollSpring())
                 }
@@ -445,13 +498,14 @@ fun SyncedLyricsView(
                         start = 16.dp,
                         end = 16.dp,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     itemsIndexed(
                         items = lines,
                         key = { i, line -> "${line.timeMs}-$i-${line.text.hashCode()}" },
                     ) { i, line ->
-                    val distance = if (activeIndex >= 0) abs(i - activeIndex) else 0
+                    val anchor = primaryAnchors[i]
+                    val distance = if (activeIndex >= 0 && anchor >= 0) abs(anchor - activeIndex) else 0
                         // Progreso propio de la fila: se reinicia con cada cambio de linea y
                         // llega con un muelle mas lento segun la distancia. Solo se compone
                         // para las filas que la lista dibuja, asi que el coste es acotado.
@@ -464,16 +518,20 @@ fun SyncedLyricsView(
                         LyricLineRow(
                             line = line,
                             positionMs = positionMs,
+                            isPlaying = isPlaying,
                             isActive = i == activeIndex,
-                            isPast = i < activeIndex,
+                            isBackground = line.isBackground,
+                            isGroupActive = anchor == activeIndex,
+                            isPast = anchor < activeIndex,
                             distanceFromActive = distance,
                             startAligned = textAlign,
                             activeTextSize = verseSp,
                             lineSpacing = lineSpacingSp,
-                            animationStyle = animationStyle,
+                            emphasisColor = emphasisColor,
+                            karaokeEnabled = karaokeEnabled,
+                            blurEnabled = blurEnabled,
                             romanize = romanizeEnabled,
-                            windowEndMs = lines.getOrNull(i + 1)?.timeMs,
-                            maxTextWidthPx = maxTextWidthPx,
+                            windowEndMs = nextPrimaryTimes[i] ?: songEndMs,
                             lagOffsetPx = {
                                 // Se queda atras mientras su muelle va por detras del del
                                 // scroll, y converge cuando lo alcanza.

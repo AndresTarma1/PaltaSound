@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -77,6 +78,7 @@ import example.nucleus.generated.resources.mp_collapse
 import example.nucleus.generated.resources.mp_error
 import example.nucleus.generated.resources.mp_expand
 import example.nucleus.generated.resources.mp_queue
+import example.nucleus.generated.resources.tab_lyrics
 import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
@@ -120,8 +122,10 @@ internal fun MiniPlayerCompactRow(
     isError: Boolean,
     isOnNowPlaying: Boolean,
     isQueueVisible: Boolean,
+    isLyricsVisible: Boolean,
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
+    onToggleLyrics: () -> Unit,
     ratio: Float,
     sharedTransitionScope: SharedTransitionScope?,
     playerViewModel: PlayerViewModel,
@@ -274,6 +278,17 @@ internal fun MiniPlayerCompactRow(
             PlayerIconToggle(
                 hazeState = hazeState,
                 glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isLyricsVisible,
+                onClick = onToggleLyrics,
+                imageVector = Icons.Rounded.Mic,
+                contentDescription = stringResource(Res.string.tab_lyrics),
+                size = 36.dp,
+                iconSize = 20.dp,
+            )
+
+            PlayerIconToggle(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
                 selected = isQueueVisible,
                 onClick = onToggleQueue,
                 imageVector = Icons.AutoMirrored.Filled.QueueMusic,
@@ -312,8 +327,10 @@ internal fun MiniPlayerWideRow(
     isError: Boolean,
     isOnNowPlaying: Boolean,
     isQueueVisible: Boolean,
+    isLyricsVisible: Boolean,
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
+    onToggleLyrics: () -> Unit,
     ratio: Float,
     sharedTransitionScope: SharedTransitionScope?,
     sharedVisibilityScope: AnimatedVisibilityScope?,
@@ -479,6 +496,17 @@ internal fun MiniPlayerWideRow(
                 modifier = Modifier,
                 liquidGlass = liquidGlass,
                 hazeState = hazeState,
+            )
+
+            PlayerIconToggle(
+                hazeState = hazeState,
+                glass = if (liquidGlass) PButtonGlass.On else PButtonGlass.Off,
+                selected = isLyricsVisible,
+                onClick = onToggleLyrics,
+                imageVector = Icons.Rounded.Mic,
+                contentDescription = stringResource(Res.string.tab_lyrics),
+                size = 40.dp,
+                iconSize = 22.dp,
             )
 
             PlayerIconToggle(

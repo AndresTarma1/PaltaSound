@@ -150,30 +150,6 @@ enum class LoudnessLevel(val lufs: Int) {
     OFF(-1), AGGRESSIVE(-7), LOUD(-11), BALANCED(-14), QUIET(-19)
 }
 
-/**
- * Estilo de animación de la línea activa en las letras sincronizadas.
- *
- * - NONE: plana, sin realce.
- * - FADE: solo opacidad.
- * - KARAOKE: relleno con barrido y borde degradado (estilo Apple Music).
- * - GLOW: el preset completo — barrido + halo del primario + blur de profundidad.
- */
-enum class LyricsAnimationStyle {
-    NONE, FADE, KARAOKE, GLOW;
-
-    /** Relleno karaoke con barrido: por palabra si hay timings, por línea si no. */
-    val usesSweep: Boolean get() = this == KARAOKE || this == GLOW
-
-    /** Realce de escala de la línea activa. */
-    val usesScale: Boolean get() = this == KARAOKE || this == GLOW
-
-    /** Blur de desenfoque de las líneas inactivas; el hover enfoca la que está debajo. */
-    val usesBlur: Boolean get() = this == KARAOKE || this == GLOW
-
-    /** Preset completo: barrido + halo del primario sobre la línea activa. */
-    val usesGlow: Boolean get() = this == GLOW
-}
-
 enum class AppLocale(val tag: String?) {
     SYSTEM(null), ES("es"), EN("en")
 }
@@ -360,7 +336,8 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val QUEUE_PERSISTENCE_ENABLED = booleanPreferencesKey("queue_persistence_enabled")
         val LYRICS_TEXT_SIZE = floatPreferencesKey("lyrics_text_size")
         val LYRICS_LINE_SPACING = floatPreferencesKey("lyrics_line_spacing")
-        val LYRICS_ANIMATION_STYLE = stringPreferencesKey("lyrics_animation_style")
+        val LYRICS_KARAOKE_ENABLED = booleanPreferencesKey("lyrics_karaoke_enabled")
+        val LYRICS_BLUR_ENABLED = booleanPreferencesKey("lyrics_blur_enabled")
         val LYRICS_ROMANIZE = booleanPreferencesKey("lyrics_romanize")
         val LYRICS_OFFSET_MS = intPreferencesKey("lyrics_offset_ms")
         val LOG_TO_FILE = booleanPreferencesKey("log_to_file")
@@ -538,15 +515,22 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** Estilo de animación de la línea activa. */
-    val lyricsAnimationStyle: Flow<LyricsAnimationStyle> = dataStore.data.map { pref ->
-        try {
-            LyricsAnimationStyle.valueOf(pref[PreferencesKeys.LYRICS_ANIMATION_STYLE] ?: LyricsAnimationStyle.KARAOKE.name)
-        } catch (_: Exception) { LyricsAnimationStyle.KARAOKE }
+    // The retired style selector is intentionally ignored: every installation starts
+    // from one consistent karaoke look, regardless of its old NONE/FADE/GLOW value.
+    val lyricsKaraokeEnabled: Flow<Boolean> = dataStore.data.map {
+        it[PreferencesKeys.LYRICS_KARAOKE_ENABLED] ?: true
     }
 
-    suspend fun setLyricsAnimationStyle(style: LyricsAnimationStyle) {
-        dataStore.edit { it[PreferencesKeys.LYRICS_ANIMATION_STYLE] = style.name }
+    suspend fun setLyricsKaraokeEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LYRICS_KARAOKE_ENABLED] = enabled }
+    }
+
+    val lyricsBlurEnabled: Flow<Boolean> = dataStore.data.map {
+        it[PreferencesKeys.LYRICS_BLUR_ENABLED] ?: true
+    }
+
+    suspend fun setLyricsBlurEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LYRICS_BLUR_ENABLED] = enabled }
     }
 
     /** Romanizar letras en scripts no latinos (JA/KO/RU, estilo Metrolist). */

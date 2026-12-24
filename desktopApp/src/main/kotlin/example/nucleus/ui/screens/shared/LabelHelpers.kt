@@ -11,7 +11,6 @@ import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.HorizontalScrollMode
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.LoudnessLevel
-import example.nucleus.data.repository.LyricsAnimationStyle
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.data.repository.MiniPlayerStyle
@@ -65,14 +64,6 @@ fun LoudnessLevel.displayName(): String = when (this) {
     LoudnessLevel.LOUD -> stringResource(Res.string.loudness_loud)
     LoudnessLevel.BALANCED -> stringResource(Res.string.loudness_balanced)
     LoudnessLevel.QUIET -> stringResource(Res.string.loudness_quiet)
-}
-
-@Composable
-fun LyricsAnimationStyle.displayName(): String = when (this) {
-    LyricsAnimationStyle.NONE -> stringResource(Res.string.lyrics_animation_none)
-    LyricsAnimationStyle.FADE -> stringResource(Res.string.lyrics_animation_fade)
-    LyricsAnimationStyle.KARAOKE -> stringResource(Res.string.lyrics_animation_karaoke)
-    LyricsAnimationStyle.GLOW -> stringResource(Res.string.lyrics_animation_glow)
 }
 
 @Composable
