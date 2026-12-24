@@ -43,6 +43,43 @@ object PlayerQueueCoordinator {
         )
     }
 
+    fun appendAll(state: PlayerUiState, songs: List<MediaMetadata>): PlayerUiState {
+        if (songs.isEmpty()) return state
+        if (state.queueSession.items.isEmpty()) {
+            val session = collectionSession(QueueSource.Custom, songs)
+            return state.copy(queueSession = session, queue = session.queueItems())
+        }
+        val session = state.queueSession
+        val start = session.items.size
+        val items = session.items + songs
+        val order = session.order + (start until items.size).toList()
+        val newSession = session.copy(items = items, order = order)
+        return state.copy(
+            queueSession = newSession,
+            queue = newSession.queueItems()
+        )
+    }
+
+    fun insertNextAll(state: PlayerUiState, songs: List<MediaMetadata>): PlayerUiState {
+        if (songs.isEmpty()) return state
+        if (state.queueSession.items.isEmpty()) {
+            val session = collectionSession(QueueSource.Custom, songs)
+            return state.copy(queueSession = session, queue = session.queueItems())
+        }
+        val session = state.queueSession
+        val start = session.items.size
+        val items = session.items + songs
+        val insertAt = (state.currentIndex + 1).coerceAtMost(session.order.size)
+        val newOrder = session.order.toMutableList().apply {
+            addAll(insertAt, (start until items.size).toList())
+        }
+        val newSession = session.copy(items = items, order = newOrder)
+        return state.copy(
+            queueSession = newSession,
+            queue = newSession.queueItems()
+        )
+    }
+
     fun insertNext(state: PlayerUiState, song: MediaMetadata): PlayerUiState {
         if (state.queueSession.items.isEmpty()) {
             val session = collectionSession(QueueSource.Custom, listOf(song))
@@ -97,7 +134,9 @@ object PlayerQueueCoordinator {
         val session = state.queueSession
         if (session.items.isEmpty()) return state
 
-        val shuffledOrder = session.items.indices.shuffled()
+        val baseCount = session.suggestionStart ?: session.order.size
+        val shuffledBase = session.order.take(baseCount).shuffled()
+        val shuffledOrder = shuffledBase + session.order.drop(baseCount)
         val newSession = session.copy(order = shuffledOrder, currentIndex = 0)
         return state.copy(
             currentSong = newSession.currentSong(),

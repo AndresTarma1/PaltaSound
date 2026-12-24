@@ -2,6 +2,8 @@
 
 package example.nucleus.ui.components.player
 
+import example.nucleus.ui.themes.expressiveLayoutTween
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -69,7 +71,7 @@ fun CoverArt(
                 Crossfade(
                     targetState = url,
                     animationSpec = if (animationsEnabled) {
-                        tween(320, easing = expressiveEasing)
+                        expressiveLayoutTween()
                     } else {
                         snap()
                     },

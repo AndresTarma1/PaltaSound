@@ -14,8 +14,7 @@ dependencies {
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.client.encoding)
     implementation(libs.brotli)
-    // El upstream (Metrolist) usa Timber (solo Android) para logging; se cambió por Napier, ya que este
-    // módulo no tiene dependencia de Android y el resto de MusicPlayer ya usa Napier para logging.
+    // Módulo JVM sin dependencia de Android: usa Napier para logging, igual que el resto de PaltaSound.
     implementation("io.github.aakira:napier:2.7.1")
     testImplementation(libs.junit)
 }

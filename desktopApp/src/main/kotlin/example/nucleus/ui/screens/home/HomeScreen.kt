@@ -52,8 +52,8 @@ import example.nucleus.viewmodels.HomeState
 import example.nucleus.viewmodels.HomeUiEvent
 import example.nucleus.viewmodels.HomeViewModel
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.pages.HomePage
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.pages.HomePage
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource

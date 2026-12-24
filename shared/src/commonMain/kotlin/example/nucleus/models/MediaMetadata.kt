@@ -2,7 +2,7 @@ package example.nucleus.models
 
 import example.nucleus.db.entities.SongEntity
 import example.nucleus.db.entities.SongWithRelations
-import com.metrolist.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
+import example.nucleus.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.io.Serializable as JvmSerializable

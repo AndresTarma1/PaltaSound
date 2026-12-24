@@ -41,7 +41,7 @@ import example.nucleus.ui.themes.AppShapes
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.LibraryPlaylistsViewModel
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -125,8 +125,8 @@ fun AddToPlaylistDialog(
     // (mixes, episodios, podcasts…) se ocultan: YouTube no permite añadir ahí. "Me gusta"
     // se ofrece aparte porque añadir ahí equivale a dar like, no a insertar en una lista.
     val savedPlaylists by playlistsViewModel.savedPlaylists.collectAsState()
-    var editablePlaylists by remember { mutableStateOf<List<com.metrolist.innertube.models.PlaylistItem>>(emptyList()) }
-    var likedPlaylist by remember { mutableStateOf<com.metrolist.innertube.models.PlaylistItem?>(null) }
+    var editablePlaylists by remember { mutableStateOf<List<example.nucleus.innertube.models.PlaylistItem>>(emptyList()) }
+    var likedPlaylist by remember { mutableStateOf<example.nucleus.innertube.models.PlaylistItem?>(null) }
     LaunchedEffect(savedPlaylists) {
         editablePlaylists = savedPlaylists.filter { playlistsViewModel.isEditablePlaylist(it.id) }
         likedPlaylist = savedPlaylists.firstOrNull { it.id == "LM" }

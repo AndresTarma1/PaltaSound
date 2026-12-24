@@ -36,9 +36,9 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.WatchEndpoint
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.WatchEndpoint
+import example.nucleus.innertube.models.YTItem
 
 @Composable
 fun PlaylistsTab(

@@ -1,6 +1,6 @@
 package example.nucleus.player
 
-import com.metrolist.innertube.models.response.PlayerResponse
+import example.nucleus.innertube.models.response.PlayerResponse
 
 /**
  * Resultado de un intento de resolución con un cliente: nombre y desenlace

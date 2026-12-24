@@ -17,7 +17,7 @@ import kotlinx.serialization.json.Json
  * tipo de tráfico (GET de JSON/texto contra hosts distintos).
  *
  * No se usa para InnerTube ni para SABR: esos van por OkHttp y necesitan `expectSuccess = true`,
- * políticas de conexión propias y el [com.metrolist.innertube.OfflineGatePlugin].
+ * políticas de conexión propias y el [example.nucleus.innertube.OfflineGatePlugin].
  */
 object AppHttpClient {
 

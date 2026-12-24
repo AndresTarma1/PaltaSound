@@ -27,6 +27,7 @@ import example.nucleus.db.entities.TopArtistEntry
 import example.nucleus.db.entities.TopSongEntry
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
@@ -132,6 +133,15 @@ fun StatsScreen(onBack: () -> Unit) {
                         text = loadError.orEmpty(),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                totalTime == 0L && uniqueSongs == 0L && topSongs.isEmpty() && topAlbums.isEmpty() && topArtists.isEmpty() -> {
+                    ExpressiveEmptyState(
+                        icon = Icons.Rounded.BarChart,
+                        title = stringResource(Res.string.stats_empty_title),
+                        subtitle = stringResource(Res.string.stats_empty_subtitle),
+                        actionLabel = stringResource(Res.string.back),
+                        onAction = onBack,
                     )
                 }
                 else -> {

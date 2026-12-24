@@ -1,7 +1,7 @@
 package example.nucleus.models
 
 import example.nucleus.utils.resize
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 
 fun SongItem.toMediaMetadata(): MediaMetadata = MediaMetadata(
     id = id,

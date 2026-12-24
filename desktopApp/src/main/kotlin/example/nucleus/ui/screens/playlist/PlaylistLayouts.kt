@@ -49,7 +49,9 @@ import example.nucleus.ui.screens.PlaylistScreenState
 import example.nucleus.ui.screens.shared.CollectionCompactBreakpoint
 import example.nucleus.ui.screens.shared.CollectionAmbientWash
 import example.nucleus.ui.screens.shared.CollectionCompactCoverSize
+import example.nucleus.ui.screens.shared.CollectionDescription
 import example.nucleus.ui.screens.shared.CollectionHeroActionRow
+import example.nucleus.ui.screens.shared.CollectionListHeader
 import example.nucleus.ui.screens.shared.CollectionHeroIconButton
 import example.nucleus.ui.screens.shared.CollectionStickyHeaderBar
 import example.nucleus.ui.screens.shared.CollectionWideCoverSize
@@ -63,12 +65,12 @@ import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.collectionTitle
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.ui.components.menu.AppMenu
 import example.nucleus.viewmodels.PlaylistSortMode
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import com.metrolist.innertube.pages.PlaylistPage
+import example.nucleus.innertube.pages.PlaylistPage
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -215,17 +217,17 @@ internal fun PlaylistWideLayout(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                if (controls.onSortChange != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        PlaylistSortButton(
-                            sortMode = controls.sortMode,
-                            onSortChange = controls.onSortChange
-                        )
-                    }
-                }
+                CollectionListHeader(
+                    songCountText = stringResource(Res.string.n_songs, state.songs.size),
+                    trailing = {
+                        if (controls.onSortChange != null) {
+                            PlaylistSortButton(
+                                sortMode = controls.sortMode,
+                                onSortChange = controls.onSortChange
+                            )
+                        }
+                    },
+                )
                 PlaylistSongList(
                     modifier = Modifier.weight(1f),
                     listState = listState,
@@ -283,9 +285,6 @@ internal fun PlaylistCompactLayout(
                 stickyHeader {
                     CollectionStickyHeaderBar(
                         title = playlistPage.playlist.title,
-                        isDownloading = isAnyDownloading(),
-                        isFullyDownloaded = isFullyDownloaded(),
-                        onDownloadClick = onDownloadClick,
                         onPlayClick = actions.onPlay,
                         playContentDescription = stringResource(Res.string.cd_play),
                     )
@@ -312,24 +311,26 @@ internal fun PlaylistCompactLayout(
                 }
             }
 
-            if (controls.onSortChange != null) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        PlaylistSortButton(
-                            sortMode = controls.sortMode,
-                            onSortChange = controls.onSortChange
-                        )
-                    }
-                }
+            item(key = "playlist_list_header") {
+                CollectionListHeader(
+                    songCountText = stringResource(Res.string.n_songs, state.songs.size),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    trailing = {
+                        if (controls.onSortChange != null) {
+                            PlaylistSortButton(
+                                sortMode = controls.sortMode,
+                                onSortChange = controls.onSortChange
+                            )
+                        }
+                    },
+                )
             }
 
             itemsIndexed(
                 items = state.songs,
                 key = { index, song -> "${song.id}_$index" }
             ) { index, song ->
+                var rowFocused by remember { mutableStateOf(false) }
                 SongListItem(
                     song = song,
                     onGoToArtist = { actions.onNavigate(ScreenConfig.Artist(it)) },
@@ -346,8 +347,12 @@ internal fun PlaylistCompactLayout(
                     onSelectionChange = { selected -> onSelectionChange(song.id, selected) },
                     isLocalPlaylist = actions.isLocalPlaylist,
                     onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
+                    onFocusChange = { rowFocused = it },
                     modifier = Modifier.animateItem(
-                        placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
+                        // El foco mantiene esta fila medida fuera del viewport.
+                        // Su scroll no es un reordenado: no debe perseguirlo.
+                        placementSpec = if (rowFocused) null
+                        else uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
                     )
                 )
             }
@@ -429,8 +434,16 @@ private fun PlaylistSongList(
                 items = state.songs,
                 key = { index, _ -> itemKeys[index] },
             ) { index, song ->
+                var rowFocused by remember { mutableStateOf(false) }
                 if (reorderEnabled) {
-                    ReorderableItem(reorderableState, key = itemKeys[index]) { isDragging ->
+                    ReorderableItem(
+                        reorderableState,
+                        key = itemKeys[index],
+                        animateItemModifier = Modifier.animateItem(
+                            placementSpec = if (rowFocused) null
+                            else uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
+                        ),
+                    ) { isDragging ->
                         var wasDragging by remember { mutableStateOf(false) }
                         LaunchedEffect(isDragging) {
                             if (wasDragging && !isDragging) {
@@ -460,6 +473,7 @@ private fun PlaylistSongList(
                             isLocalPlaylist = actions.isLocalPlaylist,
                             onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
                             dragHandleModifier = Modifier.draggableHandle(),
+                            onFocusChange = { rowFocused = it },
                             modifier = if (isDragging) {
                                 Modifier.background(
                                     MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -487,8 +501,10 @@ private fun PlaylistSongList(
                         onSelectionChange = { selected -> onSelectionChange(song.id, selected) },
                         isLocalPlaylist = actions.isLocalPlaylist,
                         onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
+                        onFocusChange = { rowFocused = it },
                         modifier = Modifier.animateItem(
-                            placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
+                            placementSpec = if (rowFocused) null
+                            else uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
                         ),
                     )
                 }
@@ -591,17 +607,17 @@ internal fun PlaylistInfoPanel(
     isFullyDownloaded: () -> Boolean,
     onDownloadClick: () -> Unit
 ) {
-    // Author chip
+    // Autor: superficie estática (antes un AssistChip clicable sin acción).
     playlistPage.playlist.author?.let { author ->
-        AssistChip(
-            onClick = {},
-            label = {
-                Text(
-                    text = author.name,
-                    style = MaterialTheme.typography.ctaLabel,
-                )
-            },
-            leadingIcon = {
+        Surface(
+            shape = AppShapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Box(
                     modifier = Modifier
                         .size(20.dp)
@@ -610,19 +626,23 @@ internal fun PlaylistInfoPanel(
                     contentAlignment = Alignment.Center
                 ) {
                     MusicPlayerImage(
-                        url = null,
+                        url = playlistPage.playlist.authorAvatarUrl,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         shape = circleAwareShape(),
                         contentScale = ContentScale.Crop,
                         placeholderType = PlaceholderType.ARTIST,
-                        iconSize = 12.dp
+                        iconSize = 12.dp,
+                        isLowRes = true,
                     )
                 }
-            },
-            shape = AppShapes.large,
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-        )
+                Text(
+                    text = author.name,
+                    style = MaterialTheme.typography.ctaLabel,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
         Spacer(Modifier.height(16.dp))
     }
 
@@ -698,46 +718,13 @@ internal fun PlaylistInfoPanel(
         )
     }
 
-    Spacer(Modifier.height(6.dp))
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = if (playlistPage.playlist.isPodcast) {
-                stringResource(Res.string.item_podcast)
-            } else {
-                stringResource(Res.string.item_playlist)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        val songCountText = playlistPage.playlist.songCountText
-        if (!songCountText.isNullOrBlank()) {
-            Text(
-                text = " • $songCountText",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    if (!playlistPage.playlist.description.isNullOrBlank()) {
+        Spacer(Modifier.height(10.dp))
+        CollectionDescription(playlistPage.playlist.description)
+        Spacer(Modifier.height(20.dp))
+    } else {
+        Spacer(Modifier.height(28.dp))
     }
-
-    // Estado de sincronización: copia local vs última actualización con YouTube.
-    if (controls.syncBadge != null) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = controls.syncBadge,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-
-    Spacer(Modifier.height(28.dp))
 
     CollectionHeroActionRow(
         isSaved = controls.isSaved,

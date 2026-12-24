@@ -15,7 +15,7 @@ import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.metrolist.innertube.models.PodcastItem
+import example.nucleus.innertube.models.PodcastItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.no_results
 import example.nucleus.generated.resources.no_saved_podcasts

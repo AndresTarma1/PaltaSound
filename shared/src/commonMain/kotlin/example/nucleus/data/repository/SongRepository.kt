@@ -5,8 +5,8 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import example.nucleus.db.MusicPlayerDatabase
 import example.nucleus.db.SavedSong
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map

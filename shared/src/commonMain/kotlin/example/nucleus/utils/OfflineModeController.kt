@@ -1,7 +1,7 @@
 package example.nucleus.utils
 
 import example.nucleus.data.repository.UserPreferencesRepository
-import com.metrolist.innertube.OfflineGate
+import example.nucleus.innertube.OfflineGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -7,9 +7,9 @@ import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.utils.PendingAction
 import example.nucleus.utils.PendingSyncQueue
 import example.nucleus.utils.retryWithBackoff
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.pages.ArtistPage
-import com.metrolist.innertube.models.filterVideoSongs
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.pages.ArtistPage
+import example.nucleus.innertube.models.filterVideoSongs
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job

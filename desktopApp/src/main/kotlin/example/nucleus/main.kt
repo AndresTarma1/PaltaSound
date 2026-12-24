@@ -13,7 +13,7 @@ import androidx.datastore.preferences.core.Preferences
 import coil3.compose.setSingletonImageLoaderFactory
 import com.arkivanov.decompose.DecomposeSettings
 import com.arkivanov.decompose.DefaultComponentContext
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import com.arkivanov.decompose.ExperimentalDecomposeApi
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import dev.nucleusframework.aot.runtime.AotRuntime

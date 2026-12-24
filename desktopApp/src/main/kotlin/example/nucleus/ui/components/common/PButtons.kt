@@ -517,6 +517,7 @@ fun PButtonToggle(
     interactionSource: MutableInteractionSource? = null,
     glass: PButtonGlass = PButtonGlass.Auto,
     hazeState: HazeState? = LocalRailHaze.current ?: LocalContentHaze.current,
+    contentPadding: PaddingValues = ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.size, hasStartIcon = false),
     content: @Composable RowScope.() -> Unit,
 ) {
     val shape = AppShapes.control
@@ -537,6 +538,7 @@ fun PButtonToggle(
             checkedContentColor = MaterialTheme.colorScheme.primary,
         ) else colors,
         elevation = if (useGlass) null else ToggleButtonDefaults.elevation(),
+        contentPadding = contentPadding,
         interactionSource = interaction,
         content = content,
     )

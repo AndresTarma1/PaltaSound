@@ -7,11 +7,11 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import example.nucleus.db.SavedPlaylist
 import example.nucleus.utils.retryWithBackoff
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.PlaylistPrivacy
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PlaylistPrivacy
+import example.nucleus.innertube.models.SongItem
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

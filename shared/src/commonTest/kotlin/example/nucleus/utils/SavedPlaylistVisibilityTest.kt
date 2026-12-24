@@ -1,6 +1,6 @@
 package example.nucleus.utils
 
-import com.metrolist.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PlaylistItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

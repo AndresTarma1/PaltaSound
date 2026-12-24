@@ -68,8 +68,8 @@ import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.viewmodels.ArtistState
 import example.nucleus.viewmodels.ArtistManagerViewModel
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.*
-import com.metrolist.innertube.pages.ArtistPage
+import example.nucleus.innertube.models.*
+import example.nucleus.innertube.pages.ArtistPage
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
@@ -617,6 +617,7 @@ fun ArtistBanner(
                     onRadio = { if (hasPlayable) actions.onRadioArtist() },
                     onToggleSave = actions.onToggleSave,
                     onShare = { copyTextToClipboard(artistPage.artist.shareLink) },
+                    queueTarget = artistPage.artist,
                 )
         }
     }

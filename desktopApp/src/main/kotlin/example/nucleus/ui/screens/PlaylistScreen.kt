@@ -36,8 +36,8 @@ import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.PlaylistState
 import example.nucleus.viewmodels.PlaylistManagerViewModel
 import example.nucleus.viewmodels.PlaylistSortMode
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import example.nucleus.generated.resources.Res

@@ -3,8 +3,8 @@ package example.nucleus.data.repository
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.PodcastItem
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.PodcastItem
 import example.nucleus.db.MusicPlayerDatabase
 import example.nucleus.db.SavedPodcast
 import io.github.aakira.napier.Napier

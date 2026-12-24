@@ -2,9 +2,9 @@ package example.nucleus.viewmodels
 
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.UserPreferencesRepository
-import com.metrolist.innertube.models.filterVideoSongs
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.pages.BrowseResult
+import example.nucleus.innertube.models.filterVideoSongs
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.pages.BrowseResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow

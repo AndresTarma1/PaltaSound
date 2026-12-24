@@ -1,4 +1,6 @@
 package example.nucleus.ui.components.context
+
+import example.nucleus.ui.components.menu.AppMenuTokens
 import example.nucleus.ui.components.common.PButtonToggle
 
 import androidx.compose.foundation.BorderStroke
@@ -57,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.download.DownloadState
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.glass.LocalContentHaze
@@ -393,13 +395,18 @@ fun CollectionContextMenuContent(
     onGoToArtist: (() -> Unit)? = null,
     onRemoveFromLibrary: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
 ) {
-    // Grupo principal (abrir/reproducir) + grupo de acciones (guardar/compartir/descargar) +
-    // exportar + eliminar. Cada grupo solo existe si alguna de sus acciones no es null.
+    // Acciones rápidas de reproducción en botones segmentados para TODAS las
+    // colecciones (Playlist / Álbum / Artista), igual que el menú de canción.
+    val showSegmented = onPlay != null || onRadio != null || onShuffle != null
+    val hasQueueGroup = onPlayNext != null || onAddToQueue != null
+    val queueCount = (if (onPlayNext != null) 1 else 0) + (if (onAddToQueue != null) 1 else 0)
     val hasActions = onToggleSave != null || onShare != null || onDownload != null || onGoToArtist != null
-    val showSegmented = isArtist && (onPlay != null || onRadio != null || onShuffle != null)
-    val segmentedGroupCount = if (showSegmented) 1 else 0
-    val groupCount = segmentedGroupCount + 1 +
+    val actionsCount = listOfNotNull(onToggleSave, onShare, onDownload, onGoToArtist).size
+    val groupCount = (if (showSegmented) 1 else 0) + 1 +
+        (if (hasQueueGroup) 1 else 0) +
         (if (hasActions) 1 else 0) +
         (if (onExport != null) 1 else 0) +
         (if (onRemoveFromLibrary != null) 1 else 0)
@@ -411,11 +418,6 @@ fun CollectionContextMenuContent(
             (if (onShuffle != null) 1 else 0) +
             (if (onRadio != null) 1 else 0)
     }
-    var actionsCount = 0
-    if (onToggleSave != null) actionsCount++
-    if (onShare != null) actionsCount++
-    if (onDownload != null) actionsCount++
-    if (onGoToArtist != null) actionsCount++
 
     Column(modifier = Modifier.width(260.dp)) {
         val titleGlass = LocalLiquidGlass.current
@@ -426,16 +428,18 @@ fun CollectionContextMenuContent(
         val titleStyle = if (useTitleGlass) {
             rememberLiquidGlassStyle(
                 shape = titleShape,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = AppMenuTokens.containerColor,
             )
         } else null
 
         val titleText: @Composable () -> Unit = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmallEmphasized,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
         if (useTitleGlass) {
@@ -443,10 +447,13 @@ fun CollectionContextMenuContent(
             val glassStyle = titleStyle
             if (glassHaze != null && glassStyle != null) {
                 androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.hazeGlass(
-                        input = HazeInput.Sources(glassHaze),
-                        style = glassStyle,
-                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .hazeGlass(
+                            input = HazeInput.Sources(glassHaze),
+                            style = glassStyle,
+                        ),
                     contentAlignment = androidx.compose.ui.Alignment.CenterStart,
                     content = { titleText() },
                 )
@@ -454,20 +461,24 @@ fun CollectionContextMenuContent(
         } else {
             Surface(
                 shape = AppShapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = AppMenuTokens.containerColor,
                 tonalElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
                 content = titleText,
             )
         }
 
+        var groupIndex = 0
         if (showSegmented) {
-            StableDropdownMenuGroup(groupIndex = 0, groupCount = groupCount) {
+            StableDropdownMenuGroup(groupIndex = groupIndex++, groupCount = groupCount) {
                 ArtistPlaybackSegmentedRow(onPlay = onPlay, onRadio = onRadio, onShuffle = onShuffle)
             }
         }
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
         var mi = 0
-        StableDropdownMenuGroup(groupIndex = segmentedGroupCount, groupCount = groupCount) {
+        StableDropdownMenuGroup(groupIndex = groupIndex++, groupCount = groupCount) {
             GroupMenuItem(
                 text = stringResource(
                     if (isArtist) Res.string.context_open_artist
@@ -507,10 +518,34 @@ fun CollectionContextMenuContent(
                 )
             }
         }
+        if (hasQueueGroup) {
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            var qi = 0
+            StableDropdownMenuGroup(groupIndex = groupIndex++, groupCount = groupCount) {
+                onPlayNext?.let { action ->
+                    GroupMenuItem(
+                        text = stringResource(Res.string.context_play_next),
+                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        itemIndex = qi++,
+                        groupItemCount = queueCount,
+                        onClick = action,
+                    )
+                }
+                onAddToQueue?.let { action ->
+                    GroupMenuItem(
+                        text = stringResource(Res.string.context_add_queue),
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        itemIndex = qi++,
+                        groupItemCount = queueCount,
+                        onClick = action,
+                    )
+                }
+            }
+        }
         if (hasActions) {
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             var ai = 0
-            StableDropdownMenuGroup(groupIndex = segmentedGroupCount + 1, groupCount = groupCount) {
+            StableDropdownMenuGroup(groupIndex = groupIndex++, groupCount = groupCount) {
                 onToggleSave?.let { action ->
                     GroupMenuItem(
                         text = stringResource(if (isSaved) Res.string.subscribed else Res.string.subscribe_text),
@@ -552,7 +587,7 @@ fun CollectionContextMenuContent(
 
         onExport?.let { action ->
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            StableDropdownMenuGroup(groupIndex = groupCount - (if (onRemoveFromLibrary != null) 2 else 1), groupCount = groupCount) {
+            StableDropdownMenuGroup(groupIndex = groupIndex++, groupCount = groupCount) {
                 GroupMenuItem(
                     text = stringResource(Res.string.export_playlist),
                     icon = Icons.Default.Save,
@@ -565,7 +600,7 @@ fun CollectionContextMenuContent(
 
         onRemoveFromLibrary?.let { action ->
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            StableDropdownMenuGroup(groupIndex = groupCount - 1, groupCount = groupCount) {
+            StableDropdownMenuGroup(groupIndex = groupIndex, groupCount = groupCount) {
                 GroupMenuItem(
                     text = stringResource(Res.string.context_remove_library),
                     icon = Icons.Default.Delete,
@@ -591,6 +626,8 @@ fun ArtistContextMenuContent(
     onToggleSave: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     onRemoveFromLibrary: (() -> Unit)? = null,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
 ) {
     CollectionContextMenuContent(
         title = title,
@@ -604,5 +641,7 @@ fun ArtistContextMenuContent(
         isSaved = isSaved,
         onShare = onShare,
         onRemoveFromLibrary = onRemoveFromLibrary,
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
     )
 }

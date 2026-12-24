@@ -1,6 +1,6 @@
 package example.nucleus.utils.cipher
 
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import example.nucleus.utils.cipher.CipherDeobfuscator
 import java.util.logging.Logger
 

@@ -23,7 +23,7 @@ import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.no_results
 import example.nucleus.generated.resources.no_saved_songs

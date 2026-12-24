@@ -5,12 +5,12 @@ import example.nucleus.db.SavedArtist
 import example.nucleus.db.SavedPlaylist
 import example.nucleus.db.SavedSong
 import example.nucleus.db.Song
-import com.metrolist.innertube.models.Album
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.Album
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.ArtistItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.SongItem
 import kotlinx.serialization.json.Json
 
 val jsonSerializer = Json { ignoreUnknownKeys = true }

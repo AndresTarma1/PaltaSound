@@ -150,18 +150,18 @@ import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.viewmodels.PlayerViewModel
 import example.nucleus.viewmodels.SearchState
 import example.nucleus.viewmodels.SearchViewModel
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.EpisodeItem
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.PodcastItem
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.models.YTItem
-import com.metrolist.innertube.pages.ChartsPage
-import com.metrolist.innertube.pages.ExplorePage
-import com.metrolist.innertube.pages.MoodAndGenres
-import com.metrolist.innertube.pages.coverKey
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.ArtistItem
+import example.nucleus.innertube.models.EpisodeItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PodcastItem
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.models.YTItem
+import example.nucleus.innertube.pages.ChartsPage
+import example.nucleus.innertube.pages.ExplorePage
+import example.nucleus.innertube.pages.MoodAndGenres
+import example.nucleus.innertube.pages.coverKey
 import example.nucleus.generated.resources.*
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -750,6 +750,7 @@ fun TopResultCard(
             onOpen = { onItemClick(item) },
             onPlay = { playYTItem(item, nav, playerViewModel, onItemClick) },
             onShuffle = { shuffleYTItem(item, playerViewModel, onItemClick) },
+            queueTarget = item,
         )
         else -> Unit
     }
@@ -765,7 +766,7 @@ private fun TopResultSubtitleText(
     val style = MaterialTheme.typography.bodyMedium
 
     @Composable
-    fun ArtistNames(artists: List<com.metrolist.innertube.models.Artist>) {
+    fun ArtistNames(artists: List<example.nucleus.innertube.models.Artist>) {
         artists.forEachIndexed { index, artist ->
             val artistId = artist.id
             Text(

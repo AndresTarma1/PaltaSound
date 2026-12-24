@@ -37,6 +37,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -68,9 +69,9 @@ import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.ui.themes.rememberUiSpring
 import example.nucleus.ui.themes.rememberUiTween
 import example.nucleus.utils.LocalDownloadViewModel
-import com.metrolist.innertube.models.Album
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.Album
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -94,12 +95,11 @@ fun QueueItem(
     song: MediaMetadata,
     isCurrent: Boolean,
     isPlaying: Boolean = false,
-    queueLocked: Boolean = false,
     isDragging: Boolean = false,
     dragModifier: Modifier = Modifier,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit,
     onRemove: () -> Unit,
-    onPlayNext: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     positionNumber: Int? = null,
 ) {
@@ -193,12 +193,6 @@ fun QueueItem(
         emphasis,
     )
 
-    val handleWidth = if (!queueLocked) 24.dp else 0.dp
-    val handleAlpha by animateFloatAsState(
-        targetValue = if (isHovered || isDragging) 1f else 0f,
-        animationSpec = rememberUiTween(),
-        label = "dragHandleAlpha",
-    )
 
     Surface(
         color = containerBg,
@@ -206,10 +200,12 @@ fun QueueItem(
         shadowElevation = lift,
         modifier = modifier
             .fillMaxWidth()
+            .then(dragModifier)
             .graphicsLayer {
                 scaleX = grabScale
                 scaleY = grabScale
             }
+            .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
             .clickable(onClick = onClick)
             .onPointerEvent(PointerEventType.Press) { event ->
                 if (event.buttons.isSecondaryPressed) {
@@ -235,24 +231,6 @@ fun QueueItem(
                     color = numberColor,
                     maxLines = 1,
                     modifier = Modifier.width(30.dp),
-                )
-            }
-
-            // Agarradero de arrastre: espacio reservado que se revela en hover.
-            Box(
-                modifier = Modifier
-                    .width(handleWidth)
-                    .height(40.dp)
-                    .then(if (!queueLocked) dragModifier else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DragIndicator,
-                    contentDescription = null,
-                    tint = if (isDragging) colorScheme.primary else colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .alpha(handleAlpha),
                 )
             }
 
@@ -339,34 +317,6 @@ fun QueueItem(
                         ),
                         color = durationColor,
                     )
-                }
-
-                if (onPlayNext != null && !isCurrent && !queueLocked) {
-                    Box(
-                        modifier = Modifier.size(40.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = isHovered && !isDragging,
-                            enter = scaleIn(
-                                animationSpec = rememberUiSpring { interactionSpring() },
-                            ) + fadeIn(expressiveFadeTween()),
-                            exit = scaleOut(
-                                animationSpec = rememberUiSpring { interactionSpring() },
-                            ) + fadeOut(expressiveFadeTween()),
-                        ) {
-                            PButtonIcon(
-                                onClick = onPlayNext,
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
-                                    contentDescription = stringResource(Res.string.context_play_next),
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                    }
                 }
 
                 Box(

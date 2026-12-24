@@ -1118,4 +1118,13 @@
     <string name="settings_tab_advanced">Avanzado</string>
     <string name="settings_category_navigation">Navegación</string>
     <string name="settings_category_navigation_subtitle">Rail e inicio personalizables</string>
+    <string name="state_expanded">Expandido</string>
+    <string name="state_collapsed">Contraído</string>
+    <string name="stats_empty_title">Aún no hay estadísticas</string>
+    <string name="stats_empty_subtitle">Escucha algunas canciones para ver tu actividad aquí.</string>
+    <string name="other_versions">Otras versiones</string>
+    <string name="autoplay">Reproducción automática</string>
+    <string name="autoplay_subtitle">Añade sugerencias de YouTube al final de la cola; desactívalo para reproducir solo el álbum o la playlist.</string>
+    <string name="settings_sec_playback">Reproducción</string>
+    <string name="automix">AutoMix</string>
 </resources>

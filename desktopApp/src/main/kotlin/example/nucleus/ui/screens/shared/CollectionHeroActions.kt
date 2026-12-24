@@ -12,7 +12,14 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexAlignItems
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexJustifyContent
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -51,6 +59,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,6 +72,14 @@ import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.play_item
 import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.ui.components.glass.LocalContentHaze
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.LocalRailHaze
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
@@ -136,12 +153,19 @@ fun CollectionAmbientWash(
 }
 
 /**
- * Shared album/playlist hero actions — same order and sizes:
- * like · download · play (EFAB) · shuffle.
- *
- * Download sits before play so it stays visible in the narrow side column
- * (previously the trailing control was clipped past ~280 dp).
+ * Shared album/playlist hero actions — Play CTA first, then the secondary
+ * actions: play · shuffle · like · download (all fit the 300 dp hero column).
  */
+private fun enabledDownload(isDownloading: Boolean, isFullyDownloaded: Boolean): Boolean =
+    !isDownloading || isFullyDownloaded
+
+@Composable
+private fun heroSegmentShape(index: Int, count: Int): ToggleButtonShapes = when {
+    count <= 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+    index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CollectionHeroActionRow(
@@ -158,47 +182,154 @@ fun CollectionHeroActionRow(
     showSave: Boolean = true,
     showDownload: Boolean = true,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CollectionHeroActionGap, Alignment.CenterHorizontally),
+    val colorScheme = MaterialTheme.colorScheme
+    val playLabel = stringResource(Res.string.play_item)
+    val actionCount = 2 + (if (showSave) 1 else 0) + (if (showDownload) 1 else 0)
+    val toggleColors = ToggleButtonDefaults.colors(
+        containerColor = colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        contentColor = colorScheme.onSurfaceVariant,
+        checkedContainerColor = colorScheme.primaryContainer,
+        checkedContentColor = colorScheme.onPrimaryContainer,
+    )
+
+    Surface(
+        shape = AppShapes.extraLarge,
+        color = Color.Transparent,
+        tonalElevation = 0.dp,
+        modifier = modifier.widthIn(max = 320.dp),
     ) {
-        if (showSave) {
-            CollectionHeroIconButton(
-                onClick = { if (!isSaving) onToggleSave() },
-                enabled = !isSaving,
-                active = isSaved,
-                isLoading = isSaving,
-                icon = if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            )
+        FlexBox(
+            modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
+            config = {
+                direction(FlexDirection.Row)
+                wrap(FlexWrap.Wrap)
+                columnGap(ButtonGroupDefaults.ConnectedSpaceBetween)
+                rowGap(2.dp)
+            },
+        ) {
+            var index = 0
+            ToggleButton(
+                checked = true,
+                onCheckedChange = { if (!isLoadingForPlay) onPlay() },
+                shapes = heroSegmentShape(index, actionCount),
+                colors = toggleColors,
+                elevation = null,
+                border = null,
+                enabled = !isLoadingForPlay,
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier
+                    .height(40.dp)
+                    .semantics { role = Role.Button }
+                    .pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                if (isLoadingForPlay) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = playLabel,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            index++
+
+            ToggleButton(
+                checked = false,
+                onCheckedChange = { if (!isLoadingForPlay) onShuffle() },
+                shapes = heroSegmentShape(index, actionCount),
+                colors = toggleColors,
+                elevation = null,
+                border = null,
+                enabled = !isLoadingForPlay,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier
+                    .width(48.dp)
+                    .height(40.dp)
+                    .semantics { role = Role.Button }
+                    .pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(Icons.Default.Shuffle, null, modifier = Modifier.size(22.dp))
+            }
+            index++
+
+            if (showSave) {
+                ToggleButton(
+                    checked = isSaved,
+                    onCheckedChange = { if (!isSaving) onToggleSave() },
+                    shapes = heroSegmentShape(index, actionCount),
+                    colors = toggleColors,
+                    elevation = null,
+                    border = null,
+                    enabled = !isSaving,
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier
+                        .width(48.dp)
+                        .height(40.dp)
+                        .semantics { role = Role.Button }
+                        .pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = LocalContentColor.current,
+                        )
+                    } else {
+                        Icon(
+                            if (isSaved) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                index++
+            }
+
+            if (showDownload) {
+                ToggleButton(
+                    checked = isFullyDownloaded,
+                    onCheckedChange = { if (enabledDownload(isDownloading, isFullyDownloaded)) onDownloadClick() },
+                    shapes = heroSegmentShape(index, actionCount),
+                    colors = toggleColors,
+                    elevation = null,
+                    border = null,
+                    enabled = enabledDownload(isDownloading, isFullyDownloaded),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier
+                        .width(48.dp)
+                        .height(40.dp)
+                        .semantics { role = Role.Button }
+                        .pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    if (isDownloading && !isFullyDownloaded) {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Icon(
+                            if (isFullyDownloaded) Icons.Default.DownloadDone else Icons.Default.Download,
+                            null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                index++
+            }
         }
-
-        if (showDownload) {
-            CollectionHeroIconButton(
-                onClick = onDownloadClick,
-                // Stay clickable when fully downloaded (delete downloads).
-                enabled = !isDownloading || isFullyDownloaded,
-                active = isFullyDownloaded,
-                isLoading = isDownloading && !isFullyDownloaded,
-                icon = if (isFullyDownloaded) Icons.Default.DownloadDone else Icons.Default.Download,
-                useWavyProgress = true,
-            )
-        }
-
-        CollectionHeroPlayButton(
-            isLoading = isLoadingForPlay,
-            onClick = onPlay,
-        )
-
-        CollectionHeroIconButton(
-            onClick = { if (!isLoadingForPlay) onShuffle() },
-            enabled = !isLoadingForPlay,
-            active = false,
-            isLoading = false,
-            icon = Icons.Default.Shuffle,
-        )
-    }
-}
+    }}
 
 @Composable
 fun CollectionHeroPlayButton(
@@ -232,6 +363,7 @@ fun CollectionHeroIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     useWavyProgress: Boolean = false,
+    size: Dp = CollectionHeroActionSize,
 ) {
     val useGlass = LocalLiquidGlass.current
     val hazeState = LocalRailHaze.current ?: LocalContentHaze.current
@@ -256,7 +388,7 @@ fun CollectionHeroIconButton(
         onClick = onClick,
         enabled = enabled && !isLoading,
         modifier = modifier
-            .size(CollectionHeroActionSize)
+            .size(size)
             .pointerHoverIcon(
                 if (enabled && !isLoading) PointerIcon.Hand else PointerIcon.Default,
             ),
@@ -313,6 +445,66 @@ private fun CollectionHeroIconContent(
     }
 }
 
+
+/**
+ * Cabecera de la lista de canciones de una colección: contador a la izquierda
+ * y acciones opcionales (p. ej. el botón de orden de Playlist) a la derecha.
+ * Sustituye al botón de orden suelto para alinear la toolbar con la lista.
+ */
+@Composable
+fun CollectionListHeader(
+    songCountText: String?,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = songCountText.orEmpty(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = trailing,
+        )
+    }
+}
+
+
+/**
+ * Descripción de la colección bajo el título (álbum/playlist). Se recorta a
+ * 4 líneas para no empujar las acciones fuera del hero.
+ */
+@Composable
+fun CollectionDescription(
+    text: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (text.isNullOrBlank()) return
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 4,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    )
+}
+
 /**
  * Compact sticky chrome for playlist/album when the hero scrolls away.
  * Tonal download + primary play — same language as [CollectionHeroActionRow].
@@ -320,9 +512,6 @@ private fun CollectionHeroIconContent(
 @Composable
 fun CollectionStickyHeaderBar(
     title: String,
-    isDownloading: Boolean,
-    isFullyDownloaded: Boolean,
-    onDownloadClick: () -> Unit,
     onPlayClick: () -> Unit,
     playContentDescription: String,
     modifier: Modifier = Modifier,
@@ -347,9 +536,6 @@ fun CollectionStickyHeaderBar(
         ) {
             CollectionStickyHeaderRow(
                 title = title,
-                isDownloading = isDownloading,
-                isFullyDownloaded = isFullyDownloaded,
-                onDownloadClick = onDownloadClick,
                 onPlayClick = onPlayClick,
                 playContentDescription = playContentDescription,
                 hazeState = stickyHaze,
@@ -366,9 +552,6 @@ fun CollectionStickyHeaderBar(
     ) {
         CollectionStickyHeaderRow(
             title = title,
-            isDownloading = isDownloading,
-            isFullyDownloaded = isFullyDownloaded,
-            onDownloadClick = onDownloadClick,
             onPlayClick = onPlayClick,
             playContentDescription = playContentDescription,
             hazeState = null,
@@ -379,9 +562,6 @@ fun CollectionStickyHeaderBar(
 @Composable
 private fun CollectionStickyHeaderRow(
     title: String,
-    isDownloading: Boolean,
-    isFullyDownloaded: Boolean,
-    onDownloadClick: () -> Unit,
     onPlayClick: () -> Unit,
     playContentDescription: String,
     hazeState: HazeState?,
@@ -401,15 +581,6 @@ private fun CollectionStickyHeaderRow(
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
-            )
-
-            CollectionHeroIconButton(
-                onClick = onDownloadClick,
-                enabled = !isDownloading || isFullyDownloaded,
-                active = isFullyDownloaded,
-                isLoading = isDownloading && !isFullyDownloaded,
-                icon = if (isFullyDownloaded) Icons.Default.Delete else Icons.Default.Download,
-                useWavyProgress = true,
             )
 
             if (hazeState != null) {

@@ -1,7 +1,7 @@
 package example.nucleus.player
 
-import com.metrolist.innertube.models.YouTubeClient
-import com.metrolist.innertube.models.response.PlayerResponse
+import example.nucleus.innertube.models.YouTubeClient
+import example.nucleus.innertube.models.response.PlayerResponse
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock

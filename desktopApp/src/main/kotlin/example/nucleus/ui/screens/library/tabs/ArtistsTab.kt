@@ -27,7 +27,7 @@ import example.nucleus.ui.screens.shared.playArtistItem
 import example.nucleus.ui.screens.shared.radioArtistItem
 import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
-import com.metrolist.innertube.models.ArtistItem
+import example.nucleus.innertube.models.ArtistItem
 
 @Composable
 fun ArtistsTab(
@@ -86,7 +86,7 @@ fun ArtistsTab(
             playerViewModel = playerViewModel,
             sourceFor = { sourcesById[it.id] ?: ItemContentSource.YOUTUBE },
             onRemoveCollection = { item ->
-                (item as? com.metrolist.innertube.models.ArtistItem)?.let { onRemove(it.id) }
+                (item as? example.nucleus.innertube.models.ArtistItem)?.let { onRemove(it.id) }
             },
         )
         return

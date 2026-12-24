@@ -3,8 +3,8 @@ package example.nucleus.player
 import example.nucleus.models.MediaMetadata
 import example.nucleus.models.toMediaMetadata
 import example.nucleus.viewmodels.QueueSource
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

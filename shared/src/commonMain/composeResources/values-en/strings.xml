@@ -1112,4 +1112,13 @@
     <string name="settings_tab_advanced">Advanced</string>
     <string name="settings_category_navigation">Navigation</string>
     <string name="settings_category_navigation_subtitle">Customizable rail and Home</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
+    <string name="stats_empty_title">No stats yet</string>
+    <string name="stats_empty_subtitle">Listen to some songs to see your activity here.</string>
+    <string name="other_versions">Other versions</string>
+    <string name="autoplay">Autoplay</string>
+    <string name="autoplay_subtitle">Adds YouTube suggestions at the end of the queue; turn off to play only the album or playlist.</string>
+    <string name="settings_sec_playback">Playback</string>
+    <string name="automix">AutoMix</string>
 </resources>

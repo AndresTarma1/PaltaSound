@@ -5,7 +5,7 @@ import example.nucleus.player.PlaybackData
 import example.nucleus.player.PlaybackState
 import example.nucleus.models.MediaMetadata
 import example.nucleus.viewmodels.queues.YouTubePlaylistQueue
-import com.metrolist.innertube.models.WatchEndpoint
+import example.nucleus.innertube.models.WatchEndpoint
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -39,11 +39,20 @@ data class QueueSession(
     val currentIndex: Int = -1,
     val continuation: String? = null,
     val endpoint: WatchEndpoint? = null,
+    /** Indice en [order] donde empiezan las sugerencias (null = sin sugerencias). */
+    val suggestionStart: Int? = null,
     @Transient val playlistQueue: YouTubePlaylistQueue? = null,
 ) {
     fun currentSong(): MediaMetadata? = order.getOrNull(currentIndex)?.let(items::getOrNull)
 
     fun queueItems(): List<MediaMetadata> = order.mapNotNull { items.getOrNull(it) }
+
+    /** Clave estable por ocurrencia (base + id), invariante al reordenar. */
+    fun occurrenceKeyAt(index: Int): String? {
+        val base = order.getOrNull(index) ?: return null
+        val song = items.getOrNull(base) ?: return null
+        return "q$base:${song.id}"
+    }
 
     fun naturalOrder(): List<Int> = items.indices.toList()
 }

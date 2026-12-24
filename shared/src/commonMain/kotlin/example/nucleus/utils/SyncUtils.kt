@@ -8,9 +8,9 @@ import example.nucleus.data.repository.SongRepository
 import example.nucleus.db.DatabaseDao
 import example.nucleus.db.entities.PlaylistEntity
 import example.nucleus.models.toMediaMetadata
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.utils.completed
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.utils.completed
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -204,7 +204,7 @@ class SyncUtils(
     private suspend fun executeLibrarySongs() = withContext(Dispatchers.IO) {
         updateState { copy(currentOperation = "Syncing library songs") }
         try {
-            val remoteSongs = YouTube.library("FEmusic_liked_videos").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
+            val remoteSongs = YouTube.library("FEmusic_liked_videos").completed().getOrNull()?.items?.filterIsInstance<example.nucleus.innertube.models.SongItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteSongs.forEach { song ->
                 ensureSessionActive()
@@ -220,7 +220,7 @@ class SyncUtils(
     private suspend fun executeUploadedSongs() = withContext(Dispatchers.IO) {
         updateState { copy(currentOperation = "Syncing uploaded songs") }
         try {
-            val remoteSongs = YouTube.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.SongItem>().orEmpty()
+            val remoteSongs = YouTube.library("FEmusic_library_privately_owned_tracks", tabIndex = 1).completed().getOrNull()?.items?.filterIsInstance<example.nucleus.innertube.models.SongItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteSongs.forEach { song ->
                 ensureSessionActive()
@@ -236,7 +236,7 @@ class SyncUtils(
     private suspend fun executeLikedAlbums() = withContext(Dispatchers.IO) {
         updateState { copy(currentOperation = "Syncing liked albums") }
         try {
-            val remoteAlbums = YouTube.library("FEmusic_liked_albums").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>().orEmpty()
+            val remoteAlbums = YouTube.library("FEmusic_liked_albums").completed().getOrNull()?.items?.filterIsInstance<example.nucleus.innertube.models.AlbumItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteAlbums.forEach { album ->
                 ensureSessionActive()
@@ -252,7 +252,7 @@ class SyncUtils(
     private suspend fun executeUploadedAlbums() = withContext(Dispatchers.IO) {
         updateState { copy(currentOperation = "Syncing uploaded albums") }
         try {
-            val remoteAlbums = YouTube.library("FEmusic_library_privately_owned_releases").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>().orEmpty()
+            val remoteAlbums = YouTube.library("FEmusic_library_privately_owned_releases").completed().getOrNull()?.items?.filterIsInstance<example.nucleus.innertube.models.AlbumItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             remoteAlbums.forEach { album ->
                 ensureSessionActive()
@@ -268,7 +268,7 @@ class SyncUtils(
     private suspend fun executeArtistsSubscriptions() = withContext(Dispatchers.IO) {
         updateState { copy(currentOperation = "Syncing artists") }
         try {
-            val remoteArtists = YouTube.library("FEmusic_library_corpus_artists").completed().getOrNull()?.items?.filterIsInstance<com.metrolist.innertube.models.ArtistItem>().orEmpty()
+            val remoteArtists = YouTube.library("FEmusic_library_corpus_artists").completed().getOrNull()?.items?.filterIsInstance<example.nucleus.innertube.models.ArtistItem>().orEmpty()
             if (!AccountManager.isLoggedIn) return@withContext
             val remoteIds = remoteArtists.map { it.id }.toSet()
 

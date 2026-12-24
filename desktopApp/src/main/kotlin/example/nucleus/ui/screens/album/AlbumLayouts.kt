@@ -9,8 +9,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -49,10 +51,14 @@ import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.ui.screens.playlist.MultiSongSelectionBar
 import example.nucleus.ui.screens.playlist.SongListItem
+import example.nucleus.ui.screens.shared.SectionGridItem
+import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.screens.shared.CollectionCompactBreakpoint
 import example.nucleus.ui.screens.shared.CollectionAmbientWash
 import example.nucleus.ui.screens.shared.CollectionCompactCoverSize
+import example.nucleus.ui.screens.shared.CollectionDescription
 import example.nucleus.ui.screens.shared.CollectionHeroActionRow
+import example.nucleus.ui.screens.shared.CollectionListHeader
 import example.nucleus.ui.screens.shared.CollectionStickyHeaderBar
 import example.nucleus.ui.screens.shared.CollectionWideCoverSize
 import example.nucleus.ui.screens.shared.CollectionWideGap
@@ -66,8 +72,8 @@ import example.nucleus.ui.themes.collectionTitle
 import example.nucleus.ui.themes.ctaLabel
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalPlayerViewModel
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.pages.AlbumPage
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.pages.AlbumPage
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -254,19 +260,30 @@ internal fun AlbumWideLayout(
                 )
             }
 
-            AlbumSongList(
-                onNavigate = onNavigate,
-                modifier = Modifier.weight(1f),
-                listState = listState,
-                songs = songs,
-                hasMore = hasMore,
-                selectedSongIds = selectedSongIds,
-                onSelectionChange = onSelectionChange,
-                onClearSelection = onClearSelection,
-                selectedSongs = selectedSongs,
-                onLoadMore = onLoadMore,
-                onSongClick = onSongClick,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                CollectionListHeader(
+                    songCountText = stringResource(
+                        Res.string.songs_duration,
+                        songs.size,
+                        calculateTotalDuration(songs),
+                    ),
+                )
+                AlbumSongList(
+                    onNavigate = onNavigate,
+                    modifier = Modifier.weight(1f),
+                    listState = listState,
+                    songs = songs,
+                    otherVersions = albumPage.otherVersions,
+                    relatedSections = albumPage.sections,
+                    hasMore = hasMore,
+                    selectedSongIds = selectedSongIds,
+                    onSelectionChange = onSelectionChange,
+                    onClearSelection = onClearSelection,
+                    selectedSongs = selectedSongs,
+                    onLoadMore = onLoadMore,
+                    onSongClick = onSongClick,
+                )
+            }
         }
 
         AppVerticalScrollbar(
@@ -319,9 +336,6 @@ internal fun AlbumCompactLayout(
                 stickyHeader {
                     CollectionStickyHeaderBar(
                         title = albumPage.album.title,
-                        isDownloading = isAnyDownloading,
-                        isFullyDownloaded = isFullyDownloaded,
-                        onDownloadClick = onDownloadClick,
                         onPlayClick = onPlayAll,
                         playContentDescription = stringResource(Res.string.cd_play),
                     )
@@ -354,6 +368,17 @@ internal fun AlbumCompactLayout(
                 }
             }
 
+            item(key = "album_list_header") {
+                CollectionListHeader(
+                    songCountText = stringResource(
+                        Res.string.songs_duration,
+                        songs.size,
+                        calculateTotalDuration(songs),
+                    ),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+
             itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                 SongListItem(
                     albumIndex = index + 1,
@@ -381,6 +406,17 @@ internal fun AlbumCompactLayout(
             }
 
             if (hasMore) item { LoadingMoreSongsItem(onLoadMore = onLoadMore) }
+            if (albumPage.sections.isNotEmpty()) {
+                albumPage.sections.forEachIndexed { sectionIndex, section ->
+                    item(key = "album_section_$sectionIndex") {
+                        AlbumRelatedSection(title = section.title, items = section.items, onNavigate = onNavigate)
+                    }
+                }
+            } else if (albumPage.otherVersions.isNotEmpty()) {
+                item(key = "album_other_versions") {
+                    AlbumOtherVersionsSection(otherVersions = albumPage.otherVersions, onNavigate = onNavigate)
+                }
+            }
         }
 
         AppVerticalScrollbar(
@@ -409,6 +445,8 @@ private fun AlbumSongList(
     modifier: Modifier,
     listState: LazyListState,
     songs: List<SongItem>,
+    otherVersions: List<example.nucleus.innertube.models.AlbumItem> = emptyList(),
+    relatedSections: List<example.nucleus.innertube.pages.AlbumSection> = emptyList(),
     hasMore: Boolean,
     selectedSongIds: Set<String>,
     onSelectionChange: (String, Boolean) -> Unit,
@@ -454,6 +492,17 @@ private fun AlbumSongList(
             }
 
             if (hasMore) item { LoadingMoreSongsItem(onLoadMore = onLoadMore) }
+            if (relatedSections.isNotEmpty()) {
+                relatedSections.forEachIndexed { sectionIndex, section ->
+                    item(key = "album_section_$sectionIndex") {
+                        AlbumRelatedSection(title = section.title, items = section.items, onNavigate = onNavigate)
+                    }
+                }
+            } else if (otherVersions.isNotEmpty()) {
+                item(key = "album_other_versions") {
+                    AlbumOtherVersionsSection(otherVersions = otherVersions, onNavigate = onNavigate)
+                }
+            }
         }
 
         MultiSongSelectionBar(
@@ -468,6 +517,47 @@ private fun AlbumSongList(
     }
 }
 
+
+@Composable
+private fun AlbumRelatedSection(
+    title: String,
+    items: List<example.nucleus.innertube.models.YTItem>,
+    onNavigate: (ScreenConfig) -> Unit,
+) {
+    val playerViewModel = LocalPlayerViewModel.current
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
+        if (title.isNotBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        HorizontalScrollableRow(
+            state = rememberLazyListState(),
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items, key = { it.id }) { item ->
+                SectionGridItem(item = item, onNavigate = onNavigate, playerViewModel = playerViewModel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumOtherVersionsSection(
+    otherVersions: List<example.nucleus.innertube.models.AlbumItem>,
+    onNavigate: (ScreenConfig) -> Unit,
+) {
+    AlbumRelatedSection(
+        title = stringResource(Res.string.other_versions),
+        items = otherVersions,
+        onNavigate = onNavigate,
+    )
+}
 
 internal data class AlbumInfoPanelControls(
     val isSaved: Boolean,
@@ -494,22 +584,47 @@ internal fun AlbumInfoPanel(
     val firstArtist = albumPage.album.artists?.firstOrNull()
     val firstArtistBrowsable = firstArtist?.id.isBrowsableArtistId()
 
-    Surface(
-        shape = AppShapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
-            .clip(AppShapes.large)
-            .clickable(enabled = firstArtistBrowsable) {
-                firstArtist?.id?.takeIf { it.isBrowsableArtistId() }?.let { onNavigate(ScreenConfig.Artist(it)) }
+    if (firstArtist != null) {
+        Surface(
+            shape = AppShapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .clip(AppShapes.extraLarge)
+                .clickable(enabled = firstArtistBrowsable) {
+                    firstArtist.id?.takeIf { it.isBrowsableArtistId() }?.let { onNavigate(ScreenConfig.Artist(it)) }
+                }
+                .pointerHoverIcon(if (firstArtistBrowsable) PointerIcon.Hand else PointerIcon.Default)
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MusicPlayerImage(
+                        url = albumPage.artistAvatarUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        shape = CircleShape,
+                        placeholderType = PlaceholderType.ARTIST,
+                        iconSize = 16.dp,
+                        contentScale = ContentScale.Crop,
+                        isLowRes = true,
+                    )
+                }
+                Text(
+                    text = firstArtist.name,
+                    style = MaterialTheme.typography.ctaLabel,
+                    color = onSurfaceColor,
+                )
             }
-            .pointerHoverIcon(if (firstArtistBrowsable) PointerIcon.Hand else PointerIcon.Default)
-    ) {
-        Text(
-            text = "${stringResource(Res.string.author_label)} • ${firstArtist?.name ?: stringResource(Res.string.item_artist)}",
-            style = MaterialTheme.typography.ctaLabel,
-            color = onSurfaceColor,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
+        }
     }
 
     Spacer(Modifier.height(16.dp))
@@ -541,7 +656,8 @@ internal fun AlbumInfoPanel(
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        color = onSurfaceColor
+        color = onSurfaceColor,
+        modifier = Modifier.padding(horizontal = 16.dp),
     )
 
     Spacer(Modifier.height(6.dp))
@@ -561,13 +677,13 @@ internal fun AlbumInfoPanel(
         )
     }
 
-    Text(
-        stringResource(Res.string.songs_duration, songs.size, calculateTotalDuration(songs)),
-        style = MaterialTheme.typography.bodySmall,
-        color = onSurfaceVariant
-    )
-
-    Spacer(Modifier.height(28.dp))
+    if (!albumPage.description.isNullOrBlank()) {
+        Spacer(Modifier.height(10.dp))
+        CollectionDescription(albumPage.description)
+        Spacer(Modifier.height(20.dp))
+    } else {
+        Spacer(Modifier.height(28.dp))
+    }
 
     CollectionHeroActionRow(
         isSaved = controls.isSaved,

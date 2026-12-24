@@ -18,7 +18,7 @@ import example.nucleus.player.VideoResolutionCoordinator
 import example.nucleus.player.VideoResponseCache
 import example.nucleus.player.YouTubeVideoSourceResolver
 import example.nucleus.utils.requestGcAfterRelease
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import example.youtube.YouTubeService
 import example.youtube.model.YouTubeSearchItem
 import example.youtube.model.YouTubeVideo

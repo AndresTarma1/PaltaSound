@@ -1,7 +1,7 @@
 @file:OptIn(com.metrolist.innertubex.sabr.ExperimentalSabrApi::class)
 package example.nucleus.player
 
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeClient as XClient

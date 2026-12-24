@@ -3,6 +3,7 @@ package example.nucleus.ui.screens.settings
 import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -17,6 +18,8 @@ import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import example.nucleus.data.repository.AudioQuality
 import example.nucleus.data.repository.LoudnessLevel
 import example.nucleus.ui.screens.shared.displayName
+import example.nucleus.utils.LocalUserPreferences
+import kotlinx.coroutines.launch
 import example.nucleus.viewmodels.AudioSettingsViewModel
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
@@ -34,6 +37,9 @@ fun AudioSettingsGroup(
     val loudnessLevel by viewModel.loudnessLevel.collectAsState()
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsState()
     val crossfadeDurationSeconds by viewModel.crossfadeDurationSeconds.collectAsState()
+    val prefs = LocalUserPreferences.current
+    val scope = rememberCoroutineScope()
+    val autoplayEnabled by prefs.autoplayEnabled.collectAsState(true)
 
     var showAudioDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
@@ -64,6 +70,27 @@ fun AudioSettingsGroup(
             options = LoudnessLevel.entries.map { it to it.displayName() },
             isSelected = { it == loudnessLevel },
             onSelect = { viewModel.setLoudnessLevel(it) }
+        )
+    }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.settings_sec_playback),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Autorenew, null) },
+            title = { Text(stringResource(Res.string.autoplay)) },
+            subtitle = { Text(stringResource(Res.string.autoplay_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            colors = colors,
+            state = autoplayEnabled,
+            onCheckedChange = { enabled ->
+                scope.launch { prefs.setAutoplayEnabled(enabled) }
+            },
         )
     }
     SettingsGroup(

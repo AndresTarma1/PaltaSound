@@ -1,8 +1,8 @@
 package example.nucleus.utils
 
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.ArtistItem
+import example.nucleus.innertube.models.YTItem
 
 /**
  * Returns true if the thumbnail URL corresponds to a wide (16:9) image,

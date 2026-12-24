@@ -22,7 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.YTItem
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
@@ -51,9 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.AccountInfo
-import com.metrolist.innertube.models.YouTubeLocale
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.AccountInfo
+import example.nucleus.innertube.models.YouTubeLocale
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.nucleusframework.aot.runtime.AotRuntime

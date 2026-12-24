@@ -3,10 +3,10 @@ package example.nucleus.viewmodels
 import androidx.lifecycle.viewModelScope
 import example.nucleus.data.repository.AlbumRepository
 import example.nucleus.data.repository.UserPreferencesRepository
-import com.metrolist.innertube.models.filterVideoSongs
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.pages.AlbumPage
+import example.nucleus.innertube.models.filterVideoSongs
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.pages.AlbumPage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -43,6 +43,7 @@ class AlbumManagerViewModel(
     private val log = Logger.getLogger("AlbumViewModel")
 
     private var loadJob: Job? = null
+    private val artistThumbnailCache = mutableMapOf<String, String>()
 
     private val _uiState = MutableStateFlow<AlbumState>(AlbumState.Loading)
     val uiState: StateFlow<AlbumState> = _uiState.asStateFlow()
@@ -71,6 +72,34 @@ class AlbumManagerViewModel(
             initialValue = false
         )
 
+    /** El header de algunos álbumes no trae facepile del artista: se pide su
+     *  avatar aparte (solo cabecera) y se inyecta en el AlbumPage activo. */
+    private fun resolveArtistAvatar(browseId: String, page: AlbumPage) {
+        if (!page.artistAvatarUrl.isNullOrBlank()) return
+        val artistId = page.album.artists?.firstOrNull()?.id ?: return
+        artistThumbnailCache[artistId]?.let { cached ->
+            if (cached.isNotBlank()) {
+                updateSuccessFor(browseId) { copy(albumPage = albumPage.copy(artistAvatarUrl = cached)) }
+            }
+            return
+        }
+        viewModelScope.launch {
+            val url = YouTube.artistThumbnail(artistId).getOrNull()
+            if (url.isNullOrBlank()) return@launch
+            artistThumbnailCache[artistId] = url
+            updateSuccessFor(browseId) { copy(albumPage = albumPage.copy(artistAvatarUrl = url)) }
+        }
+    }
+
+    private inline fun updateSuccessFor(
+        browseId: String,
+        transform: AlbumState.Success.() -> AlbumState.Success,
+    ) {
+        _uiState.update { state ->
+            if (state is AlbumState.Success && state.albumPage.album.browseId == browseId) state.transform() else state
+        }
+    }
+
     private inline fun updateSuccess(transform: AlbumState.Success.() -> AlbumState.Success) {
         _uiState.update { state ->
             if (state is AlbumState.Success) state.transform() else state
@@ -91,15 +120,18 @@ class AlbumManagerViewModel(
                 log.info("Cargando álbum desde caché: $browseId (${cachedSongs.size} canciones)")
                 _songs.value = cachedSongs
                 _continuation.value = null
+                val cachedPage = AlbumPage(
+                    album = cachedAlbum,
+                    songs = cachedSongs,
+                    otherVersions = emptyList()
+                )
                 _uiState.value = AlbumState.Success(
-                    albumPage = AlbumPage(
-                        album = cachedAlbum,
-                        songs = cachedSongs,
-                        otherVersions = emptyList()
-                    ),
+                    albumPage = cachedPage,
                     isSaved = true,
                 )
-                if (!force) return@launch
+                resolveArtistAvatar(browseId, cachedPage)
+                // Sin return: sigue al refresco de red para completar descripción,
+                // avatar y secciones (Otras versiones / Lanzamientos para ti).
             } else {
                 _uiState.value = AlbumState.Loading
                 _songs.value = emptyList()
@@ -117,6 +149,7 @@ class AlbumManagerViewModel(
                         albumPage = page,
                         isSaved = saved,
                     )
+                    resolveArtistAvatar(browseId, page)
                     if (saved) {
                         repository.saveAlbumWithSongs(page.album, page.songs)
                     }
@@ -209,11 +242,12 @@ class AlbumManagerViewModel(
             val visibleSongs = allSongs.filterVideoSongs(songsOnly.value)
             if (visibleSongs.isEmpty()) return@launch
             val finalList = if (shuffle) visibleSongs.shuffled() else visibleSongs
-            playerCoordinator.playAlbum(
+            playerCoordinator.playAlbumWithSuggestions(
                 songs = finalList,
-                startIndex = 0,
                 browseId = state.albumPage.album.browseId,
+                playlistId = state.albumPage.album.playlistId,
                 title = state.albumPage.album.title,
+                shuffle = shuffle,
             )
         }
     }

@@ -1,8 +1,8 @@
 package example.nucleus.viewmodels
 
 import example.nucleus.viewmodels.queues.YouTubePlaylistQueue
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.models.WatchEndpoint
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.models.WatchEndpoint
 
 class PlayerCoordinatorImpl(
     private val playerViewModel: PlayerViewModel,
@@ -15,6 +15,10 @@ class PlayerCoordinatorImpl(
 
     override fun playAlbum(songs: List<SongItem>, startIndex: Int, browseId: String, title: String) {
         playerViewModel.playAlbum(songs, startIndex, browseId, title)
+    }
+
+    override fun playAlbumWithSuggestions(songs: List<SongItem>, browseId: String, playlistId: String?, title: String, shuffle: Boolean) {
+        playerViewModel.playAlbumWithSuggestions(songs, browseId, playlistId, title, shuffle)
     }
 
     override fun playPlaylist(songs: List<SongItem>, startIndex: Int, playlistId: String, title: String) {

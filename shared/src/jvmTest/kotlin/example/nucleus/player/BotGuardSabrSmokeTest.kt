@@ -2,7 +2,7 @@ package example.nucleus.player
 
 import example.nucleus.data.repository.AudioQuality
 import example.nucleus.utils.cipher.RustyPipeBotGuardSidecar
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import kotlinx.coroutines.runBlocking
 import java.net.HttpURLConnection
 import java.net.URI

@@ -1,6 +1,6 @@
 package example.nucleus.ui.screens.shared
 
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.ui.components.formatClockSeconds
 import example.nucleus.ui.components.formatQueueDuration
 

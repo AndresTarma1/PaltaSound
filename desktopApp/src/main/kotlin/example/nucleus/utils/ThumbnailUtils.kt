@@ -1,6 +1,6 @@
 package example.nucleus.ui.utils
 
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.YTItem
 
 import example.nucleus.utils.isWideThumbnail as sharedIsWideThumbnail
 import example.nucleus.utils.thumbnailAspectRatio as sharedThumbnailAspectRatio

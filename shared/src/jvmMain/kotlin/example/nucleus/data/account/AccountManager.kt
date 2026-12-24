@@ -1,10 +1,10 @@
 package example.nucleus.data.account
 
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import example.nucleus.network.AppHttpClient
 import example.nucleus.platform.AppPaths
-import com.metrolist.innertube.utils.parseCookieString
-import com.metrolist.innertube.utils.sha1
+import example.nucleus.innertube.utils.parseCookieString
+import example.nucleus.innertube.utils.sha1
 import io.github.aakira.napier.Napier
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences

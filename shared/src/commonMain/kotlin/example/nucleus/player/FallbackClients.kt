@@ -1,6 +1,6 @@
 package example.nucleus.player
 
-import com.metrolist.innertube.models.YouTubeClient
+import example.nucleus.innertube.models.YouTubeClient
 
 object FallbackClients {
     // Fast-path preference only. A failed/unplayable VISIONOS response must not

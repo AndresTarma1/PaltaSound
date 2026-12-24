@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.models.MediaMetadata
-import com.metrolist.innertube.models.Artist
+import example.nucleus.innertube.models.Artist
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.context.isBrowsableArtistId

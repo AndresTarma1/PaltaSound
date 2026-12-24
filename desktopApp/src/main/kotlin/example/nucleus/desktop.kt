@@ -70,7 +70,7 @@ import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
 import example.nucleus.ui.components.glass.rememberLiquidGlassControlStyle
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.AccountInfo
+import example.nucleus.innertube.models.AccountInfo
 import dev.nucleusframework.tray.Tray
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.glass.hazeGlass

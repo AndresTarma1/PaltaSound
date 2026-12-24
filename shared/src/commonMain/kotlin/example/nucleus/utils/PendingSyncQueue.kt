@@ -2,7 +2,7 @@ package example.nucleus.utils
 
 import example.nucleus.data.account.AccountManager
 import example.nucleus.data.repository.UserPreferencesRepository
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

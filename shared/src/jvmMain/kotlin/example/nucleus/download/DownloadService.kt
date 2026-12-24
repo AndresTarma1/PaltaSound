@@ -2,7 +2,7 @@ package example.nucleus.download
 
 import example.nucleus.db.DatabaseDao
 import example.nucleus.player.AudioStreamResolver
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 

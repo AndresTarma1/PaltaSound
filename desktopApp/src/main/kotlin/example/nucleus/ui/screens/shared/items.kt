@@ -3,7 +3,7 @@ package example.nucleus.ui.screens.shared
 import androidx.compose.foundation.background
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +30,13 @@ import example.nucleus.ui.components.context.SongContextMenuPopup
 import example.nucleus.ui.components.dialogs.ArtistsModal
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.EpisodeItem
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.PodcastItem
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.ArtistItem
+import example.nucleus.innertube.models.EpisodeItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PodcastItem
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.models.YTItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.item_album
 import example.nucleus.generated.resources.item_artist
@@ -272,6 +272,8 @@ fun AlbumGridItem(
                 onShuffle = {
                     onShuffle(item)
                 }
+            ,
+                queueTarget = item,
             )
         }
     )
@@ -320,6 +322,8 @@ fun PlaylistGridItem(
                 onShuffle = {
                     onShuffle(item)
                 }
+            ,
+                queueTarget = item,
             )
         }
     )
@@ -375,7 +379,8 @@ fun PodcastGridItem(
                 isPlaylist = true,
                 onOpen = { onClick(item) },
                 onPlay = { onClick(item) },
-                onShuffle = { onClick(item) }
+                onShuffle = { onClick(item) },
+                queueTarget = item,
             )
         }
     )

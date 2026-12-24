@@ -3,7 +3,7 @@ package example.nucleus.player
 import example.nucleus.data.repository.AudioQuality
 import example.nucleus.platform.findExecutableOnPath
 import example.nucleus.utils.cipher.PoTokenManager
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -312,7 +312,7 @@ object YtDlpResolver {
      * `.google.com`. Se cachea hasta que la cookie cambia. Devuelve null si no hay sesión activa.
      */
     private fun cookiesFile(): File? {
-        val cookie = com.metrolist.innertube.YouTube.cookie?.takeIf { it.isNotBlank() } ?: return null
+        val cookie = example.nucleus.innertube.YouTube.cookie?.takeIf { it.isNotBlank() } ?: return null
         cachedCookiesFile?.let { if (cachedCookieValue == cookie && it.exists()) return it }
         return try {
             val dir = File(example.nucleus.platform.AppPaths.tmpDir).apply { mkdirs() }

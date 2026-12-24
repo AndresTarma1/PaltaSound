@@ -301,7 +301,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val WINDOW_WIDTH = intPreferencesKey("window_width")
         val WINDOW_HEIGHT = intPreferencesKey("window_height")
         val WINDOW_MAXIMIZED = booleanPreferencesKey("window_maximized")
-        val QUEUE_LOCKED = booleanPreferencesKey("queue_locked")
         val SHOW_SONG_INFO_PANEL = booleanPreferencesKey("show_song_info_panel")
         val EQUALIZER_BANDS = stringPreferencesKey("equalizer_bands")
         val THEME_PALETTE = stringPreferencesKey("theme_palette")
@@ -368,6 +367,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val LOG_VERBOSE = booleanPreferencesKey("log_verbose")
         val SABR_ENABLED = booleanPreferencesKey("sabr_enabled")
         val HIDE_VIDEO_SONGS = booleanPreferencesKey("hide_video_songs")
+        val AUTOPLAY_ENABLED = booleanPreferencesKey("autoplay_enabled")
         val SONG_VIDEO_ENABLED = booleanPreferencesKey("song_video_enabled")
         val SONG_VIDEO_WINDOW_MODE = stringPreferencesKey("song_video_window_mode")
         val SONG_VIDEO_QUALITY = stringPreferencesKey("song_video_quality")
@@ -850,6 +850,13 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
      */
     val hideVideoSongs: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.HIDE_VIDEO_SONGS] ?: false }
 
+    /** Reproducción automática: añade sugerencias/autoplay al final de la cola. */
+    val autoplayEnabled: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.AUTOPLAY_ENABLED] ?: true }
+
+    suspend fun setAutoplayEnabled(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.AUTOPLAY_ENABLED] = enabled }
+    }
+
     suspend fun setHideVideoSongs(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.HIDE_VIDEO_SONGS] = enabled }
     }
@@ -1173,7 +1180,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     val windowWidth: Flow<Int> = dataStore.data.map { it[PreferencesKeys.WINDOW_WIDTH] ?: 1200 }
     val windowHeight: Flow<Int> = dataStore.data.map { it[PreferencesKeys.WINDOW_HEIGHT] ?: 800 }
     val windowMaximized: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.WINDOW_MAXIMIZED] ?: false }
-    val queueLocked: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.QUEUE_LOCKED] ?: false }
     val showSongInfoPanel: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.SHOW_SONG_INFO_PANEL] ?: false }
 
     // Almacenamos 5 bandas separadas por coma, default a 0.0
@@ -1264,10 +1270,6 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 it[PreferencesKeys.WINDOW_HEIGHT] = height
             }
         }
-    }
-
-    suspend fun setQueueLocked(locked: Boolean) {
-        dataStore.edit { it[PreferencesKeys.QUEUE_LOCKED] = locked }
     }
 
     suspend fun setShowSongInfoPanel(enabled: Boolean) {

@@ -1,7 +1,7 @@
 package example.nucleus.selftest
 
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.data.AppDirs
 import example.nucleus.data.repository.SongRepository
 import example.nucleus.data.repository.UserPreferencesRepository

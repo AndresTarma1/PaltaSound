@@ -33,7 +33,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import com.metrolist.innertube.models.MediaInfo
+import example.nucleus.innertube.models.MediaInfo
 import example.nucleus.canvas.CanvasMedia
 import example.nucleus.canvas.CanvasRepository
 import example.nucleus.generated.resources.*

@@ -2,8 +2,8 @@ package example.nucleus.player
 
 import example.nucleus.network.AppHttpClient
 import example.nucleus.utils.cipher.CipherDeobfuscator
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.response.PlayerResponse
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.response.PlayerResponse
 import io.github.aakira.napier.Napier
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get

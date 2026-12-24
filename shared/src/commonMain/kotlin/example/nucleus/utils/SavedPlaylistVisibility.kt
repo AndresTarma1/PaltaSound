@@ -1,6 +1,6 @@
 package example.nucleus.utils
 
-import com.metrolist.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PlaylistItem
 
 /**
  * Las playlists privadas guardadas localmente solo se muestran cuando hay sesión

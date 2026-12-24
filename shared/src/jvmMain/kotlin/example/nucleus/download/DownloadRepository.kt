@@ -9,8 +9,8 @@ import example.nucleus.player.AudioStreamResolver
 import example.nucleus.player.PlaybackData
 import example.nucleus.player.YTPlayerutils
 import example.nucleus.player.YtDlpResolver
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

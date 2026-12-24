@@ -28,8 +28,9 @@ import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.models.WatchEndpoint
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.models.YTItem
+import example.nucleus.innertube.models.WatchEndpoint
 import kotlinx.coroutines.launch
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
@@ -235,7 +236,10 @@ fun CollectionContextMenuPopup(
     onGoToArtist: (() -> Unit)? = null,
     onRemoveFromLibrary: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
+    queueTarget: YTItem? = null,
 ) {
+    val queueCallbacks = rememberCollectionQueueCallbacks(queueTarget, title)
+    val autoRadio = rememberCollectionRadioCallback(queueTarget)
     ContextMenuPopup(expanded = expanded, onDismiss = onDismiss) {
         CollectionContextMenuContent(
             title = title,
@@ -244,7 +248,7 @@ fun CollectionContextMenuPopup(
             onOpen = { onOpen(); onDismiss() },
             onPlay = onPlay.withDismiss(onDismiss),
             onShuffle = onShuffle.withDismiss(onDismiss),
-            onRadio = onRadio.withDismiss(onDismiss),
+            onRadio = (onRadio ?: autoRadio).withDismiss(onDismiss),
             onToggleSave = onToggleSave.withDismiss(onDismiss),
             isSaved = isSaved,
             onShare = onShare.withDismiss(onDismiss),
@@ -252,6 +256,8 @@ fun CollectionContextMenuPopup(
             onGoToArtist = onGoToArtist.withDismiss(onDismiss),
             onRemoveFromLibrary = onRemoveFromLibrary.withDismiss(onDismiss),
             onExport = onExport?.withDismiss(onDismiss),
+            onPlayNext = queueCallbacks?.onPlayNext?.withDismiss(onDismiss),
+            onAddToQueue = queueCallbacks?.onAddToQueue?.withDismiss(onDismiss),
         )
     }
 }
@@ -270,7 +276,10 @@ fun ArtistContextMenuPopup(
     onToggleSave: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     onRemoveFromLibrary: (() -> Unit)? = null,
+    queueTarget: YTItem? = null,
 ) {
+    val queueCallbacks = rememberCollectionQueueCallbacks(queueTarget, title)
+    val autoRadio = rememberCollectionRadioCallback(queueTarget)
     ContextMenuPopup(expanded = expanded, onDismiss = onDismiss) {
         ArtistContextMenuContent(
             title = title,
@@ -278,10 +287,12 @@ fun ArtistContextMenuPopup(
             onOpen = { onOpen(); onDismiss() },
             onPlay = onPlay.withDismiss(onDismiss),
             onShuffle = onShuffle.withDismiss(onDismiss),
-            onRadio = onRadio.withDismiss(onDismiss),
+            onRadio = (onRadio ?: autoRadio).withDismiss(onDismiss),
             onToggleSave = onToggleSave.withDismiss(onDismiss),
             onShare = onShare.withDismiss(onDismiss),
             onRemoveFromLibrary = onRemoveFromLibrary.withDismiss(onDismiss),
+            onPlayNext = queueCallbacks?.onPlayNext?.withDismiss(onDismiss),
+            onAddToQueue = queueCallbacks?.onAddToQueue?.withDismiss(onDismiss),
         )
     }
 }

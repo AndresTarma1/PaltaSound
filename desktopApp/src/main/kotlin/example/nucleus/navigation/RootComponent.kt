@@ -47,9 +47,12 @@ class RootComponent(
 
     fun navigateTo(config: ScreenConfig) {
         navigation.navigate { stack ->
-            // Apila de verdad (A → B → A conserva el historial para volver),
-            // solo evita el duplicado consecutivo y topa la pila.
-            val pushed = if (stack.lastOrNull() == config) stack else stack + config
+            if (stack.lastOrNull() == config) return@navigate stack
+            // Decompose exige configuraciones únicas en la pila. Si ya existe
+            // (p. ej. Album → Artist → mismo Album), se mueve al tope en vez
+            // de duplicarla: conserva el historial intermedio al volver.
+            val deduped = stack.filterNot { it == config }
+            val pushed = deduped + config
             if (pushed.size > MAX_STACK_SIZE) pushed.drop(pushed.size - MAX_STACK_SIZE) else pushed
         }
     }

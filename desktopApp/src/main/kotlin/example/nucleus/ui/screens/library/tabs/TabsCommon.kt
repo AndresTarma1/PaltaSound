@@ -59,7 +59,7 @@ import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.YTItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.ui.themes.contentSpring
@@ -194,11 +194,15 @@ internal fun LibraryEmptyState(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     ExpressiveEmptyState(
         icon = icon,
         title = title,
         subtitle = subtitle,
+        actionLabel = actionLabel,
+        onAction = onAction,
     )
 }
 
@@ -213,6 +217,8 @@ internal fun LibraryEmptyWithHeader(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -222,7 +228,7 @@ internal fun LibraryEmptyWithHeader(
         ) {
             item(key = "library_header") { header() }
             item(key = "library_empty") {
-                LibraryEmptyState(icon = icon, title = title, subtitle = subtitle)
+                LibraryEmptyState(icon = icon, title = title, subtitle = subtitle, actionLabel = actionLabel, onAction = onAction)
             }
         }
     }

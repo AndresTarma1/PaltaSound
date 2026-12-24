@@ -92,13 +92,13 @@ import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import kotlinx.coroutines.launch
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.EpisodeItem
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.PodcastItem
-import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.ArtistItem
+import example.nucleus.innertube.models.EpisodeItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PodcastItem
+import example.nucleus.innertube.models.SongItem
+import example.nucleus.innertube.models.YTItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -303,6 +303,7 @@ fun YoutubeListItem(
                 onRadio = onRadio?.let { radio -> { radio(item) } },
                 onShare = onShare?.let { share -> { share(item) } },
                 onRemoveFromLibrary = onRemoveCollection?.let { rm -> { rm(item) } },
+                queueTarget = item,
             )
         } else if (item is AlbumItem || item is PlaylistItem || item is PodcastItem) {
             val playlistsViewModel = LocalPlaylistsViewModel.current
@@ -329,7 +330,8 @@ fun YoutubeListItem(
                     exportPlaylistWithFeedback(scope, snackbar) { onResult ->
                         playlistsViewModel.exportPlaylist(item.id, onResult)
                     }
-                }) else null
+                }) else null,
+                queueTarget = item,
             )
         }
     }

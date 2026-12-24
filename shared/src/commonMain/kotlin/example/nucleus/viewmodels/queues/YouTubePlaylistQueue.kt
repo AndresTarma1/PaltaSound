@@ -1,7 +1,7 @@
 package example.nucleus.viewmodels.queues
 
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 

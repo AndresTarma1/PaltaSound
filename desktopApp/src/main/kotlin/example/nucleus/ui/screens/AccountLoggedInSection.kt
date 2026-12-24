@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.navigation.ScreenConfig
-import com.metrolist.innertube.YouTube
+import example.nucleus.innertube.YouTube
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.glass.LocalContentHaze
 import example.nucleus.ui.components.glass.LocalLiquidGlass
@@ -65,7 +65,7 @@ import example.nucleus.utils.LocalPlayerViewModel
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.viewmodels.AccountState
 import example.nucleus.viewmodels.AccountManagerViewModel
-import com.metrolist.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PlaylistItem
 import example.nucleus.data.account.BrowserCookieExtractor
 import example.nucleus.data.account.BrowserLoginHelper
 import example.nucleus.data.account.BrowserProfile
@@ -108,7 +108,7 @@ fun LoggedInSection(
 
 
 @Composable
-private fun AccountProfileHeader(accountInfo: com.metrolist.innertube.models.AccountInfo) {
+private fun AccountProfileHeader(accountInfo: example.nucleus.innertube.models.AccountInfo) {
     val cookiePath = ""
     val cookieSize = 0L
 

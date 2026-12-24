@@ -5,9 +5,9 @@ import example.nucleus.data.account.AccountManager
 import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.db.DatabaseDao
 import example.nucleus.utils.SyncUtils
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.AccountInfo
-import com.metrolist.innertube.models.PlaylistItem
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.AccountInfo
+import example.nucleus.innertube.models.PlaylistItem
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

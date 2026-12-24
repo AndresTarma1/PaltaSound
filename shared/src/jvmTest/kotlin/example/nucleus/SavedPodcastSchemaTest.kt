@@ -1,8 +1,8 @@
 package example.nucleus
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.PodcastItem
+import example.nucleus.innertube.models.Artist
+import example.nucleus.innertube.models.PodcastItem
 import example.nucleus.data.local.DatabaseDriverFactory
 import example.nucleus.db.MusicPlayerDatabase
 import example.nucleus.data.repository.PodcastRepository

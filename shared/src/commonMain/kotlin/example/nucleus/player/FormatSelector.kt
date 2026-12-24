@@ -1,7 +1,7 @@
 package example.nucleus.player
 
 import example.nucleus.data.repository.AudioQuality
-import com.metrolist.innertube.models.response.PlayerResponse
+import example.nucleus.innertube.models.response.PlayerResponse
 
 object FormatSelector {
     fun findFormat(

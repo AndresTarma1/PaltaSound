@@ -1,7 +1,7 @@
 package example.nucleus.utils
 
 import example.nucleus.player.YTPlayerutils
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

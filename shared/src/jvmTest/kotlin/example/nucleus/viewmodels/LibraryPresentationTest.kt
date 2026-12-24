@@ -1,7 +1,7 @@
 package example.nucleus.viewmodels
 
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.PlaylistItem
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals

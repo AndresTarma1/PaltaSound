@@ -1,10 +1,10 @@
 package example.nucleus.viewmodels
 
-import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.PlaylistItem
-import com.metrolist.innertube.models.PodcastItem
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.AlbumItem
+import example.nucleus.innertube.models.ArtistItem
+import example.nucleus.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PodcastItem
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

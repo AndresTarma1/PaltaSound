@@ -367,9 +367,12 @@ fun WideNavigationRail(
                         horizontalArrangement = if (isExpanded) Arrangement.Start else Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val expandStateDescription = stringResource(
+                            if (isExpanded) Res.string.state_expanded else Res.string.state_collapsed
+                        )
                         PButtonIcon(
                             modifier = Modifier.semantics {
-                                stateDescription = if (isExpanded) "Expanded" else "Collapsed"
+                                stateDescription = expandStateDescription
                             },
                             onClick = {
                                 scope.launch {
@@ -462,10 +465,13 @@ fun WideNavigationRail(
             containerColor = if (blurState != null) Color.Transparent else railFallbackContainer(),
         ),
         header = {
+            val expandStateDescription = stringResource(
+                if (isExpanded) Res.string.state_expanded else Res.string.state_collapsed
+            )
             PButtonIcon(
                 modifier =
                     Modifier.padding(start = 24.dp).semantics {
-                        stateDescription = if (isExpanded) "Expanded" else "Collapsed"
+                        stateDescription = expandStateDescription
                     },
                 onClick = {
                     scope.launch {

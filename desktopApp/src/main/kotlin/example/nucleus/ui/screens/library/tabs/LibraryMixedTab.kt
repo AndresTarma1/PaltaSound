@@ -35,7 +35,7 @@ import example.nucleus.ui.screens.shared.radioArtistItem
 import example.nucleus.ui.screens.shared.playArtistItem
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.utils.LocalPlayerViewModel
-import com.metrolist.innertube.models.PlaylistItem
+import example.nucleus.innertube.models.PlaylistItem
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.MediaGridItem
 import example.nucleus.ui.components.exportPlaylistWithFeedback
@@ -49,8 +49,8 @@ import example.nucleus.utils.LocalSnackbarScope
 import example.nucleus.viewmodels.YtmLibraryState
 import example.nucleus.viewmodels.LibrarySortOrder
 import example.nucleus.viewmodels.PlayerViewModel
-import com.metrolist.innertube.models.WatchEndpoint
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.WatchEndpoint
+import example.nucleus.innertube.models.YTItem
 import example.nucleus.ui.utils.circleAwareShape
 import org.koin.compose.koinInject
 

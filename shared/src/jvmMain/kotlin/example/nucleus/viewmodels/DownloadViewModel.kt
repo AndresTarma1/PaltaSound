@@ -12,7 +12,7 @@ import example.nucleus.download.DownloadService
 
 import example.nucleus.download.DownloadState
 
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import kotlinx.coroutines.Dispatchers
 
 import kotlinx.coroutines.flow.MutableStateFlow

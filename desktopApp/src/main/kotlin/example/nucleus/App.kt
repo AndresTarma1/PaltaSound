@@ -25,7 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import com.metrolist.innertube.models.YTItem
+import example.nucleus.innertube.models.YTItem
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
@@ -55,9 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.AccountInfo
-import com.metrolist.innertube.models.YouTubeLocale
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.models.AccountInfo
+import example.nucleus.innertube.models.YouTubeLocale
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.nucleusframework.aot.runtime.AotRuntime
@@ -307,22 +307,6 @@ fun NucleusApplicationScope.App(
             }
         }
     }
-
-    // <-------- Deshabilitado hasta nuevo aviso y crear un player flotante ------> //
-//    val hotkeyManager: GlobalHotkeyManager = koinInject()
-//    val overlayEnabled by remember(userPreferences) { userPreferences.overlayHotkeyEnabled }.collectAsState(true)
-//    val overlayCode by remember(userPreferences) { userPreferences.overlayHotkeyCode }.collectAsState(0)
-//    val overlayMods by remember(userPreferences) { userPreferences.overlayHotkeyMods }.collectAsState(0)
-
-//    LaunchedEffect(overlayEnabled, overlayCode, overlayMods) {
-//        // jnativehook (hook nativo global) solo se registra cuando el overlay está activado:
-//        // si está desactivado, no cargamos su DLL ni el hook del sistema. En training tampoco:
-//        // un hook global de teclado en CI no aporta nada al perfilado y mete clases nativas.
-//        val hotkeysLive = overlayEnabled && !AotRuntime.isTraining()
-//        if (hotkeysLive) hotkeyManager.start() else hotkeyManager.stop()
-//        hotkeyManager.setEnabled(hotkeysLive)
-//        hotkeyManager.updateCombo(HotkeyCombo.fromPrefs(overlayCode, overlayMods))
-//    }
 
     val syncUtils: SyncUtils = koinInject()
     val themeConfigRepository: ThemeConfigRepository = koinInject()

@@ -563,29 +563,10 @@ fun NavigationDesktop(
                                         // redondeada sobre la foto).
                                         RectangleShape
                                     } else if (dimens.surfaceCorner > 0.dp && navigationRailStyle != NavigationRailStyle.COMPACT) {
-                                        val roundedFullContent =
-                                            if (isQueueVisible) dimens.surfaceCorner else 0.dp
-                                        val corner = dimens.surfaceCorner
-                                        RoundedCornerShape(
-                                            topStart = when (railPosition) {
-                                                NavigationRailPosition.LEFT, NavigationRailPosition.BOTTOM -> corner
-                                                else -> 0.dp
-                                            },
-                                            bottomStart = when (railPosition) {
-                                                NavigationRailPosition.LEFT, NavigationRailPosition.TOP -> corner
-                                                else -> 0.dp
-                                            },
-                                            topEnd = when (railPosition) {
-                                                NavigationRailPosition.RIGHT -> corner
-                                                NavigationRailPosition.BOTTOM -> roundedFullContent
-                                                NavigationRailPosition.TOP -> 0.dp
-                                                else -> roundedFullContent
-                                            },
-                                            bottomEnd = when (railPosition) {
-                                                NavigationRailPosition.RIGHT -> corner
-                                                else -> roundedFullContent
-                                            },
-                                        )
+                                        // Isla de contenido: las cuatro esquinas redondean igual,
+                                        // sin importar dónde esté el rail (antes el lado opuesto
+                                        // al rail quedaba recto).
+                                        RoundedCornerShape(dimens.surfaceCorner)
                                     } else {
                                         RectangleShape
                                     }
@@ -641,7 +622,7 @@ fun NavigationDesktop(
                                                 Surface(
                                                     modifier = Modifier.fillMaxSize(),
                                                     shape = contentShape,
-                                                    color = if (LocalIsSolidBackground.current) {
+                                                    color = if (LocalIsSolidBackground.current && !LocalAppBackdrop.current.active) {
                                                         MaterialTheme.colorScheme.background
                                                     } else {
                                                         Color.Transparent
@@ -770,7 +751,6 @@ fun NavigationDesktop(
                                                     } else {
                                                         PlaybackQueuePanel(
                                                             state = playerState,
-                                                            onDismiss = { isQueueVisible = false },
                                                             modifier = Modifier
                                                                 .fillMaxHeight()
                                                                 .width(queueWidth)
@@ -811,7 +791,6 @@ fun NavigationDesktop(
                                                     } else {
                                                         PlaybackQueuePanel(
                                                             state = playerState,
-                                                            onDismiss = { isQueueVisible = false },
                                                             modifier = Modifier
                                                                 .align(Alignment.CenterEnd)
                                                                 .fillMaxHeight()

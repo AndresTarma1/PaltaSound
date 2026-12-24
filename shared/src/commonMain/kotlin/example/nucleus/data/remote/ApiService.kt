@@ -1,13 +1,13 @@
 package example.nucleus.data.remote
 
-import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.pages.AlbumPage
-import com.metrolist.innertube.pages.ArtistPage
-import com.metrolist.innertube.pages.HomePage
-import com.metrolist.innertube.pages.LibraryPage
-import com.metrolist.innertube.pages.PlaylistPage
-import com.metrolist.innertube.pages.SearchResult
-import com.metrolist.innertube.pages.SearchSummaryPage
+import example.nucleus.innertube.YouTube
+import example.nucleus.innertube.pages.AlbumPage
+import example.nucleus.innertube.pages.ArtistPage
+import example.nucleus.innertube.pages.HomePage
+import example.nucleus.innertube.pages.LibraryPage
+import example.nucleus.innertube.pages.PlaylistPage
+import example.nucleus.innertube.pages.SearchResult
+import example.nucleus.innertube.pages.SearchSummaryPage
 
 /**
  * Capa de abstracción sobre la API de YouTube (innertube).
@@ -43,7 +43,7 @@ class ApiService {
         return YouTube.searchSummary(query)
     }
 
-    suspend fun searchSuggestions(query: String): Result<com.metrolist.innertube.models.SearchSuggestions> {
+    suspend fun searchSuggestions(query: String): Result<example.nucleus.innertube.models.SearchSuggestions> {
         return YouTube.searchSuggestions(query)
     }
 

@@ -53,6 +53,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -86,7 +87,7 @@ import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.ui.themes.mediaItemTitle
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.utils.LocalPlaylistsViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.jewel.foundation.modifier.onHover
@@ -105,6 +106,7 @@ inline fun ListItem(
     isSelected: Boolean? = false,
     isActive: Boolean = false,
     isAvailable: Boolean = true,
+    includeRowPadding: Boolean = true,
 ) {
     val compact = LocalUiDensity.current == UiDensity.COMPACT
     val rowHeight = if (compact) 60.dp else ListItemHeight
@@ -112,7 +114,7 @@ inline fun ListItem(
     val rowShape = AppShapes.medium
     val rowModifier = modifier
         .height(rowHeight)
-        .padding(horizontal = rowHorizontalPadding)
+        .then(if (includeRowPadding) Modifier.padding(horizontal = rowHorizontalPadding) else Modifier)
         .clip(rowShape)
         .then(
             when {
@@ -340,6 +342,7 @@ fun ListItem(
     trailingContent: @Composable RowScope.() -> Unit = {},
     isSelected: Boolean? = false,
     isActive: Boolean = false,
+    includeRowPadding: Boolean = true,
 ) = ListItem(
     title = title,
     subtitle = {
@@ -359,7 +362,8 @@ fun ListItem(
     trailingContent = trailingContent,
     modifier = modifier,
     isSelected = isSelected,
-    isActive = isActive
+    isActive = isActive,
+    includeRowPadding = includeRowPadding
 )
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -379,6 +383,7 @@ internal fun SongListItem(
     onAddToPlaylist: (() -> Unit)? = null,
     isAddingToPlaylist: Boolean = false,
     dragHandleModifier: Modifier? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val downloadViewModel = LocalDownloadViewModel.current
@@ -390,6 +395,9 @@ internal fun SongListItem(
     val thumbSize = if (compact) 46.dp else ListThumbnailSize
     val thumbCorner = if (compact) 10.dp else ThumbnailCornerRadius
     val albumIndexWidth = if (compact) 32.dp else 36.dp
+    val rowHeight = if (compact) 60.dp else ListItemHeight
+    val rowHorizontalPadding = if (compact) 6.dp else 8.dp
+    val rowShape = AppShapes.medium
 
     var isHovered by remember { mutableStateOf(false) }
     var showContextMenu by remember { mutableStateOf(false) }
@@ -398,8 +406,10 @@ internal fun SongListItem(
         BoxForContainerContextMenuItem(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = rowHorizontalPadding)
+                .height(rowHeight)
                 .desktopInteractiveSurface(
-                    shape = MaterialTheme.shapes.small,
+                    shape = rowShape,
                     showHandCursor = false,
                     scaleOnHover = false,
                 ),
@@ -415,6 +425,7 @@ internal fun SongListItem(
                     .clickable(enabled = selectionMode) { onSelectionChange?.invoke(!isSelected) }
             ) {
                 ListItem(
+                    includeRowPadding = false,
                     title = song.title,
                     subtitle = song.artists.joinToString(", ") { it.name }.ifEmpty { stringResource(Res.string.unknown_artist) },
                     badges = {
@@ -454,6 +465,7 @@ internal fun SongListItem(
                         Box(
                             modifier = Modifier.width(thumbSize)
                                 .pointerHoverIcon(PointerIcon.Hand)
+                                .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
                                 .clickable { onPlay() },
                             contentAlignment = Alignment.Center
                         ) {
@@ -515,53 +527,61 @@ internal fun SongListItem(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.End
                         ) {
-                            if (isHovered && !selectionMode) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    LikeToggle(
-                                        liked = liked,
-                                        onToggle = { playerViewModel.toggleLikeForSong(song) },
-                                    )
-                                    if (onAddToPlaylist != null) {
-                                        if (isAddingToPlaylist) {
-                                            Box(
-                                                modifier = Modifier.size(36.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(18.dp),
-                                                    strokeWidth = 2.dp,
+                            // La carátula conserva el foco al reproducir. Si el
+                            // puntero sale de la fila, los controles de hover
+                            // desaparecen; reservarles el mismo ancho evita que
+                            // el texto se recoloque al cambiar el hover/foco.
+                            Box(modifier = Modifier.width(if (selectionMode) 0.dp else 76.dp)) {
+                                if (isHovered && !selectionMode) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        LikeToggle(
+                                            liked = liked,
+                                            onToggle = { playerViewModel.toggleLikeForSong(song) },
+                                        )
+                                        if (onAddToPlaylist != null) {
+                                            if (isAddingToPlaylist) {
+                                                Box(
+                                                    modifier = Modifier.size(36.dp),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    CircularProgressIndicator(
+                                                        modifier = Modifier.size(18.dp),
+                                                        strokeWidth = 2.dp,
+                                                    )
+                                                }
+                                            } else {
+                                                PButtonItemAction(
+                                                    onClick = onAddToPlaylist,
+                                                    imageVector = Icons.Default.Add,
+                                                    contentDescription = stringResource(Res.string.playlist_add_suggestion),
+                                                    modifier = menuButtonModifier,
+                                                    size = 36.dp,
+                                                    iconSize = 20.dp,
                                                 )
                                             }
                                         } else {
                                             PButtonItemAction(
-                                                onClick = onAddToPlaylist,
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = stringResource(Res.string.playlist_add_suggestion),
+                                                onClick = openMenuFromButton,
+                                                imageVector = Icons.Default.MoreVert,
+                                                contentDescription = stringResource(Res.string.options),
                                                 modifier = menuButtonModifier,
                                                 size = 36.dp,
                                                 iconSize = 20.dp,
                                             )
                                         }
-                                    } else {
-                                        PButtonItemAction(
-                                            onClick = openMenuFromButton,
-                                            imageVector = Icons.Default.MoreVert,
-                                            contentDescription = stringResource(Res.string.options),
-                                            modifier = menuButtonModifier,
-                                            size = 36.dp,
-                                            iconSize = 20.dp,
-                                        )
                                     }
                                 }
                             }
 
+                            Box(modifier = Modifier.width(48.dp), contentAlignment = Alignment.Center) {
                                 if (selectionMode || isHovered) {
                                     Checkbox(
                                         checked = isSelected,
-                                        onCheckedChange = { onSelectionChange?.invoke(it) }
+                                        onCheckedChange = { onSelectionChange?.invoke(it) },
+                                        modifier = Modifier.onFocusChanged { onFocusChange?.invoke(it.isFocused) },
                                     )
                                 } else {
                                     Text(
@@ -574,7 +594,7 @@ internal fun SongListItem(
                                         modifier = Modifier.width(44.dp)
                                     )
                                 }
-
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

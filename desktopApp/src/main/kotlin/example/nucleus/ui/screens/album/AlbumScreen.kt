@@ -30,7 +30,7 @@ import example.nucleus.ui.helpers.CollectionPreviewStore
 import example.nucleus.ui.screens.shared.CollectionLoadingLayout
 import example.nucleus.viewmodels.AlbumState
 import example.nucleus.viewmodels.AlbumManagerViewModel
-import com.metrolist.innertube.models.SongItem
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
