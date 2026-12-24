@@ -296,6 +296,24 @@ class PlaylistRepository(
         database.accountSyncedQueries.clearPrivatePlaylist(id)
     }
 
+    /**
+     * Elimina de la copia local una playlist que YouTube confirmó que ya no existe.
+     * No borra canciones descargadas ni playlists locales (LOCAL_); solo su fila
+     * sincronizada, el marcador de guardada y la caché de canciones asociada.
+     */
+    suspend fun removeUnavailableRemotePlaylist(playlistId: String, browseId: String?) =
+        withContext(Dispatchers.IO) {
+            val relatedIds = listOfNotNull(playlistId, browseId?.takeIf { it != playlistId })
+            database.transaction {
+                relatedIds.forEach { id ->
+                    database.playlistQueries.deletePlaylist(id)
+                    database.savedPlaylistQueries.delete(id)
+                    database.playlistSongMapQueries.deletePlaylistSongMapsByPlaylist(id)
+                    database.accountSyncedQueries.clearPrivatePlaylist(id)
+                }
+            }
+        }
+
     suspend fun savePlaylistWithSongs(playlist: PlaylistItem, songs: List<SongItem>) = withContext(Dispatchers.IO) {
         database.transaction {
             val existing = database.savedPlaylistQueries.selectById(playlist.id).executeAsOneOrNull()

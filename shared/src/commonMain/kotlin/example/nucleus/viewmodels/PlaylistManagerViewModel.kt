@@ -326,7 +326,7 @@ class PlaylistManagerViewModel(
                     // no debe dejar la pantalla en Loading para siempre.
                     if (page.playlist.title.isBlank() && page.songs.isEmpty()) {
                         _uiState.value = PlaylistState.Error(
-                            "No se pudo cargar la playlist. Puede ser privada o necesitar iniciar sesión."
+                            "No se pudo cargar la playlist. Puede haber sido eliminada, ser privada o necesitar iniciar sesión."
                         )
                         return@onSuccess
                     }

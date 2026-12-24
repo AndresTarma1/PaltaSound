@@ -11,6 +11,7 @@ import example.nucleus.models.toMediaMetadata
 import example.nucleus.innertube.YouTube
 import example.nucleus.innertube.models.PlaylistItem
 import example.nucleus.innertube.utils.completed
+import example.nucleus.innertube.utils.completedStrict
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -295,21 +296,21 @@ class SyncUtils(
         updateState { copy(playlists = SyncStatus.Syncing, currentOperation = "Syncing saved playlists") }
 
         try {
-            val remotePlaylists = YouTube.library("FEmusic_liked_playlists")
-                .completed()
+            val remotePage = YouTube.library("FEmusic_liked_playlists")
+                .completedStrict()
                 .getOrThrow()
-                .items
+            val remotePlaylists = remotePage.items
                 .filterIsInstance<PlaylistItem>()
                 .filterNot { it.id == "LM" || it.id == "SE" || it.title.isBlank() }
                 .reversed()
 
             if (!AccountManager.isLoggedIn) return@withContext
-            val localPlaylists = database.playlistsByNameAsc().first()
+            val localPlaylists = database.allPlaylists().first()
 
             remotePlaylists.forEach { playlist ->
                 ensureSessionActive()
                 try {
-                    val existing = localPlaylists.firstOrNull { it.browseId == playlist.id }
+                    val existing = localPlaylists.firstOrNull { it.browseId == playlist.id && !it.isLocal }
                     val entity = PlaylistEntity(
                         id = existing?.id ?: playlist.id,
                         name = playlist.title.ifBlank { existing?.name.orEmpty() },
@@ -333,6 +334,17 @@ class SyncUtils(
                     throw e
                 } catch (e: Exception) {
                     Napier.e("Failed to sync playlist ${playlist.title}", e)
+                }
+            }
+
+            // Solo reconcilia bajas cuando YouTube devolvió una lista completa y no
+            // vacía: una respuesta anómala o parcial nunca debe borrar copias locales.
+            if (remotePlaylists.isNotEmpty()) {
+                val remoteIds = remotePlaylists.mapTo(mutableSetOf()) { it.id }
+                localPlaylists.removedRemotePlaylists(remoteIds).forEach { stale ->
+                    ensureSessionActive()
+                    playlistRepository.removeUnavailableRemotePlaylist(stale.id, stale.browseId)
+                    Napier.i("Playlist eliminada en YouTube; se quita de la copia local: ${stale.browseId}")
                 }
             }
 

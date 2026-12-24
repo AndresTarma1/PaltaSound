@@ -58,7 +58,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.ExperimentalUuidApi
 import java.io.File
@@ -316,7 +315,6 @@ class LibraryViewModel(
     val sortedFilteredPodcasts = preparedLibrary.map { it.podcasts }
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private var lastYtmRefreshEpoch = 0L
     private val _isRefreshingYtm = MutableStateFlow(false)
     /** Refresco de fondo con datos en pantalla: no hay skeleton, solo revalida. */
     val isRefreshingYtm: StateFlow<Boolean> = _isRefreshingYtm.asStateFlow()
@@ -339,15 +337,12 @@ class LibraryViewModel(
             }?.launchIn(viewModelScope)
     }
 
-    private fun isYtmRefreshStale(now: Long = Clock.System.now().toEpochMilliseconds()) =
-        now - lastYtmRefreshEpoch >= LIBRARY_REFRESH_TTL_MILLIS
-
     /** Solicita la biblioteca remota al entrar en la pantalla Library. */
     fun ensureYtmLibraryLoaded() {
         ytmLibraryRequested = true
         if (loginState?.value != true) return
-        // Con datos frescos no se pega a red al re-entrar: TTL de 5 min.
-        if (_ytmState.value is YtmLibraryState.Success && !isYtmRefreshStale()) return
+        // Refresca en segundo plano aunque haya datos en pantalla: así una playlist
+        // borrada en YouTube desaparece al volver a Library sin reiniciar la app.
         loadYtmLibrary()
     }
 
@@ -399,7 +394,6 @@ class LibraryViewModel(
                     artists = ytmArtists,
                     podcasts = ytmPodcasts,
                 )
-                lastYtmRefreshEpoch = Clock.System.now().toEpochMilliseconds()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

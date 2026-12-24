@@ -77,6 +77,29 @@ suspend fun Result<LibraryPage>.completed(): Result<LibraryPage> = runCatching {
     )
 }
 
+/**
+ * Like [completed] but fails if any continuation page cannot be fetched, loops,
+ * or exceeds the safety limit. Deletion reconciliation uses this strict form so
+ * a partial response can never make local synced entries look deleted.
+ */
+@JvmName("completedStrictLibrary")
+suspend fun Result<LibraryPage>.completedStrict(): Result<LibraryPage> = runCatching {
+    val page = getOrThrow()
+    val items = page.items.toMutableList()
+    var continuation = page.continuation
+    val seenContinuations = mutableSetOf<String>()
+    var requestCount = 0
+    while (continuation != null) {
+        check(requestCount < 50) { "Library pagination exceeded the safety limit" }
+        check(seenContinuations.add(continuation)) { "Library pagination loop" }
+        requestCount++
+        val continuationPage = YouTube.libraryContinuation(continuation).getOrThrow()
+        items += continuationPage.items
+        continuation = continuationPage.continuation
+    }
+    LibraryPage(items = items, continuation = null)
+}
+
 fun ByteArray.toHex(): String = joinToString(separator = "") { eachByte -> "%02x".format(eachByte) }
 
 fun sha1(str: String): String = MessageDigest.getInstance("SHA-1").digest(str.toByteArray()).toHex()
