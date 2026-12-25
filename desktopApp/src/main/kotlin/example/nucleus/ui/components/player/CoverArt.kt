@@ -54,6 +54,8 @@ fun CoverArt(
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
     decodeSizePx: Int? = null,
     shape: Shape = AppShapes.small,
+    rightFadeColor: Color? = null,
+    leftFadeColor: Color? = null,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
 
@@ -114,6 +116,36 @@ fun CoverArt(
             if (videoActive && videoContent != null) {
                 videoContent()
             }
+            // Funde los bordes de la carátula hacia el halo de fuera para que no
+            // quede una línea dura en el borde del Canvas.
+            if (leftFadeColor != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.22f)
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to leftFadeColor,
+                                1f to Color.Transparent,
+                            ),
+                        ),
+                )
+            }
+            if (rightFadeColor != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.22f)
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                1f to rightFadeColor,
+                            ),
+                        ),
+                )
+            }
             overlayContent?.invoke(this)
         }
     }
@@ -138,6 +170,8 @@ internal fun NowPlayingCover(
     coverModifier: Modifier = Modifier,
     videoSong: MediaMetadata? = null,
     coverShape: Shape = AppShapes.small,
+    rightFadeColor: Color? = null,
+    leftFadeColor: Color? = null,
 ) {
     val videoViewModel: SongVideoViewModel = koinInject()
     val videoPlayerService: YouTubePlayerService = koinInject()
@@ -214,6 +248,8 @@ internal fun NowPlayingCover(
             overlayContent = coverVideoOverlay,
             decodeSizePx = artworkDecodeSize,
             shape = coverShape,
+            rightFadeColor = rightFadeColor,
+            leftFadeColor = leftFadeColor,
         )
         if (showReflection && !embeddedActive) {
             Spacer(Modifier.height(2.dp))

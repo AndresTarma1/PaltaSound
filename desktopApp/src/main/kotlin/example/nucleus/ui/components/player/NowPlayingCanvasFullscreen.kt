@@ -4,22 +4,36 @@ package example.nucleus.ui.components.player
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import example.nucleus.innertube.models.MediaInfo
@@ -28,6 +42,8 @@ import example.nucleus.navigation.ScreenConfig
 import example.nucleus.platform.Platform
 import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
+import example.nucleus.ui.themes.expressiveLayoutTween
+import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.SongVideoViewModel
@@ -35,15 +51,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.jewel.foundation.modifier.onHover
 import org.koin.compose.koinInject
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Variante "Canvas fullScreen":
- * - Portada: Canvas 1:1 centrado a toda altura con un halo que se desvanece
- *   hacia fuera de sus bordes y los controles superpuestos en el centro. Con
- *   vídeo integrado, el vídeo ocupa toda la ventana.
- * - Letras/Cola/Info: el Canvas (o vídeo) queda en el lateral izquierdo y su
- *   borde derecho se desvanece hacia fuera; el contenido normal va a la derecha.
- * El fondo es estático, sin repetir el Canvas ni usar el ambiente animado.
+ * - Portada: Canvas 1:1 centrado a toda altura con un halo estático que funde
+ *   ambos bordes (por dentro y por fuera) hacia el fondo, y los controles
+ *   superpuestos en el centro. Con vídeo integrado, el vídeo ocupa toda la ventana.
+ * - Letras/Cola/Info: el Canvas (o vídeo) se desliza al lateral izquierdo y su
+ *   borde derecho se funde hacia fuera; el contenido normal va a la derecha.
+ * El cambio de pestaña anima la posición y el tamaño del Canvas, y el fondo es
+ * estático, sin repetir el Canvas ni usar el ambiente animado.
  */
 @Composable
 internal fun NowPlayingCanvasFullscreenBody(
@@ -81,6 +100,35 @@ internal fun NowPlayingCanvasFullscreenBody(
     val videoActive = Platform.isWindows && song.isVideoSong && !song.isLive &&
         songVideoEnabled && embedded && embeddedSongId == song.id
 
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val motionSpec: FiniteAnimationSpec<Float> = if (animationsEnabled) {
+        expressiveLayoutTween()
+    } else {
+        snap()
+    }
+    val splitFrac = animateFloatAsState(
+        targetValue = if (hasPanel) 1f else 0f,
+        animationSpec = motionSpec,
+        label = "canvasFullscreenSplit",
+    )
+    val videoFrac = animateFloatAsState(
+        targetValue = if (videoActive) 1f else 0f,
+        animationSpec = motionSpec,
+        label = "canvasFullscreenVideo",
+    )
+    val fullscreenVideo = videoActive && !hasPanel
+
+    // Mantiene el último panel montado mientras se desvanece al volver a Portada.
+    var lastPanelTab by remember { mutableStateOf(NowPlayingTab.LYRICS) }
+    SideEffect { if (hasPanel) lastPanelTab = selectedTab }
+    val panelTab = if (hasPanel) selectedTab else lastPanelTab
+    val showPanel by remember(hasPanel) {
+        derivedStateOf { hasPanel || splitFrac.value > 0.001f }
+    }
+    val showCoverChrome by remember(hasPanel) {
+        derivedStateOf { !hasPanel || splitFrac.value < 0.999f }
+    }
+
     val controlsBlock: @Composable () -> Unit = {
         Column(
             modifier = Modifier
@@ -106,13 +154,13 @@ internal fun NowPlayingCanvasFullscreenBody(
         }
     }
 
-    val details: @Composable (Modifier) -> Unit = { modifier ->
+    val details: @Composable (Modifier, Boolean) -> Unit = { modifier, compact ->
         NowPlayingSongDetails(
             song = song,
             textAlign = TextAlign.Center,
             onNavigate = onNavigate,
             onCollapse = onCollapse,
-            compact = hasPanel,
+            compact = compact,
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp)
@@ -121,181 +169,246 @@ internal fun NowPlayingCanvasFullscreenBody(
         )
     }
 
+    val density = LocalDensity.current
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(background),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            if (!hasPanel) {
-                // Portada: el vídeo 16:9 ocupa toda la ventana; el Canvas 1:1 se
-                // centra a toda altura y el desvanecido sale hacia afuera de sus bordes.
-                val side = minOf(maxHeight, maxWidth).coerceAtLeast(1.dp)
-                if (!videoActive) {
-                    val maxWidthV = maxWidth.value.coerceAtLeast(1f)
-                    val sideV = side.value.coerceAtLeast(1f)
-                    val edge = ((maxWidthV - sideV) / 2f / maxWidthV).coerceIn(0f, 0.5f)
-                    val fade = 0.12f
-                    val fadeStops = if (edge > 0.001f) {
-                        arrayOf(
-                            0f to background,
-                            (edge - fade).coerceAtLeast(0f) to background,
-                            edge to glowColor,
-                            1f - edge to glowColor,
-                            (1f - edge + fade).coerceAtMost(1f) to background,
-                            1f to background,
+            val stageWidthPx = with(density) { maxWidth.toPx() }
+            val stageHeightPx = with(density) { maxHeight.toPx() }
+            val side = minOf(maxHeight, maxWidth).coerceAtLeast(1.dp)
+            val panelWidth = minOf(maxHeight, maxWidth * 0.56f).coerceAtLeast(1.dp)
+            val sidePx = min(stageWidthPx, stageHeightPx)
+            val panelWidthPx = min(stageHeightPx, stageWidthPx * 0.56f)
+
+            // Fondo estático: el halo sigue al Canvas durante el desplazamiento.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind {
+                        val rect = canvasStageRect(
+                            split = splitFrac.value,
+                            video = videoFrac.value,
+                            width = size.width,
+                            height = size.height,
                         )
-                    } else {
-                        arrayOf(0f to background, 1f to background)
-                    }
+                        drawRect(background)
+                        val band = size.width * 0.16f
+                        if (rect.left > 0.5f) {
+                            val start = (rect.left - band).coerceAtLeast(0f)
+                            if (rect.left - start > 0.5f) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(background, glowColor),
+                                        startX = start,
+                                        endX = rect.left,
+                                    ),
+                                    topLeft = Offset(start, 0f),
+                                    size = Size(rect.left - start, size.height),
+                                )
+                            }
+                        }
+                        if (rect.right < size.width - 0.5f) {
+                            val end = (rect.right + band).coerceAtMost(size.width)
+                            if (end - rect.right > 0.5f) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(glowColor, background),
+                                        startX = rect.right,
+                                        endX = end,
+                                    ),
+                                    topLeft = Offset(rect.right, 0f),
+                                    size = Size(end - rect.right, size.height),
+                                )
+                            }
+                        }
+                        if (rect.width > 0f && rect.height > 0f) {
+                            drawRect(
+                                color = glowColor,
+                                topLeft = Offset(rect.left, rect.top),
+                                size = Size(rect.width, rect.height),
+                            )
+                        }
+                    },
+            )
+
+            // El Canvas se coloca y redimensiona animando la fracción del layout.
+            val canvasMotion = Modifier.layout { measurable, constraints ->
+                val rect = canvasStageRect(
+                    split = splitFrac.value,
+                    video = videoFrac.value,
+                    width = constraints.maxWidth.toFloat(),
+                    height = constraints.maxHeight.toFloat(),
+                )
+                val width = rect.width.roundToInt().coerceAtLeast(1)
+                val height = rect.height.roundToInt().coerceAtLeast(1)
+                val placeable = measurable.measure(Constraints.fixed(width, height))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.placeRelative(rect.left.roundToInt(), rect.top.roundToInt())
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .zIndex(1f)
+                    .then(canvasMotion),
+            ) {
+                NowPlayingCover(
+                    url = song.thumbnailUrl,
+                    title = song.title,
+                    coverSize = side,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .heroCoverElement(
+                            song.id,
+                            sharedTransitionScope,
+                            animatedVisibilityScope,
+                            debugTag = "np-canvas-fullscreen",
+                        ),
+                    showShadow = false,
+                    showReflection = false,
+                    autoHide = autoHide,
+                    canvasUrl = canvasUrl,
+                    canvasPlaying = canvasPlaying,
+                    coverModifier = Modifier,
+                    videoSong = song,
+                    coverShape = RectangleShape,
+                    leftFadeColor = if (fullscreenVideo) null else glowColor,
+                    rightFadeColor = if (fullscreenVideo) null else glowColor,
+                )
+            }
+
+            // Controles centrales de Portada: acompañan al Canvas y se funden al abrir panel.
+            if (showCoverChrome) {
+                Box(
+                    modifier = Modifier
+                        .zIndex(2f)
+                        .then(canvasMotion)
+                        .graphicsLayer { alpha = (1f - splitFrac.value).coerceIn(0f, 1f) },
+                ) {
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Brush.horizontalGradient(*fadeStops)),
-                    )
-                }
-                Box(
-                    modifier = (if (videoActive) {
-                        Modifier.fillMaxSize()
-                    } else {
-                        Modifier
-                            .align(Alignment.Center)
-                            .size(side)
-                    }).zIndex(1f),
-                ) {
-                    NowPlayingCover(
-                        url = song.thumbnailUrl,
-                        title = song.title,
-                        coverSize = side,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .heroCoverElement(
-                                song.id,
-                                sharedTransitionScope,
-                                animatedVisibilityScope,
-                                debugTag = "np-canvas-fullscreen-cover",
-                            ),
-                        showShadow = false,
-                        showReflection = false,
-                        autoHide = autoHide,
-                        canvasUrl = canvasUrl,
-                        canvasPlaying = canvasPlaying,
-                        coverModifier = Modifier,
-                        videoSong = song,
-                        coverShape = RectangleShape,
-                    )
-                }
-                // Velo suave para leer los controles sobre el Canvas; se va con el chrome.
-                Box(
-                    modifier = (if (videoActive) {
-                        Modifier.matchParentSize()
-                    } else {
-                        Modifier
-                            .align(Alignment.Center)
-                            .size(side)
-                    }).background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.Black.copy(alpha = 0.42f),
-                                Color.Black.copy(alpha = 0.16f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ).autoHideChrome(autoHide, sink = 0.dp),
-                )
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .widthIn(max = controlsMaxWidth)
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    details(Modifier)
-                    controlsBlock()
-                }
-            } else {
-                // Letras/Cola/Info: Canvas a la izquierda desvaneciéndose a la derecha.
-                val leftWidth = minOf(maxHeight, maxWidth * 0.56f).coerceAtLeast(1.dp)
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .width(leftWidth)
-                            .fillMaxHeight()
-                            .zIndex(1f),
-                    ) {
-                        NowPlayingCover(
-                            url = song.thumbnailUrl,
-                            title = song.title,
-                            coverSize = leftWidth,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .heroCoverElement(
-                                    song.id,
-                                    sharedTransitionScope,
-                                    animatedVisibilityScope,
-                                    debugTag = "np-canvas-fullscreen-panel",
-                                ),
-                            showShadow = false,
-                            showReflection = false,
-                            autoHide = autoHide,
-                            canvasUrl = canvasUrl,
-                            canvasPlaying = canvasPlaying,
-                            coverModifier = Modifier,
-                            videoSong = song,
-                            coverShape = RectangleShape,
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
                             .background(
-                                Brush.horizontalGradient(
-                                    0f to glowColor,
-                                    0.14f to background,
-                                    1f to background,
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.42f),
+                                        Color.Black.copy(alpha = 0.16f),
+                                        Color.Transparent,
+                                    ),
                                 ),
                             )
-                            .padding(top = topInset),
+                            .autoHideChrome(autoHide, sink = 0.dp),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .widthIn(max = controlsMaxWidth)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        details(Modifier, false)
+                        controlsBlock()
+                    }
+                }
+            }
+
+            // Panel derecho: entra deslizándose desde el borde animado del Canvas.
+            if (showPanel) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(start = panelWidth)
+                        .graphicsLayer {
+                            val progress = splitFrac.value.coerceIn(0f, 1f)
+                            val coverRight = mixf(
+                                start = (stageWidthPx + sidePx) * 0.5f,
+                                stop = stageWidthPx,
+                                fraction = videoFrac.value.coerceIn(0f, 1f),
+                            )
+                            translationX = (1f - progress) * (coverRight - panelWidthPx)
+                            alpha = progress
+                        },
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = topInset),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                            ) {
-                                NowPlayingTabContent(
-                                    tab = selectedTab,
-                                    song = song,
-                                    state = state,
-                                    lyrics = lyrics,
-                                    mediaInfo = mediaInfo,
-                                    lyricsTextStyle = MaterialTheme.typography.headlineMedium,
-                                    onNavigate = onNavigate,
-                                )
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .autoHideCollapse(autoHide)
-                                    .padding(bottom = 64.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                details(Modifier.widthIn(max = controlsMaxWidth))
-                                controlsBlock()
-                            }
+                            NowPlayingTabContent(
+                                tab = panelTab,
+                                song = song,
+                                state = state,
+                                lyrics = lyrics,
+                                mediaInfo = mediaInfo,
+                                lyricsTextStyle = MaterialTheme.typography.headlineMedium,
+                                onNavigate = onNavigate,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .autoHideCollapse(autoHide)
+                                .padding(bottom = 64.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            details(Modifier.widthIn(max = controlsMaxWidth), true)
+                            controlsBlock()
                         }
                     }
                 }
             }
         }
     }
+}
+
+private data class CanvasStageRect(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+) {
+    val right: Float get() = left + width
+}
+
+private fun mixf(start: Float, stop: Float, fraction: Float): Float =
+    start + (stop - start) * fraction
+
+/**
+ * Geometría del Canvas en píxeles:
+ * - split = 0: Portada (cuadrado 1:1 centrado, o ventana completa con vídeo).
+ * - split = 1: panel abierto (lateral izquierdo a toda altura).
+ */
+private fun canvasStageRect(
+    split: Float,
+    video: Float,
+    width: Float,
+    height: Float,
+): CanvasStageRect {
+    val s = split.coerceIn(0f, 1f)
+    val v = video.coerceIn(0f, 1f)
+    val side = min(width, height)
+    val coverWidth = mixf(side, width, v)
+    val coverHeight = mixf(side, height, v)
+    val coverLeft = mixf((width - side) * 0.5f, 0f, v)
+    val coverTop = mixf((height - side) * 0.5f, 0f, v)
+    val panelWidth = min(height, width * 0.56f)
+    return CanvasStageRect(
+        left = mixf(coverLeft, 0f, s),
+        top = mixf(coverTop, 0f, s),
+        width = mixf(coverWidth, panelWidth, s),
+        height = mixf(coverHeight, height, s),
+    )
 }
