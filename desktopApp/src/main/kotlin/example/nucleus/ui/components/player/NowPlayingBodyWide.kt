@@ -48,9 +48,13 @@ internal fun NowPlayingWideBody(
     canvasFullscreen: Boolean = false,
 ) {
     val hasPanel = selectedTab.hasPanel
-    if (canvasFullscreen && !hasPanel) {
+    if (canvasFullscreen) {
         NowPlayingCanvasFullscreenBody(
+            state = state,
             song = song,
+            lyrics = lyrics,
+            mediaInfo = mediaInfo,
+            selectedTab = selectedTab,
             onNavigate = onNavigate,
             onCollapse = onCollapse,
             sharedTransitionScope = sharedTransitionScope,

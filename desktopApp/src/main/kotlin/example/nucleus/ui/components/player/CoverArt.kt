@@ -54,6 +54,7 @@ fun CoverArt(
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
     decodeSizePx: Int? = null,
     shape: Shape = AppShapes.small,
+    rightFadeColor: Color? = null,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
 
@@ -114,6 +115,20 @@ fun CoverArt(
             if (videoActive && videoContent != null) {
                 videoContent()
             }
+            if (rightFadeColor != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.25f)
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                1f to rightFadeColor,
+                            ),
+                        ),
+                )
+            }
             overlayContent?.invoke(this)
         }
     }
@@ -138,6 +153,7 @@ internal fun NowPlayingCover(
     coverModifier: Modifier = Modifier,
     videoSong: MediaMetadata? = null,
     coverShape: Shape = AppShapes.small,
+    rightFadeColor: Color? = null,
 ) {
     val videoViewModel: SongVideoViewModel = koinInject()
     val videoPlayerService: YouTubePlayerService = koinInject()
@@ -214,6 +230,7 @@ internal fun NowPlayingCover(
             overlayContent = coverVideoOverlay,
             decodeSizePx = artworkDecodeSize,
             shape = coverShape,
+            rightFadeColor = rightFadeColor,
         )
         if (showReflection && !embeddedActive) {
             Spacer(Modifier.height(2.dp))

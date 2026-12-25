@@ -256,14 +256,16 @@ fun NowPlayingLayout(
         // Ancho minimo para poner portada y panel en paralelo. 740dp es el breakpoint `Wide`
         // de Sonora: por debajo, el panel ocupa toda la pantalla y la portada sale del layout.
         val isCompact = maxWidth < 740.dp || maxHeight < 400.dp
-        val canvasFullscreenLayout = canvasFullscreen && !isCompact && selectedTab == NowPlayingTab.COVER
+        val canvasFullscreenLayout = canvasFullscreen && !isCompact
         val canvasAmbientFrame = remember { CanvasAmbientFrameState() }
 
         CompositionLocalProvider(LocalCanvasAmbientFrame provides canvasAmbientFrame) {
-        // Fondo ambiental animado detras de toda  la base del tema con resplandores de la paleta a la deriva
-        NowPlayingAmbientBackground(
-            isPlaying = if (videoEmbedded) videoIsPlaying else state.playbackState == PlaybackState.PLAYING,
-        )
+        // En Canvas fullScreen el fondo es el degradado del propio Canvas; no el ambiente animado.
+        if (!canvasFullscreenLayout) {
+            NowPlayingAmbientBackground(
+                isPlaying = if (videoEmbedded) videoIsPlaying else state.playbackState == PlaybackState.PLAYING,
+            )
+        }
 
         Box(
             modifier = Modifier
