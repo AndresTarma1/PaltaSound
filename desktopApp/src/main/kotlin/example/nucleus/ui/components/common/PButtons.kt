@@ -129,7 +129,11 @@ private fun iconButtonContainer(
             // align del caller (el parent data quedaba en el wrapper y el botón
             // caía arriba a la izquierda).
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                // El provider antiguo no limita el tooltip al borde de la ventana;
+                // los botones del titlebar quedaban con el popup cortado.
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    positioning = TooltipAnchorPosition.Above,
+                ),
                 tooltip = { PlainTooltip { Text(tooltip) } },
                 state = rememberTooltipState(),
             ) {
