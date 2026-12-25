@@ -42,13 +42,16 @@ internal fun NowPlayingIconTabs(
     queueCount: Int,
     showLabels: Boolean,
     modifier: Modifier = Modifier,
+    hideCoverTab: Boolean = false,
 ) {
     val coverLabel = stringResource(Res.string.tab_cover)
     val lyricsLabel = stringResource(Res.string.tab_lyrics)
     val queueLabel = stringResource(Res.string.tab_queue)
     val infoLabel = stringResource(Res.string.tab_info)
     val showInfoTab by LocalUserPreferences.current.showSongInfoPanel.collectAsState(false)
-    val visibleTabs = NowPlayingTab.entries.filter { it != NowPlayingTab.INFO || showInfoTab }
+    val visibleTabs = NowPlayingTab.entries.filter {
+        (!hideCoverTab || it != NowPlayingTab.COVER) && (it != NowPlayingTab.INFO || showInfoTab)
+    }
     val colorScheme = MaterialTheme.colorScheme
 
     Surface(
@@ -77,7 +80,14 @@ internal fun NowPlayingIconTabs(
                 val segmentShape = tabSegmentShape(index, visibleTabs.size)
                 ToggleButton(
                     checked = selected,
-                    onCheckedChange = { checked -> if (checked) onTabSelected(tab) },
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            onTabSelected(tab)
+                        } else if (hideCoverTab && selected) {
+                            // Sin tab de portada, pulsar el tab activo vuelve al Canvas a pantalla completa.
+                            onTabSelected(NowPlayingTab.COVER)
+                        }
+                    },
                     shapes = segmentShape,
                     colors = ToggleButtonDefaults.colors(
                         containerColor = colorScheme.surfaceVariant.copy(alpha = 0.55f),

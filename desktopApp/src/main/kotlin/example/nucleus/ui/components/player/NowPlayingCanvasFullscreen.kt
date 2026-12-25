@@ -12,22 +12,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import example.nucleus.innertube.models.MediaInfo
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
+import example.nucleus.ui.components.images.MusicPlayerImage
+import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.viewmodels.PlayerUiState
 import org.jetbrains.jewel.foundation.modifier.onHover
 
 /**
- * Variante "Canvas fullScreen": la carátula/Canvas ocupa todo el alto del lateral
- * izquierdo (sin tarjeta ni márgenes) con un desvanecido hacia el fondo en su
- * borde derecho. El contenido normal de Now Playing se queda a la derecha, en
- * todos los tabs (portada, letras, cola e información).
+ * Variante "Canvas fullScreen": el Canvas/carátula ocupa toda la pantalla.
+ * Al ser 1:1 se centra a toda altura y los laterales son una copia desenfocada
+ * y oscurecida de la portada (estilo reproductor de vídeo). Sobre el Canvas se
+ * superponen los controles centrados; los demás tabs muestran su contenido
+ * normal a la derecha.
  */
 @Composable
 internal fun NowPlayingCanvasFullscreenBody(
@@ -89,76 +98,119 @@ internal fun NowPlayingCanvasFullscreenBody(
         )
     }
 
-    // El fondo estático (sin ambiente animado) es el color al que desvanece el Canvas.
+    // Fondo estático: laterales desenfocados de la portada, sin ambiente animado.
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(background),
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            // Cuadrado a toda altura en la izquierda; tope del 56% para no comerse
-            // el contenido en ventanas casi cuadradas.
-            val leftWidth = minOf(maxHeight, maxWidth * 0.56f).coerceAtLeast(1.dp)
-            Row(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .width(leftWidth)
-                        .fillMaxHeight()
-                        .zIndex(1f),
-                ) {
-                    NowPlayingCover(
-                        url = song.thumbnailUrl,
-                        title = song.title,
-                        coverSize = leftWidth,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .heroCoverElement(
-                                song.id,
-                                sharedTransitionScope,
-                                animatedVisibilityScope,
-                                debugTag = "np-canvas-fullscreen",
-                            ),
-                        showShadow = false,
-                        showReflection = false,
-                        autoHide = autoHide,
-                        canvasUrl = canvasUrl,
-                        canvasPlaying = canvasPlaying,
-                        coverModifier = Modifier,
-                        videoSong = song,
-                        coverShape = RectangleShape,
-                        rightFadeColor = background,
-                    )
+        MusicPlayerImage(
+            url = song.thumbnailUrl,
+            contentDescription = null,
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = 1.22f
+                    scaleY = 1.22f
                 }
+                .blur(56.dp, BlurredEdgeTreatment.Rectangle),
+            placeholderType = PlaceholderType.SONG,
+            contentScale = ContentScale.Crop,
+            coilSizeOverride = 128,
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(background.copy(alpha = 0.42f)),
+        )
 
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val side = minOf(maxHeight, maxWidth).coerceAtLeast(1.dp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(side)
+                    .zIndex(1f),
+            ) {
+                NowPlayingCover(
+                    url = song.thumbnailUrl,
+                    title = song.title,
+                    coverSize = side,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .heroCoverElement(
+                            song.id,
+                            sharedTransitionScope,
+                            animatedVisibilityScope,
+                            debugTag = "np-canvas-fullscreen",
+                        ),
+                    showShadow = false,
+                    showReflection = false,
+                    autoHide = autoHide,
+                    canvasUrl = canvasUrl,
+                    canvasPlaying = canvasPlaying,
+                    coverModifier = Modifier,
+                    videoSong = song,
+                    coverShape = RectangleShape,
+                )
+            }
+
+            if (!hasPanel) {
+                // Velo suave para leer los controles sobre el Canvas; se va con el chrome.
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(top = topInset),
+                        .matchParentSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.42f),
+                                    Color.Black.copy(alpha = 0.16f),
+                                    Color.Transparent,
+                                ),
+                            ),
+                        )
+                        .autoHideChrome(autoHide, sink = 0.dp),
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .widthIn(max = controlsMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    if (!hasPanel) {
+                    details(Modifier)
+                    controlsBlock()
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.44f)
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                0.08f to background.copy(alpha = 0.85f),
+                                0.20f to background,
+                                1f to background,
+                            ),
+                        ),
+                ) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val startPad = (maxWidth * 0.14f).coerceIn(16.dp, 96.dp)
                         Column(
                             modifier = Modifier
-                                .align(Alignment.Center)
-                                .widthIn(max = controlsMaxWidth)
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            details(Modifier)
-                            controlsBlock()
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
+                                .fillMaxSize()
+                                .padding(start = startPad, end = 16.dp, top = topInset),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
-                                    .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                                    .padding(top = 8.dp, bottom = 8.dp),
                             ) {
                                 NowPlayingTabContent(
                                     tab = selectedTab,

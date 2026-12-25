@@ -317,6 +317,7 @@ fun NowPlayingLayout(
                         onTabSelected = onTabSelected,
                         queueCount = queueCount,
                         showLabels = false,
+                        hideCoverTab = canvasFullscreenLayout,
                     )
                 }
 
