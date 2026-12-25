@@ -113,7 +113,15 @@ internal class CanvasMpvRenderer private constructor(
     }
 
     private fun ensureTarget(sourceWidth: Int, sourceHeight: Int) {
-        val scale = minOf(1.0, MAX_DIMENSION.toDouble() / maxOf(sourceWidth, sourceHeight).toDouble())
+        // El Canvas se pinta a tamaño de pantalla (1:1 con el área visible, también
+        // en HiDPI). Renderizar a resolución de origen y dejar que Skia lo estire
+        // se veía borroso; mpv escala al tamaño de la textura con mejor filtro.
+        val shortSide = minOf(sourceWidth, sourceHeight).toDouble().coerceAtLeast(1.0)
+        val longSide = maxOf(sourceWidth, sourceHeight).toDouble().coerceAtLeast(1.0)
+        var scale = (MAX_SHORT_SIDE / shortSide).coerceIn(0.25, MAX_UPSCALE)
+        if (longSide * scale > MAX_LONG_SIDE) {
+            scale = MAX_LONG_SIDE / longSide
+        }
         var targetWidth = (sourceWidth * scale).roundToInt().coerceAtLeast(2)
         var targetHeight = (sourceHeight * scale).roundToInt().coerceAtLeast(2)
         if (targetWidth % 2 != 0) targetWidth += 1
@@ -227,6 +235,8 @@ internal class CanvasMpvRenderer private constructor(
         MpvLib.mpv_set_option_string(h, "keep-open", "no")
         MpvLib.mpv_set_option_string(h, "loop-file", "inf")
         MpvLib.mpv_set_option_string(h, "hwdec", "no")
+        // Escalado de alta calidad al llevar el Canvas a la textura de pantalla.
+        MpvLib.mpv_set_option_string(h, "scale", "lanczos")
         MpvLib.mpv_set_option_string(h, "vd-lavc-dr", "yes")
         MpvLib.mpv_set_option_string(h, "video-timing-offset", "0")
         MpvLib.mpv_set_option_string(h, "cache", "yes")
@@ -242,7 +252,9 @@ internal class CanvasMpvRenderer private constructor(
     }
 
     companion object {
-        private const val MAX_DIMENSION = 1280
+        private const val MAX_SHORT_SIDE = 1440.0
+        private const val MAX_LONG_SIDE = 2560.0
+        private const val MAX_UPSCALE = 2.0
         private val log: Logger = Logger.getLogger("CanvasMpvRenderer")
 
         fun create(context: TaoOpenGlRenderContext, url: String): CanvasMpvRenderer? {

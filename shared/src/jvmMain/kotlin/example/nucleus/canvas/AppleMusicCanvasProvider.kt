@@ -258,7 +258,7 @@ internal class AppleMusicCanvasProvider(
     private companion object {
         const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         const val MAX_COLLECTION_CANDIDATES = 4
-        const val MAX_DIMENSION = 720
+        const val MAX_DIMENSION = 1440
         const val MAX_JSON_CHARS = 4 * 1024 * 1024
         const val MAX_HTML_CHARS = 4 * 1024 * 1024
         const val MAX_SCRIPT_CHARS = 20 * 1024 * 1024

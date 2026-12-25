@@ -184,7 +184,7 @@ internal fun NowPlayingCover(
     // Decode at the real display size (with headroom for scaling) so the large
     // Now Playing cover is not limited to the 384 px thumbnail/list budget.
     val artworkDecodeSize = remember(coverSize, density) {
-        (with(density) { coverSize.toPx() } * 1.1f).roundToInt().coerceIn(512, 1024)
+        (with(density) { coverSize.toPx() } * 1.1f).roundToInt().coerceIn(512, 2048)
     }
     val videoSongId by remember(videoViewModel) {
         videoViewModel.state.map { it.songId }.distinctUntilChanged()
