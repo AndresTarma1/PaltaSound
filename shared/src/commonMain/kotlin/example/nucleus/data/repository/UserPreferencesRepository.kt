@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
 
@@ -252,6 +253,8 @@ enum class NowPlayingCoverSize {
 const val HOME_RECENT_SECTION_KEY = "__recent__"
 
 enum class BackgroundStyle {
+    // GRADIENT y BLURRED_COVER se conservan solo para poder migrar configuraciones
+    // antiguas al fondo sólido; la interfaz ya no los ofrece.
     GRADIENT, BLURRED_COVER, SOLID_COLOR
 }
 
@@ -557,13 +560,16 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     }
 
 
-    val appBackgroundStyle: Flow<BackgroundStyle> = dataStore.data.map { pref ->
-        try { BackgroundStyle.valueOf(pref[PreferencesKeys.APP_BACKGROUND] ?: BackgroundStyle.SOLID_COLOR.name) }
-        catch (_: Exception) { BackgroundStyle.BLURRED_COVER }
-    }
+    /**
+     * El fondo de la app es siempre sólido. Las variantes antiguas (gradiente,
+     * portada desenfocada) se migran a sólido al leerse por primera vez.
+     */
+    val appBackgroundStyle: Flow<BackgroundStyle> = dataStore.data
+        .onStart { migrateLegacyBackgroundStyles() }
+        .map { BackgroundStyle.SOLID_COLOR }
 
     suspend fun setAppBackgroundStyle(style: BackgroundStyle) {
-        dataStore.edit { it[PreferencesKeys.APP_BACKGROUND] = style.name }
+        dataStore.edit { it[PreferencesKeys.APP_BACKGROUND] = BackgroundStyle.SOLID_COLOR.name }
     }
 
     val navigationRailStyle: Flow<NavigationRailStyle> = dataStore.data.map{ pref ->
@@ -802,12 +808,29 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun setNowPlayingBackground(backgroundStyle: BackgroundStyle) {
-        dataStore.edit { it[PreferencesKeys.NOW_PLAYING_BACKGROUND] = backgroundStyle.name }
+        dataStore.edit { it[PreferencesKeys.NOW_PLAYING_BACKGROUND] = BackgroundStyle.SOLID_COLOR.name }
     }
 
-    val nowPlayingBackground: Flow<BackgroundStyle> = dataStore.data.map { pref ->
-        try { BackgroundStyle.valueOf(pref[PreferencesKeys.NOW_PLAYING_BACKGROUND] ?: BackgroundStyle.SOLID_COLOR.name) }
-        catch (_: Exception) { BackgroundStyle.SOLID_COLOR }
+    val nowPlayingBackground: Flow<BackgroundStyle> = dataStore.data
+        .onStart { migrateLegacyBackgroundStyles() }
+        .map { BackgroundStyle.SOLID_COLOR }
+
+    private suspend fun migrateLegacyBackgroundStyles() {
+        val prefs = dataStore.data.first()
+        val appBackground = prefs[PreferencesKeys.APP_BACKGROUND]
+        val nowPlayingBackground = prefs[PreferencesKeys.NOW_PLAYING_BACKGROUND]
+        val needsMigration =
+            (appBackground != null && appBackground != BackgroundStyle.SOLID_COLOR.name) ||
+                (nowPlayingBackground != null && nowPlayingBackground != BackgroundStyle.SOLID_COLOR.name)
+        if (!needsMigration) return
+        dataStore.edit { editable ->
+            if (appBackground != null && appBackground != BackgroundStyle.SOLID_COLOR.name) {
+                editable[PreferencesKeys.APP_BACKGROUND] = BackgroundStyle.SOLID_COLOR.name
+            }
+            if (nowPlayingBackground != null && nowPlayingBackground != BackgroundStyle.SOLID_COLOR.name) {
+                editable[PreferencesKeys.NOW_PLAYING_BACKGROUND] = BackgroundStyle.SOLID_COLOR.name
+            }
+        }
     }
 
     val nowPlayingDesign: Flow<NowPlayingDesign> = dataStore.data.map { pref ->

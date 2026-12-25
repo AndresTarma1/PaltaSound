@@ -116,6 +116,37 @@ class ThemeConfigTest {
     }
 
     @Test
+    fun sanitizedMigratesRetiredBackgroundStylesToSolid() {
+        val retired = ThemeConfig(
+            surface = ThemeSurfaceConfig(
+                appBackground = BackgroundStyle.GRADIENT,
+                nowPlayingBackground = BackgroundStyle.BLURRED_COVER,
+            ),
+        ).sanitized()
+
+        assertEquals(BackgroundStyle.SOLID_COLOR, retired.surface.appBackground)
+        assertEquals(BackgroundStyle.SOLID_COLOR, retired.surface.nowPlayingBackground)
+    }
+
+    @Test
+    fun sanitizedMigratesRetiredBackgroundsDecodedFromJson() {
+        val raw = """
+            {
+              "schemaVersion": 1,
+              "surface": {
+                "appBackground": "GRADIENT",
+                "nowPlayingBackground": "BLURRED_COVER"
+              }
+            }
+        """.trimIndent()
+
+        val migrated = ThemeConfigJson.decode(raw).getOrThrow().sanitized()
+
+        assertEquals(BackgroundStyle.SOLID_COLOR, migrated.surface.appBackground)
+        assertEquals(BackgroundStyle.SOLID_COLOR, migrated.surface.nowPlayingBackground)
+    }
+
+    @Test
     fun sanitizedClampsOutOfRangeValues() {
         val high = ThemeConfig(
             revision = -5,

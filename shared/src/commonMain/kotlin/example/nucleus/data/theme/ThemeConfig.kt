@@ -147,6 +147,11 @@ data class ThemeConfig(
             navigationRailIconSizeDp = layout.navigationRailIconSizeDp.coerceIn(16, 32),
             navigationRailHeightDp = layout.navigationRailHeightDp.coerceIn(48, 96),
         ),
+        surface = surface.copy(
+            // Los fondos de app/Now Playing distintos del sólido están retirados.
+            appBackground = BackgroundStyle.SOLID_COLOR,
+            nowPlayingBackground = BackgroundStyle.SOLID_COLOR,
+        ),
         components = components.copy(
             // Temporal: miniplayer siempre abajo.
             miniPlayerPosition = MiniPlayerPosition.BOTTOM,

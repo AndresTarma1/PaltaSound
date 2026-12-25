@@ -118,6 +118,11 @@ class ThemeConfigRepository(
                                     builtin = false,
                                 )
                             }
+                            if (userProfiles != decoded) {
+                                dataStore.edit { editPrefs ->
+                                    editPrefs[Keys.PROFILES] = ThemeConfigJson.encodeProfiles(userProfiles)
+                                }
+                            }
                             _userProfiles.value = userProfiles
                             _profiles.value = withBuiltins(userProfiles)
                         },
@@ -142,7 +147,14 @@ class ThemeConfigRepository(
                 } else {
                     ThemeConfigJson.decode(raw).fold(
                         onSuccess = { decoded ->
-                            _config.value = decoded.sanitized()
+                            val sanitized = decoded.sanitized()
+                            _config.value = sanitized
+                            if (sanitized != decoded) {
+                                dataStore.edit { editPrefs ->
+                                    editPrefs[Keys.PREVIOUS_CONFIG] = raw
+                                    editPrefs[Keys.CONFIG] = ThemeConfigJson.encode(sanitized)
+                                }
+                            }
                         },
                         onFailure = { error ->
                             _loadError.value = error.message ?: "Corrupt theme config"

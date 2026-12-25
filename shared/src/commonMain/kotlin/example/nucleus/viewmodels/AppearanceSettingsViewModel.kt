@@ -75,7 +75,7 @@ class AppearanceSettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val appBackgroundStyle: StateFlow<BackgroundStyle> = preferencesRepository.appBackgroundStyle
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackgroundStyle.BLURRED_COVER)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackgroundStyle.SOLID_COLOR)
 
     val uiScale: StateFlow<Float> = preferencesRepository.uiScale
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)

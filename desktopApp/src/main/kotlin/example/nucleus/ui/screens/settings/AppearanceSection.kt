@@ -74,7 +74,6 @@ fun AppearanceSettingsGroup() {
     val dynamicColor by viewModel.dynamicColorFromArtwork.collectAsState()
     val systemAccentColorEnabled by viewModel.useSystemAccentColor.collectAsState()
     val systemAccentSupported = remember { dev.nucleusframework.systemcolor.isSystemAccentColorSupported() }
-    val appBackgroundStyle by viewModel.appBackgroundStyle.collectAsState()
     val liquidGlassEnabled by viewModel.liquidGlassEnabled.collectAsState()
     val canToggleLiquidGlassLive = LocalLiquidGlassCanToggleLive.current
     var showCustomColor by remember { mutableStateOf(false) }
@@ -96,7 +95,6 @@ fun AppearanceSettingsGroup() {
     var showHorizontalScrollDropdown by remember { mutableStateOf(false) }
     var showTintIntensityDropdown by remember { mutableStateOf(false) }
     var showUiDensityDropdown by remember { mutableStateOf(false) }
-    var showAppBackgroundDropdown by remember { mutableStateOf(false) }
     var appearanceTab by remember { mutableStateOf(AppearanceTab.THEME_COLOR) }
     SettingsTabBar(
         tabs = listOf(
@@ -272,32 +270,6 @@ fun AppearanceSettingsGroup() {
             onSelect = { viewModel.setUiDensity(it); showUiDensityDropdown = false },
         )
     }
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.design_app_background),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        DropdownSelector(
-            label = stringResource(Res.string.app_background_style),
-            icon = Icons.Rounded.Wallpaper,
-            currentValue = if (liquidGlassEnabled) {
-                stringResource(Res.string.background_locked_by_glass)
-            } else {
-                appBackgroundStyle.displayName()
-            },
-            expanded = showAppBackgroundDropdown,
-            onExpandedChange = { showAppBackgroundDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            options = BackgroundStyle.entries.map { it to it.displayName() },
-            isSelected = { it == appBackgroundStyle },
-            onSelect = { viewModel.setAppBackgroundStyle(it); showAppBackgroundDropdown = false },
-            enabled = !liquidGlassEnabled,
-        )
-    }
         }
         AppearanceTab.EFFECTS -> {
     SettingsGroup(
@@ -325,9 +297,6 @@ fun AppearanceSettingsGroup() {
             colors = colors,
             state = liquidGlassEnabled,
             onCheckedChange = { enabled ->
-                // El cristal solo rinde sobre fondo solido: al activarlo se fija
-                // y el selector de fondo queda bloqueado (ver DropdownSelector).
-                if (enabled) viewModel.setAppBackgroundStyle(BackgroundStyle.SOLID_COLOR)
                 viewModel.setLiquidGlassEnabled(enabled)
                 // Haze Glass compila sus shaders en el primer frame que dibuja
                 // cristal. Si este proceso arranco en material, activarlo en
