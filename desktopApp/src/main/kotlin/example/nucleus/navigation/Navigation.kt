@@ -570,13 +570,8 @@ fun NavigationDesktop(
                                         // contenido va a ras de las esquinas (sin la muesca
                                         // redondeada sobre la foto).
                                         RectangleShape
-                                    } else if (dimens.surfaceCorner > 0.dp && navigationRailStyle != NavigationRailStyle.COMPACT) {
-                                        // Isla de contenido: las cuatro esquinas redondean igual,
-                                        // sin importar dónde esté el rail (antes el lado opuesto
-                                        // al rail quedaba recto).
+                                    }else{
                                         RoundedCornerShape(dimens.surfaceCorner)
-                                    } else {
-                                        RectangleShape
                                     }
                                 val bottomPadding =
                                     if (currentSong != null) 0.dp else dimens.windowPadding
