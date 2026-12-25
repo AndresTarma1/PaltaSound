@@ -67,8 +67,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.glass.hazeGlass
@@ -86,6 +86,15 @@ import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.ui.themes.LocalLayoutMode
 import example.nucleus.ui.themes.LocalThemeConfig
+
+/** Estilo sin blur para mantener el nodo Haze montado cuando el rail es sólido. */
+internal val NoRailHazeBlurStyle: HazeBlurStyle = HazeBlurStyle {
+    blurEnabled(false)
+    alpha(0f)
+    noiseFactor(0f)
+    backgroundColor(Color.Transparent)
+    colorEffects(emptyList())
+}
 
 /**
  * Contenedor flotante con material Liquid Glass para los rails (BETA).
@@ -146,6 +155,7 @@ fun NavigationRailDefault(
     bottomTabs: List<TabInfo>,
     liquidGlass: Boolean = false,
     hazeState: HazeState? = null,
+    blurEnabled: Boolean = true,
 ){
     val square = LocalLayoutMode.current == LayoutMode.SQUARE
     val dimens = LocalDimens.current
@@ -226,26 +236,27 @@ fun NavigationRailDefault(
     }
     val blurState = hazeState?.takeIf { !liquidGlass && !square }
     val blurStyle = if (blurState != null) {
-        HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        if (blurEnabled) {
+            HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        } else {
+            NoRailHazeBlurStyle
+        }
     } else null
     Box(
         modifier = Modifier
             .fillMaxHeight()
             .then(
-                if (blurState != null) {
+                if (blurState != null && blurStyle != null) {
                     Modifier.hazeBlur(
-                        input = HazeInput.Sources(
-                            state = blurState,
-                            selection = HazeSourceSelection.All,
-                        ),
-                        style = blurStyle!!,
+                        input = HazeInput.Sources(blurState),
+                        style = blurStyle,
                     )
                 } else Modifier
             )
     ) {
     NavigationRail(
         modifier = Modifier.width(railLayout.navigationRailWidthDp.dp),
-        containerColor = if (blurState != null) Color.Transparent else railFallbackContainer(),
+        containerColor = if (blurState != null && blurEnabled) Color.Transparent else railFallbackContainer(),
     ) {
 
         Spacer(Modifier.height(26.dp))
@@ -325,6 +336,7 @@ fun WideNavigationRail(
     bottomTabs: List<TabInfo>,
     liquidGlass: Boolean = false,
     hazeState: HazeState? = null,
+    blurEnabled: Boolean = true,
 ) {
     val square = LocalLayoutMode.current == LayoutMode.SQUARE
     val dimens = LocalDimens.current
@@ -442,19 +454,20 @@ fun WideNavigationRail(
 
     val blurState = hazeState?.takeIf { !liquidGlass && !square }
     val blurStyle = if (blurState != null) {
-        HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        if (blurEnabled) {
+            HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        } else {
+            NoRailHazeBlurStyle
+        }
     } else null
     Box(
         modifier = Modifier
             .fillMaxHeight()
             .then(
-                if (blurState != null) {
+                if (blurState != null && blurStyle != null) {
                     Modifier.hazeBlur(
-                        input = HazeInput.Sources(
-                            state = blurState,
-                            selection = HazeSourceSelection.All,
-                        ),
-                        style = blurStyle!!,
+                        input = HazeInput.Sources(blurState),
+                        style = blurStyle,
                     )
                 } else Modifier
             )
@@ -462,7 +475,7 @@ fun WideNavigationRail(
     WideNavigationRail(
         state = state,
         colors =  WideNavigationRailDefaults.colors(
-            containerColor = if (blurState != null) Color.Transparent else railFallbackContainer(),
+            containerColor = if (blurState != null && blurEnabled) Color.Transparent else railFallbackContainer(),
         ),
         header = {
             val expandStateDescription = stringResource(
@@ -644,6 +657,7 @@ fun CompactNavigationRail(
     changeQueueVisible: (Boolean) -> Unit,
     rootComponent: RootComponent,
     hazeState: HazeState? = null,
+    blurEnabled: Boolean = true,
 ) {
     val railLayout = LocalThemeConfig.current.layout
     var expanded by remember { mutableStateOf(railLayout.navigationRailExpandedByDefault) }
@@ -655,7 +669,11 @@ fun CompactNavigationRail(
     val scheme = MaterialTheme.colorScheme
     val panelShape = RoundedCornerShape(30.dp)
     val blurStyle = if (hazeState != null) {
-        HazeMaterials.ultraThin(containerColor = scheme.surfaceContainer)
+        if (blurEnabled) {
+            HazeMaterials.ultraThin(containerColor = scheme.surfaceContainer)
+        } else {
+            NoRailHazeBlurStyle
+        }
     } else null
 
     Box(
@@ -674,15 +692,15 @@ fun CompactNavigationRail(
                 .then(
                     if (hazeState != null && blurStyle != null) {
                         Modifier.hazeBlur(
-                            input = HazeInput.Sources(
-                                state = hazeState,
-                                selection = HazeSourceSelection.All,
-                            ),
+                            input = HazeInput.Sources(hazeState),
                             style = blurStyle,
                         )
-                    } else {
+                    } else Modifier
+                )
+                .then(
+                    if (hazeState == null || !blurEnabled) {
                         Modifier.background(scheme.surfaceContainerLow)
-                    }
+                    } else Modifier
                 )
                 .border(
                     1.dp,

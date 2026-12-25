@@ -27,7 +27,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
@@ -54,14 +53,17 @@ internal fun NavigationFabMenu(
     onTabClick: (ScreenConfig) -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = LocalContentHaze.current,
+    blurEnabled: Boolean = true,
 ) {
     val glassEnabled = LocalLiquidGlass.current
     val contentHaze = hazeState ?: LocalContentHaze.current
     val useGlass = glassEnabled && contentHaze != null
     val useBlur = !useGlass && hazeState != null
-    val blurStyle = if (useBlur) {
-        HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    } else null
+    val blurStyle = when {
+        !useBlur -> null
+        blurEnabled -> HazeMaterials.ultraThin(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        else -> NoRailHazeBlurStyle
+    }
     val railLayout = LocalThemeConfig.current.layout
     val pillShape = RoundedCornerShape(50)
     // Bloquea los taps en los huecos de la pildora sin consumir (mismo motivo
@@ -106,7 +108,7 @@ internal fun NavigationFabMenu(
             }
         }
     }
-    if (useGlass && contentHaze != null) {
+    if (useGlass) {
         GlassRailContainer(
             hazeState = contentHaze,
             shape = pillShape,
@@ -115,18 +117,20 @@ internal fun NavigationFabMenu(
         ) {
             items()
         }
-    } else if (useBlur && hazeState != null && blurStyle != null) {
+    } else if (useBlur && blurStyle != null) {
         Box(
             modifier = Modifier
                 .shadow(8.dp, pillShape, clip = false)
                 .clip(pillShape)
                 .then(blockedModifier)
                 .hazeBlur(
-                    input = HazeInput.Sources(
-                        state = hazeState,
-                        selection = HazeSourceSelection.All,
-                    ),
+                    input = HazeInput.Sources(hazeState),
                     style = blurStyle,
+                )
+                .then(
+                    if (!blurEnabled) {
+                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer, pillShape)
+                    } else Modifier
                 )
                 .border(
                     1.dp,

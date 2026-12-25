@@ -43,7 +43,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -233,7 +232,10 @@ fun NavigationDesktop(
     // contentHazeState con la capa de fondo diluía la muestra a un color plano.
     val railContentHazeState = rememberHazeState()
     // Un solo ajuste: «Rail translúcido» activo = el rail desenfoca con Haze.
-    val railHazeState = if (effectiveRailTranslucent) railContentHazeState else null
+    // Haze se queda siempre montado (fuente + efecto): activar/desactivar el
+    // rail translúcido solo cambia el estilo del blur. Desmontar y volver a
+    // montar los nodos de Haze en caliente provoca un stack overflow nativo.
+    val railHazeState: dev.chrisbanes.haze.HazeState? = railContentHazeState
 
     LaunchedEffect(appMode) {
         if (!musicChrome) sidePanelState.close()
@@ -262,6 +264,10 @@ fun NavigationDesktop(
     // romper sus bordes.
     val railOverlay = !railHorizontal && !square
     var railWidthPx by remember { mutableStateOf(0) }
+    // El rail en s�� lo anima el AnimatedVisibility de railSlot; esta fracci��n
+    // anima el hueco que reserva el contenido con el mismo ritmo para que
+    // ocultar y mostrar sean sim��tricos. No envuelve el rail en otra capa:
+    // Haze (rail transl��cido) no debe quedar dentro de un graphicsLayer extra.
     val railVisibilityFraction by animateFloatAsState(
         targetValue = if (railVisible) 1f else 0f,
         animationSpec = if (animationsEnabled) expressiveLayoutTween() else snap(),
@@ -372,11 +378,7 @@ fun NavigationDesktop(
                 // coloca segun la posicion de la config (4 bordes).
                 val railSlot: @Composable () -> Unit = {
                     AnimatedVisibility(
-                        // En rails superpuestos la visibilidad manual se anima con
-                        // railVisibilityFraction (alpha, desplazamiento e inset); en los
-                        // rails en flujo el colapso lo anima este AnimatedVisibility.
-                        visible = !isOnNowPlaying && (!glassNavVisible || fabMenuVisible) &&
-                            (railOverlay || railVisible),
+                        visible = railVisible && !isOnNowPlaying && (!glassNavVisible || fabMenuVisible),
                         enter = if (animationsEnabled) {
                             fadeIn(expressiveFadeTween()) + if (railHorizontal) {
                                 expandVertically(expressiveLayoutTween())
@@ -406,6 +408,7 @@ fun NavigationDesktop(
                                         activeConfig = activeConfig,
                                         onTabClick = { rootComponent.switchTab(it) },
                                         hazeState = railHazeState,
+                                        blurEnabled = effectiveRailTranslucent,
                                     )
                                 }
                             } else {
@@ -421,6 +424,7 @@ fun NavigationDesktop(
                                         activeConfig = activeConfig,
                                         onTabClick = { rootComponent.switchTab(it) },
                                         hazeState = railHazeState,
+                                        blurEnabled = effectiveRailTranslucent,
                                     )
                                 }
                             }
@@ -446,8 +450,9 @@ fun NavigationDesktop(
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
-                                        liquidGlass = effectiveLiquidGlass && effectiveRailTranslucent,
+                                        liquidGlass = effectiveLiquidGlass,
                                         hazeState = railHazeState,
+                                        blurEnabled = effectiveRailTranslucent,
                                     )
                                 }
                                 NavigationRailStyle.COMPACT -> {
@@ -458,6 +463,7 @@ fun NavigationDesktop(
                                 },
                                         rootComponent = rootComponent,
                                         hazeState = railHazeState,
+                                        blurEnabled = effectiveRailTranslucent,
                                     )
                                 }
                                 NavigationRailStyle.WIDE -> {
@@ -469,8 +475,9 @@ fun NavigationDesktop(
                                         rootComponent = rootComponent,
                                         mainTabs = musicMainTabs,
                                         bottomTabs = musicBottomTabs,
-                                        liquidGlass = effectiveLiquidGlass && effectiveRailTranslucent,
+                                        liquidGlass = effectiveLiquidGlass,
                                         hazeState = railHazeState,
+                                        blurEnabled = effectiveRailTranslucent,
                                     )
                                 }
                                 NavigationRailStyle.FAB -> {}
@@ -609,7 +616,7 @@ fun NavigationDesktop(
                                                             Modifier
                                                         },
                                                     )
-                                                    .then(if (railHazeState != null) Modifier.hazeSource(railContentHazeState) else Modifier)
+                                                    .hazeSource(railContentHazeState)
                                                     .background(
                                                         if (LocalAppBackdrop.current.active) {
                                                             Color.Transparent
@@ -824,11 +831,7 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterStart)
                                         .fillMaxHeight()
-                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width }
-                                        .graphicsLayer {
-                                            alpha = railVisibilityFraction
-                                            translationX = -railWidthPx * (1f - railVisibilityFraction)
-                                        },
+                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
@@ -837,11 +840,7 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
                                         .fillMaxHeight()
-                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width }
-                                        .graphicsLayer {
-                                            alpha = railVisibilityFraction
-                                            translationX = railWidthPx * (1f - railVisibilityFraction)
-                                        },
+                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
