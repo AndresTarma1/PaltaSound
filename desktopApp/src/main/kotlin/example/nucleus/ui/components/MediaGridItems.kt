@@ -316,7 +316,7 @@ fun YouTubeGridItem(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.mediaItemTitle,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
