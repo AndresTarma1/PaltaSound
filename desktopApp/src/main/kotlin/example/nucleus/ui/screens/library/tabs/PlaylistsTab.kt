@@ -63,7 +63,6 @@ fun PlaylistsTab(
     val scope = example.nucleus.utils.LocalSnackbarScope.current
     val downloadedSongs by downloadViewModel.downloadedSongs.collectAsState()
     val downloadedCount by downloadViewModel.downloadedCount.collectAsState()
-    val fullyDownloadedAlbums by downloadViewModel.fullyDownloadedAlbums.collectAsState()
     val fullyDownloadedPlaylists by downloadViewModel.fullyDownloadedPlaylists.collectAsState()
 
     if (isLoadingYtm && ytmPlaylists.isEmpty() && playlists.isEmpty()) {
@@ -109,7 +108,6 @@ fun PlaylistsTab(
         downloadedSongs,
         downloadedCount,
         fullyDownloadedPlaylists,
-        fullyDownloadedAlbums,
     ) {
         val seenIds = mutableSetOf<String>()
         // `playlists` ya viene fusionada, filtrada y ordenada del ViewModel
@@ -238,21 +236,6 @@ fun PlaylistsTab(
                 )
             }
 
-            fullyDownloadedAlbums.forEach { albumInfo ->
-                add(
-                    PlaylistGridEntry(
-                        key = "dlal_${albumInfo.albumId}",
-                        title = albumInfo.albumName,
-                        subtitle = String.format(nSongsTemplate, albumInfo.songs.size),
-                        thumbnailUrl = albumInfo.thumbnail,
-                        placeholderType = PlaceholderType.ALBUM,
-                        shape = entryShape,
-                        onClick = { onNavigate(ScreenConfig.collection(albumInfo.albumId)) },
-                        isRemovable = false,
-                        source = ItemContentSource.LOCAL,
-                    )
-                )
-            }
         }
     }
 
