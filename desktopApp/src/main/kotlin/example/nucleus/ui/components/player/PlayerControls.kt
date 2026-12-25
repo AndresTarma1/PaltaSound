@@ -225,8 +225,8 @@ fun PlayerTransportRow(
         // Play pill con acento Expressive principal
         if (isLoading) {
             PButtonIconFilled(
-                onClick = {},
-                enabled = true,
+                onClick = togglePlayPause,
+                enabled = false,
                 modifier = Modifier
                     .size(width = 56.dp, height = 48.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
