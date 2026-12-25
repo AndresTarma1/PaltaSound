@@ -117,6 +117,11 @@ internal fun NowPlayingCanvasFullscreenBody(
         label = "canvasFullscreenVideo",
     )
     val fullscreenVideo = videoActive && !hasPanel
+    // Con el Canvas a la izquierda solo hace falta fundir el borde derecho; el
+    // izquierdo cae en el borde de la ventana. En el centro se funden ambos.
+    val centeredCanvas = !hasPanel && !videoActive
+    val leftEdgeFade = if (centeredCanvas) glowColor else null
+    val rightEdgeFade = if (fullscreenVideo) null else glowColor
 
     // Mantiene el último panel montado mientras se desvanece al volver a Portada.
     var lastPanelTab by remember { mutableStateOf(NowPlayingTab.LYRICS) }
@@ -275,8 +280,8 @@ internal fun NowPlayingCanvasFullscreenBody(
                     coverModifier = Modifier,
                     videoSong = song,
                     coverShape = RectangleShape,
-                    leftFadeColor = if (fullscreenVideo) null else glowColor,
-                    rightFadeColor = if (fullscreenVideo) null else glowColor,
+                    leftFadeColor = leftEdgeFade,
+                    rightFadeColor = rightEdgeFade,
                 )
             }
 
@@ -292,24 +297,22 @@ internal fun NowPlayingCanvasFullscreenBody(
                         modifier = Modifier
                             .matchParentSize()
                             .background(
-                                Brush.radialGradient(
-                                    colors = listOf(
-                                        Color.Black.copy(alpha = 0.42f),
-                                        Color.Black.copy(alpha = 0.16f),
-                                        Color.Transparent,
-                                    ),
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.55f to Color.Black.copy(alpha = 0.12f),
+                                    1f to Color.Black.copy(alpha = 0.50f),
                                 ),
                             )
                             .autoHideChrome(autoHide, sink = 0.dp),
                     )
                     Column(
                         modifier = Modifier
-                            .align(Alignment.Center)
+                            .align(Alignment.BottomCenter)
                             .widthIn(max = controlsMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
+                            .padding(start = 24.dp, end = 24.dp, bottom = 64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         details(Modifier, false)
                         controlsBlock()
