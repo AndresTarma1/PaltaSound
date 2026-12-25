@@ -57,8 +57,9 @@ import kotlin.math.roundToInt
 /**
  * Variante "Canvas fullScreen":
  * - Portada: Canvas 1:1 centrado a toda altura con un halo estático que funde
- *   ambos bordes (por dentro y por fuera) hacia el fondo, y los controles
- *   superpuestos en el centro. Con vídeo integrado, el vídeo ocupa toda la ventana.
+ *   ambos bordes (por dentro y por fuera) hacia el fondo, y un dock inferior
+ *   centrado con detalles, progreso y transporte. Con vídeo integrado, el vídeo
+ *   ocupa toda la ventana.
  * - Letras/Cola/Info: el Canvas (o vídeo) se desliza al lateral izquierdo y su
  *   borde derecho se funde hacia fuera; el contenido normal va a la derecha.
  * El cambio de pestaña anima la posición y el tamaño del Canvas, y el fondo es
@@ -81,6 +82,7 @@ internal fun NowPlayingCanvasFullscreenBody(
 ) {
     val topInset = LocalTitleBarOverlayInset.current
     val controlsMaxWidth = 430.dp
+    val coverDockMaxWidth = 520.dp
     val background = MaterialTheme.colorScheme.background
     val hasPanel = selectedTab.hasPanel
     val artworkColors = LocalArtworkColors.current
@@ -159,7 +161,7 @@ internal fun NowPlayingCanvasFullscreenBody(
         }
     }
 
-    val details: @Composable (Modifier, Boolean) -> Unit = { modifier, compact ->
+    val detailsContent: @Composable (Modifier, Boolean) -> Unit = { modifier, compact ->
         NowPlayingSongDetails(
             song = song,
             textAlign = TextAlign.Center,
@@ -168,9 +170,16 @@ internal fun NowPlayingCanvasFullscreenBody(
             compact = compact,
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 8.dp),
+        )
+    }
+
+    val details: @Composable (Modifier, Boolean) -> Unit = { modifier, compact ->
+        detailsContent(
+            modifier
                 .autoHideChrome(autoHide, sink = 12.dp)
                 .onHover { autoHide.chromeHover = it },
+            compact,
         )
     }
 
@@ -285,7 +294,7 @@ internal fun NowPlayingCanvasFullscreenBody(
                 )
             }
 
-            // Controles centrales de Portada: acompañan al Canvas y se funden al abrir panel.
+            // Dock inferior de Portada: acompaña al Canvas y se funde al abrir panel.
             if (showCoverChrome) {
                 Box(
                     modifier = Modifier
@@ -293,29 +302,48 @@ internal fun NowPlayingCanvasFullscreenBody(
                         .then(canvasMotion)
                         .graphicsLayer { alpha = (1f - splitFrac.value).coerceIn(0f, 1f) },
                 ) {
+                    // Scrim inferior suave para asegurar contraste sobre Canvas o vídeo.
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .background(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
-                                    0.55f to Color.Black.copy(alpha = 0.12f),
-                                    1f to Color.Black.copy(alpha = 0.50f),
+                                    0.68f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.56f),
                                 ),
                             )
                             .autoHideChrome(autoHide, sink = 0.dp),
                     )
+                    // Dock inferior centrado: detalles compactos, progreso y transporte.
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .widthIn(max = controlsMaxWidth)
+                            .widthIn(max = coverDockMaxWidth)
                             .fillMaxWidth()
-                            .padding(start = 24.dp, end = 24.dp, bottom = 64.dp),
+                            .padding(start = 24.dp, end = 24.dp, bottom = 64.dp)
+                            .autoHideChrome(autoHide, sink = 16.dp)
+                            .onHover { autoHide.chromeHover = it },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        details(Modifier, false)
-                        controlsBlock()
+                        detailsContent(Modifier, true)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            PlayerProgressRow()
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                PlayerTransportRow(modifier = Modifier.align(Alignment.Center))
+                                Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+                                    PlayerVolumeVertical(
+                                        trackHeight = 88.dp,
+                                        onBusyChange = { autoHide.volumePopup = it },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
