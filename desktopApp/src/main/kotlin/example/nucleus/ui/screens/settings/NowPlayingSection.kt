@@ -1,8 +1,10 @@
 package example.nucleus.ui.screens.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.HighQuality
@@ -29,22 +31,28 @@ import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import kotlin.math.roundToInt
 import example.nucleus.lyrics.LyricLine
+import example.nucleus.lyrics.LyricsSource
 import example.nucleus.ui.components.player.SyncedLyricsView
+import example.nucleus.ui.themes.AppShapes
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 
 /**
  * Pasos de los selectores de letra. Mismo recorrido que `ui::MIN/MAX_LYRICS_SCALE` de Sonora
@@ -244,6 +252,7 @@ fun LyricsSettingsGroup() {
     val blurEnabled by viewModel.lyricsBlurEnabled.collectAsState()
     val lyricsRomanize by viewModel.lyricsRomanize.collectAsState()
     val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsState()
+    val providerSettings by viewModel.lyricsProviderSettings.collectAsState()
 
     SettingsGroup(
         title = {
@@ -321,7 +330,190 @@ fun LyricsSettingsGroup() {
             onSelect = { viewModel.setLyricsOffsetMs(it) },
         )
     }
+    SettingsGroup(
+        title = {
+            Text(
+                stringResource(Res.string.lyrics_sources_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+        },
+        colors = colors,
+    ) {
+        SettingsSwitch(
+            icon = { Icon(Icons.AutoMirrored.Rounded.Sort, null) },
+            title = { Text(stringResource(Res.string.lyrics_word_synced_first)) },
+            subtitle = { Text(stringResource(Res.string.lyrics_word_synced_first_subtitle)) },
+            shapes = ListItemDefaults.shapes(),
+            colors = colors,
+            state = providerSettings.wordSyncedFirst,
+            onCheckedChange = { viewModel.setLyricsWordSyncedFirst(it) },
+        )
+        Text(
+            text = stringResource(Res.string.lyrics_sources_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        )
+        LyricsSourcesList(
+            order = providerSettings.order,
+            enabled = providerSettings.enabled,
+            onToggle = viewModel::setLyricsProviderEnabled,
+            onReorder = viewModel::setLyricsProviderOrder,
+        )
+        Spacer(Modifier.height(6.dp))
+    }
 }
+
+@Composable
+private fun LyricsSourcesList(
+    order: List<LyricsSource>,
+    enabled: Set<LyricsSource>,
+    onToggle: (LyricsSource, Boolean) -> Unit,
+    onReorder: (List<LyricsSource>) -> Unit,
+) {
+    var localOrder by remember { mutableStateOf(order) }
+    var dragging by remember { mutableStateOf<LyricsSource?>(null) }
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+    val latestSavedOrder by rememberUpdatedState(order)
+    val currentOrder by rememberUpdatedState(localOrder)
+    LaunchedEffect(order) {
+        if (dragging == null && order != localOrder) localOrder = order
+    }
+    val rowHeight = 58.dp
+    val rowHeightPx = with(LocalDensity.current) { rowHeight.toPx() }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        localOrder.forEachIndexed { index, source ->
+            key(source) {
+                val isEnabled = source in enabled
+                val isDragging = dragging == source
+                val name = lyricsSourceName(source)
+                val dragLabel = stringResource(Res.string.lyrics_source_reorder, name)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .height(rowHeight)
+                        .zIndex(if (isDragging) 1f else 0f)
+                        .graphicsLayer { translationY = if (isDragging) dragOffsetPx else 0f }
+                        .clip(AppShapes.medium)
+                        .background(
+                            if (isDragging) MaterialTheme.colorScheme.surfaceContainerHighest
+                            else Color.Transparent,
+                        )
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(AppShapes.small)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .pointerInput(source) {
+                                detectDragGestures(
+                                    onDragStart = {
+                                        dragging = source
+                                        dragOffsetPx = 0f
+                                    },
+                                    onDragCancel = {
+                                        dragging = null
+                                        dragOffsetPx = 0f
+                                    },
+                                    onDragEnd = {
+                                        dragging = null
+                                        dragOffsetPx = 0f
+                                        val next = currentOrder
+                                        if (next != latestSavedOrder) onReorder(next)
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        dragOffsetPx += dragAmount.y
+                                        val from = currentOrder.indexOf(source)
+                                        if (from < 0) return@detectDragGestures
+                                        val shift = (dragOffsetPx / rowHeightPx).roundToInt()
+                                        val target = (from + shift).coerceIn(0, currentOrder.lastIndex)
+                                        if (target != from) {
+                                            val next = currentOrder.toMutableList()
+                                            next.removeAt(from)
+                                            next.add(target, source)
+                                            localOrder = next
+                                            dragOffsetPx -= (target - from) * rowHeightPx
+                                        }
+                                    },
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DragIndicator,
+                            contentDescription = dragLabel,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Text(
+                        text = (index + 1).toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(18.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (isEnabled) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = lyricsSourceSubtitle(source),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Switch(
+                        checked = isEnabled,
+                        onCheckedChange = { onToggle(source, it) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun lyricsSourceName(source: LyricsSource): String = stringResource(
+    when (source) {
+        LyricsSource.BETTER_LYRICS -> Res.string.lyrics_provider_betterlyrics
+        LyricsSource.PORTATO -> Res.string.lyrics_provider_portato
+        LyricsSource.LRC_RED -> Res.string.lyrics_provider_lrcred
+        LyricsSource.UNISON -> Res.string.lyrics_provider_unison
+        LyricsSource.LRCLIB -> Res.string.lyrics_provider_lrclib
+        LyricsSource.KUGOU -> Res.string.lyrics_provider_kugou
+        LyricsSource.YOUTUBE -> Res.string.lyrics_provider_youtube
+        LyricsSource.NETEASE -> Res.string.lyrics_provider_netease
+        LyricsSource.GENIUS -> Res.string.lyrics_provider_genius
+    },
+)
+
+@Composable
+private fun lyricsSourceSubtitle(source: LyricsSource): String = stringResource(
+    when (source) {
+        LyricsSource.BETTER_LYRICS -> Res.string.lyrics_provider_betterlyrics_subtitle
+        LyricsSource.PORTATO -> Res.string.lyrics_provider_portato_subtitle
+        LyricsSource.LRC_RED -> Res.string.lyrics_provider_lrcred_subtitle
+        LyricsSource.UNISON -> Res.string.lyrics_provider_unison_subtitle
+        LyricsSource.LRCLIB -> Res.string.lyrics_provider_lrclib_subtitle
+        LyricsSource.KUGOU -> Res.string.lyrics_provider_kugou_subtitle
+        LyricsSource.YOUTUBE -> Res.string.lyrics_provider_youtube_subtitle
+        LyricsSource.NETEASE -> Res.string.lyrics_provider_netease_subtitle
+        LyricsSource.GENIUS -> Res.string.lyrics_provider_genius_subtitle
+    },
+)
 
 @Composable
 private fun AnimatedLyricsPreview() {

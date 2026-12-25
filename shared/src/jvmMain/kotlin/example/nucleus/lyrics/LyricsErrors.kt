@@ -4,8 +4,9 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 
 /**
- * Los proveedores de letras se consultan en cadena (BetterLyrics → Portato →
- * LrcLib → KuGou → Unison → YouTube) y el primero que responde gana. Un fallo
+ * Los proveedores de letras se consultan según el orden y las fuentes activas
+ * que elija el usuario (BetterLyrics, Portato, lrc.red, Unison, YouTube Music,
+ * LRCLIB, Kugou, NetEase, Genius). Un fallo
  * de red/DNS en uno de ellos NO es un error de la app: simplemente toca
  * probar con el siguiente. Este helper lo registra como aviso (no SEVERE)
  * para no alarmar en el log; los fallos de verdad (parseo, bugs) siguen

@@ -60,7 +60,7 @@ class PlayerViewModel(
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
-    private val lyrics = PlayerLyricsCoordinator(uiState, viewModelScope)
+    private val lyrics = PlayerLyricsCoordinator(uiState, viewModelScope, userPreferences)
     val currentLyrics: StateFlow<String?> = lyrics.currentLyrics
     val syncedLyrics: StateFlow<List<LyricLine>?> = lyrics.syncedLyrics
     val lyricsLoading: StateFlow<Boolean> = lyrics.lyricsLoading

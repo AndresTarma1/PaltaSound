@@ -96,7 +96,8 @@ object TTMLParser {
             var globalOffset = 0.0
             findChild(root, "head")?.let { head ->
                 findChild(head, "metadata")?.let { meta ->
-                    findChild(meta, "audio")?.let { audio ->
+                    // Apple/lrc.red anidan <audio> dentro de <sourceMetadata>.
+                    findDescendant(meta, "audio")?.let { audio ->
                         globalOffset = audio.getAttribute("lyricOffset").toDoubleOrNull() ?: 0.0
                     }
                 }
@@ -116,6 +117,19 @@ object TTMLParser {
             if (child is Element) {
                 val name = child.localName ?: child.nodeName.substringAfterLast(':')
                 if (name == localName) return child
+            }
+            child = child.nextSibling
+        }
+        return null
+    }
+
+    private fun findDescendant(parent: Element, localName: String): Element? {
+        var child = parent.firstChild
+        while (child != null) {
+            if (child is Element) {
+                val name = child.localName ?: child.nodeName.substringAfterLast(':')
+                if (name == localName) return child
+                findDescendant(child, localName)?.let { return it }
             }
             child = child.nextSibling
         }

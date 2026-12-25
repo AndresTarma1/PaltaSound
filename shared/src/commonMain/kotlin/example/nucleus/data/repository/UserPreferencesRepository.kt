@@ -8,6 +8,10 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import example.nucleus.lyrics.DefaultEnabledLyricsSources
+import example.nucleus.lyrics.LyricsProviderSettings
+import example.nucleus.lyrics.LyricsSource
+import example.nucleus.lyrics.normalizeLyricsSourceOrder
 import example.nucleus.utils.PendingAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -348,6 +352,9 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val LYRICS_BLUR_ENABLED = booleanPreferencesKey("lyrics_blur_enabled")
         val LYRICS_ROMANIZE = booleanPreferencesKey("lyrics_romanize")
         val LYRICS_OFFSET_MS = intPreferencesKey("lyrics_offset_ms")
+        val LYRICS_PROVIDER_ORDER = stringPreferencesKey("lyrics_provider_order")
+        val LYRICS_PROVIDER_ENABLED = stringPreferencesKey("lyrics_provider_enabled")
+        val LYRICS_WORD_SYNCED_FIRST = booleanPreferencesKey("lyrics_word_synced_first")
         val LOG_TO_FILE = booleanPreferencesKey("log_to_file")
         val LOG_VERBOSE = booleanPreferencesKey("log_verbose")
         val SABR_ENABLED = booleanPreferencesKey("sabr_enabled")
@@ -558,6 +565,52 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setLyricsOffsetMs(offsetMs: Int) {
         dataStore.edit { it[PreferencesKeys.LYRICS_OFFSET_MS] = offsetMs.coerceIn(-10_000, 10_000) }
+    }
+
+    /** Orden, fuentes activas y prioridad de palabra por palabra para resolver letras. */
+    val lyricsProviderSettings: Flow<LyricsProviderSettings> = dataStore.data.map { pref ->
+        val savedOrder = pref[PreferencesKeys.LYRICS_PROVIDER_ORDER]
+            .orEmpty()
+            .split(',')
+            .mapNotNull { LyricsSource.fromId(it.trim()) }
+        val order = normalizeLyricsSourceOrder(savedOrder)
+        val rawEnabled = pref[PreferencesKeys.LYRICS_PROVIDER_ENABLED]
+        val enabled = if (rawEnabled == null) {
+            DefaultEnabledLyricsSources
+        } else {
+            rawEnabled.split(',').mapNotNull { LyricsSource.fromId(it.trim()) }.toSet()
+        }
+        LyricsProviderSettings(
+            order = order,
+            enabled = enabled,
+            wordSyncedFirst = pref[PreferencesKeys.LYRICS_WORD_SYNCED_FIRST] ?: true,
+        )
+    }
+
+    suspend fun setLyricsProviderOrder(order: List<LyricsSource>) {
+        val normalized = normalizeLyricsSourceOrder(order)
+        dataStore.edit {
+            it[PreferencesKeys.LYRICS_PROVIDER_ORDER] = normalized.joinToString(",") { source -> source.id }
+        }
+    }
+
+    suspend fun setLyricsProviderEnabled(source: LyricsSource, enabled: Boolean) {
+        dataStore.edit { pref ->
+            val rawEnabled = pref[PreferencesKeys.LYRICS_PROVIDER_ENABLED]
+            val current = if (rawEnabled == null) {
+                DefaultEnabledLyricsSources
+            } else {
+                rawEnabled.split(',').mapNotNull { LyricsSource.fromId(it.trim()) }.toSet()
+            }
+            val next = if (enabled) current + source else current - source
+            pref[PreferencesKeys.LYRICS_PROVIDER_ENABLED] = next
+                .sortedBy { it.ordinal }
+                .joinToString(",") { it.id }
+        }
+    }
+
+    suspend fun setLyricsWordSyncedFirst(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.LYRICS_WORD_SYNCED_FIRST] = enabled }
     }
 
 

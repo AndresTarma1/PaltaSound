@@ -9,6 +9,8 @@ import example.nucleus.data.repository.NowPlayingDesign
 import example.nucleus.data.repository.SongVideoQuality
 import example.nucleus.data.repository.SongVideoWindowMode
 import example.nucleus.data.repository.UserPreferencesRepository
+import example.nucleus.lyrics.LyricsProviderSettings
+import example.nucleus.lyrics.LyricsSource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -48,6 +50,10 @@ class NowPlayingSettingsViewModel(
 
     val lyricsOffsetMs: StateFlow<Int> = preferencesRepository.lyricsOffsetMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val lyricsProviderSettings: StateFlow<LyricsProviderSettings> =
+        preferencesRepository.lyricsProviderSettings
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LyricsProviderSettings())
 
     val queuePersistenceEnabled: StateFlow<Boolean> = preferencesRepository.queuePersistenceEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -104,6 +110,18 @@ class NowPlayingSettingsViewModel(
 
     fun setLyricsOffsetMs(offsetMs: Int) {
         viewModelScope.launch { preferencesRepository.setLyricsOffsetMs(offsetMs) }
+    }
+
+    fun setLyricsProviderEnabled(source: LyricsSource, enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setLyricsProviderEnabled(source, enabled) }
+    }
+
+    fun setLyricsProviderOrder(order: List<LyricsSource>) {
+        viewModelScope.launch { preferencesRepository.setLyricsProviderOrder(order) }
+    }
+
+    fun setLyricsWordSyncedFirst(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setLyricsWordSyncedFirst(enabled) }
     }
 
     fun setQueuePersistenceEnabled(enabled: Boolean) {

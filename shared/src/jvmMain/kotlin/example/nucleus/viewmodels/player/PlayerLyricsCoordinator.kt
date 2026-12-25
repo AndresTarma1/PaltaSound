@@ -4,11 +4,17 @@ import example.nucleus.innertube.YouTube
 import example.nucleus.innertube.models.WatchEndpoint
 import com.metrolist.kugou.KuGou
 import com.metrolist.lrclib.LrcLib
+import example.nucleus.data.repository.UserPreferencesRepository
 import example.nucleus.lyrics.BetterLyrics
+import example.nucleus.lyrics.Genius
+import example.nucleus.lyrics.LrcRed
 import example.nucleus.lyrics.LyricLine
+import example.nucleus.lyrics.LyricsSource
+import example.nucleus.lyrics.NetEase
 import example.nucleus.lyrics.SyncedLyrics
-import example.nucleus.lyrics.hasUsableWordTimings
 import example.nucleus.lyrics.Unison
+import example.nucleus.lyrics.hasUsableWordTimings
+import example.nucleus.lyrics.logLyricsFetchFailure
 import example.nucleus.models.MediaMetadata
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.*
@@ -20,11 +26,12 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class PlayerLyricsCoordinator(
     private val uiState: StateFlow<PlayerUiState>,
     private val scope: CoroutineScope,
+    private val userPreferences: UserPreferencesRepository,
 ) {
     private val _currentLyrics = MutableStateFlow<String?>(null)
     val currentLyrics: StateFlow<String?> = _currentLyrics.asStateFlow()
 
-    /** Letras sincronizadas por tiempo (BetterLyrics o LRC sincronizado de YouTube). Nulo cuando solo existe texto plano. */
+    /** Letras sincronizadas por tiempo. Nulo cuando solo existe texto plano. */
     private val _syncedLyrics = MutableStateFlow<List<LyricLine>?>(null)
     val syncedLyrics: StateFlow<List<LyricLine>?> = _syncedLyrics.asStateFlow()
 
@@ -51,13 +58,16 @@ internal class PlayerLyricsCoordinator(
     /** Job único de búsqueda de letras: se cancela al cambiar de canción para no aplicar LRC viejo. */
     private var lyricsJob: Job? = null
 
+    /** Identificador de la petición vigente para que un job cancelado no pise el resultado nuevo. */
+    private var lyricsRequestSerial = 0L
+
     /** Prefetch en background de la siguiente pista; no toca el estado visible. */
     private var lyricsPrefetchJob: Job? = null
 
     /**
-     * Cache en memoria de las letras por song id (LRU acotada). Es la unica persistencia:
-     * las letras no se guardan en disco a proposito, asi que al cerrar la app se descartan
-     * y se vuelven a resolver en la siguiente sesion.
+     * Cache en memoria de las letras por song id (LRU acotada). Es la única persistencia:
+     * las letras no se guardan en disco a propósito, así que al cerrar la app se descartan
+     * y se vuelven a resolver en la siguiente sesión.
      */
     private val lyricsMemoryCache = Collections.synchronizedMap(
         object : LinkedHashMap<String, CachedLyrics>(0, 0.75f, true) {
@@ -72,6 +82,22 @@ internal class PlayerLyricsCoordinator(
         val notFound: Boolean = false,
     )
 
+    init {
+        // Cambiar el orden, las fuentes activas o la prioridad de palabra obliga a
+        // reevaluar la canción actual y olvidar resultados resueltos con la config vieja.
+        scope.launch {
+            userPreferences.lyricsProviderSettings
+                .drop(1)
+                .distinctUntilChanged()
+                .collect {
+                    lyricsPrefetchJob?.cancel()
+                    lyricsMemoryCache.clear()
+                    lastLyricsSongId = null
+                    if (uiState.value.currentSong != null) fetchLyrics()
+                }
+        }
+    }
+
     fun fetchLyrics() {
         val song = uiState.value.currentSong ?: return
         if (song.id == lastLyricsSongId && lyricsJob?.isActive == true) return
@@ -80,11 +106,15 @@ internal class PlayerLyricsCoordinator(
         val requestSongId = song.id
         lastLyricsSongId = requestSongId
         lyricsJob?.cancel()
+        val requestSerial = ++lyricsRequestSerial
 
-        // Cache en memoria: parsear fuera de Main para no congelar al cambiar de cancion.
+        // Cache en memoria: parsear fuera de Main para no congelar al cambiar de canción.
         lyricsMemoryCache[requestSongId]?.let { cached ->
             lyricsJob = scope.launch(Dispatchers.Default) {
-                if (uiState.value.currentSong?.id != requestSongId || lastLyricsSongId != requestSongId) return@launch
+                if (lyricsRequestSerial != requestSerial ||
+                    uiState.value.currentSong?.id != requestSongId ||
+                    lastLyricsSongId != requestSongId
+                ) return@launch
                 applyCachedLyrics(cached)
                 _lyricsLoading.value = false
                 prefetchNextLyrics()
@@ -100,7 +130,9 @@ internal class PlayerLyricsCoordinator(
 
         lyricsJob = scope.launch(Dispatchers.IO) {
             fun stillCurrent(): Boolean =
-                uiState.value.currentSong?.id == requestSongId && lastLyricsSongId == requestSongId
+                lyricsRequestSerial == requestSerial &&
+                    uiState.value.currentSong?.id == requestSongId &&
+                    lastLyricsSongId == requestSongId
 
             fun publishPlain(text: String?, provider: String = "Unknown") {
                 if (!stillCurrent()) return
@@ -194,50 +226,92 @@ internal class PlayerLyricsCoordinator(
 
     private data class RemoteLyrics(val raw: String, val provider: String)
 
+    private data class Candidate(val lyrics: RemoteLyrics, val rank: Int)
+
     private suspend fun lookupLyricsRemote(song: MediaMetadata): RemoteLyrics? {
+        val settings = userPreferences.lyricsProviderSettings.first()
+        val enabledOrder = settings.order.filter { it in settings.enabled }
+        if (enabledOrder.isEmpty()) return null
         val artist = song.artists.joinToString(", ") { it.name }
         val album = song.album?.title
 
-        // Prefer word-synced lyrics when available; keep the first usable
-        // line-synced/plain response so a richer provider never causes data loss.
-        var fallback: RemoteLyrics? = null
-        fun preferTimedWords(raw: String?, provider: String): RemoteLyrics? {
-            if (raw.isNullOrBlank()) return null
-            val candidate = RemoteLyrics(raw, provider)
+        val results = coroutineScope {
+            enabledOrder.map { source ->
+                async { source to fetchFromSource(source, song, artist, album) }
+            }.awaitAll()
+        }
+
+        var best: Candidate? = null
+        results.forEachIndexed { index, (source, raw) ->
+            if (raw.isNullOrBlank()) return@forEachIndexed
             val parsed = if (SyncedLyrics.isSynced(raw)) SyncedLyrics.parse(raw) else emptyList()
-            if (parsed.any { it.hasUsableWordTimings() }) return candidate
-            if (fallback == null || (parsed.isNotEmpty() && !SyncedLyrics.isSynced(fallback!!.raw))) {
-                fallback = candidate
+            val synced = parsed.isNotEmpty()
+            val worded = synced && parsed.any { it.hasUsableWordTimings() }
+            val rank = when {
+                worded && settings.wordSyncedFirst -> 2
+                synced -> 1
+                else -> 0
             }
-            return null
+            val candidate = Candidate(RemoteLyrics(raw, source.creditName()), rank)
+            val currentBest = best
+            if (currentBest == null || candidate.rank > currentBest.rank) {
+                best = candidate
+            }
         }
+        return best?.lyrics
+    }
 
-        suspend fun <T> attempt(block: suspend () -> T): T? = try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
+    private suspend fun fetchFromSource(
+        source: LyricsSource,
+        song: MediaMetadata,
+        artist: String,
+        album: String?,
+    ): String? = try {
+        withTimeoutOrNull(PROVIDER_TIMEOUT_MS) {
+            when (source) {
+                LyricsSource.BETTER_LYRICS ->
+                    BetterLyrics.getLyrics(song.title, artist, song.duration, album)
+                LyricsSource.PORTATO ->
+                    BetterLyrics.getPortatoLyrics(song.title, artist, song.duration, album)
+                LyricsSource.LRC_RED ->
+                    LrcRed.getLyrics(song.title, artist, song.duration, album)
+                LyricsSource.UNISON ->
+                    Unison.getLyrics(song.id)
+                LyricsSource.YOUTUBE ->
+                    fetchYouTubeLyrics(song)
+                LyricsSource.LRCLIB ->
+                    LrcLib.getLyrics(song.title, artist, song.duration, album).getOrNull()
+                LyricsSource.KUGOU ->
+                    KuGou.getLyrics(song.title, artist, song.duration, album).getOrNull()
+                LyricsSource.NETEASE ->
+                    NetEase.getLyrics(song.title, artist, song.duration, album)
+                LyricsSource.GENIUS ->
+                    Genius.getLyrics(song.title, artist, song.duration, album)
+            }
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logLyricsFetchFailure(source.name, e)
+        null
+    }
 
-        preferTimedWords(attempt { BetterLyrics.getLyrics(song.title, artist, song.duration, album) }, "BetterLyrics")
-            ?.let { return it }
-        preferTimedWords(attempt { BetterLyrics.getPortatoLyrics(song.title, artist, song.duration, album) }, "BetterLyrics Portato")
-            ?.let { return it }
-        preferTimedWords(attempt { Unison.getLyrics(song.id) }, "Unison")
-            ?.let { return it }
-        fallback?.takeIf { SyncedLyrics.parse(it.raw).isNotEmpty() }?.let { return it }
+    private suspend fun fetchYouTubeLyrics(song: MediaMetadata): String? {
+        val nextResult = YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull() ?: return null
+        val endpoint = nextResult.lyricsEndpoint ?: return null
+        return YouTube.lyrics(endpoint).getOrNull()
+    }
 
-        attempt { LrcLib.getLyrics(song.title, artist, song.duration, album).getOrNull() }
-            ?.takeIf { it.isNotBlank() }?.let { return RemoteLyrics(it, "LrcLib") }
-        attempt { KuGou.getLyrics(song.title, artist, song.duration, album).getOrNull() }
-            ?.takeIf { it.isNotBlank() }?.let { return RemoteLyrics(it, "KuGou") }
-
-        val nextResult = attempt { YouTube.next(WatchEndpoint(videoId = song.id)).getOrNull() }
-            ?: return fallback
-        val endpoint = nextResult.lyricsEndpoint ?: return fallback
-        val lyrics = attempt { YouTube.lyrics(endpoint).getOrNull() }
-        return lyrics?.takeIf { it.isNotBlank() }?.let { RemoteLyrics(it, "YouTube") } ?: fallback
+    private fun LyricsSource.creditName(): String = when (this) {
+        LyricsSource.BETTER_LYRICS -> "BetterLyrics"
+        LyricsSource.PORTATO -> "BetterLyrics Portato"
+        LyricsSource.LRC_RED -> "lrc.red"
+        LyricsSource.UNISON -> "Unison"
+        LyricsSource.LRCLIB -> "LrcLib"
+        LyricsSource.KUGOU -> "KuGou"
+        LyricsSource.YOUTUBE -> "YouTube"
+        LyricsSource.NETEASE -> "NetEase"
+        LyricsSource.GENIUS -> "Genius"
     }
 
     /** Prefetch de la siguiente canción de la cola (no bloquea UI ni pisa estado actual). */
@@ -273,5 +347,9 @@ internal class PlayerLyricsCoordinator(
     fun cancel() {
         lyricsJob?.cancel()
         lyricsPrefetchJob?.cancel()
+    }
+
+    private companion object {
+        const val PROVIDER_TIMEOUT_MS = 12_000L
     }
 }
