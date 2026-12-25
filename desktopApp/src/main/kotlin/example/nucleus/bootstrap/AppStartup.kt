@@ -41,7 +41,7 @@ object AppStartup {
                     onPrevious = { playerViewModel.previous() },
                     onStop = { playerViewModel.stop() },
                 )
-                mediaSession.setPositionProvider { playerViewModel.progressState.value.positionMs }
+                mediaSession.setPositionProvider { playerViewModel.activePositionMs() }
                 mediaSession.initialize()
             }
 

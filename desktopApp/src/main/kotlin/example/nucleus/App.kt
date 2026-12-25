@@ -315,6 +315,10 @@ fun NucleusApplicationScope.App(
     val songVideoViewModel: SongVideoViewModel = koinInject()
     val songVideoFullscreen by remember(songVideoViewModel) { songVideoViewModel.fullscreen }
         .collectAsState(initial = false)
+    val songVideoEmbedded by remember(songVideoViewModel) { songVideoViewModel.embedded }
+        .collectAsState(initial = false)
+    val songVideoUiState by remember(songVideoViewModel) { songVideoViewModel.state }
+        .collectAsState()
     val videoWindowMode by remember(songVideoViewModel) { songVideoViewModel.windowMode }
         .collectAsState(initial = SongVideoWindowMode.FULLSCREEN)
     var videoOverlayVisible by remember { mutableStateOf(false) }
@@ -425,7 +429,10 @@ fun NucleusApplicationScope.App(
 
     val playerUiState by playerViewModel.uiState.collectAsState()
 
-    val isPlaying = when (playerUiState.playbackState) {
+    val currentSong = playerUiState.currentSong
+    val videoPresented = (songVideoFullscreen || songVideoEmbedded) &&
+        songVideoUiState.songId != null && songVideoUiState.songId == currentSong?.id
+    val audioIsPlaying = when (playerUiState.playbackState) {
         PlaybackState.PLAYING,
         PlaybackState.BUFFERING,
             -> true
@@ -433,8 +440,11 @@ fun NucleusApplicationScope.App(
         PlaybackState.LOADING -> playerUiState.currentSong != null
         else -> false
     }
-
-    val currentSong = playerUiState.currentSong
+    val videoIsPlaying = videoPresented && (
+        songVideoUiState.isPlaying || songVideoUiState.isBuffering ||
+            (songVideoUiState.loading && songVideoUiState.error == null)
+    )
+    val isPlaying = if (videoPresented) videoIsPlaying else audioIsPlaying
 
     val appLocale by remember(userPreferences) { userPreferences.locale }.collectAsState(AppLocale.SYSTEM)
     LaunchedEffect(appLocale) {

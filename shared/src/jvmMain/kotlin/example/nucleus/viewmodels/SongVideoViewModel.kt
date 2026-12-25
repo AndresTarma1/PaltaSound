@@ -161,6 +161,40 @@ class SongVideoViewModel(
         readTestFlag("palta.forceSabrVideo", "PALTA_FORCE_SABR_VIDEO")
 
     init {
+        musicPlayer.registerVideoPlaybackController(object : VideoPlaybackController {
+            override fun isPresented(): Boolean = _fullscreen.value || _embedded.value
+
+            override fun snapshot(): VideoPlaybackSnapshot {
+                val state = _state.value
+                return VideoPlaybackSnapshot(
+                    isPlaying = state.isPlaying,
+                    isLoading = state.loading,
+                    isBuffering = state.isBuffering,
+                    hasError = state.error != null,
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
+                )
+            }
+
+            override fun togglePlayPause() = this@SongVideoViewModel.togglePlayPause()
+            override fun next() = skipNext()
+            override fun previous() = skipPrevious()
+            override fun seekTo(positionMs: Long) = this@SongVideoViewModel.seekTo(positionMs)
+            override fun stop() = stopPlayback()
+        })
+        // Mantiene sincronizados el estado del thumbar/SMTC con el vídeo activo.
+        viewModelScope.launch {
+            _state
+                .map { listOf(it.songId, it.isPlaying, it.loading, it.isBuffering, it.error != null) }
+                .distinctUntilChanged()
+                .collect { musicPlayer.onVideoPlaybackChanged() }
+        }
+        viewModelScope.launch {
+            _fullscreen.collect { musicPlayer.onVideoPlaybackChanged() }
+        }
+        viewModelScope.launch {
+            _embedded.collect { musicPlayer.onVideoPlaybackChanged() }
+        }
         viewModelScope.launch {
             playerService.isPlaying.collect { playing ->
                 if (_sessionActive.value) _state.update { it.copy(isPlaying = playing) }
@@ -308,6 +342,12 @@ class SongVideoViewModel(
         // Si el vídeo estaba pausado a mano, la canción también debe seguir en pausa
         // (sincronizada en la posición del vídeo), no reanudarse sola.
         finalizeClose(resumeAudio = resumeAudioOnExit && !videoPausedByUser, seekAudio = true)
+    }
+
+    /** Cierra el vídeo sin reanudar el audio (p. ej. parada desde controles del sistema). */
+    fun stopPlayback() {
+        if (!isPresented) return
+        beginExit(resumeAudio = false, seekAudio = false, pauseVideo = true)
     }
 
     private fun startSession(song: MediaMetadata, fullscreen: Boolean) {
@@ -1092,6 +1132,7 @@ class SongVideoViewModel(
     }
 
     override fun onCleared() {
+        musicPlayer.registerVideoPlaybackController(null)
         closeFallbackJob?.cancel()
         closeFallbackJob = null
         loadJob?.cancel()

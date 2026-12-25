@@ -45,6 +45,9 @@ class PlayerViewModel(
 ) : ViewModel() {
     private val log = Logger.getLogger("PlayerViewModel")
 
+    @Volatile
+    private var videoPlaybackController: VideoPlaybackController? = null
+
     val highResCoverArt = userPreferences.highResCoverArt
     val seekBarStyle = userPreferences.seekBarStyle
     val playbackSpeed = userPreferences.playbackSpeed
@@ -232,10 +235,7 @@ class PlayerViewModel(
             playerService.playbackState.collect { state ->
                 _uiState.update { it.copy(playbackState = state) }
 
-                mediaSession.setPlaybackStatus(
-                    isPlaying = state == PlaybackState.PLAYING || state == PlaybackState.BUFFERING,
-                    isPaused = state == PlaybackState.PAUSED,
-                )
+                publishMediaSessionStatus()
 
                 when (state) {
                     PlaybackState.PLAYING -> playback.onPlaybackStarted() // una pista realmente inició
@@ -319,6 +319,40 @@ class PlayerViewModel(
 
     fun setAutoplayEnabled(enabled: Boolean) = autoplay.setAutoplayEnabled(enabled)
 
+    internal fun registerVideoPlaybackController(controller: VideoPlaybackController?) {
+        videoPlaybackController = controller
+        publishMediaSessionStatus()
+    }
+
+    internal fun onVideoPlaybackChanged() {
+        publishMediaSessionStatus()
+    }
+
+    private fun activeVideoController(): VideoPlaybackController? =
+        videoPlaybackController?.takeIf { it.isPresented() }
+
+    /** Posición del reproductor activo (vídeo si está presentado; si no, audio). */
+    fun activePositionMs(): Long =
+        activeVideoController()?.snapshot()?.positionMs ?: progressState.value.positionMs
+
+    private fun publishMediaSessionStatus() {
+        val video = activeVideoController()
+        if (video != null) {
+            val snapshot = video.snapshot()
+            val playing = snapshot.isPlaying || snapshot.isBuffering
+            mediaSession.setPlaybackStatus(
+                isPlaying = playing,
+                isPaused = !playing && !snapshot.isLoading && !snapshot.hasError,
+            )
+            return
+        }
+        val state = _uiState.value.playbackState
+        mediaSession.setPlaybackStatus(
+            isPlaying = state == PlaybackState.PLAYING || state == PlaybackState.BUFFERING,
+            isPaused = state == PlaybackState.PAUSED,
+        )
+    }
+
     fun toggleLike() = likes.toggleLike()
 
     fun toggleLikeForSong(song: SongItem) = likes.toggleLikeForSong(song)
@@ -382,6 +416,10 @@ class PlayerViewModel(
 
 
     fun togglePlayPause() {
+        activeVideoController()?.let { video ->
+            video.togglePlayPause()
+            return
+        }
         // Como invitado en Listen Together, el anfitrión controla la reproducción — el botón de
         // play/pause silencia la salida local en su lugar. Las acciones aplicadas remotamente
         // (allowInternalSync) ignoran esto.
@@ -447,6 +485,10 @@ class PlayerViewModel(
     }
 
     fun seekTo(millis: Long) {
+        activeVideoController()?.let { video ->
+            video.seekTo(millis)
+            return
+        }
         if (_uiState.value.currentSong?.isLive == true) return
         playerService.seekTo(millis)
         _seekEvents.tryEmit(millis)
@@ -471,6 +513,10 @@ class PlayerViewModel(
     }
 
     fun next() {
+        activeVideoController()?.let { video ->
+            video.next()
+            return
+        }
         if (listenTogetherGuestMode && !allowInternalSync) return
         val state = _uiState.value
         if (state.queueSession.order.isEmpty()) return
@@ -497,6 +543,10 @@ class PlayerViewModel(
     }
 
     fun previous() {
+        activeVideoController()?.let { video ->
+            video.previous()
+            return
+        }
         if (listenTogetherGuestMode && !allowInternalSync) return
         val state = _uiState.value
         if (state.queueSession.order.isEmpty()) return
@@ -535,6 +585,7 @@ class PlayerViewModel(
     }
 
     fun stop() {
+        activeVideoController()?.stop()
         playback.stopPendingPlayback()
         playerService.stop()
         _progressState.value = PlayerProgressState()
