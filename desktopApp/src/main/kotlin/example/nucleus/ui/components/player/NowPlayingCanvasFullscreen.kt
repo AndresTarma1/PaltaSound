@@ -173,6 +173,7 @@ internal fun NowPlayingCanvasFullscreenBody(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .autoHideCollapse(autoHide)
                                     .padding(bottom = 64.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
 import example.nucleus.windows.HiddenCursor
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -223,6 +225,21 @@ internal fun Modifier.autoHideChrome(
         val h = autoHide.hidden.value
         alpha = 1f - h
         translationY = h * sink.toPx()
+    }
+
+/**
+ * Colapsa el hueco de layout de un bloque de cromo a medida que `hidden` avanza,
+ * para que el contenido hermano (p. ej. las letras) recupere todo el alto cuando
+ * los controles se ocultan. Se lee en fase de layout, sin recomponer por frame.
+ */
+internal fun Modifier.autoHideCollapse(autoHide: NowPlayingAutoHide): Modifier = this
+    .layout { measurable, constraints ->
+        val h = autoHide.hidden.value.coerceIn(0f, 1f)
+        val placeable = measurable.measure(constraints)
+        val visibleHeight = (placeable.height * (1f - h)).roundToInt().coerceAtLeast(0)
+        layout(placeable.width, visibleHeight) {
+            if (visibleHeight > 0) placeable.placeRelative(0, 0)
+        }
     }
 
 /**
