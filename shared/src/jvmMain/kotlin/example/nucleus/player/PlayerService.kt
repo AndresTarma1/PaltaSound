@@ -416,6 +416,11 @@ class PlayerService(
         if (isMpvDisabled) return
         mpvPlayer.pause()
         crossfadeOutPlayer?.pause()
+        // Captura la posición exacta al pausar: el ticker de 400 ms puede quedarse
+        // hasta un tick por detrás y al reanudar las letras arrancarían tarde.
+        if (!isLiveStream) {
+            mpvPlayer.getCurrentPositionOrNull()?.let { _position.value = it }
+        }
     }
 
     fun resume() {
@@ -425,6 +430,9 @@ class PlayerService(
         frozenTicks = 0
         _playbackState.value = PlaybackState.PLAYING
         if (isMpvDisabled) return
+        if (!isLiveStream) {
+            mpvPlayer.getCurrentPositionOrNull()?.let { _position.value = it }
+        }
         mpvPlayer.play()
         crossfadeOutPlayer?.play()
     }
@@ -554,10 +562,16 @@ class PlayerService(
                         (userWantsPlay && hasMedia && state != PlaybackState.ENDED)
 
                     if (shouldPoll) {
-                        val dur = if (isLiveStream) 0L else mpvPlayer.getDuration()
-                        _duration.value = dur
-                        val pos = mpvPlayer.getCurrentPosition()
-                        _position.value = pos
+                        val dur = if (isLiveStream) {
+                            0L
+                        } else {
+                            mpvPlayer.getDurationOrNull() ?: _duration.value
+                        }
+                        if (_duration.value != dur) _duration.value = dur
+                        // Si mpv no entrega time-pos en este instante, conservar la
+                        // última posición en vez de saltar a 0 (letras/progreso).
+                        val pos = mpvPlayer.getCurrentPositionOrNull() ?: _position.value.coerceAtLeast(0L)
+                        if (_position.value != pos) _position.value = pos
                         val cacheAheadMs = if (isLiveStream) 0L else mpvPlayer.getDemuxerCacheDurationMs()
                         _bufferedUntil.value = if (dur > 0L) {
                             (pos.coerceAtLeast(0L) + cacheAheadMs).coerceIn(0L, dur)

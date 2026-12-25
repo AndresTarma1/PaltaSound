@@ -474,15 +474,26 @@ class MpvAudioPlayer(
         }
     }
 
-    fun getDuration(): Long {
-        val durStr = getMpvPropertyString("duration") ?: "0"
-        return ((durStr.toDoubleOrNull() ?: 0.0) * 1000).toLong()
+    fun getDurationOrNull(): Long? {
+        val durStr = getMpvPropertyString("duration") ?: return null
+        val seconds = durStr.toDoubleOrNull() ?: return null
+        return (seconds * 1000).toLong().coerceAtLeast(0L)
     }
 
-    fun getCurrentPosition(): Long {
-        val posStr = getMpvPropertyString("time-pos") ?: "0"
-        return ((posStr.toDoubleOrNull() ?: 0.0) * 1000).toLong()
+    fun getDuration(): Long = getDurationOrNull() ?: 0L
+
+    /**
+     * Posición actual de mpv, o null si la propiedad no está disponible en este
+     * instante (cambio de archivo, seek, cierre). No confundir con 0: devolver 0
+     * hacía saltar las letras y la barra al inicio durante un instante.
+     */
+    fun getCurrentPositionOrNull(): Long? {
+        val posStr = getMpvPropertyString("time-pos") ?: return null
+        val seconds = posStr.toDoubleOrNull() ?: return null
+        return (seconds * 1000).toLong().coerceAtLeast(0L)
     }
+
+    fun getCurrentPosition(): Long = getCurrentPositionOrNull() ?: 0L
 
     /**
      * Segundos por delante de la posición actual que mpv ya tiene en el demuxer,
