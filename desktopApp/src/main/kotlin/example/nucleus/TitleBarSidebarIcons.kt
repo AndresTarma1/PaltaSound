@@ -8,12 +8,27 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/** Icono de barra lateral con contorno redondeado y chevron hacia el borde. */
-internal val SidebarLeftIcon: ImageVector by lazy { buildSidebarIcon("SidebarLeft", mirrored = false) }
-internal val SidebarRightIcon: ImageVector by lazy { buildSidebarIcon("SidebarRight", mirrored = true) }
+/**
+ * Iconos de barra lateral con contorno redondeado y chevron direccional:
+ * la variante abrir apunta hacia el contenido y la variante cerrar hacia el borde.
+ */
+internal val SidebarLeftOpenIcon: ImageVector by lazy {
+    buildSidebarIcon("SidebarLeftOpen", mirrored = false, open = true)
+}
+internal val SidebarLeftCloseIcon: ImageVector by lazy {
+    buildSidebarIcon("SidebarLeftClose", mirrored = false, open = false)
+}
+internal val SidebarRightOpenIcon: ImageVector by lazy {
+    buildSidebarIcon("SidebarRightOpen", mirrored = true, open = true)
+}
+internal val SidebarRightCloseIcon: ImageVector by lazy {
+    buildSidebarIcon("SidebarRightClose", mirrored = true, open = false)
+}
 
-private fun buildSidebarIcon(name: String, mirrored: Boolean): ImageVector {
+private fun buildSidebarIcon(name: String, mirrored: Boolean, open: Boolean): ImageVector {
     fun x(value: Float) = if (mirrored) 24f - value else value
+    val chevronOuter = if (open) 4.8f else 7.6f
+    val chevronTip = if (open) 7.6f else 4.8f
     return ImageVector.Builder(
         name = name,
         defaultWidth = 24.dp,
@@ -40,9 +55,9 @@ private fun buildSidebarIcon(name: String, mirrored: Boolean): ImageVector {
             close()
             moveTo(x(9f), 4.5f)
             lineTo(x(9f), 19.5f)
-            moveTo(x(7.3f), 9.8f)
-            lineTo(x(5.3f), 12f)
-            lineTo(x(7.3f), 14.2f)
+            moveTo(x(chevronOuter), 8.8f)
+            lineTo(x(chevronTip), 12f)
+            lineTo(x(chevronOuter), 15.2f)
         }
     }.build()
 }

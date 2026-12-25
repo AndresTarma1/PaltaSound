@@ -8,6 +8,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -41,6 +43,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -259,8 +262,13 @@ fun NavigationDesktop(
     // romper sus bordes.
     val railOverlay = !railHorizontal && !square
     var railWidthPx by remember { mutableStateOf(0) }
+    val railVisibilityFraction by animateFloatAsState(
+        targetValue = if (railVisible) 1f else 0f,
+        animationSpec = if (animationsEnabled) expressiveLayoutTween() else snap(),
+        label = "railVisibility",
+    )
     val railInsetDp = with(LocalDensity.current) {
-        if (railOverlay && railVisible && !isOnNowPlaying) railWidthPx.toDp() else 0.dp
+        if (railOverlay && !isOnNowPlaying) railWidthPx.toDp() * railVisibilityFraction else 0.dp
     }
     val contentStartInset =
         if (railOverlay && railPosition == NavigationRailPosition.LEFT) railInsetDp else 0.dp
@@ -364,7 +372,11 @@ fun NavigationDesktop(
                 // coloca segun la posicion de la config (4 bordes).
                 val railSlot: @Composable () -> Unit = {
                     AnimatedVisibility(
-                        visible = railVisible && !isOnNowPlaying && (!glassNavVisible || fabMenuVisible),
+                        // En rails superpuestos la visibilidad manual se anima con
+                        // railVisibilityFraction (alpha, desplazamiento e inset); en los
+                        // rails en flujo el colapso lo anima este AnimatedVisibility.
+                        visible = !isOnNowPlaying && (!glassNavVisible || fabMenuVisible) &&
+                            (railOverlay || railVisible),
                         enter = if (animationsEnabled) {
                             fadeIn(expressiveFadeTween()) + if (railHorizontal) {
                                 expandVertically(expressiveLayoutTween())
@@ -812,7 +824,11 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterStart)
                                         .fillMaxHeight()
-                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width },
+                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width }
+                                        .graphicsLayer {
+                                            alpha = railVisibilityFraction
+                                            translationX = -railWidthPx * (1f - railVisibilityFraction)
+                                        },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }
@@ -821,7 +837,11 @@ fun NavigationDesktop(
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
                                         .fillMaxHeight()
-                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width },
+                                        .onSizeChanged { if (it.width > 0) railWidthPx = it.width }
+                                        .graphicsLayer {
+                                            alpha = railVisibilityFraction
+                                            translationX = railWidthPx * (1f - railVisibilityFraction)
+                                        },
                                     propagateMinConstraints = true,
                                 ) { railSlot() }
                             }

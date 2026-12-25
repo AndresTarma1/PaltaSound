@@ -101,22 +101,27 @@ private fun TitleBarNavButton(
 @Composable
 private fun TitleBarSidebarButton(
     mirrored: Boolean,
-    selected: Boolean,
+    open: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val tint = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     PButtonIcon(
         onClick = onClick,
         modifier = Modifier.size(30.dp),
-        selected = selected,
+        selected = open,
         colors = IconButtonDefaults.iconButtonColors(contentColor = tint),
         hazeState = LocalContentHaze.current,
         glassContentColor = tint,
         tooltip = contentDescription,
     ) {
         Icon(
-            imageVector = if (mirrored) SidebarRightIcon else SidebarLeftIcon,
+            imageVector = when {
+                mirrored && open -> SidebarRightCloseIcon
+                mirrored -> SidebarRightOpenIcon
+                open -> SidebarLeftCloseIcon
+                else -> SidebarLeftOpenIcon
+            },
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(18.dp),
@@ -161,7 +166,7 @@ fun TitleBarScope.DesktopTitleBar(
     ) {
         TitleBarSidebarButton(
             mirrored = false,
-            selected = isRailVisible,
+            open = isRailVisible,
             contentDescription = stringResource(Res.string.toggle_rail),
             onClick = onToggleRail,
         )
@@ -231,7 +236,7 @@ fun TitleBarScope.DesktopTitleBar(
         if (appMode == AppMode.MUSIC) {
             TitleBarSidebarButton(
                 mirrored = true,
-                selected = isSidePanelOpen,
+                open = isSidePanelOpen,
                 contentDescription = stringResource(Res.string.toggle_side_panel),
                 onClick = onToggleSidePanel,
             )
