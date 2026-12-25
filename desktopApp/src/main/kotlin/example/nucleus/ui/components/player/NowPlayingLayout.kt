@@ -77,6 +77,7 @@ fun NowPlayingLayout(
     val preferencesRepo = LocalUserPreferences.current
     val canvasRepository: CanvasRepository = koinInject()
     val canvasEnabled by remember(preferencesRepo) { preferencesRepo.canvasEnabled }.collectAsState(initial = false)
+    val canvasFullscreen by remember(preferencesRepo) { preferencesRepo.canvasFullscreen }.collectAsState(initial = false)
     val animationsEnabled = LocalAnimationsEnabled.current
     // Solo se resuelve con el ajuste Canvas activado y animaciones permitidas; si se apaga,
     // se cancela la búsqueda y el vídeo se libera para volver a la carátula estática.
@@ -255,6 +256,7 @@ fun NowPlayingLayout(
         // Ancho minimo para poner portada y panel en paralelo. 740dp es el breakpoint `Wide`
         // de Sonora: por debajo, el panel ocupa toda la pantalla y la portada sale del layout.
         val isCompact = maxWidth < 740.dp || maxHeight < 400.dp
+        val canvasFullscreenLayout = canvasFullscreen && !isCompact && selectedTab == NowPlayingTab.COVER
         val canvasAmbientFrame = remember { CanvasAmbientFrameState() }
 
         CompositionLocalProvider(LocalCanvasAmbientFrame provides canvasAmbientFrame) {
@@ -266,7 +268,10 @@ fun NowPlayingLayout(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topInset, bottom = bottomInset),
+                .padding(
+                    top = if (canvasFullscreenLayout) 0.dp else topInset,
+                    bottom = bottomInset,
+                ),
         ) {
         Column(
             modifier = Modifier
@@ -293,6 +298,7 @@ fun NowPlayingLayout(
                     canvasUrl = canvasMedia?.url,
                     canvasPlaying = canvasPlaying,
                     coverGeometry = coverGeometry,
+                    canvasFullscreen = canvasFullscreen,
                 )
 
                 // Pestañas minimalistas flotando abajo a la derecha, junto al
@@ -383,6 +389,7 @@ private fun SpaciousNowPlayingBody(
     canvasUrl: String?,
     canvasPlaying: Boolean,
     coverGeometry: ImmersiveCoverGeometry,
+    canvasFullscreen: Boolean = false,
 ) {
     if (compact) {
         NowPlayingCompactBody(
@@ -415,6 +422,7 @@ private fun SpaciousNowPlayingBody(
             canvasUrl = canvasUrl,
             canvasPlaying = canvasPlaying,
             coverGeometry = coverGeometry,
+            canvasFullscreen = canvasFullscreen,
         )
     }
 }

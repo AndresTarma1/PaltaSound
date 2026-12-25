@@ -370,6 +370,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val NOW_PLAYING_COVER_REFLECTION = booleanPreferencesKey("now_playing_cover_reflection")
         val NOW_PLAYING_AUTO_HIDE_DELAY_SECONDS = intPreferencesKey("now_playing_auto_hide_delay_seconds")
         val CANVAS_ENABLED = booleanPreferencesKey("canvas_enabled")
+        val CANVAS_FULLSCREEN = booleanPreferencesKey("canvas_fullscreen")
         val HOME_HIDDEN_SECTIONS = stringPreferencesKey("home_hidden_sections")
         val HOME_SECTION_ORDER = stringPreferencesKey("home_section_order")
         val HOME_KNOWN_SECTIONS = stringPreferencesKey("home_known_sections")
@@ -1018,6 +1019,13 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setCanvasEnabled(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.CANVAS_ENABLED] = enabled }
+    }
+
+    /** Muestra la carátula/Canvas a toda altura en el lateral izquierdo de Now Playing. */
+    val canvasFullscreen: Flow<Boolean> = dataStore.data.map { it[PreferencesKeys.CANVAS_FULLSCREEN] ?: false }
+
+    suspend fun setCanvasFullscreen(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.CANVAS_FULLSCREEN] = enabled }
     }
 
     private fun decodeList(raw: String?): List<String> =

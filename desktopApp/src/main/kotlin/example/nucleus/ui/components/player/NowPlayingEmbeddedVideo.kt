@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.ButtonDefaults
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.now_playing_show_cover
 import example.nucleus.generated.resources.now_playing_show_video
+import example.nucleus.generated.resources.now_playing_video_fullscreen
 import example.nucleus.generated.resources.song_video_error_title
 import example.nucleus.generated.resources.song_video_play
 import example.nucleus.generated.resources.song_video_retry
@@ -177,8 +179,9 @@ internal fun NowPlayingEmbeddedVideo(
 
 /** Botón discreto en la esquina de la portada para alternar carátula ↔ vídeo. */
 @Composable
-internal fun NowPlayingVideoToggleButton(
-    showingVideo: Boolean,
+private fun VideoOverlayButton(
+    imageVector: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -194,14 +197,43 @@ internal fun NowPlayingVideoToggleButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (showingVideo) Icons.Rounded.Image else Icons.Rounded.Movie,
-                contentDescription = stringResource(
-                    if (showingVideo) Res.string.now_playing_show_cover
-                    else Res.string.now_playing_show_video,
-                ),
+                imageVector = imageVector,
+                contentDescription = contentDescription,
                 tint = Color.White,
                 modifier = Modifier.size(18.dp),
             )
         }
     }
+}
+
+/** Alterna carátula ↔ vídeo integrado en la portada. */
+@Composable
+internal fun NowPlayingVideoToggleButton(
+    showingVideo: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    VideoOverlayButton(
+        imageVector = if (showingVideo) Icons.Rounded.Image else Icons.Rounded.Movie,
+        contentDescription = stringResource(
+            if (showingVideo) Res.string.now_playing_show_cover
+            else Res.string.now_playing_show_video,
+        ),
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+/** Expande el vídeo de la canción a pantalla completa. */
+@Composable
+internal fun NowPlayingVideoFullscreenButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    VideoOverlayButton(
+        imageVector = Icons.Rounded.Fullscreen,
+        contentDescription = stringResource(Res.string.now_playing_video_fullscreen),
+        onClick = onClick,
+        modifier = modifier,
+    )
 }

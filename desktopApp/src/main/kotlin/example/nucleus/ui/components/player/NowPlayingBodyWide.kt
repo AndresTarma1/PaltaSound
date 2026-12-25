@@ -45,8 +45,22 @@ internal fun NowPlayingWideBody(
     canvasUrl: String?,
     canvasPlaying: Boolean,
     coverGeometry: ImmersiveCoverGeometry,
+    canvasFullscreen: Boolean = false,
 ) {
     val hasPanel = selectedTab.hasPanel
+    if (canvasFullscreen && !hasPanel) {
+        NowPlayingCanvasFullscreenBody(
+            song = song,
+            onNavigate = onNavigate,
+            onCollapse = onCollapse,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+            autoHide = autoHide,
+            canvasUrl = canvasUrl,
+            canvasPlaying = canvasPlaying,
+        )
+        return
+    }
     // Transición de layout con una sola fracción: la columna izquierda se desliza
     val animationsEnabled = LocalAnimationsEnabled.current
     val prefs = LocalUserPreferences.current

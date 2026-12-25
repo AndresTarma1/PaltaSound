@@ -1073,6 +1073,8 @@
     <string name="now_playing_cover_size_large">Large</string>
     <string name="now_playing_canvas">Animated Canvas</string>
     <string name="now_playing_canvas_subtitle">Plays looping cover videos in Now Playing (uses more RAM)</string>
+    <string name="now_playing_canvas_fullscreen">Canvas fullScreen</string>
+    <string name="now_playing_canvas_fullscreen_subtitle">Shows the cover or Canvas at full height on the left; the content stays on the right</string>
     <string name="now_playing_auto_hide_delay">Auto-hide delay</string>
     <string name="settings_sec_video">Video</string>
     <string name="song_video_enabled">Play YouTube video</string>

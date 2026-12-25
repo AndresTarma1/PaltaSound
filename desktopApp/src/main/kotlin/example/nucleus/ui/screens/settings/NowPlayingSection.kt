@@ -69,6 +69,7 @@ fun NowPlayingSettingsGroup() {
     val autoHideEnabled by viewModel.nowPlayingAutoHide.collectAsState()
     val autoHideDelaySeconds by viewModel.nowPlayingAutoHideDelaySeconds.collectAsState()
     val canvasEnabled by viewModel.canvasEnabled.collectAsState()
+    val canvasFullscreen by viewModel.canvasFullscreen.collectAsState()
     val songVideoEnabled by viewModel.songVideoEnabled.collectAsState()
     val songVideoWindowMode by viewModel.songVideoWindowMode.collectAsState()
     val songVideoQuality by viewModel.songVideoQuality.collectAsState()
@@ -118,10 +119,19 @@ fun NowPlayingSettingsGroup() {
             icon = { Icon(Icons.Rounded.Movie, null) },
             title = { Text(stringResource(Res.string.now_playing_canvas)) },
             subtitle = { Text(stringResource(Res.string.now_playing_canvas_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = colors,
             state = canvasEnabled,
             onCheckedChange = { viewModel.setCanvasEnabled(it) },
+        )
+        SettingsSwitch(
+            icon = { Icon(Icons.Rounded.Fullscreen, null) },
+            title = { Text(stringResource(Res.string.now_playing_canvas_fullscreen)) },
+            subtitle = { Text(stringResource(Res.string.now_playing_canvas_fullscreen_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            colors = colors,
+            state = canvasFullscreen,
+            onCheckedChange = { viewModel.setCanvasFullscreen(it) },
         )
     }
     SettingsGroup(

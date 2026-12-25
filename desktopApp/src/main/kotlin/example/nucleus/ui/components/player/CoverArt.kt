@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +53,7 @@ fun CoverArt(
     videoContent: (@Composable BoxScope.() -> Unit)? = null,
     overlayContent: (@Composable BoxScope.() -> Unit)? = null,
     decodeSizePx: Int? = null,
+    shape: Shape = AppShapes.small,
 ) {
     val animationsEnabled = LocalAnimationsEnabled.current
 
@@ -65,7 +67,7 @@ fun CoverArt(
                     Modifier
                 },
             ),
-        shape = AppShapes.small,
+        shape = shape,
         tonalElevation = 3.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
@@ -135,6 +137,7 @@ internal fun NowPlayingCover(
     canvasPlaying: Boolean = false,
     coverModifier: Modifier = Modifier,
     videoSong: MediaMetadata? = null,
+    coverShape: Shape = AppShapes.small,
 ) {
     val videoViewModel: SongVideoViewModel = koinInject()
     val videoPlayerService: YouTubePlayerService = koinInject()
@@ -159,19 +162,27 @@ internal fun NowPlayingCover(
     val coverVideoOverlay: (@Composable BoxScope.() -> Unit)? =
         if (videoTarget != null) {
             {
-                NowPlayingVideoToggleButton(
-                    showingVideo = embeddedActive,
-                    onClick = {
-                        if (embeddedActive) {
-                            videoViewModel.closeEmbedded()
-                        } else {
-                            videoViewModel.toggleEmbedded(videoTarget)
-                        }
-                    },
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(10.dp),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    NowPlayingVideoToggleButton(
+                        showingVideo = embeddedActive,
+                        onClick = {
+                            if (embeddedActive) {
+                                videoViewModel.closeEmbedded()
+                            } else {
+                                videoViewModel.toggleEmbedded(videoTarget)
+                            }
+                        },
+                    )
+                    NowPlayingVideoFullscreenButton(
+                        onClick = { videoViewModel.openFullscreen(videoTarget) },
+                    )
+                }
             }
         } else {
             null
@@ -202,6 +213,7 @@ internal fun NowPlayingCover(
             },
             overlayContent = coverVideoOverlay,
             decodeSizePx = artworkDecodeSize,
+            shape = coverShape,
         )
         if (showReflection && !embeddedActive) {
             Spacer(Modifier.height(2.dp))
