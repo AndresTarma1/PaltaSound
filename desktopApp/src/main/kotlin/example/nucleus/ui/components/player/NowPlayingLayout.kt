@@ -273,32 +273,6 @@ fun NowPlayingLayout(
                 .fillMaxSize()
                 .onGloballyPositioned { coverGeometry.bodyBounds = it.boundsInRoot() },
         ) {
-            // La acción de pantalla completa solo existe para las canciones con vídeo.
-            if (onOpenVideoFullscreen != null && isCompact) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(end = 8.dp)
-                        .autoHideChrome(autoHide, sink = (-14).dp)
-                        .onHover { autoHide.topBarHover = it },
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    NowPlayingTopActions(
-                        onOpenVideoFullscreen = onOpenVideoFullscreen,
-                    )
-                }
-            } else if (onOpenVideoFullscreen != null) {
-                NowPlayingTopBar(
-                    onOpenVideoFullscreen = onOpenVideoFullscreen,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp)
-                        .autoHideChrome(autoHide, sink = (-14).dp)
-                        .onHover { autoHide.topBarHover = it },
-                )
-            }
-
             Box(
                 modifier = Modifier
                     .weight(1f)

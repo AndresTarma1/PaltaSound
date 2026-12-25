@@ -659,6 +659,9 @@ fun NucleusApplicationScope.App(
                 var nowPlayingOverlay by remember { mutableStateOf(false) }
                 val isOnNowPlaying =
                     navStack.active.configuration is ScreenConfig.NowPlaying || nowPlayingOverlay
+                LaunchedEffect(isOnNowPlaying) {
+                    if (isOnNowPlaying) titleBarMenuExpanded = false
+                }
 
                 val titleBarHeight = 36.dp
 
@@ -857,9 +860,7 @@ fun NucleusApplicationScope.App(
                                     DesktopTitleBar(
                                         currentSong = currentSong?.title
                                             ?.takeIf { appMode == AppMode.MUSIC },
-                                        centerContent = if (
-                                            isOnNowPlaying && nowPlayingAutoHide.hidden.value > 0.5f
-                                        ) {
+                                        centerContent = if (isOnNowPlaying) {
                                             TitleBarCenterContent.NOW_PLAYING
                                         } else {
                                             titleBarCenter
@@ -905,6 +906,7 @@ fun NucleusApplicationScope.App(
                                         onToggleRail = { railVisible = !railVisible },
                                         isSidePanelOpen = sidePanelState.isOpen,
                                         onToggleSidePanel = { sidePanelState.toggleLast() },
+                                        minimal = isOnNowPlaying,
                                     )
                                 }
                             }
@@ -972,7 +974,7 @@ fun NucleusApplicationScope.App(
                                     titleBar()
                                 }
 
-                                if (titleBarMenuExpanded) {
+                                if (titleBarMenuExpanded && !isOnNowPlaying) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()

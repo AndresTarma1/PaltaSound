@@ -158,7 +158,11 @@ fun TitleBarScope.DesktopTitleBar(
     onToggleRail: () -> Unit = {},
     isSidePanelOpen: Boolean = false,
     onToggleSidePanel: () -> Unit = {},
+    // En Now Playing la barra superior queda desacoplada del shell: solo el
+    // titulo de la cancion; los controles de ventana los dibuja Nucleus.
+    minimal: Boolean = false,
 ) {
+    if (!minimal) {
     Row(
         modifier = Modifier.align(Alignment.Start).padding(start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,10 +193,12 @@ fun TitleBarScope.DesktopTitleBar(
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
+    }
 
     // Cuenta + menú. Sin sesión el menú sigue disponible (volver a Música si
     // hiciera falta); el bloque de sincronización se oculta.
     // El menu vive fuera de la Row para que abrirse no desplace al boton de cuenta.
+    if (!minimal) {
     Box(
         modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
         contentAlignment = Alignment.CenterEnd,
@@ -347,8 +353,15 @@ fun TitleBarScope.DesktopTitleBar(
         }
     }
 
+    }
+
+    val effectiveCenter = if (minimal) {
+        example.nucleus.data.repository.TitleBarCenterContent.NOW_PLAYING
+    } else {
+        centerContent
+    }
     AnimatedContent(
-        targetState = centerContent,
+        targetState = effectiveCenter,
         modifier = Modifier.align(Alignment.CenterHorizontally),
         label = "titleBarCenter",
     ) { center ->

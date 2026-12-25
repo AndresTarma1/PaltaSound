@@ -35,28 +35,6 @@ import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.glass.hazeGlassContainer
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Barra superior con selector de pestañas centrado y acciones rápidas.
- * El retroceso de navegación se gestiona globalmente desde la TitleBar.
- */
-@Composable
-internal fun NowPlayingTopBar(
-    onOpenVideoFullscreen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.height(48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End,
-    ) {
-        Spacer(Modifier.weight(1f))
-
-        NowPlayingTopActions(
-            onOpenVideoFullscreen = onOpenVideoFullscreen,
-        )
-    }
-}
-
 @Composable
 internal fun NowPlayingIconTabs(
     selectedTab: NowPlayingTab,
