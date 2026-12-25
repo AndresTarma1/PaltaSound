@@ -278,6 +278,7 @@ fun SyncedLyricsView(
     isPlaying: Boolean = false,
     songEndMs: Long? = null,
     artworkUrl: String? = null,
+    playbackSpeed: Float = 1f,
 ) {
     val userPreferences = LocalUserPreferences.current
     val clipboardManager = LocalClipboardManager.current
@@ -309,6 +310,50 @@ fun SyncedLyricsView(
     val listState = rememberLazyListState()
     val linesIdentity = remember(lines) { lines.firstOrNull()?.timeMs to lines.size }
 
+    // Un solo reloj continuo para toda la vista: la línea activa cambia en el
+    // instante real (no en el siguiente muestreo de mpv) y el barrido avanza a
+    // velocidad constante aunque el ticker llegue tarde o irregular.
+    val livePosition = remember(lines) { mutableFloatStateOf(positionMs.toFloat()) }
+    val liveClock = remember(lines) { LyricsLiveClock() }
+    val latestPosition by rememberUpdatedState(positionMs)
+    LaunchedEffect(lines) {
+        val now = System.nanoTime()
+        liveClock.setRate(playbackSpeed.toDouble(), now)
+        liveClock.reset(positionMs, isPlaying, now)
+        livePosition.floatValue = positionMs.toFloat()
+    }
+    LaunchedEffect(playbackSpeed) {
+        liveClock.setRate(playbackSpeed.toDouble(), System.nanoTime())
+    }
+    LaunchedEffect(lines, positionMs, isPlaying) {
+        val now = System.nanoTime()
+        when {
+            !isPlaying -> {
+                liveClock.reset(positionMs, running = false, nowNanos = now)
+                livePosition.floatValue = positionMs.toFloat()
+            }
+            !liveClock.isRunning -> {
+                liveClock.reset(positionMs, running = true, nowNanos = now)
+                livePosition.floatValue = positionMs.toFloat()
+            }
+            else -> {
+                liveClock.correct(positionMs, nowNanos = now)
+                livePosition.floatValue = liveClock.positionAt(now).toFloat()
+            }
+        }
+    }
+    LaunchedEffect(isPlaying, lines) {
+        if (!isPlaying) {
+            livePosition.floatValue = latestPosition.toFloat()
+            return@LaunchedEffect
+        }
+        while (true) {
+            withFrameNanos {
+                livePosition.floatValue = liveClock.positionAt(System.nanoTime()).toFloat()
+            }
+        }
+    }
+
     // Cascada al cambiar de linea. Cada fila persigue su sitio con un muelle propio y algo
     // mas lento cuanto mas lejos esta del ancla, que es lo que hace que el cambio se
     // propague en vez de mover el bloque entero de golpe (Sonora, aside.rs:2691
@@ -337,8 +382,11 @@ fun SyncedLyricsView(
             result
         }.reversed()
     }
-    val activeIndex = remember(lines, positionMs) {
-        activePrimaryLyricIndex(lines, positionMs)
+    val wordPace = remember(lines) { lyricsPaceLimit(lines) }
+    val activeIndex by remember(lines) {
+        derivedStateOf {
+            activePrimaryLyricIndex(lines, livePosition.floatValue.toLong())
+        }
     }
 
     // Estado para saber si el usuario hizo scroll manual y se alejó del renglón activo
@@ -517,8 +565,7 @@ fun SyncedLyricsView(
                         }
                         LyricLineRow(
                             line = line,
-                            positionMs = positionMs,
-                            isPlaying = isPlaying,
+                            positionState = livePosition,
                             isActive = i == activeIndex,
                             isBackground = line.isBackground,
                             isGroupActive = anchor == activeIndex,
@@ -531,6 +578,7 @@ fun SyncedLyricsView(
                             karaokeEnabled = karaokeEnabled,
                             blurEnabled = blurEnabled,
                             romanize = romanizeEnabled,
+                            wordPace = wordPace,
                             windowEndMs = nextPrimaryTimes[i] ?: songEndMs,
                             lagOffsetPx = {
                                 // Se queda atras mientras su muelle va por detras del del
@@ -540,6 +588,9 @@ fun SyncedLyricsView(
                             },
                             onClick = {
                                 userScrolledAway = false
+                                val now = System.nanoTime()
+                                liveClock.reset(line.timeMs, isPlaying, now)
+                                livePosition.floatValue = line.timeMs.toFloat()
                                 onSeek(line.timeMs)
                             },
                             onDoubleClick = {

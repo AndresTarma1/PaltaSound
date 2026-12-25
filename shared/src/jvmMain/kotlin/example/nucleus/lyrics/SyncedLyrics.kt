@@ -62,6 +62,7 @@ object SyncedLyrics {
     private val tagRegex = Regex("""\{[^}]*}""")
     private val agentRegex = Regex("""\{agent:([^}]+)}""")
     private val voicePrefixRegex = Regex("""^[vV](\d+):\s*""")
+    private val offsetRegex = Regex("""^\[offset:\s*([+-]?\d+)\s*]\s*$""", RegexOption.IGNORE_CASE)
 
     fun isSynced(lrc: String): Boolean = timeRegex.containsMatchIn(lrc)
 
@@ -70,9 +71,15 @@ object SyncedLyrics {
         val rawLines = lrc.split('\n')
         var i = 0
         var hasLead = false
+        var offsetMs = 0L
         while (i < rawLines.size) {
             val raw = rawLines[i].trimEnd()
             i++
+            val offsetMatch = offsetRegex.matchEntire(raw.trim())
+            if (offsetMatch != null) {
+                offsetMs += offsetMatch.groupValues[1].toLongOrNull() ?: 0L
+                continue
+            }
             if (raw.isBlank() || raw.trimStart().startsWith("<")) continue
 
             val matches = timeRegex.findAll(raw).toList()
@@ -122,7 +129,21 @@ object SyncedLyrics {
             }
             if (!isBackground) hasLead = true
         }
-        return out.sortedBy { it.timeMs }
+        val sorted = out.sortedBy { it.timeMs }
+        if (offsetMs == 0L) return sorted
+        // Convención LRC: un offset positivo adelanta las letras.
+        val shift = -offsetMs
+        return sorted.map { line ->
+            val timeMs = (line.timeMs + shift).coerceAtLeast(0L)
+            line.copy(
+                timeMs = timeMs,
+                words = line.words.map { word ->
+                    val start = (word.startMs + shift).coerceAtLeast(0L)
+                    val end = (word.endMs + shift).coerceAtLeast(start)
+                    word.copy(startMs = start, endMs = end)
+                },
+            )
+        }
     }
 
     private data class InlineSplit(

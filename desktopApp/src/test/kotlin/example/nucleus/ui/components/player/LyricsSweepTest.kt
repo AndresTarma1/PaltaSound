@@ -1,10 +1,11 @@
 package example.nucleus.ui.components.player
 
 import androidx.compose.ui.graphics.Color
+import example.nucleus.lyrics.LyricLine
+import example.nucleus.lyrics.LyricWord
 import example.nucleus.ui.components.artwork.ArtworkColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LyricsSweepTest {
@@ -17,10 +18,37 @@ class LyricsSweepTest {
     }
 
     @Test
-    fun playbackSamplesContinueButSeeksSnap() {
-        assertFalse(lyricsClockNeedsSnap(1_400f, 1_395f))
-        assertTrue(lyricsClockNeedsSnap(1_800f, 1_395f))
-        assertTrue(lyricsClockNeedsSnap(1_000f, 1_395f))
+    fun fastWordIsPacedInsteadOfFlashingPast() {
+        val line = LyricLine(
+            timeMs = 0,
+            text = "slow fast slow",
+            words = listOf(
+                LyricWord("slow", 0, 1_000),
+                LyricWord("fast", 1_000, 1_100),
+                LyricWord("slow", 1_100, 2_100),
+            ),
+        )
+        val pace = lyricsPaceLimit(listOf(line))
+        assertEquals(10f, pace)
+
+        val paced = pacedLyricsWindows(line.timeMs, line.words, pace)
+        assertEquals(400L, paced[1].second - paced[1].first)
+        assertTrue(paced[1].second <= line.words[1].endMs + LYRICS_PACE_LAG_MS)
+    }
+
+    @Test
+    fun normalWordKeepsItsOriginalWindow() {
+        val line = LyricLine(
+            timeMs = 0,
+            text = "Hello world",
+            words = listOf(
+                LyricWord("Hello", 0, 700),
+                LyricWord("world", 700, 1_400),
+            ),
+        )
+        val paced = pacedLyricsWindows(line.timeMs, line.words, lyricsPaceLimit(listOf(line)))
+        assertEquals(0L to 700L, paced[0])
+        assertEquals(700L to 1_400L, paced[1])
     }
 
     @Test

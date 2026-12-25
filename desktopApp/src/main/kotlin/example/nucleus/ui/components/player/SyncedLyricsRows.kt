@@ -55,6 +55,7 @@ import example.nucleus.data.repository.LYRICS_TEXT_SCALE_DEFAULT
 import example.nucleus.data.repository.LYRICS_TEXT_SIZE_BASE
 import example.nucleus.lyrics.LyricLine
 import example.nucleus.lyrics.LyricVoice
+import example.nucleus.lyrics.LyricWord
 import example.nucleus.lyrics.timedWordSegments
 import example.nucleus.lyrics.Romanizer
 import example.nucleus.generated.resources.Res
@@ -73,16 +74,80 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
-// PlayerService polls mpv every 400 ms. Reconstruct only the active verse's
-// visual clock between polls; never extrapolate indefinitely on a stall.
-internal const val LYRICS_SAMPLE_PERIOD_MS = 400
-internal fun lyricsClockNeedsSnap(sampleMs: Float, visibleMs: Float): Boolean =
-    sampleMs < visibleMs - 120f || sampleMs > visibleMs + 250f
-
 internal fun lyricsSweepEdge(progress: Float, edge: Float): Pair<Float, Float> {
     val fraction = progress.coerceIn(0f, 1f)
     val softness = minOf(edge.coerceAtLeast(0f), fraction, 1f - fraction)
     return (fraction - softness) to (fraction + softness)
+}
+
+/** Cuanto más rápido que el ritmo medio de la canción puede correr el barrido. */
+internal const val LYRICS_PACE_HEADROOM = 2f
+/** Ritmo mínimo de relleno (letras por segundo), incluso en baladas lentas. */
+internal const val LYRICS_PACE_LEAST = 10f
+/** Cuanto puede quedarse el relleno por detrás del canto antes de acelerar. */
+internal const val LYRICS_PACE_LAG_MS = 400L
+
+private fun lettersIn(word: LyricWord): Int =
+    word.text.trim().let { if (it.isEmpty()) 1 else it.codePointCount(0, it.length) }
+
+/** Ventana de una palabra sin solapar con la siguiente; un silencio corta el barrido. */
+internal fun lyricsKaraokeWindow(
+    lineStartMs: Long,
+    words: List<LyricWord>,
+    index: Int,
+): Pair<Long, Long> {
+    val word = words[index]
+    val start = if (index == 0) minOf(lineStartMs, word.startMs) else word.startMs
+    val sung = maxOf(word.endMs, start)
+    val end = words.getOrNull(index + 1)?.let { next ->
+        if (sung > start) minOf(maxOf(next.startMs, start), sung)
+        else maxOf(next.startMs, start)
+    } ?: sung
+    return start to end
+}
+
+/**
+ * Ritmo máximo del barrido a partir de la mediana de palabras de la canción,
+ * como en Sonora: una palabra con timings demasiado rápidos (error o slip del
+ * proveedor) no debe parpadear de golpe.
+ */
+internal fun lyricsPaceLimit(lines: List<LyricLine>): Float {
+    val paces = ArrayList<Float>()
+    lines.forEach { line ->
+        for (index in line.words.indices) {
+            val (from, to) = lyricsKaraokeWindow(line.timeMs, line.words, index)
+            val seconds = ((to - from).coerceAtLeast(1L)) / 1000f
+            paces.add(lettersIn(line.words[index]) / maxOf(seconds, 0.01f))
+        }
+    }
+    if (paces.isEmpty()) return Float.POSITIVE_INFINITY
+    paces.sort()
+    return maxOf(paces[paces.size / 2] * LYRICS_PACE_HEADROOM, LYRICS_PACE_LEAST)
+}
+
+/**
+ * Retima las ventanas de una línea para que el relleno no corra más que [pace]
+ * letras por segundo. Si una palabra se pasa, empuja a las siguientes hasta que
+ * un silencio le deja recuperar; nunca se retrasa más de [LYRICS_PACE_LAG_MS].
+ */
+internal fun pacedLyricsWindows(
+    lineStartMs: Long,
+    words: List<LyricWord>,
+    pace: Float,
+): List<Pair<Long, Long>> {
+    if (words.isEmpty()) return emptyList()
+    val raw = words.indices.map { lyricsKaraokeWindow(lineStartMs, words, it) }
+    if (!pace.isFinite()) return raw
+    var free = 0L
+    return raw.mapIndexed { index, (start, end) ->
+        val begin = maxOf(start, free).coerceAtMost(start + LYRICS_PACE_LAG_MS)
+        val least = (lettersIn(words[index]) / pace * 1000f).toLong().coerceAtLeast(1L)
+        val finish = minOf(begin + least, end + LYRICS_PACE_LAG_MS)
+            .coerceAtLeast(end)
+            .coerceAtLeast(begin)
+        free = finish
+        begin to finish
+    }
 }
 
 /** How far a fully sung word rises above its line, relative to the verse size. */
@@ -147,8 +212,7 @@ internal fun lyricsWordRise(
 @Composable
 fun LyricLineRow(
     line: LyricLine,
-    positionMs: Long,
-    isPlaying: Boolean,
+    positionState: State<Float>,
     isActive: Boolean,
     isBackground: Boolean,
     isGroupActive: Boolean,
@@ -161,6 +225,7 @@ fun LyricLineRow(
     karaokeEnabled: Boolean,
     blurEnabled: Boolean,
     romanize: Boolean,
+    wordPace: Float = Float.POSITIVE_INFINITY,
     /** Next line or song end: the phrase's last known time window. */
     windowEndMs: Long?,
     /** Desfase de la cascada en px. Se lee en la capa, nunca en la composición. */
@@ -199,27 +264,15 @@ fun LyricLineRow(
     val useSweep = animationsEnabled && karaokeEnabled
     val useBlur = blurEnabled
     val wordSegments = remember(line) { line.timedWordSegments() }
-    val wordTimed = wordSegments != null
-
-    // The underlying position is sampled at 2.5 Hz. A per-verse clock runs
-    // through each interval at display refresh rate, avoiding the instant
-    // unsung -> sung swap when a whole short word fits between two samples.
-    // A seek, pause or large drift snaps back to the real audio position.
-    val sweepClock = remember(line.timeMs) { Animatable(positionMs.toFloat()) }
-    LaunchedEffect(positionMs, isActive, isPlaying, useSweep) {
-        if (!isActive || !isPlaying || !useSweep) {
-            sweepClock.snapTo(positionMs.toFloat())
-        } else {
-            if (lyricsClockNeedsSnap(positionMs.toFloat(), sweepClock.value)) {
-                sweepClock.snapTo(positionMs.toFloat())
-            }
-            sweepClock.animateTo(
-                positionMs.toFloat() + LYRICS_SAMPLE_PERIOD_MS,
-                animationSpec = tween(LYRICS_SAMPLE_PERIOD_MS, easing = LinearEasing),
-            )
-        }
+    val pacedWindows = remember(line.timeMs, line.words, wordPace) {
+        pacedLyricsWindows(line.timeMs, line.words, wordPace)
     }
-    val renderPosition = if (isActive && isPlaying && useSweep) sweepClock.value else positionMs.toFloat()
+
+    // La vista comparte un reloj continuo (SyncedLyricsView) para que la línea
+    // activa y el barrido avancen al mismo ritmo sin depender del intervalo del
+    // ticker. Solo la fila activa lee la posición: las inactivas no se recomponen
+    // a 60 Hz.
+    val renderPosition = if (isActive && useSweep) positionState.value else 0f
 
     val motionSpec = uiTween<Float>(animationsEnabled, durationMillis = 280)
 
@@ -435,11 +488,12 @@ fun LyricLineRow(
             ) {
                 displayWords.forEachIndexed { wi, token ->
                     val word = line.words.getOrNull(wi)
+                    val window = pacedWindows.getOrNull(wi)
                     val tokenProgress = when {
-                        word != null -> when {
-                            renderPosition >= word.endMs -> 1f
-                            renderPosition > word.startMs -> ((renderPosition - word.startMs) /
-                                (word.endMs - word.startMs).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                        word != null && window != null -> when {
+                            renderPosition >= window.second -> 1f
+                            renderPosition > window.first -> ((renderPosition - window.first) /
+                                (window.second - window.first).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
                             else -> 0f
                         }
                         plainWindowEnd != null -> {
@@ -449,8 +503,8 @@ fun LyricLineRow(
                         }
                         else -> 0f
                     }
-                    val rise = if (isActive && word != null) {
-                        lyricsWordRise(word.startMs, word.endMs, renderPosition)
+                    val rise = if (isActive && window != null) {
+                        lyricsWordRise(window.first, window.second, renderPosition)
                     } else {
                         0f
                     }

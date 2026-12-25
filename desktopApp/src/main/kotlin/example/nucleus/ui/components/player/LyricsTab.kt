@@ -61,6 +61,7 @@ fun LyricsContent(
     val userPreferences = LocalUserPreferences.current
     val synced by playerViewModel.syncedLyrics.collectAsState()
     val progress by playerViewModel.progressState.collectAsState()
+    val playbackSpeed by playerViewModel.playbackSpeed.collectAsState(1f)
     val loading by playerViewModel.lyricsLoading.collectAsState()
     val fetchFailed by playerViewModel.lyricsFetchFailed.collectAsState()
     // Proveedor que encontro las letras: se acredita al final del texto. "None"/"Unknown"
@@ -117,6 +118,7 @@ fun LyricsContent(
                 songEndMs = (if (videoActiveForSong) videoState.durationMs else progress.durationMs)
                     .takeIf { it > 0L },
                 artworkUrl = currentArtworkUrl,
+                playbackSpeed = playbackSpeed,
             )
         }
         loading -> {

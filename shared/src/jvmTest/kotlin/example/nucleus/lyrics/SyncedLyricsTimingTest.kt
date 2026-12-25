@@ -53,6 +53,26 @@ class SyncedLyricsTimingTest {
     }
 
     @Test
+    fun lrcOffsetTagShiftsLinesAndWords() {
+        val earlier = SyncedLyrics.parse(
+            "[offset:+500]\n[00:02.00]Line\n<Line:2.0:2.4>\n"
+        ).single()
+        assertEquals(1_500, earlier.timeMs)
+        assertEquals(1_500, earlier.words.single().startMs)
+        assertEquals(1_900, earlier.words.single().endMs)
+
+        val later = SyncedLyrics.parse(
+            "[offset:-500]\n[00:02.00]Line\n"
+        ).single()
+        assertEquals(2_500, later.timeMs)
+
+        val clamped = SyncedLyrics.parse(
+            "[offset:5000]\n[00:01.00]Line\n"
+        ).single()
+        assertEquals(0, clamped.timeMs)
+    }
+
+    @Test
     fun backingVoicesDoNotAdvanceTheMainVerse() {
         val lines = SyncedLyrics.parse(
             "[00:01.00]Lead phrase\n" +
