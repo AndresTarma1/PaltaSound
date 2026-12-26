@@ -3,15 +3,11 @@
 package example.nucleus.ui.screens
 
 import example.nucleus.ui.components.common.PButton
-import example.nucleus.ui.components.common.PButtonOutline
-import example.nucleus.ui.components.common.PButtonIcon
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,12 +36,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -140,7 +130,6 @@ import example.nucleus.ui.screens.shared.onYTItemClick
 import example.nucleus.ui.screens.shared.playYTItem
 import example.nucleus.ui.screens.shared.radioArtistItem
 import example.nucleus.ui.screens.shared.shuffleYTItem
-import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalPlaylistsViewModel
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalContentEndInset
@@ -167,8 +156,6 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.jewel.foundation.modifier.onHover
-import org.jetbrains.jewel.foundation.modifier.thenIf
 
 @Composable
 fun FilterRow(
@@ -485,388 +472,6 @@ private fun ResultRow(
         dividerBelow = true,
     )
 }
-
-
-/**
- * Resultado destacado del resumen, con el diseño de YouTube Music: portada
- * grande + título + subtítulo y botones (Reproducir / Guardar / ⋮), en vez
- * de parecer una fila más de la lista.
- */
-@Composable
-fun TopResultCard(
-    item: YTItem,
-    playerViewModel: PlayerViewModel,
-    onItemClick: (YTItem) -> Unit,
-    onNavigate: ((ScreenConfig) -> Unit)? = null,
-    sideItems: List<YTItem> = emptyList(),
-    modifier: Modifier = Modifier,
-) {
-    val nav: (ScreenConfig) -> Unit = onNavigate ?: {}
-    when (item) {
-        is PlaylistItem -> RegisterCollectionPreview(
-            kind = CollectionKind.PLAYLIST,
-            id = item.id,
-            title = item.title,
-            thumbnail = item.thumbnail,
-            authorName = item.author?.name,
-        )
-        is AlbumItem -> RegisterCollectionPreview(
-            kind = CollectionKind.ALBUM,
-            id = item.browseId,
-            title = item.title,
-            thumbnail = item.thumbnail,
-            authorName = item.artists?.firstOrNull()?.name,
-        )
-        else -> Unit
-    }
-    val coverSharedModifier = when (item) {
-        is PlaylistItem -> Modifier.playlistCoverElement(item.id)
-        is AlbumItem -> Modifier.albumCoverElement(item.browseId)
-        else -> Modifier
-    }
-    var showMenu by remember { mutableStateOf(false) }
-    var showSaveDialog by remember { mutableStateOf(false) }
-    val saveSong: SongItem? = when (item) {
-        is SongItem -> item
-        is EpisodeItem -> item.asSongItem()
-        else -> null
-    }
-    // Igual que las filas: el ⋮ solo existe para canciones, episodios y colecciones.
-    val hasMenu = saveSong != null || item is AlbumItem || item is PlaylistItem || item is PodcastItem
-    val scheme = MaterialTheme.colorScheme
-    val cardShape = MaterialTheme.shapes.extraLarge
-    val coverShape = if (item is ArtistItem) circleAwareShape() else AppShapes.xLarge
-
-    Surface(
-        modifier = modifier.widthIn(max = 980.dp),
-        shape = cardShape,
-        color = scheme.surfaceContainerHigh,
-        tonalElevation = 0.dp,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(cardShape)
-                .padding(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.height(IntrinsicSize.Max),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MusicPlayerImage(
-                    url = item.thumbnail.resizeThumbnailUrl(360),
-                    contentDescription = item.title,
-                    modifier = Modifier
-                        .then(coverSharedModifier)
-                        .size(if (item is ArtistItem) 84.dp else 112.dp)
-                        .border(1.dp, scheme.onSurface.copy(alpha = 0.08f), coverShape)
-                        .then(
-                            if (item is ArtistItem) {
-                                Modifier.clickable { nav(ScreenConfig.Artist(item.id)) }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    shape = coverShape,
-                    placeholderType = when (item) {
-                        is ArtistItem -> PlaceholderType.ARTIST
-                        is AlbumItem -> PlaceholderType.ALBUM
-                        is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
-                        else -> PlaceholderType.SONG
-                    },
-                    contentScale = ContentScale.Crop,
-                )
-                Spacer(Modifier.width(20.dp))
-                Column(Modifier.weight(1f)) {
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(
-                                    if (item is ArtistItem) {
-                                        Modifier.clickable { nav(ScreenConfig.Artist(item.id)) }
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
-                        if (item is ArtistItem) {
-                            IconButton(onClick = { nav(ScreenConfig.Artist(item.id)) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.ChevronRight,
-                                    contentDescription = null,
-                                    tint = scheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    TopResultSubtitleText(item = item, onNavigate = nav)
-                    Spacer(Modifier.height(12.dp))
-                    val playPillButton: @Composable () -> Unit = {
-                        PButton(
-                            onClick = { playYTItem(item, nav, playerViewModel, onItemClick) },
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                stringResource(Res.string.play),
-                                style = MaterialTheme.typography.labelLargeEmphasized,
-                            )
-                        }
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (item is ArtistItem) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PButton(
-                                    onClick = { shuffleYTItem(item, playerViewModel, onItemClick) },
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Shuffle,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(Res.string.shuffle),
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                    )
-                                }
-                                PButtonOutline(
-                                    onClick = {
-                                        radioArtistItem(item, playerViewModel) { onItemClick(item) }
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Radio,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(Res.string.artist_mix),
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                    )
-                                }
-                            }
-                        } else {
-                            playPillButton()
-                            if (saveSong != null) {
-                                PButtonOutline(
-                                    onClick = { showSaveDialog = true },
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        stringResource(Res.string.btn_save),
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                    )
-                                }
-                            }
-                        }
-                        if (hasMenu) {
-                            PButtonIcon(
-                                onClick = { showMenu = true },
-                                modifier = Modifier.size(44.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = stringResource(Res.string.more_options),
-                                    tint = scheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-                if (sideItems.isNotEmpty()) {
-                    Spacer(Modifier.width(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(scheme.outlineVariant.copy(alpha = 0.35f)),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(
-                        modifier = Modifier.widthIn(min = 300.dp, max = 420.dp),
-                    ) {
-                        sideItems.forEach { sideItem ->
-                            SectionListItem(
-                                item = sideItem,
-                                onNavigate = onNavigate,
-                                playerViewModel = playerViewModel,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (showSaveDialog && saveSong != null) {
-        AddToPlaylistDialog(
-            song = saveSong,
-            playlistsViewModel = LocalPlaylistsViewModel.current,
-            onDismiss = { showSaveDialog = false },
-        )
-    }
-    when (item) {
-        is SongItem -> SongContextMenuPopup(
-            expanded = showMenu,
-            onDismiss = { showMenu = false },
-            song = item,
-            onGoToArtist = onNavigate?.let { nav2 -> { id: String -> nav2(ScreenConfig.Artist(id)) } },
-            onGoToAlbum = onNavigate?.let { nav2 -> { id: String -> nav2(ScreenConfig.collection(id)) } },
-        )
-        is EpisodeItem -> SongContextMenuPopup(
-            expanded = showMenu,
-            onDismiss = { showMenu = false },
-            song = item.asSongItem(),
-        )
-        is AlbumItem, is PlaylistItem, is PodcastItem -> CollectionContextMenuPopup(
-            expanded = showMenu,
-            onDismiss = { showMenu = false },
-            title = item.title,
-            isPlaylist = item is PlaylistItem,
-            onOpen = { onItemClick(item) },
-            onPlay = { playYTItem(item, nav, playerViewModel, onItemClick) },
-            onShuffle = { shuffleYTItem(item, playerViewModel, onItemClick) },
-            queueTarget = item,
-        )
-        else -> Unit
-    }
-}
-
-
-@Composable
-private fun TopResultSubtitleText(
-    item: YTItem,
-    onNavigate: (ScreenConfig) -> Unit,
-) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val style = MaterialTheme.typography.bodyMedium
-
-    @Composable
-    fun ArtistNames(artists: List<example.nucleus.innertube.models.Artist>) {
-        artists.forEachIndexed { index, artist ->
-            val artistId = artist.id
-            Text(
-                text = artist.name,
-                style = style,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (artistId != null) {
-                    Modifier.clickable { onNavigate(ScreenConfig.Artist(artistId)) }
-                } else {
-                    Modifier
-                },
-            )
-            if (index < artists.lastIndex) {
-                Text(" • ", style = style, color = color, maxLines = 1)
-            }
-        }
-    }
-
-    when (item) {
-        is SongItem -> {
-            val type = if (item.isVideoSong) {
-                stringResource(Res.string.item_video)
-            } else {
-                stringResource(Res.string.item_song)
-            }
-            FlowRow() {
-                Text("$type • ", style = style, color = color, maxLines = 1)
-                ArtistNames(item.artists)
-                item.album?.name?.let { album ->
-                    Text(" • $album", style = style, color = color, maxLines = 1)
-                }
-            }
-        }
-        is AlbumItem -> {
-            val artists = item.artists
-            if (artists.isNullOrEmpty()) {
-                Text(
-                    text = topResultSubtitle(item),
-                    style = style,
-                    color = color,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            } else {
-                FlowRow() {
-                    Text(
-                        stringResource(Res.string.item_album) + " • ",
-                        style = style,
-                        color = color,
-                        maxLines = 1,
-                    )
-                    ArtistNames(artists)
-                }
-            }
-        }
-        else -> Text(
-            text = topResultSubtitle(item),
-            style = style,
-            color = color,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun topResultSubtitle(item: YTItem): String =
-    when (item) {
-        is SongItem -> {
-            val type = if (item.isVideoSong) {
-                stringResource(Res.string.item_video)
-            } else {
-                stringResource(Res.string.item_song)
-            }
-            val artists = item.artists.joinToString { it.name }
-            val album = item.album?.name?.let { " • $it" } ?: ""
-            "$type • $artists$album"
-        }
-        is AlbumItem -> {
-            val artists = item.artists?.joinToString { it.name } ?: stringResource(Res.string.item_album)
-            "${stringResource(Res.string.item_album)} • $artists"
-        }
-        is ArtistItem -> stringResource(Res.string.item_artist)
-        is PlaylistItem -> {
-            val author = item.author?.name?.let { " • $it" } ?: ""
-            "${stringResource(Res.string.item_playlist)}$author"
-        }
-        is PodcastItem -> {
-            val author = item.author?.name?.let { " • $it" } ?: ""
-            val count = item.episodeCountText?.let { " • $it" } ?: ""
-            "${stringResource(Res.string.item_podcast)}$author$count"
-        }
-        is EpisodeItem -> {
-            val podcast = item.podcast?.name ?: item.author?.name ?: ""
-            val date = item.publishDateText?.let { " • $it" } ?: ""
-            "${stringResource(Res.string.item_episode)} • $podcast$date"
-        }
-    }
 
 
 @Composable
