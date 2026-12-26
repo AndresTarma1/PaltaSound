@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -40,7 +41,7 @@ import example.nucleus.innertube.models.MediaInfo
 import example.nucleus.models.MediaMetadata
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.platform.Platform
-import example.nucleus.ui.components.artwork.LocalArtworkColors
+import example.nucleus.ui.components.artwork.rememberArtworkColors
 import example.nucleus.ui.themes.LocalTitleBarOverlayInset
 import example.nucleus.ui.themes.expressiveLayoutTween
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -85,11 +86,22 @@ internal fun NowPlayingCanvasFullscreenBody(
     val coverDockMaxWidth = 520.dp
     val background = MaterialTheme.colorScheme.background
     val hasPanel = selectedTab.hasPanel
-    val artworkColors = LocalArtworkColors.current
-    val glowColor = if (artworkColors.resolved) {
-        lerp(background, artworkColors.dominant, 0.55f)
-    } else {
-        background
+    // El halo/borde del Canvas sale de la paleta de la carátula, no solo del
+    // tema dinámico: con colores dinámicos apagados `LocalArtworkColors` viene
+    // sin resolver y en modo claro el fade se iba a blanco puro.
+    val coverColors = rememberArtworkColors(song.thumbnailUrl)
+    val lightBackground = background.luminance() >= 0.5f
+    val glowColor = when {
+        !coverColors.resolved -> if (lightBackground) lerp(background, Color.Black, 0.55f) else background
+        // En claro, el dominante mezclado con blanco se lava; se usa el tono
+        // oscuro de la carátula para que el borde se lea como sombra/viñeta.
+        lightBackground -> {
+            val darkTone = coverColors.darkMuted
+                .takeIf { it.luminance() <= 0.42f }
+                ?: lerp(coverColors.dominant, Color.Black, 0.55f)
+            lerp(background, darkTone, 0.72f)
+        }
+        else -> lerp(background, coverColors.dominant, 0.55f)
     }
     val videoViewModel: SongVideoViewModel = koinInject()
     val embedded by remember(videoViewModel) { videoViewModel.embedded }.collectAsState(initial = false)
