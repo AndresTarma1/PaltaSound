@@ -8,15 +8,48 @@ import example.nucleus.innertube.models.EpisodeItem
 import example.nucleus.innertube.models.MusicResponsiveListItemRenderer
 import example.nucleus.innertube.models.PlaylistItem
 import example.nucleus.innertube.models.PodcastItem
+import example.nucleus.innertube.models.SearchSuggestions
 import example.nucleus.innertube.models.SongItem
 import example.nucleus.innertube.models.YTItem
 import example.nucleus.innertube.models.clean
 import example.nucleus.innertube.models.oddElements
+import example.nucleus.innertube.models.response.GetSearchSuggestionsResponse
 import example.nucleus.innertube.models.splitArtistsByConjunction
 import example.nucleus.innertube.models.splitBySeparator
 import example.nucleus.innertube.utils.parseTime
 
 object SearchSuggestionPage {
+    /**
+     * Convierte la respuesta de `music/get_search_suggestions` aceptando tanto el
+     * formato clásico (`searchSuggestionsSectionRenderer`) como el alternativo
+     * (`sectionListRenderer` -> `musicShelfRenderer`), que YouTube devuelve de
+     * forma intermitente.
+     */
+    fun fromGetSearchSuggestionsResponse(response: GetSearchSuggestionsResponse): SearchSuggestions {
+        val sections = response.contents.orEmpty()
+        val queries = sections
+            .flatMap { content ->
+                val classicItems = content.searchSuggestionsSectionRenderer?.contents.orEmpty()
+                val shelfItems = content.sectionListRenderer?.contents.orEmpty()
+                    .flatMap { it.musicShelfRenderer?.contents.orEmpty() }
+                (classicItems + shelfItems).mapNotNull { item ->
+                    item.searchSuggestionRenderer
+                        ?.suggestion
+                        ?.runs
+                        ?.joinToString(separator = "") { it.text }
+                }
+            }
+            .filter { it.isNotBlank() }
+            .distinct()
+        val recommendedItems = sections.flatMap { content ->
+            content.searchSuggestionsSectionRenderer?.contents.orEmpty()
+                .mapNotNull { item ->
+                    item.musicResponsiveListItemRenderer?.let(::fromMusicResponsiveListItemRenderer)
+                }
+        }
+        return SearchSuggestions(queries = queries, recommendedItems = recommendedItems)
+    }
+
     fun fromMusicResponsiveListItemRenderer(renderer: MusicResponsiveListItemRenderer): YTItem? {
         return when {
             renderer.isPodcast -> {

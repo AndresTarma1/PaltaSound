@@ -102,15 +102,20 @@ fun TitleBarSearchDialog(
         if (query.isBlank()) {
             suggestions = emptyList()
             results = emptyList()
+            loading = false
             return@LaunchedEffect
         }
         delay(250)
-        YouTube.searchSuggestions(query).onSuccess { suggestions = it.queries.take(6) }
+        YouTube.searchSuggestions(query)
+            .onSuccess { suggestions = it.queries.take(6) }
+            .onFailure { suggestions = emptyList() }
     }
 
     LaunchedEffect(query) {
         if (query.isBlank()) return@LaunchedEffect
-        delay(350)
+        // Al teclear solo se piden sugerencias; la busqueda completa se lanza
+        // cuando el usuario hace una pausa, no en cada tecla.
+        delay(650)
         loading = true
         YouTube.searchSummary(query)
             .onSuccess { page ->
