@@ -109,8 +109,18 @@ fun StableDropdownMenuGroup(
         }
     } else {
         // La clave del fix: inactiva == activa, asi que no hay morph. Ver la nota de arriba.
-        DropdownMenuGroup(shapes = MenuGroupShapes(shape = shape, inactiveShape = shape)) {
-            content()
+        // El grupo pinta SU fondo (mismo token que la via de cristal): el popup
+        // grouped va con containerColor transparente y sin esto el menú quedaba
+        // semitransparente dejando ver lo de detrás.
+        androidx.compose.material3.Surface(
+            shape = shape,
+            color = example.nucleus.ui.components.menu.AppMenuTokens.containerColor,
+            tonalElevation = example.nucleus.ui.components.menu.AppMenuTokens.tonalElevation,
+            shadowElevation = example.nucleus.ui.components.menu.AppMenuTokens.shadowElevation,
+        ) {
+            DropdownMenuGroup(shapes = MenuGroupShapes(shape = shape, inactiveShape = shape)) {
+                content()
+            }
         }
     }
 }

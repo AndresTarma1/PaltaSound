@@ -132,6 +132,9 @@ data class ThemeConfig(
         /** extensions[EXT_ACTIVE_THEME_NAME] = nombre visible del tema-archivo activo. */
         const val EXT_ACTIVE_THEME_NAME = "activeThemeName"
 
+        /** extensions[EXT_ACTIVE_THEME_VARIANT] = variante activa del tema archivo. */
+        const val EXT_ACTIVE_THEME_VARIANT = "activeThemeVariant"
+
         val Defaults = ThemeConfig()
     }
 

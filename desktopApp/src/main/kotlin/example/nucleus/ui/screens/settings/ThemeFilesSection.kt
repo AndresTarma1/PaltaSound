@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.ui.SettingsGroup
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.TintIntensity
+import example.nucleus.data.theme.ThemeColorConfig
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.btn_save
 import example.nucleus.generated.resources.cancel
@@ -101,6 +102,7 @@ internal fun ThemeFilesSettings() {
     val scope = LocalSnackbarScope.current
     val groups by service.groups.collectAsState()
     val activePath by service.activeThemeFile.collectAsState(initial = null)
+    val activeVariantName by service.activeThemeVariant.collectAsState(initial = null)
     val reloadError by service.error.collectAsState()
     var showSaveDialog by remember { mutableStateOf(false) }
     var showCreator by remember { mutableStateOf(false) }
@@ -199,9 +201,10 @@ internal fun ThemeFilesSettings() {
                 ThemeFileGroupCard(
                     group = group,
                     activePath = activePath,
-                    onApply = { variant ->
+                    activeVariantName = activeVariantName,
+                    onApply = { variant, variantName ->
                         scope.launch {
-                            service.applyVariant(variant.relativePath).fold(
+                            service.applyVariant(variant.relativePath, variantName).fold(
                                 onSuccess = {},
                                 onFailure = { failure ->
                                     failure.message?.let { snackbar.showSnackbar(it) }
@@ -261,7 +264,8 @@ internal fun ThemeFilesSettings() {
 private fun ThemeFileGroupCard(
     group: ThemeFileGroup,
     activePath: String?,
-    onApply: (ThemeVariant) -> Unit,
+    activeVariantName: String?,
+    onApply: (ThemeVariant, String?) -> Unit,
     onRemove: () -> Unit,
     onDelete: (ThemeVariant) -> Unit,
 ) {
@@ -277,7 +281,8 @@ private fun ThemeFileGroupCard(
             ThemeVariantCard(
                 variant = variant,
                 isActive = variant.relativePath == activePath,
-                onApply = { onApply(variant) },
+                activeVariantName = activeVariantName,
+                onApply = { variantName -> onApply(variant, variantName) },
                 onRemove = onRemove,
                 onDelete = { onDelete(variant) },
             )
@@ -289,13 +294,21 @@ private fun ThemeFileGroupCard(
 private fun ThemeVariantCard(
     variant: ThemeVariant,
     isActive: Boolean,
-    onApply: () -> Unit,
+    activeVariantName: String?,
+    onApply: (String?) -> Unit,
     onRemove: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Variante seleccionada: la activa si este archivo lo es; si no, la primera.
+    val selectedVariantName = if (isActive && activeVariantName in variant.variants) {
+        activeVariantName
+    } else {
+        variant.variants.keys.firstOrNull()
+    }
+    val selectedColor = selectedVariantName?.let { variant.variants[it] } ?: variant.config.color
     Surface(
-        onClick = onApply,
+        onClick = { onApply(selectedVariantName) },
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = if (isActive) scheme.secondaryContainer else scheme.surfaceContainerHigh,
@@ -311,7 +324,7 @@ private fun ThemeVariantCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ThemeFileMiniPreview(
-                scheme = variant.previewScheme(),
+                scheme = selectedColor.previewScheme(),
                 modifier = Modifier.width(210.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -356,10 +369,50 @@ private fun ThemeVariantCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (variant.variants.isNotEmpty()) {
+                    // Chips de variante: clic = aplicar esa variante al instante.
+                    Row(
+                        modifier = Modifier.padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        variant.variants.forEach { (variantName, _) ->
+                            val selected = variantName == selectedVariantName
+                            Surface(
+                                onClick = { onApply(variantName) },
+                                shape = AppShapes.control,
+                                color = if (selected) {
+                                    if (isActive) {
+                                        scheme.primary
+                                    } else {
+                                        scheme.primaryContainer
+                                    }
+                                } else {
+                                    if (isActive) {
+                                        scheme.secondaryContainer
+                                    } else {
+                                        scheme.surfaceContainerHighest
+                                    }
+                                },
+                                contentColor = if (selected) {
+                                    if (isActive) scheme.onPrimary else scheme.onPrimaryContainer
+                                } else {
+                                    if (isActive) scheme.onSecondaryContainer else scheme.onSurface
+                                },
+                            ) {
+                                Text(
+                                    text = variantName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 PButtonPill(
-                    onClick = if (isActive) onRemove else onApply,
+                    onClick = if (isActive) onRemove else { { onApply(selectedVariantName) } },
                     text = stringResource(if (isActive) Res.string.themes_remove else Res.string.themes_apply),
                 )
                 PButtonIcon(
@@ -377,25 +430,24 @@ private fun ThemeVariantCard(
     }
 }
 
-/** Esquema de preview del archivo: seed + estilo + nivel de negro de su config. */
+/** Esquema de preview de una sección de color: seed + estilo + nivel de negro. */
 @Composable
-private fun ThemeVariant.previewScheme(): ColorScheme {
+private fun ThemeColorConfig.previewScheme(): ColorScheme {
     val systemDark = isSystemInDarkTheme()
-    val isDark = when (config.color.mode) {
+    val isDark = when (mode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         else -> systemDark
     }
-    return remember(config, isDark) {
-        val seed = config.color.customSeedArgb?.let { Color(it) }
-            ?: Color(config.color.palette.primary)
+    return remember(this, isDark) {
+        val seed = customSeedArgb?.let { Color(it) } ?: Color(palette.primary)
         previewColorScheme(
             seedColor = seed,
-            style = config.color.paletteStyle,
+            style = paletteStyle,
             isDark = isDark,
-            darkLevel = config.color.darkLevel,
+            darkLevel = darkLevel,
             tintIntensity = TintIntensity.FULL,
-        ).applyThemeOverrides(config.color.colorOverrides)
+        ).applyThemeOverrides(colorOverrides)
     }
 }
 

@@ -1,6 +1,7 @@
 package example.nucleus.themes
 
 import example.nucleus.data.repository.ThemeConfigRepository
+import example.nucleus.data.theme.ThemeColorConfig
 import example.nucleus.data.theme.ThemeConfig
 import example.nucleus.data.theme.ThemeConfigJson
 import example.nucleus.data.theme.ThemeExportEnvelope
@@ -37,6 +38,8 @@ data class ThemeVariant(
     val name: String,
     val author: String,
     val config: ThemeConfig,
+    /** Variantes de color del mismo tema (Claro/Oscuro/AMOLED…), si las trae. */
+    val variants: Map<String, ThemeColorConfig> = emptyMap(),
 )
 
 /**
@@ -82,6 +85,11 @@ class ThemeFilesService(
         .map { it.extensions[ThemeConfig.EXT_ACTIVE_THEME_FILE] }
         .distinctUntilChanged()
 
+    /** Variante activa del tema archivo (null = la config base del archivo). */
+    val activeThemeVariant: Flow<String?> = themeConfigRepository.config
+        .map { it.extensions[ThemeConfig.EXT_ACTIVE_THEME_VARIANT] }
+        .distinctUntilChanged()
+
     private var watchJob: Job? = null
     private var watcher: java.nio.file.WatchService? = null
 
@@ -105,27 +113,35 @@ class ThemeFilesService(
         maybeReapplyActive()
     }
 
-    /** Aplica el archivo: solo la sección de COLOR pasa a ser tema vigente.
-     *  Rail, mini player, barra de progreso, tipografía, motion y cristal se
-     *  quedan como los tenga el usuario: un tema es color, no chrome. */
-    suspend fun applyVariant(relativePath: String): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            val file = resolveFile(relativePath).getOrThrow()
-            val envelope = ThemeConfigJson.decodeThemeFile(file.readText())
-                .getOrElse { error -> error("Archivo de tema inválido: ${error.message}") }
-            val themeName = envelope.name.ifBlank { file.nameWithoutExtension }
-            themeConfigRepository.update { current ->
-                current.copy(
-                    color = envelope.config.color,
-                    updatedAtEpochMs = System.currentTimeMillis(),
-                    extensions = current.extensions +
-                        (ThemeConfig.EXT_ACTIVE_THEME_FILE to relativePath) +
-                        (ThemeConfig.EXT_ACTIVE_THEME_NAME to themeName),
-                )
+    /** Aplica el archivo (o una de sus variantes): solo la sección de COLOR
+     *  pasa a ser tema vigente. Rail, mini player, barra de progreso,
+     *  tipografía, motion y cristal se quedan como los tenga el usuario. */
+    suspend fun applyVariant(relativePath: String, variantName: String? = null): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = resolveFile(relativePath).getOrThrow()
+                val envelope = ThemeConfigJson.decodeThemeFile(file.readText())
+                    .getOrElse { error -> error("Archivo de tema inválido: ${error.message}") }
+                val themeName = envelope.name.ifBlank { file.nameWithoutExtension }
+                val variantColor = variantName?.let { envelope.variants[it] }
+                themeConfigRepository.update { current ->
+                    val extensions = current.extensions.toMutableMap()
+                    extensions[ThemeConfig.EXT_ACTIVE_THEME_FILE] = relativePath
+                    extensions[ThemeConfig.EXT_ACTIVE_THEME_NAME] = themeName
+                    if (variantColor != null) {
+                        extensions[ThemeConfig.EXT_ACTIVE_THEME_VARIANT] = variantName!!
+                    } else {
+                        extensions.remove(ThemeConfig.EXT_ACTIVE_THEME_VARIANT)
+                    }
+                    current.copy(
+                        color = variantColor ?: envelope.config.color,
+                        updatedAtEpochMs = System.currentTimeMillis(),
+                        extensions = extensions,
+                    )
+                }
+                lastAppliedSignature = signatureOf(file)
             }
-            lastAppliedSignature = signatureOf(file)
         }
-    }
 
     /** Deja de considerar activo el archivo (la config vigente se conserva). */
     suspend fun clearActive(): Result<Unit> = withContext(Dispatchers.IO) {
@@ -134,7 +150,8 @@ class ThemeFilesService(
                 current.copy(
                     extensions = current.extensions -
                         ThemeConfig.EXT_ACTIVE_THEME_FILE -
-                        ThemeConfig.EXT_ACTIVE_THEME_NAME,
+                        ThemeConfig.EXT_ACTIVE_THEME_NAME -
+                        ThemeConfig.EXT_ACTIVE_THEME_VARIANT,
                 )
             }
             lastAppliedSignature = null
@@ -263,6 +280,7 @@ class ThemeFilesService(
             name = envelope.name.ifBlank { file.nameWithoutExtension },
             author = envelope.author,
             config = envelope.config,
+            variants = envelope.variants,
         )
     }
 
@@ -366,6 +384,7 @@ class ThemeFilesService(
     /** Hot-reload: si el contenido del archivo activo cambió, se reaplica. */
     private suspend fun maybeReapplyActive() {
         val active = activeThemeFile.first() ?: return
+        val activeVariant = activeThemeVariant.first()
         val file = resolveFile(active).getOrNull() ?: return
         if (!file.isFile) return
         val signature = signatureOf(file)
@@ -375,7 +394,7 @@ class ThemeFilesService(
             lastAppliedSignature = signature
             return
         }
-        applyVariant(active).onFailure { failure ->
+        applyVariant(active, activeVariant).onFailure { failure ->
             _error.value = failure.message ?: "Theme reload failed"
         }
     }

@@ -1,5 +1,6 @@
 package example.nucleus.data.theme
 
+import example.nucleus.data.repository.DarkLevel
 import example.nucleus.data.repository.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -113,6 +114,21 @@ class ThemeFilesCodecTest {
                     "scrim": "#00000099"
                   }
                 }
+              },
+              "variants": {
+                "Claro": {
+                  "mode": "LIGHT",
+                  "paletteStyle": "TONAL_SPOT",
+                  "customSeedArgb": 16395592,
+                  "colorOverrides": {"background": "#FFFFFF", "on_background": "#1D1D1F"}
+                },
+                "AMOLED": {
+                  "mode": "DARK",
+                  "darkLevel": "BLACK",
+                  "paletteStyle": "TONAL_SPOT",
+                  "customSeedArgb": 16395592,
+                  "colorOverrides": {"background": "#000000", "chrome_surface": "#000000"}
+                }
               }
             }
         """.trimIndent()
@@ -122,5 +138,8 @@ class ThemeFilesCodecTest {
         assertEquals("Apple Music", decoded.name)
         assertEquals(0xFA2D48L, decoded.config.color.customSeedArgb)
         assertEquals(8, decoded.config.color.colorOverrides.size)
+        assertEquals(2, decoded.variants.size)
+        assertEquals(ThemeMode.LIGHT, decoded.variants["Claro"]?.mode)
+        assertEquals(DarkLevel.BLACK, decoded.variants["AMOLED"]?.darkLevel)
     }
 }

@@ -14,6 +14,12 @@ data class ThemeExportEnvelope(
     val name: String = "",
     val author: String = "",
     val config: ThemeConfig = ThemeConfig.Defaults,
+    /**
+     * Variantes de color del mismo tema (p. ej. Claro/Oscuro/AMOLED), cada una
+     * como sección de color completa. La config base es el fallback; la
+     * variante activa se recuerda en `config.extensions`.
+     */
+    val variants: Map<String, ThemeColorConfig> = emptyMap(),
 ) {
     companion object {
         const val FORMAT = "paltasound.theme"
