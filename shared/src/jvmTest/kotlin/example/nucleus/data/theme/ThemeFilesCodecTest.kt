@@ -74,4 +74,53 @@ class ThemeFilesCodecTest {
         }
         assertTrue(failure.message.orEmpty().contains("Unsupported theme file schemaVersion"))
     }
+
+    @Test
+    fun utf8BomIsTolerated() {
+        val raw = "\uFEFF" + """{"format":"paltasound.theme","schemaVersion":1,"name":"BOM","config":{}}"""
+
+        val decoded = ThemeConfigJson.decodeThemeFile(raw).getOrThrow()
+
+        assertEquals("BOM", decoded.name)
+    }
+
+    @Test
+    fun appleMusicSampleDecodes() {
+        val raw = """
+            {
+              "format": "paltasound.theme",
+              "schemaVersion": 1,
+              "id": "",
+              "name": "Apple Music",
+              "author": "PaltaSound",
+              "config": {
+                "schemaVersion": 1,
+                "color": {
+                  "mode": "DARK",
+                  "palette": "DEFAULT",
+                  "paletteStyle": "TONAL_SPOT",
+                  "customSeedArgb": 16395592,
+                  "dynamicFromArtwork": false,
+                  "darkLevel": "DIM",
+                  "colorOverrides": {
+                    "chrome_surface": "#161719",
+                    "background": "#0D0D0F",
+                    "on_background": "#F5F5F7",
+                    "primary": "#FA2D48",
+                    "on_primary": "#FFFFFF",
+                    "primary_container": "#5A1220",
+                    "on_primary_container": "#FFD9DE",
+                    "scrim": "#00000099"
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val decoded = ThemeConfigJson.decodeThemeFile(raw).getOrThrow()
+
+        assertEquals("Apple Music", decoded.name)
+        assertEquals(0xFA2D48L, decoded.config.color.customSeedArgb)
+        assertEquals(8, decoded.config.color.colorOverrides.size)
+    }
 }

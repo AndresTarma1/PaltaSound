@@ -85,10 +85,10 @@ object ThemeConfigJson {
      * completo ([ThemeExportEnvelope], detectado por la clave `config`) y, como
      * tolerancia, un [ThemeConfig] pelado (el nombre lo aporta la UI con el
      * nombre del archivo). Un schema más nuevo se rechaza con el motivo en el
-     * mensaje.
+     * mensaje. Tolera BOM UTF-8 (los editores de Windows lo añaden a veces).
      */
     fun decodeThemeFile(raw: String): Result<ThemeExportEnvelope> = runCatching {
-        val root = storage.parseToJsonElement(raw)
+        val root = storage.parseToJsonElement(raw.trimStart('\uFEFF'))
         require(root is JsonObject) { "Theme file must be a JSON object" }
         if (root.containsKey("config")) {
             val envelope = storage.decodeFromJsonElement(ThemeExportEnvelope.serializer(), root)

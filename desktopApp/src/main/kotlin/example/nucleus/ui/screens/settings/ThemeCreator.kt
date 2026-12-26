@@ -5,6 +5,7 @@ package example.nucleus.ui.screens.settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DesignServices
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -45,10 +47,13 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,7 +86,9 @@ import example.nucleus.data.theme.formatThemeColorHex
 import example.nucleus.data.theme.parseThemeColorHex
 import example.nucleus.ui.themes.applyThemeOverrides
 import example.nucleus.generated.resources.Res
+import example.nucleus.generated.resources.btn_save
 import example.nucleus.generated.resources.cd_close
+import example.nucleus.generated.resources.cd_clear
 import example.nucleus.generated.resources.color_palette
 import example.nucleus.generated.resources.custom_color
 import example.nucleus.generated.resources.custom_color_hex
@@ -90,6 +97,7 @@ import example.nucleus.generated.resources.liquid_glass_opacity
 import example.nucleus.generated.resources.liquid_glass_refraction
 import example.nucleus.generated.resources.liquid_glass_specular
 import example.nucleus.generated.resources.palette_style
+import example.nucleus.generated.resources.reset
 import example.nucleus.generated.resources.seek_bar_style
 import example.nucleus.generated.resources.settings_corner_style
 import example.nucleus.generated.resources.settings_dark_level
@@ -115,8 +123,10 @@ import example.nucleus.generated.resources.cd_clear
 import example.nucleus.themes.ThemeFilesService
 import example.nucleus.ui.components.CornerStyleDiagram
 import example.nucleus.ui.components.VisualChoiceCard
+import example.nucleus.ui.components.common.PButton
 import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.common.PButtonPill
+import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
@@ -147,7 +157,7 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(repository.config.value.sanitized()) }
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
     var showSeedDialog by rememberSaveable { mutableStateOf(false) }
-    var editingToken by rememberSaveable { mutableStateOf<String?>(null) }
+    var expandedToken by rememberSaveable { mutableStateOf<String?>(null) }
     val appliedMessage = stringResource(Res.string.theme_creator_applied)
     val savedMessage = stringResource(Res.string.themes_saved_note)
     val previewScheme = creatorPreviewScheme(draft)
@@ -244,7 +254,8 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                                 previewScheme = previewScheme,
                                 onUpdate = ::updateDraft,
                                 onOpenSeedPicker = { showSeedDialog = true },
-                                onEditToken = { key -> editingToken = key },
+                                expandedToken = expandedToken,
+                                onExpand = { expandedToken = it },
                                 modifier = Modifier
                                     .weight(0.44f)
                                     .fillMaxHeight()
@@ -259,7 +270,7 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 ThemeCreatorPreviewLabel()
-                                ThemeCreatorPreview(scheme = previewScheme, editingToken = editingToken)
+                                ThemeCreatorPreview(scheme = previewScheme, editingToken = expandedToken)
                             }
                         }
                     } else {
@@ -274,65 +285,16 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                                 previewScheme = previewScheme,
                                 onUpdate = ::updateDraft,
                                 onOpenSeedPicker = { showSeedDialog = true },
-                                onEditToken = { key -> editingToken = key },
+                                expandedToken = expandedToken,
+                                onExpand = { expandedToken = it },
                             )
                             ThemeCreatorPreviewLabel()
-                            ThemeCreatorPreview(scheme = previewScheme, editingToken = editingToken)
+                            ThemeCreatorPreview(scheme = previewScheme, editingToken = expandedToken)
                         }
                     }
                 }
             }
         }
-    }
-
-    editingToken?.let { key ->
-        val overrideHex = draft.color.colorOverrides[key]
-        // Baseline del token al abrir el picker: cancelar/descartar restaura.
-        val tokenBaseline = remember(editingToken) {
-            mutableStateOf(draft.color.colorOverrides[key])
-        }
-        CustomColorDialog(
-            initial = overrideHex
-                ?.let { parseThemeColorHex(it)?.let(::Color) }
-                ?: previewScheme.tokenColor(key),
-            hasCustom = overrideHex != null,
-            onPreviewChange = { color ->
-                // Edición en vivo: el borrador (y toda la preview) sigue al picker.
-                updateDraft { current ->
-                    current.copy(
-                        color = current.color.copy(
-                            colorOverrides = current.color.colorOverrides +
-                                (key to formatThemeColorHex(color.toArgb().toLong() and 0xFFFFFFFFL)),
-                        ),
-                    )
-                }
-            },
-            onSave = { color ->
-                tokenBaseline.value = formatThemeColorHex(color.toArgb().toLong() and 0xFFFFFFFFL)
-                editingToken = null
-            },
-            onReset = {
-                tokenBaseline.value = null
-                updateDraft { current ->
-                    current.copy(
-                        color = current.color.copy(colorOverrides = current.color.colorOverrides - key),
-                    )
-                }
-                editingToken = null
-            },
-            onDismiss = {
-                updateDraft { current ->
-                    current.copy(
-                        color = current.color.copy(
-                            colorOverrides = tokenBaseline.value
-                                ?.let { hex -> current.color.colorOverrides + (key to hex) }
-                                ?: (current.color.colorOverrides - key),
-                        ),
-                    )
-                }
-                editingToken = null
-            },
-        )
     }
 
     if (showSaveDialog) {
@@ -390,7 +352,8 @@ private fun ThemeCreatorEditor(
     previewScheme: ColorScheme,
     onUpdate: (transform: (ThemeConfig) -> ThemeConfig) -> Unit,
     onOpenSeedPicker: () -> Unit,
-    onEditToken: (String) -> Unit,
+    expandedToken: String?,
+    onExpand: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -466,7 +429,8 @@ private fun ThemeCreatorEditor(
         ThemeCreatorColorsSection(
             overrides = draft.color.colorOverrides,
             scheme = previewScheme,
-            onEdit = onEditToken,
+            expandedToken = expandedToken,
+            onExpand = onExpand,
             onChange = { key, hex ->
                 onUpdate { it.copy(color = it.color.copy(colorOverrides = it.color.colorOverrides + (key to hex))) }
             },
@@ -746,14 +710,16 @@ private val themeColorTokenGroups = listOf(
 
 /**
  * Sección "Colores" del modo experto: cada token muestra el color que saldría
- * del esquema y, si hay override, el hex puesto a mano. Editar abre el picker
- * completo (con alfa vía RRGGBBAA).
+ * del esquema y, si hay override, el hex puesto a mano. Al pulsar se despliega
+ * el editor inline debajo de la fila (presets + RGB + hex), con los cambios
+ * aplicándose en vivo sobre el borrador y toda la preview.
  */
 @Composable
 private fun ThemeCreatorColorsSection(
     overrides: Map<String, String>,
     scheme: ColorScheme,
-    onEdit: (String) -> Unit,
+    expandedToken: String?,
+    onExpand: (String?) -> Unit,
     onChange: (key: String, hex: String) -> Unit,
     onClear: (String) -> Unit,
     onResetAll: () -> Unit,
@@ -789,13 +755,25 @@ private fun ThemeCreatorColorsSection(
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 tokens.forEach { key ->
+                    val expanded = key == expandedToken
                     ThemeTokenRow(
                         key = key,
                         value = scheme.tokenColor(key),
                         overrideHex = overrides[key],
-                        onEdit = { onEdit(key) },
+                        expanded = expanded,
+                        onToggle = { onExpand(if (expanded) null else key) },
                         onClear = { onClear(key) },
                     )
+                    if (expanded) {
+                        ThemeTokenEditor(
+                            key = key,
+                            schemeColor = scheme.tokenColor(key),
+                            overrideHex = overrides[key],
+                            onChange = onChange,
+                            onClear = { onClear(key) },
+                            onCollapse = { onExpand(null) },
+                        )
+                    }
                 }
             }
         }
@@ -807,14 +785,23 @@ private fun ThemeTokenRow(
     key: String,
     value: Color,
     overrideHex: String?,
-    onEdit: () -> Unit,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     onClear: () -> Unit,
 ) {
     Surface(
-        onClick = onEdit,
+        onClick = onToggle,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = if (expanded) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = if (expanded) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -840,7 +827,11 @@ private fun ThemeTokenRow(
                     text = overrideHex ?: "auto",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (overrideHex != null) {
-                        MaterialTheme.colorScheme.primary
+                        if (expanded) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -855,14 +846,158 @@ private fun ThemeTokenRow(
                     )
                 }
             }
-            PButtonIcon(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+            PButtonIcon(onClick = onToggle, modifier = Modifier.size(32.dp)) {
                 Icon(
-                    imageVector = Icons.Rounded.DesignServices,
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.DesignServices,
                     contentDescription = key,
                     modifier = Modifier.size(16.dp),
                 )
             }
         }
+    }
+}
+
+/**
+ * Editor inline del token (desplegado bajo su fila): presets + RGB + hex con
+ * los cambios aplicándose en vivo sobre el borrador. "Restablecer" vuelve al
+ * color del esquema (quita el override) y "Listo" colapsa conservándolo.
+ */
+@Composable
+private fun ThemeTokenEditor(
+    key: String,
+    schemeColor: Color,
+    overrideHex: String?,
+    onChange: (key: String, hex: String) -> Unit,
+    onClear: () -> Unit,
+    onCollapse: () -> Unit,
+) {
+    var draftColor by remember(key) {
+        mutableStateOf(overrideHex?.let { parseThemeColorHex(it)?.let(::Color) } ?: schemeColor)
+    }
+    var r by remember(key) { mutableFloatStateOf(((draftColor.toArgb() shr 16) and 0xFF).toFloat()) }
+    var g by remember(key) { mutableFloatStateOf(((draftColor.toArgb() shr 8) and 0xFF).toFloat()) }
+    var b by remember(key) { mutableFloatStateOf((draftColor.toArgb() and 0xFF).toFloat()) }
+    var hex by remember(key) {
+        mutableStateOf(formatThemeColorHex(draftColor.toArgb().toLong() and 0xFFFFFFFFL))
+    }
+
+    fun push(c: Color) {
+        draftColor = c
+        val argb = c.toArgb()
+        r = ((argb shr 16) and 0xFF).toFloat()
+        g = ((argb shr 8) and 0xFF).toFloat()
+        b = (argb and 0xFF).toFloat()
+        hex = formatThemeColorHex(argb.toLong() and 0xFFFFFFFFL)
+        onChange(key, hex)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                MaterialTheme.shapes.large,
+            )
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Presets como punto de partida (los de la paleta).
+        ThemePalette.entries.chunked(5).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { preset ->
+                    val c = Color(preset.primary)
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(c)
+                            .border(
+                                width = if (draftColor == c) 3.dp else 1.dp,
+                                color = if (draftColor == c) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                },
+                                shape = CircleShape,
+                            )
+                            .clickable { push(c) },
+                    )
+                }
+            }
+        }
+        ThemeTokenChannelRow("R", r, Color(0xFFE53935)) { value ->
+            r = value
+            push(Color(red = r.toInt(), green = g.toInt(), blue = b.toInt()))
+        }
+        ThemeTokenChannelRow("G", g, Color(0xFF43A047)) { value ->
+            g = value
+            push(Color(red = r.toInt(), green = g.toInt(), blue = b.toInt()))
+        }
+        ThemeTokenChannelRow("B", b, Color(0xFF1E88E5)) { value ->
+            b = value
+            push(Color(red = r.toInt(), green = g.toInt(), blue = b.toInt()))
+        }
+        OutlinedTextField(
+            value = hex,
+            onValueChange = {
+                hex = it
+                parseThemeColorHex(it)?.let { argb -> push(Color(argb)) }
+            },
+            label = { Text(stringResource(Res.string.custom_color_hex)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        ) {
+            PButtonText(onClick = {
+                onClear()
+                draftColor = schemeColor
+                val argb = schemeColor.toArgb()
+                r = ((argb shr 16) and 0xFF).toFloat()
+                g = ((argb shr 8) and 0xFF).toFloat()
+                b = (argb and 0xFF).toFloat()
+                hex = formatThemeColorHex(argb.toLong() and 0xFFFFFFFFL)
+            }) {
+                Text(stringResource(Res.string.reset))
+            }
+            PButton(onClick = onCollapse) {
+                Text(stringResource(Res.string.btn_save))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeTokenChannelRow(
+    label: String,
+    value: Float,
+    tint: Color,
+    onChange: (Float) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(20.dp),
+        )
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = 0f..255f,
+            modifier = Modifier.weight(1f),
+            colors = SliderDefaults.colors(thumbColor = tint, activeTrackColor = tint),
+        )
+        Text(
+            text = value.toInt().toString(),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.width(36.dp),
+        )
     }
 }
 
