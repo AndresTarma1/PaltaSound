@@ -1168,6 +1168,12 @@
     <string name="theme_save_author">Autor (opcional)</string>
     <string name="theme_delete_title">¿Borrar tema?</string>
     <string name="theme_delete_message">Se eliminará «%1$s» de la carpeta de temas.</string>
+    <string name="theme_creator_open">Crear tema…</string>
+    <string name="theme_creator_title">Crear tema</string>
+    <string name="theme_creator_apply">Aplicar</string>
+    <string name="theme_creator_applied">Tema aplicado</string>
+    <string name="theme_creator_save">Guardar archivo…</string>
+    <string name="theme_creator_reset">Restablecer</string>
     <string name="settings_tab_mini_player">Mini reproductor</string>
     <string name="settings_tab_audio_quality">Calidad y streaming</string>
     <string name="settings_tab_application">Aplicación</string>

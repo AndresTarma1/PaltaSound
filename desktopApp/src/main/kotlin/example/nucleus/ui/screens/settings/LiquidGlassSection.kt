@@ -93,7 +93,7 @@ fun LiquidGlassSettings() {
 }
 
 @Composable
-private fun GlassSliderRow(
+internal fun GlassSliderRow(
     label: String,
     valueLabel: String,
     value: Float,

@@ -381,7 +381,7 @@ fun AppearanceSettingsGroup() {
 /** Picker: presets + sliders RGB + hex. Los presets aplican al acto; RGB/hex con Guardar. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CustomColorDialog(
+internal fun CustomColorDialog(
     initial: Color,
     hasCustom: Boolean,
     onSave: (Color) -> Unit,

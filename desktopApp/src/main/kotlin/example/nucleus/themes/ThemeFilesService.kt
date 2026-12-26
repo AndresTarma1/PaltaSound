@@ -137,29 +137,52 @@ class ThemeFilesService(
     }
 
     /** Guarda la config vigente como nuevo archivo JSON en la carpeta de temas. */
-    suspend fun saveCurrentTheme(name: String, author: String): Result<Path> = withContext(Dispatchers.IO) {
-        runCatching {
-            require(name.isNotBlank()) { "Theme name is required" }
-            val root = themesDir().toFile().apply { if (!exists()) mkdirs() }
-            val base = sanitizeFileName(name)
-            var file = File(root, "$base.json")
-            var index = 2
-            while (file.exists()) {
-                file = File(root, "$base-$index.json")
-                index++
+    suspend fun saveCurrentTheme(name: String, author: String): Result<Path> =
+        saveThemeFile(name, author, themeConfigRepository.config.value.sanitized())
+
+    /** Guarda una config arbitraria (p. ej. el borrador del creador) como archivo. */
+    suspend fun saveThemeFile(name: String, author: String, config: ThemeConfig): Result<Path> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(name.isNotBlank()) { "Theme name is required" }
+                val root = themesDir().toFile().apply { if (!exists()) mkdirs() }
+                val base = sanitizeFileName(name)
+                var file = File(root, "$base.json")
+                var index = 2
+                while (file.exists()) {
+                    file = File(root, "$base-$index.json")
+                    index++
+                }
+                val envelope = ThemeExportEnvelope(
+                    schemaVersion = ThemeConfig.CURRENT_SCHEMA_VERSION,
+                    id = "",
+                    name = name.trim(),
+                    author = author.trim(),
+                    config = config.sanitized().copy(updatedAtEpochMs = System.currentTimeMillis()),
+                )
+                file.writeText(ThemeConfigJson.prettyJson.encodeToString(envelope))
+                refresh()
+                file.toPath()
             }
-            val config = themeConfigRepository.config.value.sanitized()
-                .copy(updatedAtEpochMs = System.currentTimeMillis())
-            val envelope = ThemeExportEnvelope(
-                schemaVersion = ThemeConfig.CURRENT_SCHEMA_VERSION,
-                id = "",
-                name = name.trim(),
-                author = author.trim(),
-                config = config,
-            )
-            file.writeText(ThemeConfigJson.prettyJson.encodeToString(envelope))
-            refresh()
-            file.toPath()
+        }
+
+    /**
+     * Aplica una config arbitraria (borrador del creador) como tema vigente.
+     * Quitar el archivo activo es intencional: un borrador manual deja de
+     * seguir a ningún archivo hasta que se vuelva a aplicar uno.
+     */
+    suspend fun applyDraft(config: ThemeConfig): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val next = config.sanitized()
+            themeConfigRepository.update { current ->
+                next.copy(
+                    updatedAtEpochMs = System.currentTimeMillis(),
+                    extensions = next.extensions
+                        - ThemeConfig.EXT_ACTIVE_THEME_FILE
+                        - ThemeConfig.EXT_ACTIVE_THEME_NAME,
+                )
+            }
+            lastAppliedSignature = null
         }
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -68,6 +69,7 @@ import example.nucleus.generated.resources.themes_open_folder
 import example.nucleus.generated.resources.themes_remove
 import example.nucleus.generated.resources.themes_saved_note
 import example.nucleus.generated.resources.themes_save_current
+import example.nucleus.generated.resources.theme_creator_open
 import example.nucleus.platform.AppPaths
 import example.nucleus.themes.ThemeFileGroup
 import example.nucleus.themes.ThemeFilesService
@@ -100,6 +102,7 @@ internal fun ThemeFilesSettings() {
     val activePath by service.activeThemeFile.collectAsState(initial = null)
     val reloadError by service.error.collectAsState()
     var showSaveDialog by remember { mutableStateOf(false) }
+    var showCreator by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<ThemeVariant?>(null) }
     val importDialogTitle = stringResource(Res.string.themes_import)
     val importedMessage = stringResource(Res.string.themes_imported)
@@ -138,6 +141,11 @@ internal fun ThemeFilesSettings() {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            PButtonPill(
+                onClick = { showCreator = true },
+                text = stringResource(Res.string.theme_creator_open),
+                leadingIcon = Icons.Rounded.DesignServices,
+            )
             PButtonPill(
                 onClick = { showSaveDialog = true },
                 text = stringResource(Res.string.themes_save_current),
@@ -205,6 +213,10 @@ internal fun ThemeFilesSettings() {
                 )
             }
         }
+    }
+
+    if (showCreator) {
+        ThemeCreatorDialog(onDismiss = { showCreator = false })
     }
 
     if (showSaveDialog) {
@@ -507,7 +519,7 @@ private fun ThemeFileMiniPreview(
 }
 
 @Composable
-private fun SaveThemeFileDialog(
+internal fun SaveThemeFileDialog(
     onDismiss: () -> Unit,
     onSave: (name: String, author: String) -> Unit,
 ) {

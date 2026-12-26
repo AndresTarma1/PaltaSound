@@ -1162,6 +1162,12 @@
     <string name="theme_save_author">Author (optional)</string>
     <string name="theme_delete_title">Delete theme?</string>
     <string name="theme_delete_message">“%1$s” will be deleted from the themes folder.</string>
+    <string name="theme_creator_open">Create theme…</string>
+    <string name="theme_creator_title">Theme creator</string>
+    <string name="theme_creator_apply">Apply</string>
+    <string name="theme_creator_applied">Theme applied</string>
+    <string name="theme_creator_save">Save file…</string>
+    <string name="theme_creator_reset">Reset</string>
     <string name="settings_tab_mini_player">Mini player</string>
     <string name="settings_tab_audio_quality">Quality &amp; streaming</string>
     <string name="settings_tab_application">Application</string>
