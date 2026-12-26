@@ -17,6 +17,7 @@ import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -73,6 +74,17 @@ class AppearanceSettingsViewModel(
 
     val useSystemAccentColor: StateFlow<Boolean> = preferencesRepository.useSystemAccentColor
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /**
+     * Par de flags del origen del color emitido atómicamente (combine): la UI
+     * deriva Sistema/Carátula/Paleta de este estado y nunca ve un estado mixto
+     * al cambiar de origen, aunque DataStore propague cada flujo por separado.
+     */
+    val colorSourceFlags: StateFlow<Pair<Boolean, Boolean>> = combine(
+        preferencesRepository.useSystemAccentColor,
+        preferencesRepository.dynamicColorFromArtwork,
+    ) { useSystemAccent, dynamicFromArtwork -> useSystemAccent to dynamicFromArtwork }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false to false)
 
     val appBackgroundStyle: StateFlow<BackgroundStyle> = preferencesRepository.appBackgroundStyle
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackgroundStyle.SOLID_COLOR)
@@ -177,6 +189,19 @@ class AppearanceSettingsViewModel(
 
     fun setUseSystemAccentColor(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setUseSystemAccentColor(enabled) }
+    }
+
+    /** Origen del color en una sola escritura: sin estado mixto en la UI. */
+    fun setColorSource(
+        useSystemAccent: Boolean,
+        dynamicFromArtwork: Boolean,
+    ) {
+        viewModelScope.launch {
+            preferencesRepository.setColorSource(
+                useSystemAccent = useSystemAccent,
+                dynamicFromArtwork = dynamicFromArtwork,
+            )
+        }
     }
 
     fun setAppBackgroundStyle(style: BackgroundStyle) {

@@ -23,7 +23,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -31,7 +30,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.ui.SettingsGroup
-import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
 import dev.nucleusframework.systemcolor.systemAccentColor
 import example.nucleus.data.repository.*
@@ -41,7 +39,6 @@ import example.nucleus.ui.components.VisualChoiceCard
 import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.components.common.PButton
 import example.nucleus.ui.components.common.PButtonText
-import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
 import example.nucleus.ui.screens.shared.displayName
@@ -68,8 +65,7 @@ fun AppearanceSettingsGroup() {
     val themePalette by viewModel.themePalette.collectAsState()
     val themePaletteStyle by viewModel.themePaletteStyle.collectAsState()
     val customSeed by viewModel.customSeedColor.collectAsState()
-    val dynamicColor by viewModel.dynamicColorFromArtwork.collectAsState()
-    val systemAccentColorEnabled by viewModel.useSystemAccentColor.collectAsState()
+    val colorSourceFlags by viewModel.colorSourceFlags.collectAsState()
     val systemAccentSupported = remember { dev.nucleusframework.systemcolor.isSystemAccentColorSupported() }
     val liquidGlassEnabled by viewModel.liquidGlassEnabled.collectAsState()
     val canToggleLiquidGlassLive = LocalLiquidGlassCanToggleLive.current
@@ -79,8 +75,6 @@ fun AppearanceSettingsGroup() {
     val horizontalScrollMode by viewModel.horizontalScrollMode.collectAsState()
     val tintIntensity by viewModel.tintIntensity.collectAsState()
     val uiDensity by viewModel.uiDensity.collectAsState()
-
-    var showPaletteStyleDropdown by remember { mutableStateOf(false) }
     var appearanceTab by remember { mutableStateOf(AppearanceTab.THEME_COLOR) }
     SettingsTabBar(
         tabs = listOf(
@@ -100,7 +94,7 @@ fun AppearanceSettingsGroup() {
                 ThemeMode.LIGHT -> false
                 else -> isSystemInDarkTheme()
             }
-            val colorSource = colorSourceOf(systemAccentColorEnabled, dynamicColor)
+            val colorSource = colorSourceOf(colorSourceFlags.first, colorSourceFlags.second)
             val previewSeed = previewSeedColor(
                 source = colorSource,
                 systemAccent = if (systemAccentSupported) osAccent else null,
@@ -200,18 +194,12 @@ fun AppearanceSettingsGroup() {
                         enabled = { it != ColorSource.SYSTEM || systemAccentSupported },
                         onSelect = { source ->
                             when (source) {
-                                ColorSource.SYSTEM -> {
-                                    viewModel.setUseSystemAccentColor(true)
-                                    viewModel.setDynamicColorFromArtwork(false)
-                                }
-                                ColorSource.ARTWORK -> {
-                                    viewModel.setUseSystemAccentColor(false)
-                                    viewModel.setDynamicColorFromArtwork(true)
-                                }
-                                ColorSource.PALETTE -> {
-                                    viewModel.setUseSystemAccentColor(false)
-                                    viewModel.setDynamicColorFromArtwork(false)
-                                }
+                                ColorSource.SYSTEM ->
+                                    viewModel.setColorSource(useSystemAccent = true, dynamicFromArtwork = false)
+                                ColorSource.ARTWORK ->
+                                    viewModel.setColorSource(useSystemAccent = false, dynamicFromArtwork = true)
+                                ColorSource.PALETTE ->
+                                    viewModel.setColorSource(useSystemAccent = false, dynamicFromArtwork = false)
                             }
                         },
                     )
@@ -239,20 +227,18 @@ fun AppearanceSettingsGroup() {
                             },
                             onOpenCustom = { showCustomColor = true },
                         )
-                        DropdownSelector(
-                            label = stringResource(Res.string.palette_style),
-                            icon = Icons.Rounded.Style,
-                            currentValue = themePaletteStyle.displayName(),
-                            expanded = showPaletteStyleDropdown,
-                            onExpandedChange = { showPaletteStyleDropdown = it },
-                            options = ThemePaletteStyle.entries.map { it to it.displayName() },
-                            isSelected = { it == themePaletteStyle },
-                            onSelect = { viewModel.setThemePaletteStyle(it); showPaletteStyleDropdown = false },
+                        SettingsSubLabel(
+                            stringResource(Res.string.palette_style),
+                            modifier = Modifier.padding(top = 10.dp),
                         )
-                        CustomColorRow(
-                            currentSeed = customSeed,
-                            fallbackColor = Color(themePalette.primary),
-                            onOpen = { showCustomColor = true },
+                        PaletteStyleSwatchRow(
+                            styles = ThemePaletteStyle.entries,
+                            selectedStyle = themePaletteStyle,
+                            seed = previewSeed,
+                            isDark = isDarkTheme,
+                            darkLevel = darkLevel,
+                            tintIntensity = tintIntensity,
+                            onSelectStyle = viewModel::setThemePaletteStyle,
                         )
                     }
 
@@ -383,45 +369,6 @@ fun AppearanceSettingsGroup() {
                     Text(stringResource(Res.string.liquid_glass_restart_confirm))
                 }
             },
-        )
-    }
-}
-
-/** Fila del color libre: muestra el custom o el de la paleta, abre el picker. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun CustomColorRow(
-    currentSeed: Int,
-    fallbackColor: Color,
-    onOpen: () -> Unit,
-) {
-    val colors = LocalSettingsColors.current
-    val current = if (currentSeed != 0) Color(currentSeed) else fallbackColor
-    Box(modifier = Modifier) {
-        SettingsMenuLink(
-            icon = {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(current)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-                )
-            },
-            title = { Text(stringResource(Res.string.custom_color)) },
-            subtitle = {
-                Text(
-                    if (currentSeed != 0) "#" + "%06X".format(0xFFFFFF and currentSeed)
-                    else stringResource(Res.string.palette_default)
-                )
-            },
-            colors = colors,
-            action = {
-                PButtonIcon(onClick = onOpen) {
-                    Icon(Icons.Rounded.ChevronRight, null)
-                }
-            },
-            onClick = onOpen,
         )
     }
 }

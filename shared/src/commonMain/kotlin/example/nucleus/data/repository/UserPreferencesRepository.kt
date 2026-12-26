@@ -1297,6 +1297,21 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[PreferencesKeys.USE_SYSTEM_ACCENT_COLOR] = enabled }
     }
 
+    /**
+     * Cambia el origen del color en una sola edición de DataStore. El origen se
+     * deriva de estos dos flags en la UI; escribirlos con setters separados
+     * emitía un estado mixto (p. ej. Sistema→Carátula destellaba la paleta).
+     */
+    suspend fun setColorSource(
+        useSystemAccent: Boolean,
+        dynamicFromArtwork: Boolean,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[PreferencesKeys.USE_SYSTEM_ACCENT_COLOR] = useSystemAccent
+            prefs[PreferencesKeys.DYNAMIC_COLOR] = dynamicFromArtwork
+        }
+    }
+
     suspend fun setHighResCoverArt(enabled: Boolean) {
         dataStore.edit { it[PreferencesKeys.HIGH_RES_COVER] = enabled }
     }

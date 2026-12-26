@@ -382,6 +382,84 @@ internal fun PaletteSwatchRow(
     }
 }
 
+/**
+ * Fila de estilos de paleta con su propia muestra: cuatro puntos del esquema
+ * generado con el seed actual y ese estilo (primario, secundario, terciario y
+ * superficie), así que el antes/después de cada estilo se ve de un vistazo.
+ */
+@Composable
+internal fun PaletteStyleSwatchRow(
+    styles: List<ThemePaletteStyle>,
+    selectedStyle: ThemePaletteStyle,
+    seed: Color,
+    isDark: Boolean,
+    darkLevel: DarkLevel,
+    tintIntensity: TintIntensity,
+    onSelectStyle: (ThemePaletteStyle) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        styles.forEach { style ->
+            VisualChoiceCard(
+                label = style.displayName(),
+                selected = style == selectedStyle,
+                modifier = Modifier
+                    .width(92.dp)
+                    .pointerHoverIcon(PointerIcon.Hand),
+                diagramHeight = 40.dp,
+                onClick = { onSelectStyle(style) },
+            ) {
+                PaletteStyleSwatchDiagram(
+                    style = style,
+                    seed = seed,
+                    isDark = isDark,
+                    darkLevel = darkLevel,
+                    tintIntensity = tintIntensity,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaletteStyleSwatchDiagram(
+    style: ThemePaletteStyle,
+    seed: Color,
+    isDark: Boolean,
+    darkLevel: DarkLevel,
+    tintIntensity: TintIntensity,
+) {
+    val scheme = remember(style, seed, isDark, darkLevel, tintIntensity) {
+        previewColorScheme(
+            seedColor = seed,
+            style = style,
+            isDark = isDark,
+            darkLevel = darkLevel,
+            tintIntensity = tintIntensity,
+        )
+    }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(
+                scheme.primary,
+                scheme.secondaryContainer,
+                scheme.tertiaryContainer,
+                scheme.surfaceContainer,
+            ).forEach { color ->
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(AppShapes.small)
+                        .background(color)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), AppShapes.small),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun PaletteSwatchDiagram(palette: ThemePalette) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
