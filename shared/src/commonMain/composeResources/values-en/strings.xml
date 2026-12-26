@@ -991,6 +991,17 @@
     <string name="design_section_effects">Visual effects</string>
     <string name="design_section_nowplaying">Now Playing</string>
     <string name="settings_sec_color">Color</string>
+    <string name="settings_preview">Preview</string>
+    <string name="settings_mode">Mode</string>
+    <string name="settings_color_source">Color source</string>
+    <string name="color_source_system">System</string>
+    <string name="color_source_artwork">Album art</string>
+    <string name="color_source_palette">Palette</string>
+    <string name="color_source_system_subtitle">Uses the accent color set in Windows (or in the OS)</string>
+    <string name="color_source_artwork_subtitle">Follows the palette of the playing artwork</string>
+    <string name="color_source_palette_subtitle">Pick a palette or your own color</string>
+    <string name="preview_song_title">Song title</string>
+    <string name="preview_artist">Artist name</string>
     <string name="settings_sec_layout_corners">Layout &amp; corners</string>
     <string name="horizontal_scroll_mode">Horizontal scroll</string>
     <string name="horizontal_scroll_mode_scrollbar">Scrollbar</string>

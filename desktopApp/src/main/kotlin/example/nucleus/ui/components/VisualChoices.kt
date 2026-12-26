@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.NavigationRailStyle
+import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.theme.MiniPlayerPosition
 import example.nucleus.data.theme.NavigationRailPosition
 import example.nucleus.generated.resources.Res
@@ -23,6 +24,7 @@ import example.nucleus.generated.resources.design_position_bottom
 import example.nucleus.generated.resources.design_position_left
 import example.nucleus.generated.resources.design_position_right
 import example.nucleus.generated.resources.design_position_top
+import example.nucleus.ui.themes.AppShapeScale
 import org.jetbrains.compose.resources.stringResource
 
 /** Tarjeta de opcion visual: miniatura de la opcion + etiqueta. */
@@ -218,6 +220,47 @@ private fun RailPreviewItem(
         if (expanded && showLabels) {
             Box(Modifier.weight(1f).height(2.dp).clip(AppShapes.small)
                 .background(if (selected) scheme.primary else scheme.onSurfaceVariant.copy(alpha = 0.7f)))
+        }
+    }
+}
+
+/**
+ * Miniatura del estilo de esquinas: una tarjeta (extraLarge), un bloque y dos
+ * chips usan la escala real de ese [style], así que el antes/después se ve de
+ * un vistazo en SOFT/ROUNDED/SHARP/RECTANGULAR.
+ */
+@Composable
+internal fun CornerStyleDiagram(style: CornerStyle) {
+    val scheme = MaterialTheme.colorScheme
+    val shapes = AppShapeScale.forCornerStyle(style)
+    DiagramFrame {
+        Box(modifier = Modifier.fillMaxSize().padding(7.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(shapes.extraLarge)
+                    .background(scheme.surfaceContainer)
+                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), shapes.extraLarge)
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.size(16.dp).clip(shapes.small).background(scheme.primaryContainer))
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.fillMaxWidth(0.7f).height(4.dp).clip(shapes.extraSmall)
+                            .background(scheme.onSurfaceVariant.copy(alpha = 0.45f)))
+                        Box(Modifier.fillMaxWidth(0.45f).height(3.dp).clip(shapes.extraSmall)
+                            .background(scheme.onSurfaceVariant.copy(alpha = 0.3f)))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.weight(1f).height(12.dp).clip(shapes.small).background(scheme.primaryContainer))
+                    Box(Modifier.weight(1f).height(12.dp).clip(shapes.small).background(scheme.secondaryContainer))
+                }
+            }
         }
     }
 }

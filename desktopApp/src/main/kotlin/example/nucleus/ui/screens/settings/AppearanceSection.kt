@@ -1,54 +1,54 @@
 package example.nucleus.ui.screens.settings
-import example.nucleus.ui.components.common.PButtonToggle
 
-import example.nucleus.ui.components.common.PButton
-import example.nucleus.ui.components.common.PButtonText
-import example.nucleus.ui.components.common.PButtonIcon
-import example.nucleus.ui.components.common.PButtonPill
-
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.*
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
+import dev.nucleusframework.systemcolor.systemAccentColor
+import example.nucleus.data.repository.*
+import example.nucleus.generated.resources.*
+import example.nucleus.ui.components.CornerStyleDiagram
+import example.nucleus.ui.components.VisualChoiceCard
+import example.nucleus.ui.components.artwork.LocalArtworkColors
+import example.nucleus.ui.components.common.PButton
+import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
+import example.nucleus.ui.components.glass.GlassAlertDialog
+import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
-import example.nucleus.ui.components.glass.GlassAlertDialog
-import example.nucleus.ui.components.glass.LocalLiquidGlass
-import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
-import example.nucleus.data.repository.*
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
-import example.nucleus.generated.resources.*
-import example.nucleus.ui.components.context.SongMenuAction
-import example.nucleus.ui.components.RailStyleDiagram
-import example.nucleus.ui.components.VisualChoiceGrid
-import example.nucleus.ui.components.label
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.math.roundToInt
-
-
 
 private enum class AppearanceTab {
     THEME_COLOR,
@@ -61,9 +61,6 @@ private enum class AppearanceTab {
 fun AppearanceSettingsGroup() {
     val colors = LocalSettingsColors.current
     val viewModel: AppearanceSettingsViewModel = koinInject()
-    val themeConfigRepository: ThemeConfigRepository = koinInject()
-    val themeConfig by themeConfigRepository.config.collectAsState()
-    val shellScope = rememberCoroutineScope()
     val themeMode by viewModel.themeMode.collectAsState()
     val darkLevel by viewModel.darkLevel.collectAsState()
     val layoutMode by viewModel.layoutMode.collectAsState()
@@ -79,22 +76,11 @@ fun AppearanceSettingsGroup() {
     var showCustomColor by remember { mutableStateOf(false) }
     var showGlassRestartNotice by remember { mutableStateOf(false) }
 
-    val glass = LocalLiquidGlass.current
-    val layout by viewModel.layoutMode.collectAsState()
-    val scale by viewModel.uiScale.collectAsState()
-    val animations by viewModel.animationsEnabled.collectAsState()
     val horizontalScrollMode by viewModel.horizontalScrollMode.collectAsState()
     val tintIntensity by viewModel.tintIntensity.collectAsState()
     val uiDensity by viewModel.uiDensity.collectAsState()
 
-
-    var showThemeDropdown by remember { mutableStateOf(false) }
-    var showDarkLevelDropdown by remember { mutableStateOf(false) }
-    var showLayoutDropdown by remember { mutableStateOf(false) }
-    var showCornerStyleDropdown by remember { mutableStateOf(false) }
-    var showHorizontalScrollDropdown by remember { mutableStateOf(false) }
-    var showTintIntensityDropdown by remember { mutableStateOf(false) }
-    var showUiDensityDropdown by remember { mutableStateOf(false) }
+    var showPaletteStyleDropdown by remember { mutableStateOf(false) }
     var appearanceTab by remember { mutableStateOf(AppearanceTab.THEME_COLOR) }
     SettingsTabBar(
         tabs = listOf(
@@ -107,209 +93,273 @@ fun AppearanceSettingsGroup() {
     )
     when (appearanceTab) {
         AppearanceTab.THEME_COLOR -> {
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.theme),
-                style = MaterialTheme.typography.titleMediumEmphasized,
+            val osAccent = systemAccentColor()
+            val artworkColors = LocalArtworkColors.current
+            val isDarkTheme = when (themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                else -> isSystemInDarkTheme()
+            }
+            val colorSource = colorSourceOf(systemAccentColorEnabled, dynamicColor)
+            val previewSeed = previewSeedColor(
+                source = colorSource,
+                systemAccent = if (systemAccentSupported) osAccent else null,
+                artworkColors = artworkColors,
+                customSeed = customSeed,
+                palette = themePalette,
             )
-        },
-        colors = colors,
-    ) {
-        DropdownSelector(
-            label = stringResource(Res.string.theme),
-            icon = Icons.Rounded.DarkMode,
-            currentValue = themeMode.displayName(),
-            expanded = showThemeDropdown,
-            onExpandedChange = { showThemeDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-            options = ThemeMode.entries.map { it to it.displayName() },
-            isSelected = { it == themeMode },
-            onSelect = { viewModel.setThemeMode(it); showThemeDropdown = false },
-        )
-        DropdownSelector(
-            label = stringResource(Res.string.settings_dark_level),
-            icon = Icons.Rounded.Contrast,
-            currentValue = darkLevel.displayName(),
-            expanded = showDarkLevelDropdown,
-            onExpandedChange = { showDarkLevelDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-            options = DarkLevel.entries.map { it to it.displayName() },
-            isSelected = { it == darkLevel },
-            onSelect = { viewModel.setDarkLevel(it); showDarkLevelDropdown = false },
-        )
-    }
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.settings_sec_color),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        SingleChoiceRow(
-            label = stringResource(Res.string.color_palette),
-            icon = Icons.Rounded.Palette,
-            currentValue = if (customSeed != 0) {
-                "#" + "%06X".format(0xFFFFFF and customSeed)
-            } else {
-                themePalette.displayName()
-            },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 6),
-            options = ThemePalette.entries.map { it to it.displayName() },
-            isSelected = { it == themePalette },
-            onSelect = { viewModel.setThemePalette(it) },
-            swatchFor = { Color(it.primary) },
-            enabled = customSeed == 0 && !systemAccentColorEnabled,
-        )
-        SingleChoiceRow(
-            label = stringResource(Res.string.palette_style),
-            icon = Icons.Rounded.Style,
-            currentValue = themePaletteStyle.displayName(),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 6),
-            options = ThemePaletteStyle.entries.map { it to it.displayName() },
-            isSelected = { it == themePaletteStyle },
-            onSelect = { viewModel.setThemePaletteStyle(it) },
-            enabled = !systemAccentColorEnabled,
-        )
-        // Color libre: abre el picker (presets + RGB + hex). Si hay custom,
-        // manda sobre la paleta de arriba.
-        CustomColorRow(
-            currentSeed = customSeed,
-            fallbackColor = Color(themePalette.primary),
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 6),
-            enabled = !systemAccentColorEnabled,
-            onOpen = { showCustomColor = true },
-        )
-        val dynamicRowEnabled = !systemAccentColorEnabled
-            SettingsSwitch(
-                icon = { Icon(Icons.Rounded.ColorLens, null) },
-                title = { Text(stringResource(Res.string.dynamic_colors)) },
-                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 6),
-                colors = colors,
-                state = dynamicColor,
-                enabled = dynamicRowEnabled,
-                onCheckedChange = { viewModel.setDynamicColorFromArtwork(it) }
-            )
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.Palette, null) },
-            title = { Text(stringResource(Res.string.system_accent_color)) },
-            subtitle = { Text(stringResource(Res.string.system_accent_color_subtitle)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 6),
-            colors = colors,
-            state = systemAccentColorEnabled,
-            enabled = systemAccentSupported,
-            onCheckedChange = { viewModel.setUseSystemAccentColor(it) }
-        )
-        DropdownSelector(
-            label = stringResource(Res.string.tint_intensity),
-            icon = Icons.Rounded.Colorize,
-            currentValue = tintIntensity.displayName(),
-            expanded = showTintIntensityDropdown,
-            onExpandedChange = { showTintIntensityDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 5, count = 6),
-            options = TintIntensity.entries.map { it to it.displayName() },
-            isSelected = { it == tintIntensity },
-            onSelect = { viewModel.setTintIntensity(it); showTintIntensityDropdown = false },
-        )
-    }
-        }
-        AppearanceTab.LAYOUT -> {
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.settings_sec_layout_corners),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        DropdownSelector(
-            label = stringResource(Res.string.settings_layout),
-            icon = Icons.Rounded.Dashboard,
-            currentValue = layoutMode.displayName(),
-            expanded = showLayoutDropdown,
-            onExpandedChange = { showLayoutDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-            options = listOf(LayoutMode.ATTACHED, LayoutMode.SQUARE).map { it to it.displayName() },
-            isSelected = { it == layoutMode },
-            onSelect = { viewModel.setLayoutMode(it); showLayoutDropdown = false },
-        )
-        DropdownSelector(
-            label = stringResource(Res.string.settings_corner_style),
-            icon = Icons.Rounded.RoundedCorner,
-            currentValue = cornerStyle.displayName(),
-            expanded = showCornerStyleDropdown,
-            onExpandedChange = { showCornerStyleDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-            options = CornerStyle.entries.map { it to it.displayName() },
-            isSelected = { it == cornerStyle },
-            onSelect = { viewModel.setCornerStyle(it); showCornerStyleDropdown = false },
-        )
-        DropdownSelector(
-            label = stringResource(Res.string.horizontal_scroll_mode),
-            icon = Icons.Rounded.SwapHoriz,
-            currentValue = horizontalScrollMode.displayName(),
-            expanded = showHorizontalScrollDropdown,
-            onExpandedChange = { showHorizontalScrollDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-            options = HorizontalScrollMode.entries.map { it to it.displayName() },
-            isSelected = { it == horizontalScrollMode },
-            onSelect = { viewModel.setHorizontalScrollMode(it); showHorizontalScrollDropdown = false },
-        )
-        DropdownSelector(
-            label = stringResource(Res.string.ui_density),
-            icon = Icons.Rounded.DensitySmall,
-            currentValue = uiDensity.displayName(),
-            expanded = showUiDensityDropdown,
-            onExpandedChange = { showUiDensityDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-            options = UiDensity.entries.map { it to it.displayName() },
-            isSelected = { it == uiDensity },
-            onSelect = { viewModel.setUiDensity(it); showUiDensityDropdown = false },
-        )
-    }
-        }
-        AppearanceTab.EFFECTS -> {
-    SettingsGroup(
-        title = {
-            Text(
-                stringResource(Res.string.design_section_effects),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-        },
-        colors = colors,
-    ) {
-        SettingsSwitch(
-            icon = { Icon(Icons.Rounded.BlurOn, null) },
-            title = { Text(stringResource(Res.string.liquid_glass_beta)) },
-            subtitle = {
-                Text(
-                    if (liquidGlassEnabled && !canToggleLiquidGlassLive) {
-                        stringResource(Res.string.liquid_glass_restart_required)
-                    } else {
-                        stringResource(Res.string.liquid_glass_beta_subtitle)
-                    }
+            val previewScheme = remember(previewSeed, themePaletteStyle, isDarkTheme, darkLevel, tintIntensity) {
+                previewColorScheme(
+                    seedColor = previewSeed,
+                    style = themePaletteStyle,
+                    isDark = isDarkTheme,
+                    darkLevel = darkLevel,
+                    tintIntensity = tintIntensity,
                 )
-            },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            colors = colors,
-            state = liquidGlassEnabled,
-            onCheckedChange = { enabled ->
-                viewModel.setLiquidGlassEnabled(enabled)
-                // Haze Glass compila sus shaders en el primer frame que dibuja
-                // cristal. Si este proceso arranco en material, activarlo en
-                // caliente congelaria la ventana: se aplica al reiniciar.
-                if (enabled && !canToggleLiquidGlassLive) {
-                    showGlassRestartNotice = true
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Vista previa en vivo: usa el mismo pipeline que el tema real.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(Res.string.settings_preview),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    ThemePreviewCard(scheme = previewScheme)
+                }
+
+                SettingsGroup(
+                    title = {
+                        Text(
+                            stringResource(Res.string.theme),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
+                    },
+                    colors = colors,
+                ) {
+                    SettingsSubLabel(stringResource(Res.string.settings_mode))
+                    SettingsSegmentedRow(
+                        options = ThemeMode.entries,
+                        selected = themeMode,
+                        label = { it.displayName() },
+                        leading = { mode ->
+                            Icon(
+                                imageVector = when (mode) {
+                                    ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                                    ThemeMode.DARK -> Icons.Rounded.DarkMode
+                                    ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        onSelect = viewModel::setThemeMode,
+                    )
+                    if (themeMode != ThemeMode.LIGHT) {
+                        SettingsSubLabel(stringResource(Res.string.settings_dark_level))
+                        SettingsSegmentedRow(
+                            options = DarkLevel.entries,
+                            selected = darkLevel,
+                            label = { it.displayName() },
+                            trailing = { level ->
+                                DarkLevelSwatch(
+                                    level = level,
+                                    seed = previewSeed,
+                                    style = themePaletteStyle,
+                                    tintIntensity = tintIntensity,
+                                )
+                            },
+                            onSelect = viewModel::setDarkLevel,
+                        )
+                    }
+                }
+
+                SettingsGroup(
+                    title = {
+                        Text(
+                            stringResource(Res.string.settings_sec_color),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
+                    },
+                    colors = colors,
+                ) {
+                    SettingsSubLabel(stringResource(Res.string.settings_color_source))
+                    SettingsSegmentedRow(
+                        options = ColorSource.entries,
+                        selected = colorSource,
+                        label = { it.displayName() },
+                        leading = { source ->
+                            Icon(
+                                imageVector = source.icon(),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        enabled = { it != ColorSource.SYSTEM || systemAccentSupported },
+                        onSelect = { source ->
+                            when (source) {
+                                ColorSource.SYSTEM -> {
+                                    viewModel.setUseSystemAccentColor(true)
+                                    viewModel.setDynamicColorFromArtwork(false)
+                                }
+                                ColorSource.ARTWORK -> {
+                                    viewModel.setUseSystemAccentColor(false)
+                                    viewModel.setDynamicColorFromArtwork(true)
+                                }
+                                ColorSource.PALETTE -> {
+                                    viewModel.setUseSystemAccentColor(false)
+                                    viewModel.setDynamicColorFromArtwork(false)
+                                }
+                            }
+                        },
+                    )
+                    Text(
+                        text = colorSource.subtitle(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+
+                    if (colorSource == ColorSource.PALETTE) {
+                        SettingsSubLabel(
+                            stringResource(Res.string.color_palette),
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                        PaletteSwatchRow(
+                            palettes = ThemePalette.entries,
+                            selectedPalette = themePalette,
+                            customSeed = customSeed,
+                            fallbackColor = Color(themePalette.primary),
+                            onSelectPalette = { palette ->
+                                viewModel.setThemePalette(palette)
+                                // Elegir una paleta manda: si había color propio activo, se libera.
+                                if (customSeed != 0) viewModel.clearCustomSeedColor()
+                            },
+                            onOpenCustom = { showCustomColor = true },
+                        )
+                        DropdownSelector(
+                            label = stringResource(Res.string.palette_style),
+                            icon = Icons.Rounded.Style,
+                            currentValue = themePaletteStyle.displayName(),
+                            expanded = showPaletteStyleDropdown,
+                            onExpandedChange = { showPaletteStyleDropdown = it },
+                            options = ThemePaletteStyle.entries.map { it to it.displayName() },
+                            isSelected = { it == themePaletteStyle },
+                            onSelect = { viewModel.setThemePaletteStyle(it); showPaletteStyleDropdown = false },
+                        )
+                        CustomColorRow(
+                            currentSeed = customSeed,
+                            fallbackColor = Color(themePalette.primary),
+                            onOpen = { showCustomColor = true },
+                        )
+                    }
+
+                    SettingsSubLabel(
+                        stringResource(Res.string.tint_intensity),
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                    SettingsSegmentedRow(
+                        options = TintIntensity.entries,
+                        selected = tintIntensity,
+                        label = { it.displayName() },
+                        onSelect = viewModel::setTintIntensity,
+                    )
                 }
             }
-        )
-    }
-        if (liquidGlassEnabled) {
-            LiquidGlassSettings()
         }
+        AppearanceTab.LAYOUT -> {
+            SettingsGroup(
+                title = {
+                    Text(
+                        stringResource(Res.string.settings_sec_layout_corners),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                },
+                colors = colors,
+            ) {
+                SettingsSubLabel(stringResource(Res.string.settings_layout))
+                SettingsSegmentedRow(
+                    options = listOf(LayoutMode.ATTACHED, LayoutMode.SQUARE),
+                    selected = layoutMode,
+                    label = { it.displayName() },
+                    onSelect = viewModel::setLayoutMode,
+                )
+                SettingsSubLabel(stringResource(Res.string.settings_corner_style))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CornerStyle.entries.forEach { style ->
+                        VisualChoiceCard(
+                            label = style.displayName(),
+                            selected = style == cornerStyle,
+                            modifier = Modifier
+                                .width(96.dp)
+                                .pointerHoverIcon(PointerIcon.Hand),
+                            diagramHeight = 44.dp,
+                            onClick = { viewModel.setCornerStyle(style) },
+                        ) {
+                            CornerStyleDiagram(style)
+                        }
+                    }
+                }
+                SettingsSubLabel(stringResource(Res.string.horizontal_scroll_mode))
+                SettingsSegmentedRow(
+                    options = HorizontalScrollMode.entries,
+                    selected = horizontalScrollMode,
+                    label = { it.displayName() },
+                    onSelect = viewModel::setHorizontalScrollMode,
+                )
+                SettingsSubLabel(stringResource(Res.string.ui_density))
+                SettingsSegmentedRow(
+                    options = UiDensity.entries,
+                    selected = uiDensity,
+                    label = { it.displayName() },
+                    onSelect = viewModel::setUiDensity,
+                )
+            }
+        }
+        AppearanceTab.EFFECTS -> {
+            SettingsGroup(
+                title = {
+                    Text(
+                        stringResource(Res.string.design_section_effects),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                },
+                colors = colors,
+            ) {
+                SettingsSwitch(
+                    icon = { Icon(Icons.Rounded.BlurOn, null) },
+                    title = { Text(stringResource(Res.string.liquid_glass_beta)) },
+                    subtitle = {
+                        Text(
+                            if (liquidGlassEnabled && !canToggleLiquidGlassLive) {
+                                stringResource(Res.string.liquid_glass_restart_required)
+                            } else {
+                                stringResource(Res.string.liquid_glass_beta_subtitle)
+                            }
+                        )
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                    colors = colors,
+                    state = liquidGlassEnabled,
+                    onCheckedChange = { enabled ->
+                        viewModel.setLiquidGlassEnabled(enabled)
+                        // Haze Glass compila sus shaders en el primer frame que dibuja
+                        // cristal. Si este proceso arranco en material, activarlo en
+                        // caliente congelaria la ventana: se aplica al reiniciar.
+                        if (enabled && !canToggleLiquidGlassLive) {
+                            showGlassRestartNotice = true
+                        }
+                    }
+                )
+            }
+            if (liquidGlassEnabled) {
+                LiquidGlassSettings()
+            }
         }
     }
     if (showCustomColor) {
@@ -343,39 +393,36 @@ fun AppearanceSettingsGroup() {
 private fun CustomColorRow(
     currentSeed: Int,
     fallbackColor: Color,
-    segmentedShape: ListItemShapes,
-    enabled: Boolean = true,
     onOpen: () -> Unit,
 ) {
     val colors = LocalSettingsColors.current
     val current = if (currentSeed != 0) Color(currentSeed) else fallbackColor
-    Box(modifier = if (enabled) Modifier else Modifier.alpha(0.55f)) {
-    SettingsMenuLink(
-        icon = {
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(current)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            )
-        },
-        title = { Text(stringResource(Res.string.custom_color)) },
-        subtitle = {
-            Text(
-                if (currentSeed != 0) "#" + "%06X".format(0xFFFFFF and currentSeed)
-                else stringResource(Res.string.palette_default)
-            )
-        },
-        shapes = segmentedShape,
-        colors = colors,
-        action = {
-            PButtonIcon(onClick = onOpen, enabled = enabled) {
-                Icon(Icons.Rounded.ChevronRight, null)
-            }
-        },
-        onClick = { if (enabled) onOpen() },
-    )
+    Box(modifier = Modifier) {
+        SettingsMenuLink(
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(current)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                )
+            },
+            title = { Text(stringResource(Res.string.custom_color)) },
+            subtitle = {
+                Text(
+                    if (currentSeed != 0) "#" + "%06X".format(0xFFFFFF and currentSeed)
+                    else stringResource(Res.string.palette_default)
+                )
+            },
+            colors = colors,
+            action = {
+                PButtonIcon(onClick = onOpen) {
+                    Icon(Icons.Rounded.ChevronRight, null)
+                }
+            },
+            onClick = onOpen,
+        )
     }
 }
 
@@ -451,7 +498,8 @@ private fun CustomColorDialog(
                                 else MaterialTheme.colorScheme.outlineVariant,
                                 shape = CircleShape,
                             )
-                            .clickable { push(c) },
+                            .clickable { push(c) }
+                            .pointerHoverIcon(PointerIcon.Hand),
                     )
                 }
             }
@@ -518,5 +566,3 @@ private fun parseHexColor(text: String): Color? {
     val argb = if (clean.length == 6) (0xFF000000L or value).toInt() else value.toInt()
     return Color(argb)
 }
-
-

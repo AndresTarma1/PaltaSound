@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
  */
 /** Forma de segmento conectado según la posición (patrón FlexBox + ToggleButton). */
 @Composable
-private fun connectedSegmentShape(index: Int, count: Int): ToggleButtonShapes = when {
+internal fun connectedSegmentShape(index: Int, count: Int): ToggleButtonShapes = when {
     count <= 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
     index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()

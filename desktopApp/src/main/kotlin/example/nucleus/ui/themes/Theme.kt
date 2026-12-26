@@ -408,7 +408,7 @@ fun AppTheme(
  *  DIM parte de las surfaces generadas (que ya traen el hue del PaletteStyle)
  *  y las oscurece hacia negro + tinte del seed, en vez de pisarlas con grises
  *  fijos: así el fondo sí cambia con el estilo. BLACK sigue negro puro. */
-private fun ColorScheme.darkened(level: DarkLevel, accent: Color): ColorScheme = when (level) {
+internal fun ColorScheme.darkened(level: DarkLevel, accent: Color): ColorScheme = when (level) {
     DarkLevel.BLACK -> copy(
         background = Color(0xFF000000),
         surface = Color(0xFF000000),
@@ -455,7 +455,7 @@ private fun Color.desaturated(amount: Float): Color {
 }
 
 /** Neutraliza superficies cuando el usuario pide que la paleta solo tiña controles. */
-private fun ColorScheme.applyTintIntensity(intensity: TintIntensity): ColorScheme {
+internal fun ColorScheme.applyTintIntensity(intensity: TintIntensity): ColorScheme {
     if (intensity == TintIntensity.FULL) return this
     val amount = if (intensity == TintIntensity.BALANCED) 0.55f else 0.95f
     return copy(
@@ -485,7 +485,7 @@ private fun ColorScheme.highContrast(): ColorScheme = copy(
     outlineVariant = onSurface.copy(alpha = 0.55f),
 )
 
-private fun ThemePaletteStyle.toMaterial(): PaletteStyle = when (this) {
+internal fun ThemePaletteStyle.toMaterial(): PaletteStyle = when (this) {
     ThemePaletteStyle.TONAL_SPOT -> PaletteStyle.TonalSpot
     ThemePaletteStyle.VIBRANT -> PaletteStyle.Vibrant
     ThemePaletteStyle.EXPRESSIVE -> PaletteStyle.Expressive

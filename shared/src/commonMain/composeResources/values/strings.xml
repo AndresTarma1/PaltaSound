@@ -997,6 +997,17 @@
     <string name="design_section_effects">Efectos visuales</string>
     <string name="design_section_nowplaying">Now Playing</string>
     <string name="settings_sec_color">Color</string>
+    <string name="settings_preview">Vista previa</string>
+    <string name="settings_mode">Modo</string>
+    <string name="settings_color_source">Origen del color</string>
+    <string name="color_source_system">Sistema</string>
+    <string name="color_source_artwork">Carátula</string>
+    <string name="color_source_palette">Paleta</string>
+    <string name="color_source_system_subtitle">Usa el color de acento configurado en Windows (o en el sistema operativo)</string>
+    <string name="color_source_artwork_subtitle">Sigue la paleta de la carátula en reproducción</string>
+    <string name="color_source_palette_subtitle">Elige una paleta o un color propio</string>
+    <string name="preview_song_title">Título de la canción</string>
+    <string name="preview_artist">Nombre del artista</string>
     <string name="settings_sec_layout_corners">Disposición y esquinas</string>
     <string name="horizontal_scroll_mode">Scroll horizontal</string>
     <string name="horizontal_scroll_mode_scrollbar">Barra de desplazamiento</string>
