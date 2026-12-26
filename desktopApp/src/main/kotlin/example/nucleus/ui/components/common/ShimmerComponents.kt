@@ -195,6 +195,7 @@ fun SectionSkeleton() {
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             state = scrollState,
+            leftFadeBehindRail = true,
         ) {
             items(8) {
                 Column(

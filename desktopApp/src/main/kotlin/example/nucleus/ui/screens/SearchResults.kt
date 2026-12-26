@@ -187,6 +187,7 @@ fun FilterRow(
             end = AppScreenContentHorizontal,
         ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        leftFadeBehindRail = true,
     ) {
         items(filters) { (label, f) ->
             val isSelected = selectedFilter == f
@@ -436,6 +437,7 @@ private fun SummaryItemsRow(
                 bottom = 4.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            leftFadeBehindRail = true,
         ) {
             items(
                 items = items,

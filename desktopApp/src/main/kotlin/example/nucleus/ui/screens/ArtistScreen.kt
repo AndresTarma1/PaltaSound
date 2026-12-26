@@ -292,6 +292,7 @@ private fun ArtistScreenContent(
                                 end = AppScreenContentHorizontal,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            leftFadeBehindRail = true,
                         ) {
 
                             items(

@@ -199,6 +199,7 @@ private fun BrowseSection(
                 bottom = 4.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            leftFadeBehindRail = true,
         ) {
             items(
                 count = section.items.size,

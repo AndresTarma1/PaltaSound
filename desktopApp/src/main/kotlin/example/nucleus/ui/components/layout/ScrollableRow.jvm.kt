@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -17,11 +18,13 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +50,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -57,6 +62,7 @@ import example.nucleus.data.repository.HorizontalScrollMode
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.horizontal_scroll_next
 import example.nucleus.generated.resources.horizontal_scroll_previous
+import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalUserPreferences
@@ -70,6 +76,7 @@ fun HorizontalScrollableRow(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalAlignment: Alignment.Vertical = Alignment.Top,
+    leftFadeBehindRail: Boolean = false,
     content: LazyListScope.() -> Unit
 ) {
     val scrollMode by LocalUserPreferences.current.horizontalScrollMode
@@ -82,6 +89,7 @@ fun HorizontalScrollableRow(
             contentPadding = contentPadding,
             horizontalArrangement = horizontalArrangement,
             verticalAlignment = verticalAlignment,
+            leftFadeBehindRail = leftFadeBehindRail,
             content = content,
         )
     } else {
@@ -91,6 +99,7 @@ fun HorizontalScrollableRow(
             contentPadding = contentPadding,
             horizontalArrangement = horizontalArrangement,
             verticalAlignment = verticalAlignment,
+            leftFadeBehindRail = leftFadeBehindRail,
             content = content,
         )
     }
@@ -103,18 +112,25 @@ private fun HorizontalScrollableRowWithScrollbar(
     contentPadding: PaddingValues,
     horizontalArrangement: Arrangement.Horizontal,
     verticalAlignment: Alignment.Vertical,
+    leftFadeBehindRail: Boolean,
     content: LazyListScope.() -> Unit,
 ) {
     Box(modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            LazyRow(
-                state = state,
-                contentPadding = contentPadding,
-                horizontalArrangement = horizontalArrangement,
-                verticalAlignment = verticalAlignment,
-                modifier = Modifier.fillMaxWidth(),
-                content = content
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                LazyRow(
+                    state = state,
+                    contentPadding = contentPadding,
+                    horizontalArrangement = horizontalArrangement,
+                    verticalAlignment = verticalAlignment,
+                    modifier = Modifier.fillMaxWidth(),
+                    content = content
+                )
+                HorizontalScrollEdgeFades(
+                    state = state,
+                    leftFadeBehindRail = leftFadeBehindRail,
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
         }
 
@@ -144,6 +160,7 @@ private fun HorizontalScrollableRowWithButtons(
     contentPadding: PaddingValues,
     horizontalArrangement: Arrangement.Horizontal,
     verticalAlignment: Alignment.Vertical,
+    leftFadeBehindRail: Boolean,
     content: LazyListScope.() -> Unit,
 ) {
     val rowInteraction = remember { MutableInteractionSource() }
@@ -171,14 +188,20 @@ private fun HorizontalScrollableRowWithButtons(
     }
 
     Box(modifier = modifier.hoverable(rowInteraction)) {
-        LazyRow(
-            state = state,
-            contentPadding = contentPadding,
-            horizontalArrangement = horizontalArrangement,
-            verticalAlignment = verticalAlignment,
-            modifier = Modifier.fillMaxWidth(),
-            content = content,
-        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyRow(
+                state = state,
+                contentPadding = contentPadding,
+                horizontalArrangement = horizontalArrangement,
+                verticalAlignment = verticalAlignment,
+                modifier = Modifier.fillMaxWidth(),
+                content = content,
+            )
+            HorizontalScrollEdgeFades(
+                state = state,
+                leftFadeBehindRail = leftFadeBehindRail,
+            )
+        }
 
         HorizontalScrollButton(
             isLeft = true,
@@ -197,6 +220,88 @@ private fun HorizontalScrollableRowWithButtons(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 4.dp),
+        )
+    }
+}
+
+private val HorizontalEdgeFadeWidth = 56.dp
+
+/**
+ * Desvanecido de los bordes de una fila horizontal. Solo aparece en el lado
+ * por el que todavía queda contenido por descubrir:
+ *  - derecha: hay más elementos fuera del viewport.
+ *  - izquierda: la fila ya se desplazó; si la fila cruza por detrás del rail
+ *    superpuesto, la zona opaca cubre el rail y el degradado empieza a fundirse
+ *    justo después de su borde, como el blur progresivo del SearchBar.
+ */
+@Composable
+private fun BoxScope.HorizontalScrollEdgeFades(
+    state: LazyListState,
+    leftFadeBehindRail: Boolean,
+) {
+    val background = MaterialTheme.colorScheme.background
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val canScrollBackward by remember(state) { derivedStateOf { state.canScrollBackward } }
+    val canScrollForward by remember(state) { derivedStateOf { state.canScrollForward } }
+    val fadeSpec = if (animationsEnabled) expressiveFadeTween() else snap()
+    val leftAlpha by animateFloatAsState(
+        targetValue = if (canScrollBackward) 1f else 0f,
+        animationSpec = fadeSpec,
+        label = "horizontalRowLeftFade",
+    )
+    val rightAlpha by animateFloatAsState(
+        targetValue = if (canScrollForward) 1f else 0f,
+        animationSpec = fadeSpec,
+        label = "horizontalRowRightFade",
+    )
+    val railInset = if (leftFadeBehindRail) LocalContentStartInset.current else 0.dp
+    val leftWidth = railInset + HorizontalEdgeFadeWidth
+    val leftBrush = remember(background, railInset) {
+        val opaqueEnd = (railInset.value / leftWidth.value).coerceIn(0f, 1f)
+        val transparent = background.copy(alpha = 0f)
+        val mid = background.copy(alpha = 0.42f)
+        val stops = if (opaqueEnd > 0.001f) {
+            arrayOf(
+                0f to background,
+                opaqueEnd to background,
+                opaqueEnd + (1f - opaqueEnd) * 0.55f to mid,
+                1f to transparent,
+            )
+        } else {
+            arrayOf(
+                0f to background,
+                0.55f to mid,
+                1f to transparent,
+            )
+        }
+        Brush.horizontalGradient(colorStops = stops)
+    }
+    val rightBrush = remember(background) {
+        Brush.horizontalGradient(
+            colorStops = arrayOf(
+                0f to background.copy(alpha = 0f),
+                0.45f to background.copy(alpha = 0.42f),
+                1f to background,
+            ),
+        )
+    }
+
+    Box(modifier = Modifier.matchParentSize()) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxHeight()
+                .width(leftWidth)
+                .graphicsLayer { alpha = leftAlpha }
+                .background(leftBrush),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(HorizontalEdgeFadeWidth)
+                .graphicsLayer { alpha = rightAlpha }
+                .background(rightBrush),
         )
     }
 }

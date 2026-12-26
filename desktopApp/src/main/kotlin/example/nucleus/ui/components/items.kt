@@ -139,6 +139,7 @@ fun <T> HorizontalGridLikeRow(
     rowSpacing: Dp = 8.dp,
     columnSpacing: Dp = 12.dp,
     itemKey: ((T) -> Any)? = null,
+    leftFadeBehindRail: Boolean = false,
     itemContent: @Composable (T) -> Unit,
 ) {
     val safeRows = rows.coerceAtLeast(1)
@@ -149,6 +150,7 @@ fun <T> HorizontalGridLikeRow(
         modifier = modifier,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(columnSpacing),
+        leftFadeBehindRail = leftFadeBehindRail,
     ) {
         items(
             count = columns.size,

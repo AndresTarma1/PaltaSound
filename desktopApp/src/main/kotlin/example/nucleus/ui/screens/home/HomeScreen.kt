@@ -290,6 +290,7 @@ private fun ChipFilterRow(
                 end = AppScreenContentHorizontal,
             ),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+            leftFadeBehindRail = true,
         ) {
             items(chips.size) { index ->
                 val chip = chips[index]
@@ -357,6 +358,7 @@ private fun HomeSectionRow(
                 rowSpacing = if (compact) 6.dp else 8.dp,
                 columnSpacing = if (compact) 8.dp else 12.dp,
                 itemKey = { it.id },
+                leftFadeBehindRail = true,
             ) { item ->
                 SectionListItem(
                     item = item,
@@ -376,6 +378,7 @@ private fun HomeSectionRow(
                     bottom = if (compact) 2.dp else 4.dp,
                 ),
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                leftFadeBehindRail = true,
             ) {
                 items(
                     count = section.items.size,
@@ -436,6 +439,7 @@ private fun QuickPicksSection(
             rowSpacing = rowSpacing,
             columnSpacing = if (compact) 8.dp else 12.dp,
             itemKey = { it.id },
+            leftFadeBehindRail = true,
         ) { song ->
 
             SectionListItem(
