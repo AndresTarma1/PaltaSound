@@ -390,6 +390,8 @@ internal fun CustomColorDialog(
     onSave: (Color) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
+    /** Llamado en cada cambio del picker para previsualizar en vivo fuera del diálogo. */
+    onPreviewChange: ((Color) -> Unit)? = null,
 ) {
     var draft by remember { mutableStateOf(initial) }
     var hex by remember { mutableStateOf("#" + "%06X".format(0xFFFFFF and initial.toArgb())) }
@@ -404,6 +406,7 @@ internal fun CustomColorDialog(
         g = ((argb shr 8) and 0xFF).toFloat()
         b = (argb and 0xFF).toFloat()
         hex = "#" + "%06X".format(0xFFFFFF and argb)
+        onPreviewChange?.invoke(c)
     }
 
     ResponsiveSettingsDialog(

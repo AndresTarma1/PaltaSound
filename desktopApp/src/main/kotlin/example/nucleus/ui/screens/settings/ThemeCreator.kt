@@ -6,6 +6,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,7 +56,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -113,6 +121,7 @@ import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.applyThemeOverrides
+import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import kotlin.math.roundToInt
@@ -250,7 +259,7 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 ThemeCreatorPreviewLabel()
-                                ThemeCreatorPreview(scheme = previewScheme)
+                                ThemeCreatorPreview(scheme = previewScheme, editingToken = editingToken)
                             }
                         }
                     } else {
@@ -268,7 +277,7 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                                 onEditToken = { key -> editingToken = key },
                             )
                             ThemeCreatorPreviewLabel()
-                            ThemeCreatorPreview(scheme = previewScheme)
+                            ThemeCreatorPreview(scheme = previewScheme, editingToken = editingToken)
                         }
                     }
                 }
@@ -278,13 +287,17 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
 
     editingToken?.let { key ->
         val overrideHex = draft.color.colorOverrides[key]
+        // Baseline del token al abrir el picker: cancelar/descartar restaura.
+        val tokenBaseline = remember(editingToken) {
+            mutableStateOf(draft.color.colorOverrides[key])
+        }
         CustomColorDialog(
             initial = overrideHex
                 ?.let { parseThemeColorHex(it)?.let(::Color) }
                 ?: previewScheme.tokenColor(key),
             hasCustom = overrideHex != null,
-            onSave = { color ->
-                editingToken = null
+            onPreviewChange = { color ->
+                // Edición en vivo: el borrador (y toda la preview) sigue al picker.
                 updateDraft { current ->
                     current.copy(
                         color = current.color.copy(
@@ -294,15 +307,31 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                     )
                 }
             },
-            onReset = {
+            onSave = { color ->
+                tokenBaseline.value = formatThemeColorHex(color.toArgb().toLong() and 0xFFFFFFFFL)
                 editingToken = null
+            },
+            onReset = {
+                tokenBaseline.value = null
                 updateDraft { current ->
                     current.copy(
                         color = current.color.copy(colorOverrides = current.color.colorOverrides - key),
                     )
                 }
+                editingToken = null
             },
-            onDismiss = { editingToken = null },
+            onDismiss = {
+                updateDraft { current ->
+                    current.copy(
+                        color = current.color.copy(
+                            colorOverrides = tokenBaseline.value
+                                ?.let { hex -> current.color.colorOverrides + (key to hex) }
+                                ?: (current.color.colorOverrides - key),
+                        ),
+                    )
+                }
+                editingToken = null
+            },
         )
     }
 
@@ -580,6 +609,37 @@ private fun ThemeCreatorSeedRow(
     }
 }
 
+/**
+ * Resaltado del token en edición: borde pulsante sobre los componentes de la
+ * preview que usan ese color, para que "mover un color" muestre qué pinta.
+ */
+@Composable
+private fun Modifier.tokenGlow(active: Boolean): Modifier {
+    if (!active) return this
+    val color = MaterialTheme.colorScheme.tertiary
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val pulse = if (animationsEnabled) {
+        val transition = rememberInfiniteTransition(label = "tokenGlow")
+        val alpha by transition.animateFloat(
+            initialValue = 0.4f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
+            label = "tokenGlowAlpha",
+        )
+        alpha
+    } else {
+        1f
+    }
+    return drawWithContent {
+        drawContent()
+        drawRoundRect(
+            color = color.copy(alpha = pulse),
+            cornerRadius = CornerRadius(10.dp.toPx()),
+            style = Stroke(width = 3.dp.toPx()),
+        )
+    }
+}
+
 // ------------------------------------------------------------------ preview
 
 /** Esquema de preview del borrador (mismo pipeline que el tema real). */
@@ -813,11 +873,17 @@ private fun ThemeTokenRow(
 @Composable
 internal fun ThemeCreatorPreview(
     scheme: ColorScheme,
+    editingToken: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val glow = remember(editingToken) {
+        { token: String -> token == editingToken }
+    }
     MaterialTheme(colorScheme = scheme) {
         Surface(
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier
+                .fillMaxWidth()
+                .tokenGlow(glow("background")),
             shape = AppShapes.extraLarge,
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -834,12 +900,12 @@ internal fun ThemeCreatorPreview(
                         .height(240.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CreatorRail(modifier = Modifier.width(56.dp).fillMaxHeight())
-                    CreatorPage(modifier = Modifier.weight(1f).fillMaxHeight())
+                    CreatorRail(glow = glow, modifier = Modifier.width(56.dp).fillMaxHeight())
+                    CreatorPage(glow = glow, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CreatorMiniPlayer(modifier = Modifier.weight(1.2f))
-                    CreatorLyrics(modifier = Modifier.weight(1f))
+                    CreatorMiniPlayer(glow = glow, modifier = Modifier.weight(1.2f))
+                    CreatorLyrics(glow = glow, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -847,10 +913,11 @@ internal fun ThemeCreatorPreview(
 }
 
 @Composable
-private fun CreatorRail(modifier: Modifier = Modifier) {
+private fun CreatorRail(glow: (String) -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
+            .tokenGlow(glow("chrome_surface"))
             .clip(AppShapes.large)
             .background(scheme.surfaceContainerLow)
             .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), AppShapes.large)
@@ -860,24 +927,41 @@ private fun CreatorRail(modifier: Modifier = Modifier) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(3) {
-                Box(Modifier.size(5.dp).clip(CircleShape).background(scheme.onSurfaceVariant))
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .tokenGlow(glow("on_surface_variant"))
+                        .clip(CircleShape)
+                        .background(scheme.onSurfaceVariant),
+                )
             }
         }
         Spacer(Modifier.height(4.dp))
-        CreatorRailItem(icon = Icons.Rounded.MusicNote, selected = true)
-        CreatorRailItem(icon = Icons.Rounded.Favorite, selected = false)
-        CreatorRailItem(icon = Icons.Rounded.Shuffle, selected = false)
+        CreatorRailItem(icon = Icons.Rounded.MusicNote, glow = glow, selected = true)
+        CreatorRailItem(icon = Icons.Rounded.Favorite, glow = glow, selected = false)
+        CreatorRailItem(icon = Icons.Rounded.Shuffle, glow = glow, selected = false)
         Spacer(Modifier.weight(1f))
-        Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.primary))
+        Box(
+            Modifier
+                .size(10.dp)
+                .tokenGlow(glow("primary"))
+                .clip(CircleShape)
+                .background(scheme.primary),
+        )
     }
 }
 
 @Composable
-private fun CreatorRailItem(icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean) {
+private fun CreatorRailItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    glow: (String) -> Boolean,
+    selected: Boolean,
+) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .tokenGlow(glow("primary_container"))
             .clip(AppShapes.control)
             .background(if (selected) scheme.primaryContainer else Color.Transparent)
             .padding(vertical = 8.dp),
@@ -893,10 +977,11 @@ private fun CreatorRailItem(icon: androidx.compose.ui.graphics.vector.ImageVecto
 }
 
 @Composable
-private fun CreatorPage(modifier: Modifier = Modifier) {
+private fun CreatorPage(glow: (String) -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
+            .tokenGlow(glow("background"))
             .clip(AppShapes.large)
             .background(scheme.surfaceContainerLowest)
             .border(1.dp, scheme.outlineVariant.copy(alpha = 0.4f), AppShapes.large)
@@ -910,28 +995,47 @@ private fun CreatorPage(modifier: Modifier = Modifier) {
                 color = scheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.onSurfaceVariant))
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .tokenGlow(glow("on_surface_variant"))
+                    .clip(CircleShape)
+                    .background(scheme.onSurfaceVariant),
+            )
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.onSurfaceVariant))
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .tokenGlow(glow("on_surface_variant"))
+                    .clip(CircleShape)
+                    .background(scheme.onSurfaceVariant),
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CreatorChip(label = "Pop", selected = true)
-            CreatorChip(label = "Rock", selected = false)
-            CreatorChip(label = "Indie", selected = false)
+            CreatorChip(label = "Pop", glow = glow, selected = true)
+            CreatorChip(label = "Rock", glow = glow, selected = false)
+            CreatorChip(label = "Indie", glow = glow, selected = false)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             listOf(
-                scheme.primaryContainer,
-                scheme.secondaryContainer,
-                scheme.tertiaryContainer,
-            ).forEach { color ->
+                "primary_container",
+                "secondary_container",
+                "tertiary_container",
+            ).zip(
+                listOf(
+                    scheme.primaryContainer,
+                    scheme.secondaryContainer,
+                    scheme.tertiaryContainer,
+                ),
+            ).forEach { (token, color) ->
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .aspectRatio(1.6f)
+                        .tokenGlow(glow(token))
                         .clip(AppShapes.medium)
                         .background(color),
                     contentAlignment = Alignment.Center,
@@ -947,19 +1051,20 @@ private fun CreatorPage(modifier: Modifier = Modifier) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(3) { index ->
-                CreatorSongRow(active = index == 0)
+                CreatorSongRow(glow = glow, active = index == 0)
             }
         }
     }
 }
 
 @Composable
-private fun CreatorChip(label: String, selected: Boolean) {
+private fun CreatorChip(label: String, glow: (String) -> Boolean, selected: Boolean) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = AppShapes.control,
-        color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerHigh,
-        contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+        color = if (selected) scheme.primaryContainer else scheme.secondaryContainer,
+        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSecondaryContainer,
+        modifier = Modifier.tokenGlow(glow(if (selected) "primary_container" else "secondary_container")),
     ) {
         Text(
             text = label,
@@ -970,7 +1075,7 @@ private fun CreatorChip(label: String, selected: Boolean) {
 }
 
 @Composable
-private fun CreatorSongRow(active: Boolean) {
+private fun CreatorSongRow(glow: (String) -> Boolean, active: Boolean) {
     val scheme = MaterialTheme.colorScheme
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -979,6 +1084,7 @@ private fun CreatorSongRow(active: Boolean) {
         Box(
             modifier = Modifier
                 .size(34.dp)
+                .tokenGlow(glow("primary_container"))
                 .clip(AppShapes.small)
                 .background(if (active) scheme.primaryContainer else scheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
@@ -995,6 +1101,7 @@ private fun CreatorSongRow(active: Boolean) {
                 modifier = Modifier
                     .fillMaxWidth(if (active) 0.55f else 0.7f)
                     .height(6.dp)
+                    .tokenGlow(glow(if (active) "primary" else "on_surface"))
                     .clip(AppShapes.extraSmall)
                     .background(if (active) scheme.primary else scheme.onSurface.copy(alpha = 0.8f)),
             )
@@ -1002,6 +1109,7 @@ private fun CreatorSongRow(active: Boolean) {
                 modifier = Modifier
                     .fillMaxWidth(0.45f)
                     .height(5.dp)
+                    .tokenGlow(glow("on_surface_variant"))
                     .clip(AppShapes.extraSmall)
                     .background(scheme.onSurfaceVariant.copy(alpha = 0.8f)),
             )
@@ -1010,16 +1118,19 @@ private fun CreatorSongRow(active: Boolean) {
             imageVector = Icons.Rounded.Favorite,
             contentDescription = null,
             tint = scheme.tertiary,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier
+                .size(14.dp)
+                .tokenGlow(glow("tertiary")),
         )
     }
 }
 
 @Composable
-private fun CreatorMiniPlayer(modifier: Modifier = Modifier) {
+private fun CreatorMiniPlayer(glow: (String) -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
+            .tokenGlow(glow("chrome_surface"))
             .clip(AppShapes.large)
             .background(scheme.surfaceContainer)
             .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), AppShapes.large)
@@ -1030,6 +1141,7 @@ private fun CreatorMiniPlayer(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .size(40.dp)
+                .tokenGlow(glow("primary_container"))
                 .clip(AppShapes.small)
                 .background(scheme.primaryContainer),
             contentAlignment = Alignment.Center,
@@ -1046,6 +1158,7 @@ private fun CreatorMiniPlayer(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
                     .height(6.dp)
+                    .tokenGlow(glow("on_surface"))
                     .clip(AppShapes.extraSmall)
                     .background(scheme.onSurface.copy(alpha = 0.85f)),
             )
@@ -1066,6 +1179,7 @@ private fun CreatorMiniPlayer(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth(0.4f)
                             .height(4.dp)
+                            .tokenGlow(glow("primary"))
                             .background(scheme.primary),
                     )
                 }
@@ -1080,17 +1194,22 @@ private fun CreatorMiniPlayer(modifier: Modifier = Modifier) {
             imageVector = Icons.Rounded.Shuffle,
             contentDescription = null,
             tint = scheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier
+                .size(16.dp)
+                .tokenGlow(glow("on_surface_variant")),
         )
         Icon(
             imageVector = Icons.Rounded.SkipPrevious,
             contentDescription = null,
             tint = scheme.onSurface,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier
+                .size(20.dp)
+                .tokenGlow(glow("on_surface")),
         )
         Box(
             modifier = Modifier
                 .size(width = 44.dp, height = 32.dp)
+                .tokenGlow(glow("primary"))
                 .clip(AppShapes.control)
                 .background(scheme.primary),
             contentAlignment = Alignment.Center,
@@ -1099,23 +1218,28 @@ private fun CreatorMiniPlayer(modifier: Modifier = Modifier) {
                 imageVector = Icons.Rounded.Pause,
                 contentDescription = null,
                 tint = scheme.onPrimary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier
+                    .size(16.dp)
+                    .tokenGlow(glow("on_primary")),
             )
         }
         Icon(
             imageVector = Icons.Rounded.SkipNext,
             contentDescription = null,
             tint = scheme.onSurface,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier
+                .size(20.dp)
+                .tokenGlow(glow("on_surface")),
         )
     }
 }
 
 @Composable
-private fun CreatorLyrics(modifier: Modifier = Modifier) {
+private fun CreatorLyrics(glow: (String) -> Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
+            .tokenGlow(glow("surface_container_low"))
             .clip(AppShapes.large)
             .background(scheme.surfaceContainerLow)
             .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), AppShapes.large)
@@ -1132,6 +1256,7 @@ private fun CreatorLyrics(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth(widthFraction)
                     .height(if (index == 2) 10.dp else 8.dp)
+                    .tokenGlow(glow(if (index == 2) "primary" else "on_surface_variant"))
                     .clip(AppShapes.extraSmall)
                     .background(
                         if (index == 2) {
