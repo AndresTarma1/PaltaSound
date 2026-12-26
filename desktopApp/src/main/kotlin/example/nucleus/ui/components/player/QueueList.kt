@@ -36,6 +36,7 @@ import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.viewmodels.PlayerUiState
@@ -283,6 +284,7 @@ internal fun QueueList(
                 }
             }
 
+            VerticalScrollEdgeFades(state = listState)
             AppVerticalScrollbar(
                 state = listState,
                 modifier = Modifier.align(Alignment.TopEnd)
