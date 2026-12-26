@@ -1146,7 +1146,7 @@
     <string name="settings_tab_layout">Layout</string>
     <string name="settings_tab_effects">Effects</string>
     <string name="themes_files_title">Theme files</string>
-    <string name="themes_files_hint">Each .json file in %1$s is a theme; changes apply instantly. A subfolder groups variants of the same theme.</string>
+    <string name="themes_files_hint">Each .json file in %1$s is a COLOR theme: it changes mode, palette, seed and overrides, but your rail, mini player and other settings are untouched. Changes apply instantly; a subfolder groups variants of the same theme.</string>
     <string name="themes_save_current">Save current theme…</string>
     <string name="themes_import">Import…</string>
     <string name="themes_open_folder">Open folder</string>

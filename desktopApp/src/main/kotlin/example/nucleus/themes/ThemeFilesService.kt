@@ -55,8 +55,10 @@ data class ThemeFileGroup(
  * Temas como archivos JSON en `<roaming>/themes/`, al estilo Sonora:
  *  - Escaneo + watcher (`WatchService`) que publica la galería y **reaplica el
  *    tema activo al editar su archivo** (hot-reload, sin reiniciar).
- *  - Aplicar = escribir la config completa del sobre en [ThemeConfigRepository]
- *    (que ya puentea a preferencias legacy y a `LocalThemeConfig`).
+ *  - Aplicar = escribir la sección de COLOR del sobre en
+ *    [ThemeConfigRepository] (que ya puentea a preferencias legacy y a
+ *    `LocalThemeConfig`). El resto (rail, mini player, barra, cristal,
+ *    tipografía, motion) queda como lo tenga el usuario: un tema es color.
  *  - Guardar/eliminar/importar operan solo dentro de esa carpeta.
  *
  * El archivo activo se recuerda en `ThemeConfig.extensions` para que sobreviva
@@ -103,7 +105,9 @@ class ThemeFilesService(
         maybeReapplyActive()
     }
 
-    /** Aplica el archivo: escribe su config completa como tema vigente. */
+    /** Aplica el archivo: solo la sección de COLOR pasa a ser tema vigente.
+     *  Rail, mini player, barra de progreso, tipografía, motion y cristal se
+     *  quedan como los tenga el usuario: un tema es color, no chrome. */
     suspend fun applyVariant(relativePath: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val file = resolveFile(relativePath).getOrThrow()
@@ -111,9 +115,10 @@ class ThemeFilesService(
                 .getOrElse { error -> error("Archivo de tema inválido: ${error.message}") }
             val themeName = envelope.name.ifBlank { file.nameWithoutExtension }
             themeConfigRepository.update { current ->
-                envelope.config.copy(
+                current.copy(
+                    color = envelope.config.color,
                     updatedAtEpochMs = System.currentTimeMillis(),
-                    extensions = envelope.config.extensions +
+                    extensions = current.extensions +
                         (ThemeConfig.EXT_ACTIVE_THEME_FILE to relativePath) +
                         (ThemeConfig.EXT_ACTIVE_THEME_NAME to themeName),
                 )
@@ -168,16 +173,17 @@ class ThemeFilesService(
 
     /**
      * Aplica una config arbitraria (borrador del creador) como tema vigente.
-     * Quitar el archivo activo es intencional: un borrador manual deja de
-     * seguir a ningún archivo hasta que se vuelva a aplicar uno.
+     * Solo pasa la sección de color: el chrome del usuario no se toca. Quitar
+     * el archivo activo es intencional: un borrador manual deja de seguir a
+     * ningún archivo hasta que se vuelva a aplicar uno.
      */
     suspend fun applyDraft(config: ThemeConfig): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val next = config.sanitized()
             themeConfigRepository.update { current ->
-                next.copy(
+                current.copy(
+                    color = config.sanitized().color,
                     updatedAtEpochMs = System.currentTimeMillis(),
-                    extensions = next.extensions
+                    extensions = current.extensions
                         - ThemeConfig.EXT_ACTIVE_THEME_FILE
                         - ThemeConfig.EXT_ACTIVE_THEME_NAME,
                 )

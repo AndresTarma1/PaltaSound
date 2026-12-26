@@ -1152,7 +1152,7 @@
     <string name="settings_tab_layout">Disposición</string>
     <string name="settings_tab_effects">Efectos</string>
     <string name="themes_files_title">Temas como archivos</string>
-    <string name="themes_files_hint">Cada archivo .json en %1$s es un tema; los cambios se aplican al instante. Una subcarpeta agrupa variantes del mismo tema.</string>
+    <string name="themes_files_hint">Cada archivo .json en %1$s es un tema de COLOR: cambia modo, paleta, seed y overrides, pero tu rail, mini player y demás ajustes no se tocan. Los cambios se aplican al instante; una subcarpeta agrupa variantes.</string>
     <string name="themes_save_current">Guardar tema actual…</string>
     <string name="themes_import">Importar…</string>
     <string name="themes_open_folder">Abrir carpeta</string>

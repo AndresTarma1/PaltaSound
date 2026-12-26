@@ -73,9 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import example.nucleus.data.repository.CornerStyle
 import example.nucleus.data.repository.DarkLevel
-import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.data.repository.ThemeConfigRepository
 import example.nucleus.data.repository.ThemeMode
 import example.nucleus.data.repository.ThemePalette
@@ -92,18 +90,11 @@ import example.nucleus.generated.resources.cd_clear
 import example.nucleus.generated.resources.color_palette
 import example.nucleus.generated.resources.custom_color
 import example.nucleus.generated.resources.custom_color_hex
-import example.nucleus.generated.resources.liquid_glass_blur
-import example.nucleus.generated.resources.liquid_glass_opacity
-import example.nucleus.generated.resources.liquid_glass_refraction
-import example.nucleus.generated.resources.liquid_glass_specular
 import example.nucleus.generated.resources.palette_style
 import example.nucleus.generated.resources.reset
-import example.nucleus.generated.resources.seek_bar_style
-import example.nucleus.generated.resources.settings_corner_style
 import example.nucleus.generated.resources.settings_dark_level
 import example.nucleus.generated.resources.settings_mode
 import example.nucleus.generated.resources.settings_preview
-import example.nucleus.generated.resources.settings_sec_glass_fine
 import example.nucleus.generated.resources.tab_lyrics
 import example.nucleus.generated.resources.theme_creator_apply
 import example.nucleus.generated.resources.theme_creator_applied
@@ -121,8 +112,6 @@ import example.nucleus.generated.resources.theme_colors_surfaces
 import example.nucleus.generated.resources.theme_colors_chrome
 import example.nucleus.generated.resources.cd_clear
 import example.nucleus.themes.ThemeFilesService
-import example.nucleus.ui.components.CornerStyleDiagram
-import example.nucleus.ui.components.VisualChoiceCard
 import example.nucleus.ui.components.common.PButton
 import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.common.PButtonPill
@@ -134,19 +123,20 @@ import example.nucleus.ui.themes.applyThemeOverrides
 import example.nucleus.utils.LocalAnimationsEnabled
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
  * Creador de temas in-app (equivalente al theme creator web de Sonora):
- * edita el borrador completo del tema por secciones, con una vista previa
- * grande hecha con mockups de los componentes reales. Se abre desde
- * Ajustes > Apariencia > Temas; el borrador nace del tema vigente.
+ * edita el borrador de COLOR del tema (modo, nivel de negro, paleta, estilo,
+ * seed y overrides por token) con una vista previa grande hecha con mockups
+ * de los componentes reales. Se abre desde Ajustes > Apariencia > Temas; el
+ * borrador nace del tema vigente.
  *
- * Nota: la intensidad de tinte es preferencia del usuario (no viaja en el
- * tema), así que la preview asume tinte completo.
+ * El tema es solo color: rail, mini player, barra de progreso, tipografía,
+ * motion y cristal viven en sus propias secciones de Ajustes y no se tocan.
+ * La preview asume intensidad de tinte completa (es preferencia del usuario).
  */
 @Composable
 internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
@@ -441,75 +431,6 @@ private fun ThemeCreatorEditor(
                 onUpdate { it.copy(color = it.color.copy(colorOverrides = emptyMap())) }
             },
         )
-
-        CreatorSection(title = stringResource(Res.string.settings_corner_style)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CornerStyle.entries.forEach { style ->
-                    VisualChoiceCard(
-                        label = style.displayName(),
-                        selected = style == draft.layout.cornerStyle,
-                        modifier = Modifier.width(96.dp),
-                        diagramHeight = 44.dp,
-                        onClick = { onUpdate { it.copy(layout = it.layout.copy(cornerStyle = style)) } },
-                    ) {
-                        CornerStyleDiagram(style)
-                    }
-                }
-            }
-        }
-
-        CreatorSection(title = stringResource(Res.string.seek_bar_style)) {
-            SeekBarStylePickerContent(
-                current = draft.components.seekBarStyle,
-                onSelect = { style ->
-                    onUpdate { it.copy(components = it.components.copy(seekBarStyle = style)) }
-                },
-            )
-        }
-
-        CreatorSection(title = stringResource(Res.string.settings_sec_glass_fine)) {
-            val effects = draft.effects
-            GlassSliderRow(
-                label = stringResource(Res.string.liquid_glass_blur),
-                valueLabel = "${effects.liquidGlassBlurDp.roundToInt()} dp",
-                value = effects.liquidGlassBlurDp,
-                range = 0f..32f,
-                steps = 31,
-                onChange = { value ->
-                    onUpdate { it.copy(effects = it.effects.copy(liquidGlassBlurDp = value)) }
-                },
-            )
-            GlassSliderRow(
-                label = stringResource(Res.string.liquid_glass_opacity),
-                valueLabel = "${(effects.liquidGlassBaseAlpha * 100).roundToInt()} %",
-                value = effects.liquidGlassBaseAlpha,
-                range = 0.5f..0.98f,
-                steps = 47,
-                onChange = { value ->
-                    onUpdate { it.copy(effects = it.effects.copy(liquidGlassBaseAlpha = value)) }
-                },
-            )
-            GlassSliderRow(
-                label = stringResource(Res.string.liquid_glass_specular),
-                valueLabel = "${(effects.liquidGlassSpecular * 100).roundToInt()} %",
-                value = effects.liquidGlassSpecular,
-                range = 0f..1f,
-                steps = 19,
-                onChange = { value ->
-                    onUpdate { it.copy(effects = it.effects.copy(liquidGlassSpecular = value)) }
-                },
-            )
-            GlassSliderRow(
-                label = stringResource(Res.string.liquid_glass_refraction),
-                valueLabel = "${(effects.liquidGlassRefraction * 100).roundToInt()} %",
-                value = effects.liquidGlassRefraction,
-                range = 0f..1f,
-                steps = 19,
-                onChange = { value ->
-                    onUpdate { it.copy(effects = it.effects.copy(liquidGlassRefraction = value)) }
-                },
-            )
-        }
     }
 }
 
