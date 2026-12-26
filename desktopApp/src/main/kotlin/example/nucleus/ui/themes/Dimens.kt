@@ -40,8 +40,12 @@ data class Dimens(
     val miniPlayerHeight: Dp = 88.dp,
     /** Outer margin of the floating mini player card (bottom inset and gap above content). */
     val miniPlayerFloatingMargin: Dp = 8.dp,
-    /** Height of the floating compact pill (shorter than the floating card). */
-    val miniPlayerCompactHeight: Dp = 66.dp,
+    /**
+     * Height of the floating compact pill (shorter than the floating card).
+     * 78dp: transporte de 44 + fila de seek de 24 + padding vertical de 8 + 2 de aire.
+     * Con 66dp la fila de seek se comprimía a 14dp y se recortaba.
+     */
+    val miniPlayerCompactHeight: Dp = 78.dp,
     /** Shorter internal minimal design; independent from the floating + compact preset. */
     val miniPlayerMinimalHeight: Dp = 68.dp,
 )
