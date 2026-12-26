@@ -25,6 +25,7 @@ import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.MediaGridItem
 import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.innertube.models.AlbumItem
 
 @Composable
@@ -127,6 +128,7 @@ fun AlbumsTab(
             }
             libraryBottomSpacer()
         }
+        VerticalScrollEdgeFades(state = gridState)
 
         LibraryGridScrollbar(
             state = gridState,

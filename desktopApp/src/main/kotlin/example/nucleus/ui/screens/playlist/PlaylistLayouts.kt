@@ -40,6 +40,7 @@ import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.dialogs.DownloadConfirmationDialog
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.helpers.playlistCoverElement
 import example.nucleus.ui.themes.LocalContentEndInset
@@ -368,6 +369,10 @@ internal fun PlaylistCompactLayout(
             }
         }
 
+        VerticalScrollEdgeFades(
+            state = lazyColumnState,
+            topFadeEnabled = !showStickHeader,
+        )
         AppVerticalScrollbar(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -521,6 +526,7 @@ private fun PlaylistSongList(
             }
         }
 
+        VerticalScrollEdgeFades(state = listState)
         MultiSongSelectionBar(
             selectedSongs = selectedSongs,
             allSongIds = state.songs.map { it.id },

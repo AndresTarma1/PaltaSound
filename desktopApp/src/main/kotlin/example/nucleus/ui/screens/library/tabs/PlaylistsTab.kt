@@ -34,6 +34,7 @@ import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.exportPlaylistWithFeedback
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.viewmodels.PlayerViewModel
 import example.nucleus.innertube.models.PlaylistItem
@@ -340,6 +341,7 @@ fun PlaylistsTab(
                 }
                 libraryBottomSpacer()
             }
+            VerticalScrollEdgeFades(state = gridState)
             LibraryGridScrollbar(
                 state = gridState,
                 modifier = Modifier

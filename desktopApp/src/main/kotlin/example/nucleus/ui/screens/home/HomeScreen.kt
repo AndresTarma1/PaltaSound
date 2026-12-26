@@ -36,6 +36,7 @@ import example.nucleus.ui.components.SectionSkeleton
 import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.helpers.rememberSongDownloadState
 import example.nucleus.ui.themes.AppShapes
@@ -261,6 +262,7 @@ fun HomeScreenContent(
             }
         }
 
+        VerticalScrollEdgeFades(state = listState)
         AppVerticalScrollbar(
             state = listState,
             modifier = Modifier

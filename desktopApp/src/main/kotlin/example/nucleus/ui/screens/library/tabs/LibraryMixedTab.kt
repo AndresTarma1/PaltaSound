@@ -42,6 +42,7 @@ import example.nucleus.ui.components.exportPlaylistWithFeedback
 import example.nucleus.ui.components.images.PlaceholderType
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.screens.library.LibraryScreenState
 import example.nucleus.utils.LocalDownloadViewModel
 import example.nucleus.utils.LocalSnackbarHostState
@@ -456,6 +457,7 @@ fun LibraryMixedTab(
                     )
                 }
             }
+            VerticalScrollEdgeFades(state = listState)
             AppVerticalScrollbar(
                 state = listState,
                 modifier = Modifier
@@ -511,6 +513,7 @@ fun LibraryMixedTab(
                 libraryBottomSpacer()
             }
 
+            VerticalScrollEdgeFades(state = gridState)
             LibraryGridScrollbar(
                 state = gridState,
                 modifier = Modifier

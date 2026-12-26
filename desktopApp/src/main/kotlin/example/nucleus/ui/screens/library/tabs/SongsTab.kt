@@ -20,6 +20,7 @@ import example.nucleus.data.repository.LibraryViewMode
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.screens.shared.SectionGridItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.viewmodels.PlayerViewModel
@@ -84,6 +85,7 @@ fun SongsTab(
             }
             libraryBottomSpacer()
         }
+        VerticalScrollEdgeFades(state = gridState)
         LibraryGridScrollbar(
             state = gridState,
             modifier = Modifier

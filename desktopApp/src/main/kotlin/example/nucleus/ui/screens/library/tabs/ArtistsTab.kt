@@ -27,6 +27,7 @@ import example.nucleus.ui.screens.shared.playArtistItem
 import example.nucleus.ui.screens.shared.radioArtistItem
 import example.nucleus.utils.copyTextToClipboard
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.innertube.models.ArtistItem
 
 @Composable
@@ -127,6 +128,7 @@ val gridState = rememberLazyGridState()
             }
             libraryBottomSpacer()
         }
+        VerticalScrollEdgeFades(state = gridState)
 
         LibraryGridScrollbar(
             state = gridState,

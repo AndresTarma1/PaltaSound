@@ -110,6 +110,7 @@ import example.nucleus.ui.components.layout.AppScreenContentHorizontal
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.ChipRowSkeleton
 import example.nucleus.ui.components.layout.HorizontalScrollableRow
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import androidx.compose.foundation.layout.WindowInsets
 import example.nucleus.ui.themes.LocalMiniPlayerTopInset
@@ -396,6 +397,12 @@ fun ResultsList(
                         }
                     }
 
+                    // El borde superior ya lo difumina el SearchBar fijo; el
+                    // desvanecido vertical se aplica solo abajo.
+                    VerticalScrollEdgeFades(
+                        state = listState,
+                        topFadeEnabled = false,
+                    )
                     if (!isLoading) {
                         AppVerticalScrollbar(
                             state = listState,
@@ -539,6 +546,10 @@ fun SearchChartsContent(
             }
         }
 
+        VerticalScrollEdgeFades(
+            state = chartsScroll,
+            topFadeEnabled = false,
+        )
         AppVerticalScrollbar(
             state = chartsScroll,
             modifier = Modifier

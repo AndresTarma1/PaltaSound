@@ -22,6 +22,7 @@ import example.nucleus.generated.resources.no_saved_podcasts
 import example.nucleus.generated.resources.save_podcasts_hint
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.layout.LibraryGridScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.screens.shared.PodcastGridItem
 import org.jetbrains.compose.resources.stringResource
 
@@ -96,6 +97,7 @@ fun PodcastsTab(
             }
             libraryBottomSpacer()
         }
+        VerticalScrollEdgeFades(state = gridState)
 
         LibraryGridScrollbar(
             state = gridState,

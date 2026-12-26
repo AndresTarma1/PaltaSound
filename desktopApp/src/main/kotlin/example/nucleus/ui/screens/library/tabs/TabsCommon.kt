@@ -51,6 +51,7 @@ import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.SectionHeaderRow
 import example.nucleus.ui.components.glass.LocalProgressiveTopInset
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalContentEndInset
 import example.nucleus.ui.themes.LocalContentStartInset
@@ -264,6 +265,7 @@ internal fun LibraryListRows(
                 )
             }
         }
+        VerticalScrollEdgeFades(state = listState)
         AppVerticalScrollbar(
             state = listState,
             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),

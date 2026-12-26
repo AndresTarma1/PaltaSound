@@ -41,6 +41,7 @@ import example.nucleus.ui.components.dialogs.DownloadConfirmationDialog
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.context.isBrowsableArtistId
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.components.layout.appScrollContentPadding
 import example.nucleus.ui.themes.LocalContentEndInset
 import example.nucleus.ui.themes.LocalContentStartInset
@@ -419,6 +420,10 @@ internal fun AlbumCompactLayout(
             }
         }
 
+        VerticalScrollEdgeFades(
+            state = lazyColumnState,
+            topFadeEnabled = !showStickHeader,
+        )
         AppVerticalScrollbar(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -505,6 +510,7 @@ private fun AlbumSongList(
             }
         }
 
+        VerticalScrollEdgeFades(state = listState)
         MultiSongSelectionBar(
             selectedSongs = selectedSongs,
             allSongIds = songs.map { it.id },
