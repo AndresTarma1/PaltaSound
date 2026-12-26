@@ -43,6 +43,7 @@ import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.applyThemeOverrides
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -59,6 +60,8 @@ private enum class AppearanceTab {
 fun AppearanceSettingsGroup() {
     val colors = LocalSettingsColors.current
     val viewModel: AppearanceSettingsViewModel = koinInject()
+    val themeConfigRepository: ThemeConfigRepository = koinInject()
+    val themeConfig by themeConfigRepository.config.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val darkLevel by viewModel.darkLevel.collectAsState()
     val layoutMode by viewModel.layoutMode.collectAsState()
@@ -104,14 +107,14 @@ fun AppearanceSettingsGroup() {
                 customSeed = customSeed,
                 palette = themePalette,
             )
-            val previewScheme = remember(previewSeed, themePaletteStyle, isDarkTheme, darkLevel, tintIntensity) {
+            val previewScheme = remember(previewSeed, themePaletteStyle, isDarkTheme, darkLevel, tintIntensity, themeConfig.color.colorOverrides) {
                 previewColorScheme(
                     seedColor = previewSeed,
                     style = themePaletteStyle,
                     isDark = isDarkTheme,
                     darkLevel = darkLevel,
                     tintIntensity = tintIntensity,
-                )
+                ).applyThemeOverrides(themeConfig.color.colorOverrides)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

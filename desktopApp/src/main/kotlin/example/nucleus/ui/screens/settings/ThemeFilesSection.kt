@@ -80,6 +80,7 @@ import example.nucleus.ui.components.common.PButtonText
 import example.nucleus.ui.components.common.PButtonPill
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.applyThemeOverrides
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import kotlinx.coroutines.launch
@@ -394,7 +395,7 @@ private fun ThemeVariant.previewScheme(): ColorScheme {
             isDark = isDark,
             darkLevel = config.color.darkLevel,
             tintIntensity = TintIntensity.FULL,
-        )
+        ).applyThemeOverrides(config.color.colorOverrides)
     }
 }
 

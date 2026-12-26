@@ -1174,6 +1174,14 @@
     <string name="theme_creator_applied">Tema aplicado</string>
     <string name="theme_creator_save">Guardar archivo…</string>
     <string name="theme_creator_reset">Restablecer</string>
+    <string name="theme_colors_section">Colores</string>
+    <string name="theme_colors_hint">Anula colores concretos del esquema (con alfa si quieres); lo que dejes en auto sale del esquema generado.</string>
+    <string name="theme_colors_reset_all">Restablecer colores</string>
+    <string name="theme_colors_page">Página y texto</string>
+    <string name="theme_colors_controls">Botones y controles</string>
+    <string name="theme_colors_surfaces">Superficies y menús</string>
+    <string name="theme_colors_chrome">Chrome</string>
+    <string name="theme_colors_status">Estados</string>
     <string name="settings_tab_mini_player">Mini reproductor</string>
     <string name="settings_tab_audio_quality">Calidad y streaming</string>
     <string name="settings_tab_application">Aplicación</string>

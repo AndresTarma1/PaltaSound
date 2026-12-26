@@ -69,6 +69,9 @@ import example.nucleus.data.repository.ThemePalette
 import example.nucleus.data.repository.ThemePaletteStyle
 import example.nucleus.data.repository.TintIntensity
 import example.nucleus.data.theme.ThemeConfig
+import example.nucleus.data.theme.formatThemeColorHex
+import example.nucleus.data.theme.parseThemeColorHex
+import example.nucleus.ui.themes.applyThemeOverrides
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.cd_close
 import example.nucleus.generated.resources.color_palette
@@ -92,6 +95,15 @@ import example.nucleus.generated.resources.theme_creator_reset
 import example.nucleus.generated.resources.theme_creator_save
 import example.nucleus.generated.resources.theme_creator_title
 import example.nucleus.generated.resources.themes_saved_note
+import example.nucleus.generated.resources.theme_colors_section
+import example.nucleus.generated.resources.theme_colors_controls
+import example.nucleus.generated.resources.theme_colors_hint
+import example.nucleus.generated.resources.theme_colors_page
+import example.nucleus.generated.resources.theme_colors_reset_all
+import example.nucleus.generated.resources.theme_colors_status
+import example.nucleus.generated.resources.theme_colors_surfaces
+import example.nucleus.generated.resources.theme_colors_chrome
+import example.nucleus.generated.resources.cd_clear
 import example.nucleus.themes.ThemeFilesService
 import example.nucleus.ui.components.CornerStyleDiagram
 import example.nucleus.ui.components.VisualChoiceCard
@@ -100,6 +112,7 @@ import example.nucleus.ui.components.common.PButtonPill
 import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
+import example.nucleus.ui.themes.applyThemeOverrides
 import example.nucleus.utils.LocalSnackbarHostState
 import example.nucleus.utils.LocalSnackbarScope
 import kotlin.math.roundToInt
@@ -125,8 +138,10 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(repository.config.value.sanitized()) }
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
     var showSeedDialog by rememberSaveable { mutableStateOf(false) }
+    var editingToken by rememberSaveable { mutableStateOf<String?>(null) }
     val appliedMessage = stringResource(Res.string.theme_creator_applied)
     val savedMessage = stringResource(Res.string.themes_saved_note)
+    val previewScheme = creatorPreviewScheme(draft)
 
     fun updateDraft(transform: (ThemeConfig) -> ThemeConfig) {
         draft = transform(draft).sanitized()
@@ -217,8 +232,10 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                         Row(modifier = Modifier.fillMaxSize()) {
                             ThemeCreatorEditor(
                                 draft = draft,
+                                previewScheme = previewScheme,
                                 onUpdate = ::updateDraft,
                                 onOpenSeedPicker = { showSeedDialog = true },
+                                onEditToken = { key -> editingToken = key },
                                 modifier = Modifier
                                     .weight(0.44f)
                                     .fillMaxHeight()
@@ -233,7 +250,7 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 ThemeCreatorPreviewLabel()
-                                ThemeCreatorPreview(config = draft)
+                                ThemeCreatorPreview(scheme = previewScheme)
                             }
                         }
                     } else {
@@ -245,16 +262,48 @@ internal fun ThemeCreatorDialog(onDismiss: () -> Unit) {
                         ) {
                             ThemeCreatorEditor(
                                 draft = draft,
+                                previewScheme = previewScheme,
                                 onUpdate = ::updateDraft,
                                 onOpenSeedPicker = { showSeedDialog = true },
+                                onEditToken = { key -> editingToken = key },
                             )
                             ThemeCreatorPreviewLabel()
-                            ThemeCreatorPreview(config = draft)
+                            ThemeCreatorPreview(scheme = previewScheme)
                         }
                     }
                 }
             }
         }
+    }
+
+    editingToken?.let { key ->
+        val overrideHex = draft.color.colorOverrides[key]
+        CustomColorDialog(
+            initial = overrideHex
+                ?.let { parseThemeColorHex(it)?.let(::Color) }
+                ?: previewScheme.tokenColor(key),
+            hasCustom = overrideHex != null,
+            onSave = { color ->
+                editingToken = null
+                updateDraft { current ->
+                    current.copy(
+                        color = current.color.copy(
+                            colorOverrides = current.color.colorOverrides +
+                                (key to formatThemeColorHex(color.toArgb().toLong() and 0xFFFFFFFFL)),
+                        ),
+                    )
+                }
+            },
+            onReset = {
+                editingToken = null
+                updateDraft { current ->
+                    current.copy(
+                        color = current.color.copy(colorOverrides = current.color.colorOverrides - key),
+                    )
+                }
+            },
+            onDismiss = { editingToken = null },
+        )
     }
 
     if (showSaveDialog) {
@@ -309,8 +358,10 @@ private fun ThemeCreatorPreviewLabel() {
 @Composable
 private fun ThemeCreatorEditor(
     draft: ThemeConfig,
+    previewScheme: ColorScheme,
     onUpdate: (transform: (ThemeConfig) -> ThemeConfig) -> Unit,
     onOpenSeedPicker: () -> Unit,
+    onEditToken: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -382,6 +433,21 @@ private fun ThemeCreatorEditor(
                 onOpen = onOpenSeedPicker,
             )
         }
+
+        ThemeCreatorColorsSection(
+            overrides = draft.color.colorOverrides,
+            scheme = previewScheme,
+            onEdit = onEditToken,
+            onChange = { key, hex ->
+                onUpdate { it.copy(color = it.color.copy(colorOverrides = it.color.colorOverrides + (key to hex))) }
+            },
+            onClear = { key ->
+                onUpdate { it.copy(color = it.color.copy(colorOverrides = it.color.colorOverrides - key)) }
+            },
+            onResetAll = {
+                onUpdate { it.copy(color = it.color.copy(colorOverrides = emptyMap())) }
+            },
+        )
 
         CreatorSection(title = stringResource(Res.string.settings_corner_style)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -458,8 +524,7 @@ private fun ThemeCreatorEditor(
 private fun CreatorSection(
     title: String,
     content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+) {    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmallEmphasized,
@@ -519,7 +584,7 @@ private fun ThemeCreatorSeedRow(
 
 /** Esquema de preview del borrador (mismo pipeline que el tema real). */
 @Composable
-private fun creatorPreviewScheme(config: ThemeConfig): ColorScheme {
+internal fun creatorPreviewScheme(config: ThemeConfig): ColorScheme {
     val isDark = when (config.color.mode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
@@ -534,7 +599,210 @@ private fun creatorPreviewScheme(config: ThemeConfig): ColorScheme {
             isDark = isDark,
             darkLevel = config.color.darkLevel,
             tintIntensity = TintIntensity.FULL,
+        ).applyThemeOverrides(config.color.colorOverrides)
+    }
+}
+
+/** Color del esquema que respalda cada token de override. */
+private fun ColorScheme.tokenColor(key: String): Color = when (key) {
+    "background" -> background
+    "on_background" -> onBackground
+    "surface" -> surface
+    "surface_dim" -> surfaceDim
+    "surface_bright" -> surfaceBright
+    "surface_container_lowest" -> surfaceContainerLowest
+    "surface_container_low" -> surfaceContainerLow
+    "surface_container" -> surfaceContainer
+    "surface_container_high" -> surfaceContainerHigh
+    "surface_container_highest" -> surfaceContainerHighest
+    "surface_variant" -> surfaceVariant
+    "on_surface" -> onSurface
+    "on_surface_variant" -> onSurfaceVariant
+    "inverse_surface" -> inverseSurface
+    "inverse_on_surface" -> inverseOnSurface
+    "inverse_primary" -> inversePrimary
+    "outline" -> outline
+    "outline_variant" -> outlineVariant
+    "scrim" -> scrim
+    "primary" -> primary
+    "on_primary" -> onPrimary
+    "primary_container" -> primaryContainer
+    "on_primary_container" -> onPrimaryContainer
+    "secondary" -> secondary
+    "on_secondary" -> onSecondary
+    "secondary_container" -> secondaryContainer
+    "on_secondary_container" -> onSecondaryContainer
+    "tertiary" -> tertiary
+    "on_tertiary" -> onTertiary
+    "tertiary_container" -> tertiaryContainer
+    "on_tertiary_container" -> onTertiaryContainer
+    "error" -> error
+    "on_error" -> onError
+    "error_container" -> errorContainer
+    "on_error_container" -> onErrorContainer
+    "chrome_surface" -> surfaceContainer
+    else -> background
+}
+
+/** Grupos de tokens del modo experto, al estilo del creator de Sonora. */
+private val themeColorTokenGroups = listOf(
+    Triple(
+        Res.string.theme_colors_page,
+        "page_and_text",
+        listOf(
+            "background", "on_background", "surface_variant", "on_surface_variant",
+            "outline", "outline_variant",
+        ),
+    ),
+    Triple(
+        Res.string.theme_colors_controls,
+        "controls",
+        listOf(
+            "primary", "on_primary", "primary_container", "on_primary_container",
+            "secondary", "on_secondary", "secondary_container", "on_secondary_container",
+            "tertiary", "on_tertiary", "tertiary_container", "on_tertiary_container",
+        ),
+    ),
+    Triple(
+        Res.string.theme_colors_surfaces,
+        "surfaces",
+        listOf(
+            "surface", "surface_container_lowest", "surface_container_low",
+            "surface_container", "surface_container_high", "surface_container_highest",
+            "inverse_surface", "inverse_on_surface",
+        ),
+    ),
+    Triple(
+        Res.string.theme_colors_chrome,
+        "chrome",
+        listOf("chrome_surface", "scrim"),
+    ),
+    Triple(
+        Res.string.theme_colors_status,
+        "status",
+        listOf("error", "on_error", "error_container", "on_error_container"),
+    ),
+)
+
+/**
+ * Sección "Colores" del modo experto: cada token muestra el color que saldría
+ * del esquema y, si hay override, el hex puesto a mano. Editar abre el picker
+ * completo (con alfa vía RRGGBBAA).
+ */
+@Composable
+private fun ThemeCreatorColorsSection(
+    overrides: Map<String, String>,
+    scheme: ColorScheme,
+    onEdit: (String) -> Unit,
+    onChange: (key: String, hex: String) -> Unit,
+    onClear: (String) -> Unit,
+    onResetAll: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.theme_colors_section),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            if (overrides.isNotEmpty()) {
+                PButtonPill(
+                    onClick = onResetAll,
+                    text = stringResource(Res.string.theme_colors_reset_all),
+                )
+            }
+        }
+        Text(
+            text = stringResource(Res.string.theme_colors_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        themeColorTokenGroups.forEach { (titleRes, _, tokens) ->
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                tokens.forEach { key ->
+                    ThemeTokenRow(
+                        key = key,
+                        value = scheme.tokenColor(key),
+                        overrideHex = overrides[key],
+                        onEdit = { onEdit(key) },
+                        onClear = { onClear(key) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeTokenRow(
+    key: String,
+    value: Color,
+    overrideHex: String?,
+    onEdit: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Surface(
+        onClick = onEdit,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(value)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = key,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = overrideHex ?: "auto",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (overrideHex != null) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+            if (overrideHex != null) {
+                PButtonIcon(onClick = onClear, modifier = Modifier.size(32.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(Res.string.cd_clear),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            PButtonIcon(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.DesignServices,
+                    contentDescription = key,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
     }
 }
 
@@ -544,10 +812,9 @@ private fun creatorPreviewScheme(config: ThemeConfig): ColorScheme {
  */
 @Composable
 internal fun ThemeCreatorPreview(
-    config: ThemeConfig,
+    scheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = creatorPreviewScheme(config)
     MaterialTheme(colorScheme = scheme) {
         Surface(
             modifier = modifier.fillMaxWidth(),

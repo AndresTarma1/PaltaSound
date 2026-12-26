@@ -25,6 +25,13 @@ data class ThemeColorConfig(
     val customSeedArgb: Long? = null,
     val dynamicFromArtwork: Boolean = false,
     val darkLevel: DarkLevel = DarkLevel.DIM,
+    /**
+     * Overrides de color por token (`background`, `primary`, `chrome_surface`…)
+     * en hex `RRGGBB` / `RRGGBBAA`. Modo experto: va POR ENCIMA del esquema
+     * generado (paleta/estilo/seed); los tokens que faltan salen del esquema.
+     * Los nombres siguen los roles de Material 3 en snake_case.
+     */
+    val colorOverrides: Map<String, String> = emptyMap(),
 )
 
 @Serializable

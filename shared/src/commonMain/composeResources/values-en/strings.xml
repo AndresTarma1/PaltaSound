@@ -1168,6 +1168,14 @@
     <string name="theme_creator_applied">Theme applied</string>
     <string name="theme_creator_save">Save file…</string>
     <string name="theme_creator_reset">Reset</string>
+    <string name="theme_colors_section">Colors</string>
+    <string name="theme_colors_hint">Override specific scheme colors (alpha allowed); anything left on auto comes from the generated scheme.</string>
+    <string name="theme_colors_reset_all">Reset colors</string>
+    <string name="theme_colors_page">Page and text</string>
+    <string name="theme_colors_controls">Buttons and controls</string>
+    <string name="theme_colors_surfaces">Surfaces and menus</string>
+    <string name="theme_colors_chrome">Chrome</string>
+    <string name="theme_colors_status">Status</string>
     <string name="settings_tab_mini_player">Mini player</string>
     <string name="settings_tab_audio_quality">Quality &amp; streaming</string>
     <string name="settings_tab_application">Application</string>
