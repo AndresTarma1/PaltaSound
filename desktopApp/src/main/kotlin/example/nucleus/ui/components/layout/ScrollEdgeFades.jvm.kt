@@ -16,8 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import example.nucleus.ui.themes.expressiveFadeTween
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -124,4 +129,79 @@ private fun BoxScope.VerticalScrollEdgeFadeLayer(
                 .background(bottomBrush),
         )
     }
+}
+
+/**
+ * Variante enmascarada de los desvanecidos verticales: funde el contenido de la
+ * lista a transparente (`BlendMode.DstIn`) en vez de pintar el color de fondo.
+ * Necesaria cuando la lista vive sobre una superficie transparente (p. ej. la
+ * cola de Now Playing sobre el fondo ambiental): un degradado al color de
+ * `background` se vería como una banda opaca sobre el ambiente.
+ *
+ * Aplicar directamente al scrollable (LazyColumn/LazyVerticalGrid), no a un
+ * contenedor que incluya el scrollbar.
+ */
+@Composable
+fun Modifier.verticalScrollEdgeFadeMask(
+    state: LazyListState,
+    topFadeEnabled: Boolean = true,
+    bottomFadeEnabled: Boolean = true,
+): Modifier {
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val fadeSpec = if (animationsEnabled) expressiveFadeTween() else snap()
+    val canScrollBackward by remember(state) { derivedStateOf { state.canScrollBackward } }
+    val canScrollForward by remember(state) { derivedStateOf { state.canScrollForward } }
+    val topFade by animateFloatAsState(
+        targetValue = if (topFadeEnabled && canScrollBackward) 1f else 0f,
+        animationSpec = fadeSpec,
+        label = "verticalScrollTopFadeMask",
+    )
+    val bottomFade by animateFloatAsState(
+        targetValue = if (bottomFadeEnabled && canScrollForward) 1f else 0f,
+        animationSpec = fadeSpec,
+        label = "verticalScrollBottomFadeMask",
+    )
+    val fadeHeightPx = with(LocalDensity.current) { VerticalScrollEdgeFadeHeight.toPx() }
+
+    return this
+        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            if (size.height <= 0f || fadeHeightPx <= 0f) return@drawWithContent
+            val bandHeight = minOf(fadeHeightPx, size.height)
+
+            // El canal alfa del degradado actúa como multiplicador del contenido
+            // (DstIn): visibility = 1 - progreso * formaDelFade, con la misma
+            // curva que el degradado pintado para que ambos se vean igual.
+            val top = topFade
+            if (top > 0.001f) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Black.copy(alpha = 1f - top),
+                            0.55f to Color.Black.copy(alpha = 1f - 0.42f * top),
+                            1f to Color.Black,
+                        ),
+                        startY = 0f,
+                        endY = bandHeight,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+            val bottom = bottomFade
+            if (bottom > 0.001f) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Black,
+                            0.45f to Color.Black.copy(alpha = 1f - 0.42f * bottom),
+                            1f to Color.Black.copy(alpha = 1f - bottom),
+                        ),
+                        startY = size.height - bandHeight,
+                        endY = size.height,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
 }

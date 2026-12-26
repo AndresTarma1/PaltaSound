@@ -36,8 +36,8 @@ import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
-import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.components.layout.appScrollContentPadding
+import example.nucleus.ui.components.layout.verticalScrollEdgeFadeMask
 import example.nucleus.ui.themes.LocalDimens
 import example.nucleus.viewmodels.PlayerUiState
 import kotlinx.coroutines.delay
@@ -215,7 +215,11 @@ internal fun QueueList(
         } else {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                // La cola vive tanto sobre el fondo sólido del panel lateral
+                // como sobre el fondo transparente de Now Playing: se funde el
+                // contenido a transparente para no pintar una banda opaca
+                // encima del ambiente.
+                modifier = Modifier.fillMaxSize().verticalScrollEdgeFadeMask(listState),
                 contentPadding = appScrollContentPadding(
                     start = listStartPadding,
                     top = 4.dp,
@@ -284,7 +288,6 @@ internal fun QueueList(
                 }
             }
 
-            VerticalScrollEdgeFades(state = listState)
             AppVerticalScrollbar(
                 state = listState,
                 modifier = Modifier.align(Alignment.TopEnd)
