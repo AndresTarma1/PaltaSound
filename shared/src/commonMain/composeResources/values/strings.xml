@@ -1151,6 +1151,9 @@
     <string name="stats_empty_subtitle">Escucha algunas canciones para ver tu actividad aquí.</string>
     <string name="other_versions">Otras versiones</string>
     <string name="autoplay">Reproducción automática</string>
+    <string name="autoplay_short">Auto</string>
+    <string name="autoplay_state_on">Activada</string>
+    <string name="autoplay_state_off">Desactivada</string>
     <string name="autoplay_subtitle">Añade sugerencias de YouTube al final de la cola; desactívalo para reproducir solo el álbum o la playlist.</string>
     <string name="settings_sec_playback">Reproducción</string>
     <string name="automix">AutoMix</string>

@@ -2,18 +2,13 @@
 
 package example.nucleus.ui.components.player
 
-import example.nucleus.ui.components.common.PButtonGlass
-import example.nucleus.ui.components.common.PButtonToggle
-
 import dev.chrisbanes.haze.hazeSource
 import example.nucleus.ui.components.glass.LocalContentHaze
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
@@ -97,25 +92,9 @@ private fun NowPlayingQueueHeader(
             modifier = Modifier.weight(1f),
         )
 
-        PButtonToggle(
+        AutoplayToggleButton(
             checked = autoplayEnabled,
             onCheckedChange = onToggleAutoplay,
-            modifier = Modifier.size(40.dp),
-            glass = PButtonGlass.Off,
-            contentPadding = PaddingValues(4.dp),
-            colors = ToggleButtonDefaults.colors(
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledContainerColor = Color.Transparent,
-                checkedContainerColor = Color.Transparent,
-                checkedContentColor = MaterialTheme.colorScheme.primary,
-            ),
-        ) {
-            Icon(
-                imageVector = AutoMotionIcon,
-                contentDescription = stringResource(Res.string.automix),
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        )
     }
 }
