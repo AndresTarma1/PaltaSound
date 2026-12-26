@@ -119,6 +119,12 @@ data class ThemeConfig(
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
 
+        /** extensions[EXT_ACTIVE_THEME_FILE] = ruta relativa del tema-archivo activo (hot-reload). */
+        const val EXT_ACTIVE_THEME_FILE = "activeThemeFile"
+
+        /** extensions[EXT_ACTIVE_THEME_NAME] = nombre visible del tema-archivo activo. */
+        const val EXT_ACTIVE_THEME_NAME = "activeThemeName"
+
         val Defaults = ThemeConfig()
     }
 

@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class ThemeExportEnvelope(
@@ -11,6 +12,7 @@ data class ThemeExportEnvelope(
     val schemaVersion: Int = 1,
     val id: String = "",
     val name: String = "",
+    val author: String = "",
     val config: ThemeConfig = ThemeConfig.Defaults,
 ) {
     companion object {
@@ -76,6 +78,40 @@ object ThemeConfigJson {
                 "(current ${ThemeConfig.CURRENT_SCHEMA_VERSION})"
         }
         decoded
+    }
+
+    /**
+     * Tema como archivo (un .json en la carpeta de temas). Acepta el sobre
+     * completo ([ThemeExportEnvelope], detectado por la clave `config`) y, como
+     * tolerancia, un [ThemeConfig] pelado (el nombre lo aporta la UI con el
+     * nombre del archivo). Un schema más nuevo se rechaza con el motivo en el
+     * mensaje.
+     */
+    fun decodeThemeFile(raw: String): Result<ThemeExportEnvelope> = runCatching {
+        val root = storage.parseToJsonElement(raw)
+        require(root is JsonObject) { "Theme file must be a JSON object" }
+        if (root.containsKey("config")) {
+            val envelope = storage.decodeFromJsonElement(ThemeExportEnvelope.serializer(), root)
+            require(envelope.format == ThemeExportEnvelope.FORMAT) {
+                "Unsupported theme file format: ${envelope.format}"
+            }
+            require(envelope.schemaVersion <= ThemeConfig.CURRENT_SCHEMA_VERSION) {
+                "Unsupported theme file schemaVersion ${envelope.schemaVersion} " +
+                    "(current ${ThemeConfig.CURRENT_SCHEMA_VERSION})"
+            }
+            require(envelope.config.schemaVersion <= ThemeConfig.CURRENT_SCHEMA_VERSION) {
+                "Unsupported theme schemaVersion ${envelope.config.schemaVersion} " +
+                    "(current ${ThemeConfig.CURRENT_SCHEMA_VERSION})"
+            }
+            envelope.copy(config = envelope.config.sanitized())
+        } else {
+            val bare = storage.decodeFromJsonElement(ThemeConfig.serializer(), root)
+            require(bare.schemaVersion <= ThemeConfig.CURRENT_SCHEMA_VERSION) {
+                "Unsupported theme schemaVersion ${bare.schemaVersion} " +
+                    "(current ${ThemeConfig.CURRENT_SCHEMA_VERSION})"
+            }
+            ThemeExportEnvelope(schemaVersion = ThemeConfig.CURRENT_SCHEMA_VERSION, config = bare.sanitized())
+        }
     }
 
     fun encodeProfiles(profiles: List<ThemeProfile>): String =

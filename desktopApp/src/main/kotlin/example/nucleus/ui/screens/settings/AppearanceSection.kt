@@ -49,6 +49,7 @@ import org.koin.compose.koinInject
 
 private enum class AppearanceTab {
     THEME_COLOR,
+    THEMES,
     LAYOUT,
     EFFECTS,
 }
@@ -79,6 +80,7 @@ fun AppearanceSettingsGroup() {
     SettingsTabBar(
         tabs = listOf(
             AppearanceTab.THEME_COLOR to stringResource(Res.string.settings_tab_theme_color),
+            AppearanceTab.THEMES to stringResource(Res.string.settings_tab_themes),
             AppearanceTab.LAYOUT to stringResource(Res.string.settings_tab_layout),
             AppearanceTab.EFFECTS to stringResource(Res.string.settings_tab_effects),
         ),
@@ -254,6 +256,9 @@ fun AppearanceSettingsGroup() {
                     )
                 }
             }
+        }
+        AppearanceTab.THEMES -> {
+            ThemeFilesSettings()
         }
         AppearanceTab.LAYOUT -> {
             SettingsGroup(
