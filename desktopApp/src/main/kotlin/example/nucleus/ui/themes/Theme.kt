@@ -326,9 +326,11 @@ fun AppTheme(
     )
 
     val baseScheme = dynamicThemeState.colorScheme
-    val colorScheme = remember(baseScheme, isDarkTheme, effDarkLevel, seeds.first, tintIntensity, highContrast) {
+    val colorScheme = remember(baseScheme, isDarkTheme, effDarkLevel, seeds.first, tintIntensity, highContrast, effectiveConfig.color.colorOverrides) {
         var scheme = if (isDarkTheme) baseScheme.darkened(effDarkLevel, seeds.first) else baseScheme
         scheme = scheme.applyTintIntensity(tintIntensity)
+        // Overrides por token (modo experto): ganan a lo generado.
+        scheme = scheme.applyThemeOverrides(effectiveConfig.color.colorOverrides)
         if (highContrast) scheme = scheme.highContrast()
         scheme
     }
@@ -341,6 +343,11 @@ fun AppTheme(
         animationSpec = seedSpec,
         label = "themeBackgroundBloom",
     )
+
+    // Override explícito del sólido del chrome (token `chrome_surface`).
+    val chromeSurfaceOverride = remember(effectiveConfig.color.colorOverrides) {
+        effectiveConfig.color.colorOverrides.chromeSurfaceOverride()
+    }
 
     // Roboto (empaquetada) es la fuente por defecto; el selector solo la reemplaza
     // cuando el usuario elige otra fuente del sistema.
@@ -391,12 +398,12 @@ fun AppTheme(
             LocalReduceTransparency provides reduceTransparency,
             LocalIsSolidBackground provides (forceSolidSurface || (effBackgroundStyle == BackgroundStyle.SOLID_COLOR && !backdrop.active)),
             LocalChromeSurface provides when {
-                forceSolidSurface -> colorScheme.surfaceContainer
+                forceSolidSurface -> chromeSurfaceOverride ?: colorScheme.surfaceContainer
                 effDarkLevel == DarkLevel.BLACK || effBackgroundStyle != BackgroundStyle.SOLID_COLOR -> Color.Transparent
-                backdrop.active -> colorScheme.surfaceContainer.copy(
+                backdrop.active -> (chromeSurfaceOverride ?: colorScheme.surfaceContainer).copy(
                     alpha = backdrop.scrollFraction.coerceIn(0f, 1f),
                 )
-                else -> colorScheme.surfaceContainer
+                else -> chromeSurfaceOverride ?: colorScheme.surfaceContainer
             },
             content = content,
         )

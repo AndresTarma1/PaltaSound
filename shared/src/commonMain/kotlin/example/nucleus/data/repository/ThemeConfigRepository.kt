@@ -200,6 +200,12 @@ class ThemeConfigRepository(
                 try {
                 val current = _config.value
                 val merged = snapshot.copy(
+                    // Campos que solo viven en la config (sin flujo legacy): si no
+                    // se preservan aquí, CUALQUIER cambio de un ajuste legacy
+                    // (mini player, seek bar, animaciones…) borraba los overrides
+                    // de color y desactivaba el tema archivo activo.
+                    color = snapshot.color.copy(colorOverrides = current.color.colorOverrides),
+                    extensions = current.extensions,
                     typography = snapshot.typography.copy(textScale = current.typography.textScale),
                     layout = snapshot.layout.copy(
                         navigationRailWidthDp = current.layout.navigationRailWidthDp,

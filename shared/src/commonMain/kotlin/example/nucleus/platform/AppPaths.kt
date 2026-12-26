@@ -24,6 +24,8 @@ expect object AppPaths {
     val preferencesFile: String
     val cookieFile: String
     val exportsDir: String
+    /** Carpeta de temas como archivos JSON (hot-reload). */
+    val themesDir: String
 
     // Volátiles — se pueden regenerar
     val cacheDir: String

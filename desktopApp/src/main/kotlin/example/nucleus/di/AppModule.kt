@@ -57,6 +57,7 @@ import example.nucleus.player.QueueManager
 import example.nucleus.player.WindowsMediaSession
 import example.nucleus.listentogether.ListenTogetherClient
 import example.nucleus.listentogether.ListenTogetherManager
+import example.nucleus.themes.ThemeFilesService
 import example.nucleus.utils.OfflineModeController
 import example.nucleus.utils.PendingSyncQueue
 import example.nucleus.utils.SyncUtils
@@ -92,6 +93,9 @@ val appModule = module {
     single<QueueManager> { QueueManager() }
     single { CanvasRepository() }
     single<AppViewModel> { AppViewModel() }
+    // Temas como archivos JSON (carpeta themes/ con hot-reload): watcher vivo
+    // desde el arranque para que editar el archivo aplique sin reiniciar.
+    single(createdAtStart = true) { ThemeFilesService(get()) }
     // Cola de sincronización remota sin conexión (likes/suscripciones que fallaron al enviar sin conexión).
     single<PendingSyncQueue> { PendingSyncQueue(get()) }
     // Interruptor de red global — debe resolverse eager al inicio (ver main()).

@@ -8,6 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsSwitch
+import dev.nucleusframework.systemcolor.isSystemAccentColorSupported
 import dev.nucleusframework.systemcolor.systemAccentColor
 import example.nucleus.data.repository.*
 import example.nucleus.generated.resources.*
@@ -39,8 +42,10 @@ import example.nucleus.ui.components.VisualChoiceCard
 import example.nucleus.ui.components.artwork.LocalArtworkColors
 import example.nucleus.ui.components.common.PButton
 import example.nucleus.ui.components.common.PButtonText
+import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.glass.GlassAlertDialog
 import example.nucleus.ui.components.glass.LocalLiquidGlassCanToggleLive
+import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.viewmodels.AppearanceSettingsViewModel
@@ -49,6 +54,7 @@ import org.koin.compose.koinInject
 
 private enum class AppearanceTab {
     THEME_COLOR,
+    THEMES,
     LAYOUT,
     EFFECTS,
 }
@@ -79,6 +85,7 @@ fun AppearanceSettingsGroup() {
     SettingsTabBar(
         tabs = listOf(
             AppearanceTab.THEME_COLOR to stringResource(Res.string.settings_tab_theme_color),
+            AppearanceTab.THEMES to stringResource(Res.string.settings_tab_themes),
             AppearanceTab.LAYOUT to stringResource(Res.string.settings_tab_layout),
             AppearanceTab.EFFECTS to stringResource(Res.string.settings_tab_effects),
         ),
@@ -87,43 +94,14 @@ fun AppearanceSettingsGroup() {
     )
     when (appearanceTab) {
         AppearanceTab.THEME_COLOR -> {
-            val osAccent = systemAccentColor()
-            val artworkColors = LocalArtworkColors.current
             val isDarkTheme = when (themeMode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
                 else -> isSystemInDarkTheme()
             }
             val colorSource = colorSourceOf(colorSourceFlags.first, colorSourceFlags.second)
-            val previewSeed = previewSeedColor(
-                source = colorSource,
-                systemAccent = if (systemAccentSupported) osAccent else null,
-                artworkColors = artworkColors,
-                customSeed = customSeed,
-                palette = themePalette,
-            )
-            val previewScheme = remember(previewSeed, themePaletteStyle, isDarkTheme, darkLevel, tintIntensity) {
-                previewColorScheme(
-                    seedColor = previewSeed,
-                    style = themePaletteStyle,
-                    isDark = isDarkTheme,
-                    darkLevel = darkLevel,
-                    tintIntensity = tintIntensity,
-                )
-            }
 
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Vista previa en vivo: usa el mismo pipeline que el tema real.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(Res.string.settings_preview),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                    ThemePreviewCard(scheme = previewScheme)
-                }
-
                 SettingsGroup(
                     title = {
                         Text(
@@ -160,7 +138,19 @@ fun AppearanceSettingsGroup() {
                             trailing = { level ->
                                 DarkLevelSwatch(
                                     level = level,
-                                    seed = previewSeed,
+                                    seed = when (colorSource) {
+                                        ColorSource.SYSTEM ->
+                                            if (systemAccentSupported) {
+                                                systemAccentColor() ?: Color(themePalette.primary)
+                                            } else {
+                                                Color(themePalette.primary)
+                                            }
+                                        ColorSource.ARTWORK ->
+                                            LocalArtworkColors.current.takeIf { it.resolved }?.vibrant
+                                                ?: Color(themePalette.primary)
+                                        else ->
+                                            customSeed.takeIf { it != 0 }?.let { Color(it) } ?: Color(themePalette.primary)
+                                    },
                                     style = themePaletteStyle,
                                     tintIntensity = tintIntensity,
                                 )
@@ -234,7 +224,7 @@ fun AppearanceSettingsGroup() {
                         PaletteStyleSwatchRow(
                             styles = ThemePaletteStyle.entries,
                             selectedStyle = themePaletteStyle,
-                            seed = previewSeed,
+                            seed = customSeed.takeIf { it != 0 }?.let { Color(it) } ?: Color(themePalette.primary),
                             isDark = isDarkTheme,
                             darkLevel = darkLevel,
                             tintIntensity = tintIntensity,
@@ -255,6 +245,9 @@ fun AppearanceSettingsGroup() {
                 }
             }
         }
+        AppearanceTab.THEMES -> {
+            ThemeFilesSettings()
+        }
         AppearanceTab.LAYOUT -> {
             SettingsGroup(
                 title = {
@@ -273,21 +266,24 @@ fun AppearanceSettingsGroup() {
                     onSelect = viewModel::setLayoutMode,
                 )
                 SettingsSubLabel(stringResource(Res.string.settings_corner_style))
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                HorizontalScrollableRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = rememberLazyListState(),
+                    contentPadding = PaddingValues(end = 4.dp),
                 ) {
                     CornerStyle.entries.forEach { style ->
-                        VisualChoiceCard(
-                            label = style.displayName(),
-                            selected = style == cornerStyle,
-                            modifier = Modifier
-                                .width(96.dp)
-                                .pointerHoverIcon(PointerIcon.Hand),
-                            diagramHeight = 44.dp,
-                            onClick = { viewModel.setCornerStyle(style) },
-                        ) {
-                            CornerStyleDiagram(style)
+                        item(key = style.name) {
+                            VisualChoiceCard(
+                                label = style.displayName(),
+                                selected = style == cornerStyle,
+                                modifier = Modifier
+                                    .width(96.dp)
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                diagramHeight = 44.dp,
+                                onClick = { viewModel.setCornerStyle(style) },
+                            ) {
+                                CornerStyleDiagram(style)
+                            }
                         }
                     }
                 }
@@ -376,12 +372,14 @@ fun AppearanceSettingsGroup() {
 /** Picker: presets + sliders RGB + hex. Los presets aplican al acto; RGB/hex con Guardar. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CustomColorDialog(
+internal fun CustomColorDialog(
     initial: Color,
     hasCustom: Boolean,
     onSave: (Color) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
+    /** Llamado en cada cambio del picker para previsualizar en vivo fuera del diálogo. */
+    onPreviewChange: ((Color) -> Unit)? = null,
 ) {
     var draft by remember { mutableStateOf(initial) }
     var hex by remember { mutableStateOf("#" + "%06X".format(0xFFFFFF and initial.toArgb())) }
@@ -396,6 +394,7 @@ private fun CustomColorDialog(
         g = ((argb shr 8) and 0xFF).toFloat()
         b = (argb and 0xFF).toFloat()
         hex = "#" + "%06X".format(0xFFFFFF and argb)
+        onPreviewChange?.invoke(c)
     }
 
     ResponsiveSettingsDialog(

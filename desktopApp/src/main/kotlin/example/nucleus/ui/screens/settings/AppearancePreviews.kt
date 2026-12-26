@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -66,11 +67,10 @@ import example.nucleus.generated.resources.color_source_palette
 import example.nucleus.generated.resources.color_source_palette_subtitle
 import example.nucleus.generated.resources.color_source_system
 import example.nucleus.generated.resources.custom_color
-import example.nucleus.generated.resources.preview_artist
-import example.nucleus.generated.resources.preview_song_title
 import example.nucleus.generated.resources.system_accent_color_subtitle
 import example.nucleus.ui.components.VisualChoiceCard
 import example.nucleus.ui.components.artwork.ArtworkColors
+import example.nucleus.ui.components.layout.HorizontalScrollableRow
 import example.nucleus.ui.screens.shared.displayName
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.applyTintIntensity
@@ -137,20 +137,6 @@ internal fun previewColorScheme(
     return scheme.applyTintIntensity(tintIntensity)
 }
 
-/** Seed efectivo según el origen elegido (mismas reglas de precedencia que AppTheme). */
-internal fun previewSeedColor(
-    source: ColorSource,
-    systemAccent: Color?,
-    artworkColors: ArtworkColors,
-    customSeed: Int,
-    palette: ThemePalette,
-): Color = when {
-    source == ColorSource.SYSTEM && systemAccent != null -> systemAccent
-    source == ColorSource.ARTWORK && artworkColors.resolved -> artworkColors.vibrant
-    customSeed != 0 -> Color(customSeed)
-    else -> Color(palette.primary)
-}
-
 /**
  * Selector segmentado con FlexBox + ToggleButtons conectados (el mismo patrón
  * que la barra de pestañas), con icono y contenido extra opcional por opción.
@@ -209,135 +195,9 @@ internal fun SettingsSubLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/**
- * Tarjeta de vista previa del esquema: una fila de canción con contenedor
- * primario, play pill, contenedores secundario/terciario y una mini barra de
- * progreso. Todo se pinta con el esquema de preview, no con el tema actual.
- */
-@Composable
-internal fun ThemePreviewCard(
-    scheme: ColorScheme,
-    modifier: Modifier = Modifier,
-) {
-    val previewTitle = stringResource(Res.string.preview_song_title)
-    val previewArtist = stringResource(Res.string.preview_artist)
-    MaterialTheme(colorScheme = scheme) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = AppShapes.large,
-            color = MaterialTheme.colorScheme.background,
-            tonalElevation = 0.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(AppShapes.small)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MusicNote,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = previewTitle,
-                            style = MaterialTheme.typography.titleSmallEmphasized,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = previewArtist,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(width = 46.dp, height = 34.dp)
-                            .clip(AppShapes.control)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.tertiaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Favorite,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(AppShapes.control)
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.55f)
-                                .height(6.dp)
-                                .background(MaterialTheme.colorScheme.primary),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
-/**
- * Fila de paletas como tarjetas de muestra (primario + secundario) y la
- * tarjeta de color personalizado al final. Sustituye al diálogo de opciones.
- */
+/** Fila de paletas como tarjetas de muestra (primario + secundario) y la
+ * tarjeta de color personalizado al final. Scroll horizontal de la app. */
 @Composable
 internal fun PaletteSwatchRow(
     palettes: List<ThemePalette>,
@@ -348,45 +208,50 @@ internal fun PaletteSwatchRow(
     onSelectPalette: (ThemePalette) -> Unit,
     onOpenCustom: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val rowState = rememberLazyListState()
+    HorizontalScrollableRow(
+        modifier = Modifier.fillMaxWidth(),
+        state = rowState,
+        contentPadding = PaddingValues(end = 4.dp),
     ) {
         palettes.forEach { palette ->
+            item(key = palette.name) {
+                VisualChoiceCard(
+                    label = palette.displayName(),
+                    selected = palette == selectedPalette && customSeed == 0,
+                    modifier = Modifier
+                        .width(92.dp)
+                        .then(if (!enabled) Modifier.alpha(0.55f) else Modifier),
+                    diagramHeight = 40.dp,
+                    onClick = { if (enabled) onSelectPalette(palette) },
+                ) {
+                    PaletteSwatchDiagram(palette)
+                }
+            }
+        }
+        item(key = "custom_color") {
             VisualChoiceCard(
-                label = palette.displayName(),
-                selected = palette == selectedPalette && customSeed == 0,
+                label = stringResource(Res.string.custom_color),
+                selected = customSeed != 0,
                 modifier = Modifier
                     .width(92.dp)
                     .then(if (!enabled) Modifier.alpha(0.55f) else Modifier),
                 diagramHeight = 40.dp,
-                onClick = { if (enabled) onSelectPalette(palette) },
+                onClick = { if (enabled) onOpenCustom() },
             ) {
-                PaletteSwatchDiagram(palette)
+                CustomSeedSwatch(
+                    color = if (customSeed != 0) Color(customSeed) else fallbackColor,
+                    hasCustom = customSeed != 0,
+                )
             }
-        }
-        VisualChoiceCard(
-            label = stringResource(Res.string.custom_color),
-            selected = customSeed != 0,
-            modifier = Modifier
-                .width(92.dp)
-                .then(if (!enabled) Modifier.alpha(0.55f) else Modifier),
-            diagramHeight = 40.dp,
-            onClick = { if (enabled) onOpenCustom() },
-        ) {
-            CustomSeedSwatch(
-                color = if (customSeed != 0) Color(customSeed) else fallbackColor,
-                hasCustom = customSeed != 0,
-            )
         }
     }
 }
 
-/**
- * Fila de estilos de paleta con su propia muestra: cuatro puntos del esquema
+/** Fila de estilos de paleta con su propia muestra: cuatro puntos del esquema
  * generado con el seed actual y ese estilo (primario, secundario, terciario y
  * superficie), así que el antes/después de cada estilo se ve de un vistazo.
- */
+ * Scroll horizontal de la app. */
 @Composable
 internal fun PaletteStyleSwatchRow(
     styles: List<ThemePaletteStyle>,
@@ -397,27 +262,31 @@ internal fun PaletteStyleSwatchRow(
     tintIntensity: TintIntensity,
     onSelectStyle: (ThemePaletteStyle) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val rowState = rememberLazyListState()
+    HorizontalScrollableRow(
+        modifier = Modifier.fillMaxWidth(),
+        state = rowState,
+        contentPadding = PaddingValues(end = 4.dp),
     ) {
         styles.forEach { style ->
-            VisualChoiceCard(
-                label = style.displayName(),
-                selected = style == selectedStyle,
-                modifier = Modifier
-                    .width(92.dp)
-                    .pointerHoverIcon(PointerIcon.Hand),
-                diagramHeight = 40.dp,
-                onClick = { onSelectStyle(style) },
-            ) {
-                PaletteStyleSwatchDiagram(
-                    style = style,
-                    seed = seed,
-                    isDark = isDark,
-                    darkLevel = darkLevel,
-                    tintIntensity = tintIntensity,
-                )
+            item(key = style.name) {
+                VisualChoiceCard(
+                    label = style.displayName(),
+                    selected = style == selectedStyle,
+                    modifier = Modifier
+                        .width(92.dp)
+                        .pointerHoverIcon(PointerIcon.Hand),
+                    diagramHeight = 40.dp,
+                    onClick = { onSelectStyle(style) },
+                ) {
+                    PaletteStyleSwatchDiagram(
+                        style = style,
+                        seed = seed,
+                        isDark = isDark,
+                        darkLevel = darkLevel,
+                        tintIntensity = tintIntensity,
+                    )
+                }
             }
         }
     }
