@@ -1,22 +1,24 @@
 @file:OptIn(ExperimentalComposeUiApi::class)
 
 package example.nucleus.ui.components
-import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -33,15 +35,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import example.nucleus.data.repository.SeekBarStyle
+import example.nucleus.ui.themes.expressiveFadeTween
+import example.nucleus.ui.themes.rememberInteractionSpring
 import example.nucleus.utils.LocalAnimationsEnabled
 import kotlin.math.roundToInt
 
@@ -93,8 +106,38 @@ fun PlayerSeekBar(
         onValueChangeFinished()
     }
     val previewFraction = scrubFraction ?: hoverFraction
-    if (previewFraction != null) {
-        lastBubbleFraction = previewFraction.coerceIn(0f, 1f)
+    val bubbleVisible = previewFraction != null && durationMs > 0L
+    val bubbleFraction = (previewFraction ?: lastBubbleFraction).coerceIn(0f, 1f)
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val bubbleTransition = remember { MutableTransitionState(false) }
+    bubbleTransition.targetState = bubbleVisible
+    val bubbleOrigin = TransformOrigin(0.5f, 1f)
+    val bubbleEnter = if (animationsEnabled) {
+        fadeIn(expressiveFadeTween()) +
+            scaleIn(
+                animationSpec = rememberInteractionSpring(),
+                initialScale = 0.72f,
+                transformOrigin = bubbleOrigin,
+            )
+    } else {
+        EnterTransition.None
+    }
+    val bubbleExit = if (animationsEnabled) {
+        fadeOut(expressiveFadeTween()) +
+            scaleOut(
+                animationSpec = rememberInteractionSpring(),
+                targetScale = 0.72f,
+                transformOrigin = bubbleOrigin,
+            )
+    } else {
+        ExitTransition.None
+    }
+    val bubblePositionProvider = remember(bubbleFraction, trackInsetPx) {
+        SeekBubblePositionProvider(
+            fraction = bubbleFraction,
+            trackInsetPx = trackInsetPx,
+            gapPx = with(density) { 8.dp.toPx() },
+        )
     }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         Box(
@@ -107,6 +150,7 @@ fun PlayerSeekBar(
                     val travel = (trackWidthPx - trackInsetPx * 2).coerceAtLeast(1f)
                     val fraction = ((x - trackInsetPx) / travel).coerceIn(0f, 1f)
                     hoverFraction = fraction
+                    lastBubbleFraction = fraction
                 }
                 .onPointerEvent(PointerEventType.Exit) {
                     hoverFraction = null
@@ -227,48 +271,150 @@ fun PlayerSeekBar(
                     draggedThumbSize = 10.dp,
                 )
             }
-            // Burbuja de tiempo sobre el thumb al arrastrar o bajo el puntero al pasar.
-            val bubbleFraction = (scrubFraction ?: hoverFraction ?: lastBubbleFraction).coerceIn(0f, 1f)
-            val bubbleWidth = 54.dp
-            AnimatedVisibility(
-                visible = previewFraction != null && durationMs > 0L,
-                enter = fadeIn() + scaleIn(initialScale = 0.7f),
-                exit = fadeOut() + scaleOut(targetScale = 0.7f),
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset {
-                        // Todo en px de layout: sin conversiones por densidad.
-                        val widthPx = trackWidthPx.toFloat()
-                        val insetPx = 10.dp.toPx()
-                        val travelPx = (widthPx - insetPx * 2).coerceAtLeast(1f)
-                        val bubbleWidthPx = bubbleWidth.toPx()
-                        val rawCenterPx = insetPx + travelPx * bubbleFraction
-                        val centerPx = if (widthPx >= bubbleWidthPx) {
-                            rawCenterPx.coerceIn(bubbleWidthPx / 2f, widthPx - bubbleWidthPx / 2f)
-                        } else {
-                            widthPx / 2f
-                        }
-                        val xPx = centerPx - bubbleWidthPx / 2f
-                        IntOffset(xPx.roundToInt(), (-24).dp.roundToPx())
-                    },
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.inverseSurface,
-                    shape = AppShapes.small,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.35f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.width(bubbleWidth),
+            // Burbuja de tiempo en un Popup real: flota sobre el seekbar sin
+            // recortarse ni alterar el alto del contenedor (clave en los mini
+            // players flotantes/compactos, que tienen alturas muy ajustadas).
+            if (bubbleTransition.currentState || bubbleTransition.targetState) {
+                Popup(
+                    popupPositionProvider = bubblePositionProvider,
+                    properties = PopupProperties(
+                        focusable = false,
+                        clippingEnabled = false,
+                        dismissOnBackPress = false,
+                        dismissOnClickOutside = false,
+                    ),
                 ) {
-                    Text(
-                        text = formatClock((bubbleFraction * durationMs).toLong()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
+                    AnimatedVisibility(
+                        visibleState = bubbleTransition,
+                        enter = bubbleEnter,
+                        exit = bubbleExit,
+                    ) {
+                        SeekTimeBubble(
+                            timeMs = (bubbleFraction * durationMs).toLong(),
+                            dragging = scrubFraction != null,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+private val SeekBubbleCaretWidth = 12.dp
+private val SeekBubbleCaretHeight = 6.dp
+
+/**
+ * Píldora de tiempo expresiva: contenedor tonal primario, tipografía
+ * enfatizada con cifras tabulares y puntero inferior integrado en la misma
+ * forma (con sombra propia, sin costuras). Al arrastrar crece ligeramente con
+ * un muelle para dar feedback táctil.
+ */
+@Composable
+private fun SeekTimeBubble(
+    timeMs: Long,
+    dragging: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val animationsEnabled = LocalAnimationsEnabled.current
+    val density = LocalDensity.current
+    val caretWidthPx = with(density) { SeekBubbleCaretWidth.toPx() }
+    val caretHeightPx = with(density) { SeekBubbleCaretHeight.toPx() }
+    val bubbleShape = remember(caretWidthPx, caretHeightPx) {
+        GenericShape { size, _ ->
+            val bodyHeight = (size.height - caretHeightPx).coerceAtLeast(1f)
+            val radius = bodyHeight / 2f
+            val caretHalf = caretWidthPx / 2f
+            val centerX = size.width / 2f
+            moveTo(radius, 0f)
+            lineTo(size.width - radius, 0f)
+            arcTo(
+                rect = Rect(size.width - radius * 2f, 0f, size.width, bodyHeight),
+                startAngleDegrees = -90f,
+                sweepAngleDegrees = 180f,
+                forceMoveTo = false,
+            )
+            lineTo(centerX + caretHalf, bodyHeight)
+            lineTo(centerX, size.height)
+            lineTo(centerX - caretHalf, bodyHeight)
+            lineTo(radius, bodyHeight)
+            arcTo(
+                rect = Rect(0f, 0f, radius * 2f, bodyHeight),
+                startAngleDegrees = 90f,
+                sweepAngleDegrees = 180f,
+                forceMoveTo = false,
+            )
+            close()
+        }
+    }
+    val dragScale by animateFloatAsState(
+        targetValue = if (dragging) 1.08f else 1f,
+        animationSpec = if (animationsEnabled) rememberInteractionSpring() else snap(),
+        label = "seekBubbleScale",
+    )
+
+    Surface(
+        shape = bubbleShape,
+        color = scheme.primaryContainer,
+        contentColor = scheme.onPrimaryContainer,
+        tonalElevation = 0.dp,
+        shadowElevation = 8.dp,
+        modifier = Modifier.graphicsLayer {
+            scaleX = dragScale
+            scaleY = dragScale
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        },
+    ) {
+        Text(
+            text = formatClock(timeMs),
+            style = MaterialTheme.typography.labelLargeEmphasized.copy(
+                fontFeatureSettings = "tnum",
+            ),
+            color = scheme.onPrimaryContainer,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier
+                .widthIn(min = 56.dp)
+                .padding(
+                    start = 14.dp,
+                    end = 14.dp,
+                    top = 5.dp,
+                    bottom = 5.dp + SeekBubbleCaretHeight,
+                ),
+        )
+    }
+}
+
+/**
+ * Coloca la píldora encima del seekbar (o debajo si no hay sitio arriba),
+ * centrada en la fracción activa y siempre dentro de la ventana. El ancla es
+ * la caja del propio seekbar, así que el popup sobrevive a clips de tarjetas
+ * redondeadas (mini player flotante/compacto) sin cambiar su layout.
+ */
+private class SeekBubblePositionProvider(
+    private val fraction: Float,
+    private val trackInsetPx: Float,
+    private val gapPx: Float,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val travelPx = (anchorBounds.width - trackInsetPx * 2f).coerceAtLeast(1f)
+        val rawCenterX = anchorBounds.left + trackInsetPx + travelPx * fraction
+        val minCenterX = anchorBounds.left + popupContentSize.width / 2f
+        val maxCenterX = anchorBounds.right - popupContentSize.width / 2f
+        val centerX = if (minCenterX <= maxCenterX) {
+            rawCenterX.coerceIn(minCenterX, maxCenterX)
+        } else {
+            anchorBounds.left + anchorBounds.width / 2f
+        }
+        val x = (centerX - popupContentSize.width / 2f).roundToInt()
+            .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        var y = (anchorBounds.top - popupContentSize.height - gapPx).roundToInt()
+        if (y < 0) y = (anchorBounds.bottom + gapPx).roundToInt()
+        y = y.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0))
+        return IntOffset(x, y)
     }
 }
