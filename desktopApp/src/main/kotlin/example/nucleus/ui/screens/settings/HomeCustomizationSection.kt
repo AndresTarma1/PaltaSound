@@ -70,7 +70,7 @@ fun HomeCustomizationSettingsGroup() {
             icon = { Icon(Icons.Rounded.Tune, null) },
             title = { Text(stringResource(Res.string.home_customize_title)) },
             subtitle = { Text(stringResource(Res.string.home_customize_subtitle)) },
-            shapes = ListItemDefaults.shapes(),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             colors = colors,
             action = {
                 PButtonIcon(onClick = { showDialog = true }) {
