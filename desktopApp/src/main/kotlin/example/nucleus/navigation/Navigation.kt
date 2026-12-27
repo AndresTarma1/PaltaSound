@@ -362,6 +362,7 @@ fun NavigationDesktop(
                             },
                             isQueueVisible = sidePanel == SidePanelKind.QUEUE && !isOnNowPlaying,
                             isLyricsVisible = sidePanel == SidePanelKind.LYRICS && !isOnNowPlaying,
+                            onNavigate = { rootComponent.navigateTo(it) },
                             modifier = m,
                             sharedTransitionScope = sharedTransitionScope,
                             sharedVisibilityScope = visibilityScope,

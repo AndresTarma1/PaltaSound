@@ -70,6 +70,7 @@ import dev.chrisbanes.haze.glass.hazeGlass
 import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.PlayerViewModel
@@ -126,6 +127,7 @@ internal fun MiniPlayerCompactRow(
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
     onToggleLyrics: () -> Unit,
+    onNavigate: ((ScreenConfig) -> Unit)?,
     ratio: Float,
     sharedTransitionScope: SharedTransitionScope?,
     playerViewModel: PlayerViewModel,
@@ -230,10 +232,7 @@ internal fun MiniPlayerCompactRow(
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onNowPlaying, role = Role.Button)
-                .pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             Row(
@@ -242,7 +241,7 @@ internal fun MiniPlayerCompactRow(
             ) {
                 if (song.isLive) LiveBadge(compact = true)
                 Text(
-                    text = song.title,
+                    text = miniPlayerTitleText(song, onNavigate),
                     style = MaterialTheme.typography.songTitle,
                     color = colorScheme.onSurface,
                     maxLines = 1,
@@ -251,11 +250,12 @@ internal fun MiniPlayerCompactRow(
                 )
             }
             Text(
-                text = if (isError) {
-                    state.error ?: stringResource(Res.string.mp_error)
-                } else {
-                    song.artists.joinToString(", ") { it.name }
-                },
+                text = miniPlayerSubtitleText(
+                    song = song,
+                    isError = isError,
+                    errorText = state.error ?: stringResource(Res.string.mp_error),
+                    onNavigate = onNavigate,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (isError) colorScheme.error else colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -331,6 +331,7 @@ internal fun MiniPlayerWideRow(
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
     onToggleLyrics: () -> Unit,
+    onNavigate: ((ScreenConfig) -> Unit)?,
     ratio: Float,
     sharedTransitionScope: SharedTransitionScope?,
     sharedVisibilityScope: AnimatedVisibilityScope?,
@@ -426,8 +427,6 @@ internal fun MiniPlayerWideRow(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClick = onNowPlaying, role = Role.Button)
-                        .pointerHoverIcon(PointerIcon.Hand)
                         .padding(end = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 ) {
@@ -437,7 +436,7 @@ internal fun MiniPlayerWideRow(
                     ) {
                         if (song.isLive) LiveBadge(compact = true)
                         Text(
-                            text = song.title,
+                            text = miniPlayerTitleText(song, onNavigate),
                             style = MaterialTheme.typography.songTitle,
                             color = colorScheme.onSurface,
                             maxLines = 1,
@@ -446,11 +445,12 @@ internal fun MiniPlayerWideRow(
                         )
                     }
                     Text(
-                        text = if (isError) {
-                            state.error ?: stringResource(Res.string.mp_error)
-                        } else {
-                            song.artists.joinToString(", ") { it.name }
-                        },
+                        text = miniPlayerSubtitleText(
+                            song = song,
+                            isError = isError,
+                            errorText = state.error ?: stringResource(Res.string.mp_error),
+                            onNavigate = onNavigate,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isError) {
                             colorScheme.error

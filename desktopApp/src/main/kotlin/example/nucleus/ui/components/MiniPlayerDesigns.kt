@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.data.repository.SeekBarStyle
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
@@ -91,6 +92,7 @@ internal fun MiniPlayerFloatingCompactLive(
     onToggleLyrics: () -> Unit,
     isLyricsVisible: Boolean,
     playerViewModel: PlayerViewModel,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -127,6 +129,7 @@ internal fun MiniPlayerFloatingCompactLive(
         isLyricsVisible = isLyricsVisible,
         onExpand = onNowPlaying,
         onSeek = { frac -> if (progress.durationMs > 0) playerViewModel.seekTo((frac * progress.durationMs).toLong()) },
+        onNavigate = onNavigate,
         modifier = modifier,
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
@@ -159,6 +162,7 @@ internal fun MiniPlayerFloatingCompactContent(
     isLyricsVisible: Boolean,
     onExpand: () -> Unit,
     onSeek: ((Float) -> Unit)? = null,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -197,7 +201,7 @@ internal fun MiniPlayerFloatingCompactContent(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (song.isLive) LiveBadge(compact = true)
-                        Text(song.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(miniPlayerTitleText(song, onNavigate), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         PButtonIcon(
                             onClick = onToggleLike,
                             imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -208,7 +212,12 @@ internal fun MiniPlayerFloatingCompactContent(
                         )
                     }
                     Text(
-                        if (isError) errorText ?: "" else song.artists.joinToString { it.name },
+                        miniPlayerSubtitleText(
+                            song = song,
+                            isError = isError,
+                            errorText = errorText,
+                            onNavigate = onNavigate,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isError) scheme.error else scheme.onSurfaceVariant,
                         maxLines = 1,

@@ -64,6 +64,7 @@ import example.nucleus.generated.resources.mp_next
 import example.nucleus.generated.resources.tray_pause
 import example.nucleus.generated.resources.tray_play
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.common.PButtonGlass
 import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.images.MusicPlayerImage
@@ -99,6 +100,7 @@ internal fun MiniPlayerAlternativeRow(
     onNowPlaying: () -> Unit,
     onToggleQueue: () -> Unit,
     onToggleLyrics: () -> Unit,
+    onNavigate: ((ScreenConfig) -> Unit)?,
     playerViewModel: PlayerViewModel,
     sharedTransitionScope: SharedTransitionScope?,
     sharedVisibilityScope: AnimatedVisibilityScope?,
@@ -133,16 +135,13 @@ internal fun MiniPlayerAlternativeRow(
                     horizontalArrangement = if (design == MiniPlayerDesign.CENTERED) Arrangement.Center else Arrangement.Start,
                 ) {
                     Column(
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .clickable(role = Role.Button, onClick = onNowPlaying)
-                            .pointerHoverIcon(PointerIcon.Hand),
+                        modifier = Modifier.weight(1f, fill = false),
                         horizontalAlignment = if (design == MiniPlayerDesign.CENTERED) Alignment.CenterHorizontally else Alignment.Start,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (song.isLive) LiveBadge(compact = true)
                             Text(
-                                song.title,
+                                miniPlayerTitleText(song, onNavigate),
                                 style = if (design == MiniPlayerDesign.MINIMAL) MaterialTheme.typography.titleMediumEmphasized
                                 else MaterialTheme.typography.songTitle,
                                 maxLines = 1,
@@ -150,8 +149,12 @@ internal fun MiniPlayerAlternativeRow(
                             )
                         }
                         Text(
-                            if (isError) state.error ?: stringResource(Res.string.mp_error)
-                            else song.artists.joinToString(", ") { it.name },
+                            miniPlayerSubtitleText(
+                                song = song,
+                                isError = isError,
+                                errorText = state.error ?: stringResource(Res.string.mp_error),
+                                onNavigate = onNavigate,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

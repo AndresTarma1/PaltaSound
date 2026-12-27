@@ -72,6 +72,7 @@ import example.nucleus.data.repository.LayoutMode
 import example.nucleus.data.repository.MiniPlayerBackgroundStyle
 import example.nucleus.data.repository.MiniPlayerDesign
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
 import example.nucleus.viewmodels.PlayerUiState
 import example.nucleus.viewmodels.PlayerViewModel
@@ -125,6 +126,7 @@ fun MiniPlayer(
     isQueueVisible: Boolean,
     onToggleLyrics: () -> Unit,
     isLyricsVisible: Boolean,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
     bgTransparent: Boolean = false,
     floating: Boolean = false,
     /** Estilo Flotante + Compacto: la barra envuelve su contenido en vez de ocupar todo el ancho. */
@@ -177,6 +179,7 @@ fun MiniPlayer(
                 onToggleQueue = onToggleQueue,
                 onToggleLyrics = onToggleLyrics,
                 isLyricsVisible = isLyricsVisible,
+                onNavigate = onNavigate,
                 playerViewModel = playerViewModel,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = sharedVisibilityScope,
@@ -193,6 +196,7 @@ fun MiniPlayer(
                     onNowPlaying = onNowPlaying,
                     onToggleQueue = onToggleQueue,
                     onToggleLyrics = onToggleLyrics,
+                    onNavigate = onNavigate,
                     ratio = ratio,
                     sharedTransitionScope = sharedTransitionScope,
                     playerViewModel = playerViewModel,
@@ -211,6 +215,7 @@ fun MiniPlayer(
                     onNowPlaying = onNowPlaying,
                     onToggleQueue = onToggleQueue,
                     onToggleLyrics = onToggleLyrics,
+                    onNavigate = onNavigate,
                     ratio = ratio,
                     sharedTransitionScope = sharedTransitionScope,
                     sharedVisibilityScope = sharedVisibilityScope,
@@ -231,6 +236,7 @@ fun MiniPlayer(
                     onNowPlaying = onNowPlaying,
                     onToggleQueue = onToggleQueue,
                     onToggleLyrics = onToggleLyrics,
+                    onNavigate = onNavigate,
                     playerViewModel = playerViewModel,
                     sharedTransitionScope = sharedTransitionScope,
                     sharedVisibilityScope = sharedVisibilityScope,
