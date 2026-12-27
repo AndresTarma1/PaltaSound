@@ -95,7 +95,14 @@ import example.nucleus.generated.resources.update_ready_message
 import example.nucleus.generated.resources.update_ready_title
 import example.nucleus.generated.resources.update_later
 import example.nucleus.generated.resources.update_native_migrate_now
+import example.nucleus.generated.resources.update_native_migration_close
+import example.nucleus.generated.resources.update_native_migration_failed_exit_code
+import example.nucleus.generated.resources.update_native_migration_failed_message
+import example.nucleus.generated.resources.update_native_migration_failed_title
 import example.nucleus.generated.resources.update_native_migration_message
+import example.nucleus.generated.resources.update_native_migration_message_linux
+import example.nucleus.generated.resources.update_native_migration_ready_message
+import example.nucleus.generated.resources.update_native_migration_retry
 import example.nucleus.generated.resources.update_native_migration_title
 import example.nucleus.generated.resources.ytm_sync_warning_confirm
 import example.nucleus.generated.resources.ytm_sync_warning_message
@@ -181,8 +188,13 @@ fun UpdateReadyDialog(
                 )
             },
             text = {
+                val message = if (readyStatus.nativeMigration) {
+                    stringResource(Res.string.update_native_migration_ready_message, info.latestVersion)
+                } else {
+                    stringResource(Res.string.update_ready_message, info.latestVersion)
+                }
                 Text(
-                    stringResource(Res.string.update_ready_message, info.latestVersion),
+                    message,
                     color = scheme.onSurfaceVariant
                 )
             },
@@ -230,8 +242,13 @@ fun UpdateNativeMigrationDialog(
                 )
             },
             text = {
+                val message = if (Platform.isLinux) {
+                    stringResource(Res.string.update_native_migration_message_linux, latestVersion)
+                } else {
+                    stringResource(Res.string.update_native_migration_message, latestVersion)
+                }
                 Text(
-                    stringResource(Res.string.update_native_migration_message, latestVersion),
+                    message,
                     color = scheme.onSurfaceVariant,
                 )
             },
@@ -253,6 +270,79 @@ fun UpdateNativeMigrationDialog(
             },
         )
     }
+}
+
+@Composable
+fun NativeMigrationFailureDialog(
+    show: Boolean,
+    version: String?,
+    exitCode: Int?,
+    detail: String?,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (!show) return
+    val scheme = MaterialTheme.colorScheme
+    GlassAlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = scheme.surfaceContainerHigh,
+        titleContentColor = scheme.onSurface,
+        textContentColor = scheme.onSurfaceVariant,
+        tonalElevation = 0.dp,
+        icon = { Icon(Icons.Rounded.SystemUpdate, null) },
+        title = {
+            Text(
+                stringResource(Res.string.update_native_migration_failed_title),
+                color = scheme.onSurface,
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    stringResource(Res.string.update_native_migration_failed_message),
+                    color = scheme.onSurfaceVariant,
+                )
+                if (version != null) {
+                    Text(
+                        version,
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                if (exitCode != null) {
+                    Text(
+                        stringResource(Res.string.update_native_migration_failed_exit_code, exitCode),
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                val snippet = detail?.trim()?.takeLast(600).orEmpty()
+                if (snippet.isNotEmpty()) {
+                    Text(
+                        snippet,
+                        color = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            PButtonText(onClick = onRetry) {
+                Text(
+                    stringResource(Res.string.update_native_migration_retry),
+                    color = scheme.primary,
+                )
+            }
+        },
+        dismissButton = {
+            PButtonText(onClick = onDismiss) {
+                Text(
+                    stringResource(Res.string.update_native_migration_close),
+                    color = scheme.primary,
+                )
+            }
+        },
+    )
 }
 
 @Composable

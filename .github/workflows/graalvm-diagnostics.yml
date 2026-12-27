@@ -8,7 +8,7 @@ name: GraalVM diagnostics (testerApp)
 #   - grabacion JFR local a fichero (-XX:StartFlightRecording)
 #   - NMT (memoria nativa por categoria) via eventos JFR
 # El resultado se publica como artefacto descargable "testerApp"
-# (app-image completo: paltasound.exe + DLLs + sidecars). NO es release:
+# (app-image completo: PaltaSound.exe + DLLs + sidecars). NO es release:
 # lleva monitorizacion compilada y no debe publicarse como instalador.
 
 on:
@@ -93,7 +93,7 @@ jobs:
         run: |
           set -eu
           dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
-          for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
+          for f in PaltaSound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
             test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
           done
           # Skiko va en bin/ en el app-image de Nucleus (no en la raiz).
@@ -112,11 +112,11 @@ jobs:
           Abrir heap.hprof en Eclipse MAT o VisualVM.
 
           Alternativas sin jcmd:
-            paltasound.exe -XX:+DumpHeapAndExit            (solo heap inicial)
-            paltasound.exe -XX:+HeapDumpOnOutOfMemoryError (dump al agotar el heap)
-            paltasound.exe -XX:StartFlightRecording="filename=calibracion.jfr,dumponexit=true"
-            paltasound.exe -XX:+PrintGC
-            paltasound.exe -XX:+PrintFlagsFinal            (imprime flags y sigue arrancando)
+            PaltaSound.exe -XX:+DumpHeapAndExit            (solo heap inicial)
+            PaltaSound.exe -XX:+HeapDumpOnOutOfMemoryError (dump al agotar el heap)
+            PaltaSound.exe -XX:StartFlightRecording="filename=calibracion.jfr,dumponexit=true"
+            PaltaSound.exe -XX:+PrintGC
+            PaltaSound.exe -XX:+PrintFlagsFinal            (imprime flags y sigue arrancando)
           LEEME
           ls -lh "$dir" | head -50
 

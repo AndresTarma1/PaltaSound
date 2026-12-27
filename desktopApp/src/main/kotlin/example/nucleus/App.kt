@@ -774,7 +774,10 @@ fun NucleusApplicationScope.App(
                         val updateStatus by appViewModel.updateStatus.collectAsState()
                         val showInstallPrompt by appViewModel.showInstallPrompt.collectAsState()
                         LaunchedEffect(Unit) {
-                            if (!AotRuntime.isTraining()) appViewModel.checkForUpdates()
+                            if (!AotRuntime.isTraining()) {
+                                appViewModel.checkForNativeMigrationFailure()
+                                appViewModel.checkForUpdates()
+                            }
                         }
 
                         WindowsTaskbarIntegration(
@@ -793,12 +796,25 @@ fun NucleusApplicationScope.App(
                         )
 
                         val showMigrationPrompt by appViewModel.showMigrationPrompt.collectAsState()
+                        val migrationFailure by appViewModel.migrationFailure.collectAsState()
                         UpdateNativeMigrationDialog(
-                            show = showMigrationPrompt,
+                            show = showMigrationPrompt && migrationFailure == null,
                             latestVersion = (updateStatus as? UpdateStatus.ManualOnly)
                                 ?.info?.latestVersion.orEmpty(),
                             onMigrate = { appViewModel.migrateToNative() },
                             onPostpone = { appViewModel.postponeMigration() },
+                        )
+
+                        NativeMigrationFailureDialog(
+                            show = migrationFailure != null,
+                            version = migrationFailure?.version,
+                            exitCode = migrationFailure?.exitCode,
+                            detail = migrationFailure?.detail,
+                            onRetry = {
+                                appViewModel.dismissNativeMigrationFailure()
+                                appViewModel.migrateToNative()
+                            },
+                            onDismiss = { appViewModel.dismissNativeMigrationFailure() },
                         )
 
                         YtmSyncWarningDialog(

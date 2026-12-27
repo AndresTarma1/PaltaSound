@@ -391,6 +391,9 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val DISCORD_EXPIRES_AT = longPreferencesKey("discord_expires_at")
         val DISCORD_DEVICE_VENDOR_ID = stringPreferencesKey("discord_device_vendor_id")
         val DISCORD_CLIENT_UUID = stringPreferencesKey("discord_client_uuid")
+        // Migración JVM -> GraalVM Native Image (0.9.3+).
+        val NATIVE_MIGRATION_DISMISSED_VERSION = stringPreferencesKey("native_migration_dismissed_version")
+        val NATIVE_MIGRATION_ATTEMPTED_VERSION = stringPreferencesKey("native_migration_attempted_version")
     }
 
 
@@ -1501,6 +1504,34 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
                 try { pendingActionsJson.decodeFromString<List<PendingAction>>(it) } catch (_: Exception) { emptyList() }
             } ?: emptyList()
             pref[PreferencesKeys.PENDING_ACTIONS] = pendingActionsJson.encodeToString(current - action)
+        }
+    }
+
+    // --- Migración JVM -> GraalVM Native Image ---
+
+    /** Versión de PaltaSound cuya migración a Native Image el usuario decidió posponer. */
+    val nativeMigrationDismissedVersion: Flow<String?> =
+        dataStore.data.map { it[PreferencesKeys.NATIVE_MIGRATION_DISMISSED_VERSION] }
+
+    suspend fun setNativeMigrationDismissedVersion(version: String?) {
+        dataStore.edit {
+            if (version.isNullOrBlank()) it.remove(PreferencesKeys.NATIVE_MIGRATION_DISMISSED_VERSION)
+            else it[PreferencesKeys.NATIVE_MIGRATION_DISMISSED_VERSION] = version
+        }
+    }
+
+    /**
+     * Versión del instalador nativo que la app JVM estaba intentando instalar justo antes de
+     * cerrarse. Si al volver a arrancar seguimos en JVM, permite avisar de que la migración no
+     * llegó a completarse sin perder de vista que los datos siguen intactos.
+     */
+    val nativeMigrationAttemptedVersion: Flow<String?> =
+        dataStore.data.map { it[PreferencesKeys.NATIVE_MIGRATION_ATTEMPTED_VERSION] }
+
+    suspend fun setNativeMigrationAttemptedVersion(version: String?) {
+        dataStore.edit {
+            if (version.isNullOrBlank()) it.remove(PreferencesKeys.NATIVE_MIGRATION_ATTEMPTED_VERSION)
+            else it[PreferencesKeys.NATIVE_MIGRATION_ATTEMPTED_VERSION] = version
         }
     }
 

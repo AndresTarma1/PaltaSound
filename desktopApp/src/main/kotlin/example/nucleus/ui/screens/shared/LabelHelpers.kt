@@ -267,6 +267,7 @@ fun updateCheckSubtitle(updateStatus: UpdateStatus, checkState: UpdateCheckState
                 stringResource(Res.string.check_updates_downloading)
             }
         }
+        updateStatus is UpdateStatus.Failed -> stringResource(Res.string.update_failed)
         checkState is UpdateCheckState.Checking -> stringResource(Res.string.check_updates_checking)
         checkState is UpdateCheckState.UpToDate -> stringResource(Res.string.check_updates_up_to_date)
         checkState is UpdateCheckState.Failed -> stringResource(Res.string.check_updates_failed)

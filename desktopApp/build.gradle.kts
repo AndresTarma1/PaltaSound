@@ -273,7 +273,12 @@ nucleus.application {
     // runWithNativeAgent.
     graalvm {
         isEnabled = true
-        imageName = "paltasound"
+        // Mismo nombre que el launcher JVM (PaltaSound): la migracion JVM -> nativo
+        // reemplaza el paquete en el mismo sitio (/opt/PaltaSound/PaltaSound en Linux,
+        // PaltaSound.exe en Windows), de modo que el relanzamiento y los accesos
+        // directos/autostart siguen apuntando a una ruta valida. El paquete Debian/RPM
+        // sigue siendo "paltasound" (se normaliza desde el package.json interno).
+        imageName = "PaltaSound"
         // Toolchain fijado para que todos los builds del CI (base y bloques de
         // optimizacion) comparen con la misma version. El log del build registra
         // "[graalvm] GraalVM Community Edition <version> ..." al resolverlo.

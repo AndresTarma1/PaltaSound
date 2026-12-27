@@ -9,27 +9,16 @@ name: Build & Release
 #   https://github.com/AndresTarma1/PaltaSound/releases/download/v<version>/<archivo>
 # así que tag y versión tienen que coincidir exactamente (el job `release` lo valida).
 #
-# Los instaladores se compilan en 2 formas:
-#   - Windows GraalVM nativo (NSIS, CON QuickJS) con packageGraalvmNsis.
-#     graalvm-check.yml validó que el nativo compila y resuelve con el motor incluido
-#     (QuickJS trae sus propios metadatos GraalVM), así que el tag sale con cipher
-#     web completo también en nativo.
-#     Es la variante que se auto-actualiza: latest.yml solo lista a ella.
-#     OJO: ambas variantes generan el MISMO basename (plantilla artifactName
-#     compartida), asi que el JVM se renombra a *-nsis-jvm.exe antes de publicar
-#     (el script aborta si dos contenidos distintos compiten por un nombre). Al ser el
-#     nativo el que entra en el manifest, conserva su nombre y su blockmap original.
-#   - Windows JVM (NSIS, CON runtimes JS) con packageDistributionForCurrentOS.
-#     Se publica como descarga manual: el updater no distingue runtimes (ambos NSIS
-#     resuelven formato "nsis"), asi que un latest.yml con el JVM haria que el nativo
-#     migrase de variante al actualizarse. La app instalada en JVM lo detecta y ofrece
-#     abrir la release.
-#   - Linux GraalVM nativo (.deb/.rpm, CON QuickJS) con packageGraalvmDeb/packageGraalvmRpm.
-#     Es la variante que se auto-actualiza: latest-linux.yml solo lista a ella.
-#     Igual que en Windows, el JVM y el nativo comparten basename; el JVM se renombra
-#     a *-jvm.deb/*-jvm.rpm y se publica como descarga manual.
-#   - Linux JVM (packageDistributionForCurrentOS, CON runtimes JS), como descarga manual.
-#     Ambos nativos se validan antes del tag con graalvm-check.yml (Windows + Linux).
+# Desde 0.9.3 el release solo publica instaladores GraalVM Native Image:
+#   - Windows: NSIS nativo con QuickJS (`packageGraalvmNsis`). latest.yml solo lista
+#     este instalador y es el que se auto-actualiza.
+#   - Linux: .deb y .rpm nativos con QuickJS (`packageGraalvmDeb`/`packageGraalvmRpm`).
+#     latest-linux.yml solo lista estos paquetes.
+# Los instaladores JVM (hasta 0.9.2) quedan en sus releases antiguos para rollback;
+# 0.9.3+ no los compila ni publica. La app JVM que tenga el diálogo de migración
+# descarga el instalador nativo del manifest; los JVM 0.9.2 abren la página del
+# release para descargarlo manualmente. Ambos caminos conservan los datos porque
+# el paquete Linux sigue siendo `paltasound` y la ruta del launcher es la misma.
 
 on:
   push:
@@ -57,22 +46,18 @@ jobs:
             # yt-dlp solo se empaqueta en Windows (en Linux se usa el del sistema).
             needs_yt_dlp: true
             python_cmd: python
-            # JVM con motores JS (descarga manual; ver cabecera).
-            gradle_tasks: ":desktopApp:packageDistributionForCurrentOS"
-            # GraalVM nativo sin motores JS (variante auto-actualizable).
+            # GraalVM nativo: unico instalador publicado desde 0.9.3.
             gradle_tasks_native: ":desktopApp:packageGraalvmNsis"
-            # latest.yml solo lista el NSIS nativo; el JVM se copia como asset suelto.
-            merge_args: "--exclude-manifest nsis-jvm --extra-copy **/nsis/*.exe"
+            merge_args: "--copy"
             rustypipe_url: "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
             rustypipe_bin: "mpv-resources/windows/rustypipe-botguard.exe"
           - os: ubuntu-latest
             dist_name: linux
             needs_yt_dlp: false
             python_cmd: python3
-            gradle_tasks: ":desktopApp:packageDistributionForCurrentOS"
+            # GraalVM nativo: unicos paquetes publicados desde 0.9.3.
             gradle_tasks_native: ":desktopApp:packageGraalvmDeb :desktopApp:packageGraalvmRpm"
-            # latest-linux.yml solo lista a los nativos; el JVM se copia como asset suelto.
-            merge_args: "--exclude-manifest -jvm --exclude-manifest /deb/ --exclude-manifest /rpm/ --extra-copy **/deb/*.deb --extra-copy **/rpm/*.rpm"
+            merge_args: "--copy"
             rustypipe_url: "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-unknown-linux-gnu.tar.xz"
             rustypipe_bin: "mpv-resources/linux/rustypipe-botguard"
     steps:
@@ -154,53 +139,11 @@ jobs:
           ls -lh "${{ matrix.rustypipe_bin }}"
           file "${{ matrix.rustypipe_bin }}" || true
 
-      - name: Build installers (${{ matrix.dist_name }})
-        shell: bash
-        run: |
-          ./gradlew ${{ matrix.gradle_tasks }} --stacktrace
-
       - name: Build GraalVM native installers (${{ matrix.dist_name }})
         if: matrix.gradle_tasks_native != ''
         shell: bash
         run: |
           ./gradlew ${{ matrix.gradle_tasks_native }} --stacktrace
-
-      - name: Rename JVM NSIS to avoid basename collision
-        if: matrix.dist_name == 'windows'
-        shell: bash
-        run: |
-          # El NSIS JVM y el NSIS nativo salen con el MISMO basename (la plantilla
-          # artifactName es compartida: paltasound-<version>-win-x64-nsis.exe). Sin
-          # renombrar, uno pisa al otro en dist/ y el manifest queda con el sha del
-          # otro. Ahora el NATIVO es el que entra en latest.yml (auto-update), asi que
-          # conserva su nombre y su blockmap intactos para la descarga diferencial, y
-          # el JVM —que pasa a ser descarga manual— se sufija -jvm.
-          set -eu
-          for f in desktopApp/build/compose/binaries/main/nsis/*-nsis.exe; do
-            new="${f%-nsis.exe}-nsis-jvm.exe"
-            mv "$f" "$new"
-            # El blockmap accompany al instalador con su mismo nombre + ".blockmap".
-            [ ! -f "$f.blockmap" ] || mv "$f.blockmap" "$new.blockmap"
-          done
-          ls desktopApp/build/compose/binaries/main/nsis/
-
-      - name: Rename JVM Linux installers to avoid basename collision
-        if: matrix.dist_name == 'linux'
-        shell: bash
-        run: |
-          set -eu
-          for f in desktopApp/build/compose/binaries/main/deb/*.deb; do
-            new="${f%.deb}-jvm.deb"
-            mv "$f" "$new"
-          done
-          for f in desktopApp/build/compose/binaries/main/rpm/*.rpm; do
-            new="${f%.rpm}-jvm.rpm"
-            mv "$f" "$new"
-          done
-          ls -la desktopApp/build/compose/binaries/main/deb
-          ls -la desktopApp/build/compose/binaries/main/rpm
-          ls -la desktopApp/build/compose/binaries/main/graalvm-deb 2>/dev/null || true
-          ls -la desktopApp/build/compose/binaries/main/graalvm-rpm 2>/dev/null || true
 
       - name: Verify GraalVM runtime resources
         if: matrix.needs_yt_dlp
@@ -235,7 +178,7 @@ jobs:
           else
             for file in \
               "desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound/rustypipe-botguard" \
-              "desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound/paltasound"; do
+              "desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound/PaltaSound"; do
               if [ ! -f "$file" ]; then
                 echo "::error::GraalVM app-image does not contain $file"
                 exit 1
@@ -252,37 +195,30 @@ jobs:
           # Une los manifests latest*.yml (en Windows solo existe latest.yml para el NSIS;
           # en Linux solo existe latest-linux.yml) y copia a dist/ exactamente los archivos
           # que referencia cada manifest (instaladores + blockmaps), evitando arrastrar
-          # binarios del app-image (launcher .exe, java.exe, yt-dlp empaquetado, ...).
-          # En Windows además se publica el NSIS JVM como descarga manual: fuera del
-          # manifest (es la variante que no se auto-actualiza) pero dentro de dist/.
+          # binarios del app-image (launcher .exe, yt-dlp empaquetado, ...).
+          # Desde 0.9.3 solo se publican instaladores GraalVM nativos; no hay variante JVM
+          # en el release (los JVM 0.9.2 quedan como descarga historica para rollback).
           ${{ matrix.python_cmd }} .github/scripts/merge-update-yml.py desktopApp/build/compose/binaries dist --copy ${{ matrix.merge_args }}
           ls -la dist/
 
-      - name: Verify dual Windows installers
+      - name: Verify Windows installers
         if: matrix.dist_name == 'windows'
         shell: bash
         run: |
           set -eu
-          # Los dos NSIS deben tener nombres distintos o uno pisaria al otro en el release.
           names=$(ls dist/*.exe)
           echo "$names"
-          [ "$(echo "$names" | wc -l)" -eq 2 ] || { echo "::error::se esperaban 2 .exe en dist/"; exit 1; }
-          # latest.yml solo puede referenciar al NATIVO: es la variante que se
-          # auto-actualiza. Si mencionara al JVM, el updater del nativo ofreceria la
-          # variante equivocada.
-          if grep -qi 'nsis-jvm' dist/latest.yml; then
-            echo "::error::latest.yml no debe referenciar el instalador JVM"
+          [ "$(echo "$names" | wc -l)" -eq 1 ] || { echo "::error::se esperaba 1 .exe nativo en dist/"; exit 1; }
+          if ls dist/*jvm* >/dev/null 2>&1; then
+            echo "::error::0.9.3 no debe publicar instaladores JVM"
             exit 1
           fi
-          # El .exe que referencia el manifest tiene que existir en dist/ y no ser el JVM.
-          # (No se busca por nombre: al ser el nativo el que va en el manifest conserva el
-          # basename canonico y no lleva ningun sufijo que lo delate.)
           url=$(grep -m1 '^  - url: ' dist/latest.yml | sed 's/^  - url: //' || true)
           echo "latest.yml -> $url"
           [ -n "$url" ] || { echo "::error::latest.yml sin entrada .exe"; exit 1; }
           [ -f "dist/$url" ] || { echo "::error::latest.yml referencia '$url' pero no esta en dist/"; exit 1; }
           case "$url" in
-            *-nsis-jvm.exe) echo "::error::latest.yml referencia el instalador JVM"; exit 1 ;;
+            *jvm*) echo "::error::latest.yml referencia un instalador JVM"; exit 1 ;;
           esac
 
       - name: Verify Linux installers and dependencies
@@ -291,16 +227,16 @@ jobs:
         run: |
           set -eu
           ls -la dist/
-          [ "$(ls dist/*.deb | wc -l)" -eq 2 ] || {
-            echo "::error::se esperaban 2 .deb en dist/ (nativo + JVM)"
+          [ "$(ls dist/*.deb | wc -l)" -eq 1 ] || {
+            echo "::error::se esperaba 1 .deb nativo en dist/"
             exit 1
           }
-          [ "$(ls dist/*.rpm | wc -l)" -eq 2 ] || {
-            echo "::error::se esperaban 2 .rpm en dist/ (nativo + JVM)"
+          [ "$(ls dist/*.rpm | wc -l)" -eq 1 ] || {
+            echo "::error::se esperaba 1 .rpm nativo en dist/"
             exit 1
           }
-          if grep -q -- '-jvm' dist/latest-linux.yml; then
-            echo "::error::latest-linux.yml no debe referenciar los instaladores JVM"
+          if ls dist/*jvm* >/dev/null 2>&1 || grep -q -- '-jvm' dist/latest-linux.yml; then
+            echo "::error::0.9.3 no debe publicar instaladores JVM"
             exit 1
           fi
           for url in $(grep '^  - url: ' dist/latest-linux.yml | sed 's/^  - url: //'); do
@@ -310,9 +246,20 @@ jobs:
               exit 1
             }
             case "$url" in
-              *-jvm*) echo "::error::latest-linux.yml referencia un instalador JVM"; exit 1 ;;
+              *jvm*) echo "::error::latest-linux.yml referencia un instalador JVM"; exit 1 ;;
             esac
           done
+          # La migracion JVM 0.9.2 -> nativo depende de conservar el nombre de paquete
+          # (paltasound) y el binario/ruta /opt/PaltaSound/PaltaSound.
+          deb=$(ls dist/*.deb | head -n1)
+          [ "$(dpkg-deb -f "$deb" Package)" = "paltasound" ] || {
+            echo "::error::El .deb nativo debe llamarse paltasound"
+            exit 1
+          }
+          dpkg-deb -c "$deb" | grep -Eq ' ./opt/PaltaSound/PaltaSound$' || {
+            echo "::error::El .deb nativo debe instalar /opt/PaltaSound/PaltaSound"
+            exit 1
+          }
           for deb in dist/*.deb; do
             deps=$(dpkg-deb -f "$deb" Depends)
             echo "deb Depends ($deb): $deps"

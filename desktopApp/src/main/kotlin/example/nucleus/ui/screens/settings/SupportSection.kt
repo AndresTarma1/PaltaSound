@@ -15,13 +15,11 @@ import com.alorma.compose.settings.ui.SettingsGroup
 import com.alorma.compose.settings.ui.expressive.SettingsMenuLink
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
-import example.nucleus.platform.NativeDesktop
 import example.nucleus.ui.screens.shared.updateCheckSubtitle
 import example.nucleus.viewmodels.AppViewModel
 import example.nucleus.viewmodels.UpdateCheckState
 import example.nucleus.viewmodels.UpdateStatus
 import org.jetbrains.compose.resources.stringResource
-import java.net.URI
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -64,18 +62,12 @@ fun SupportSettingsGroup() {
                             fallbackContent = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
-                    // Variante nativa GraalVM: el instalador no esta en latest.yml a proposito
-                    // (el selector no distingue runtimes), asi que se abre la pagina de release
-                    // para descarga manual en vez de ofrecer una auto-actualizacion que
-                    // cambiaria de variante.
+                    // Estamos en JVM y el release ya solo publica instalador nativo:
+                    // ofrecer la migración (descarga + instalación) en vez de abrir la release.
                     manualOnly != null -> {
-                        val url = manualOnly.info.releaseUrl
                         PButtonPill(
-                            onClick = {
-                                if (url != null) NativeDesktop.browse(URI(url))
-                            },
-                            text = stringResource(Res.string.btn_open_release),
-                            enabled = url != null,
+                            onClick = { appViewModel.migrateToNative() },
+                            text = stringResource(Res.string.update_native_migrate_now),
                             fallbackContainer = MaterialTheme.colorScheme.secondaryContainer,
                             fallbackContent = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -92,7 +84,7 @@ fun SupportSettingsGroup() {
             },
             onClick = {
                 if (ready) appViewModel.checkForUpdates(manual = true)
-                else if (manualOnly != null) manualOnly.info.releaseUrl?.let { NativeDesktop.browse(URI(it)) }
+                else if (manualOnly != null) appViewModel.migrateToNative()
                 else if (downloading == null && updateCheckState !is UpdateCheckState.Checking)
                     appViewModel.checkForUpdates(manual = true)
             }

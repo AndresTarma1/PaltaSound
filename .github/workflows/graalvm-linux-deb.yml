@@ -103,16 +103,16 @@ jobs:
             echo "::error::El .deb no declara dependencia libmpv2/libmpv1"; exit 1;
           }
           # Contenido esperado: binario nativo, skiko, sidecar botguard ejecutable
-          grep -Eq '/paltasound$' dist-linux/dpkg-contents.txt || { echo "::error::Falta binario paltasound en el .deb"; exit 1; }
+          grep -Eq '/PaltaSound$' dist-linux/dpkg-contents.txt || { echo "::error::Falta binario PaltaSound en el .deb"; exit 1; }
           grep -Eq 'libskiko-linux-.*\.so' dist-linux/dpkg-contents.txt || { echo "::error::Falta libskiko en el .deb"; exit 1; }
           grep -Eq 'rustypipe-botguard' dist-linux/dpkg-contents.txt || { echo "::error::Falta rustypipe-botguard en el .deb"; exit 1; }
           # Extraccion para inspeccionar permisos/tipos sin instalar aun
           rm -rf /tmp/debroot && mkdir -p /tmp/debroot
           dpkg-deb -x "$deb" /tmp/debroot
-          bin=$(find /tmp/debroot -type f -name paltasound -perm -u+x | head -n1)
-          test -n "$bin" || { echo "::error::paltasound no es ejecutable dentro del .deb"; exit 1; }
+          bin=$(find /tmp/debroot -type f -name PaltaSound -perm -u+x | head -n1)
+          test -n "$bin" || { echo "::error::PaltaSound no es ejecutable dentro del .deb"; exit 1; }
           file "$bin" | tee -a dist-linux/dpkg-info.txt
-          file "$bin" | grep -q 'ELF 64-bit' || { echo "::error::paltasound no es ELF 64-bit"; exit 1; }
+          file "$bin" | grep -q 'ELF 64-bit' || { echo "::error::PaltaSound no es ELF 64-bit"; exit 1; }
           guard=$(find /tmp/debroot -type f -name rustypipe-botguard | head -n1)
           test -n "$guard" && test -x "$guard" || { echo "::error::rustypipe-botguard no esta o no es ejecutable"; exit 1; }
 
@@ -132,13 +132,13 @@ jobs:
             echo "::error::El .rpm no declara dependencia mpv-libs/libmpv2"; exit 1;
           }
           # Contenido esperado: binario nativo, skiko y sidecar ejecutables
-          grep -Eq '^-rwxr-xr-x.* /opt/paltasound/paltasound$' dist-linux/rpm-contents.txt || {
-            echo "::error::Falta binario paltasound ejecutable en el .rpm"; exit 1;
+          grep -Eq '^-rwxr-xr-x.* /opt/PaltaSound/PaltaSound$' dist-linux/rpm-contents.txt || {
+            echo "::error::Falta binario PaltaSound ejecutable en el .rpm"; exit 1;
           }
           grep -Eq '/libskiko-linux-.*\.so$' dist-linux/rpm-contents.txt || {
             echo "::error::Falta libskiko en el .rpm"; exit 1;
           }
-          grep -Eq '^-rwxr-xr-x.* /opt/paltasound/rustypipe-botguard$' dist-linux/rpm-contents.txt || {
+          grep -Eq '^-rwxr-xr-x.* /opt/PaltaSound/rustypipe-botguard$' dist-linux/rpm-contents.txt || {
             echo "::error::Falta rustypipe-botguard ejecutable en el .rpm"; exit 1;
           }
 
@@ -152,12 +152,12 @@ jobs:
           echo "Installed package: $pkg"
           dpkg -L "$pkg" | tee dist-linux/installed-files.txt
           BIN=$(dpkg -L "$pkg" | while IFS= read -r f; do
-            if [ -f "$f" ] && [ -x "$f" ] && [ "$(basename "$f")" = "paltasound" ]; then
+            if [ -f "$f" ] && [ -x "$f" ] && [ "$(basename "$f")" = "PaltaSound" ]; then
               echo "$f"; break
             fi
           done)
           if [ -z "$BIN" ]; then
-            BIN=$(find /opt /usr/lib /usr/bin -maxdepth 5 -type f -name paltasound -perm -u+x 2>/dev/null | head -n1)
+            BIN=$(find /opt /usr/lib /usr/bin -maxdepth 5 -type f -name PaltaSound -perm -u+x 2>/dev/null | head -n1)
           fi
           test -n "$BIN" || { echo "::error::No se encontro el binario instalado"; exit 1; }
           echo "BIN=$BIN"
@@ -235,7 +235,7 @@ jobs:
           deb=$(ls dist-linux/*.deb | head -n1)
           pkg=$(dpkg-deb -f "$deb" Package)
           BIN=$(dpkg -L "$pkg" | while IFS= read -r f; do
-            if [ -f "$f" ] && [ -x "$f" ] && [ "$(basename "$f")" = "paltasound" ]; then
+            if [ -f "$f" ] && [ -x "$f" ] && [ "$(basename "$f")" = "PaltaSound" ]; then
               echo "$f"; break
             fi
           done)
@@ -286,25 +286,25 @@ jobs:
           echo "DNF_EXIT=$?"
           rpm -qa | grep -E '^(paltasound|mpv-libs|gtk3|nss|libnotify|at-spi2-core)-' | tee /work/rpm-installed.txt
           useradd -m tester
-          BIN=/opt/paltasound/paltasound
-          test -x "$BIN" || { echo "::error::Falta /opt/paltasound/paltasound"; exit 1; }
+          BIN=/opt/PaltaSound/PaltaSound
+          test -x "$BIN" || { echo "::error::Falta /opt/PaltaSound/PaltaSound"; exit 1; }
           ldd "$BIN" > /work/ldd-rpm.txt 2>&1
           if grep -q 'not found' /work/ldd-rpm.txt; then
             echo "::error::Librerias dinamicas sin resolver en .rpm"
             grep 'not found' /work/ldd-rpm.txt
             exit 1
           fi
-          test -x /opt/paltasound/rustypipe-botguard || { echo "::error::rustypipe-botguard no ejecutable"; exit 1; }
-          test -f /opt/paltasound/lib/libskiko-linux-x64.so || { echo "::error::Falta libskiko en /opt/paltasound/lib"; exit 1; }
+          test -x /opt/PaltaSound/rustypipe-botguard || { echo "::error::rustypipe-botguard no ejecutable"; exit 1; }
+          test -f /opt/PaltaSound/lib/libskiko-linux-x64.so || { echo "::error::Falta libskiko en /opt/PaltaSound/lib"; exit 1; }
           ldconfig -p | grep -Eq 'libmpv\.so' || { echo "::error::libmpv no disponible tras instalar el .rpm"; exit 1; }
-          ldd /opt/paltasound/rustypipe-botguard > /work/ldd-sidecar-rpm.txt 2>&1 || true
+          ldd /opt/PaltaSound/rustypipe-botguard > /work/ldd-sidecar-rpm.txt 2>&1 || true
           if grep -q 'not found' /work/ldd-sidecar-rpm.txt; then
             echo "::error::rustypipe-botguard con librerias sin resolver en .rpm"
             cat /work/ldd-sidecar-rpm.txt
             exit 1
           fi
-          chmod -R a+rX /opt/paltasound
-          runuser -u tester -- /opt/paltasound/rustypipe-botguard --version > /work/rustypipe-rpm.txt 2>&1 || {
+          chmod -R a+rX /opt/PaltaSound
+          runuser -u tester -- /opt/PaltaSound/rustypipe-botguard --version > /work/rustypipe-rpm.txt 2>&1 || {
             echo "::error::rustypipe-botguard --version fallo en el contenedor Fedora"
             cat /work/rustypipe-rpm.txt
             exit 1
@@ -333,7 +333,7 @@ jobs:
           kill -0 "$APP_PID" 2>/dev/null && ALIVE=1
           DISPLAY=:99 xwininfo -root -tree > /work/xwininfo-rpm.txt 2>&1 || true
           kill "$APP_PID" 2>/dev/null || true
-          pkill -u tester -x paltasound 2>/dev/null || true
+          pkill -u tester -x PaltaSound 2>/dev/null || true
           wait "$APP_PID" 2>/dev/null || true
           cp /tmp/paltasound-rpm.out /work/smoke-stdout-rpm.log 2>/dev/null || true
           cp /tmp/paltasound-rpm.err /work/smoke-stderr-rpm.log 2>/dev/null || true
@@ -465,7 +465,7 @@ jobs:
         run: |
           set -eu
           dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
-          for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
+          for f in PaltaSound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
             test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
           done
           test -f "$dir/skiko-windows-x64.dll" || test -f "$dir/bin/skiko-windows-x64.dll" || { echo "::error::Falta skiko-windows-x64.dll en $dir"; exit 1; }
@@ -476,7 +476,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = Join-Path $PWD 'desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound'
-          $exe = Join-Path $dir 'paltasound.exe'
+          $exe = Join-Path $dir 'PaltaSound.exe'
           $tmp = Join-Path $env:RUNNER_TEMP 'palta-selftest-win'
           Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force "$tmp\AppData\Roaming", "$tmp\AppData\Local" | Out-Null

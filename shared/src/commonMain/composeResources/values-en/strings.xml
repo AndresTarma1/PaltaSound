@@ -86,8 +86,15 @@
     <string name="update_ready_title">Update ready</string>
     <string name="update_ready_message">Version %1$s has been downloaded and is ready to install. Install now? The app will close to update.</string>
     <string name="update_native_migration_title">PaltaSound is moving to Native Image</string>
-    <string name="update_native_migration_message">Version %1$s now ships as a GraalVM native image: it starts faster, uses less memory and no longer needs a JVM. Migrating downloads the native installer, which replaces this version; your settings, library and downloads are kept. Migrate now?</string>
+    <string name="update_native_migration_message">Version %1$s now ships as a GraalVM native image: it starts faster, uses less memory and no longer needs a JVM. Migrating downloads the native installer, which replaces this version; the app will close and reopen. Your settings, library and downloads are kept. Migrate now?</string>
+    <string name="update_native_migration_message_linux">Version %1$s now ships as a GraalVM native image: it starts faster, uses less memory and no longer needs a JVM. Migrating downloads the native package, asks for your password to install it and reopens the app; your settings, library and downloads are kept. Migrate now?</string>
+    <string name="update_native_migration_ready_message">The native installer for version %1$s is ready. The app will close, the native version will be installed and the app will reopen; your data is kept. Install now?</string>
     <string name="update_native_migrate_now">Migrate now</string>
+    <string name="update_native_migration_failed_title">Could not complete the migration</string>
+    <string name="update_native_migration_failed_message">The native installer did not finish. You are still on the JVM version and your data is intact.</string>
+    <string name="update_native_migration_failed_exit_code">Exit code: %1$d</string>
+    <string name="update_native_migration_retry">Retry</string>
+    <string name="update_native_migration_close">Close</string>
     <string name="update_install_now">Install now</string>
     <string name="update_install_later">Install later</string>
     <string name="check_updates_downloading">Downloading update…</string>
@@ -293,7 +300,7 @@
     <string name="check_updates_checking">Checking…</string>
     <string name="check_updates_up_to_date">You have the latest version</string>
     <string name="check_updates_failed">Couldn\'t check. Check your connection.</string>
-    <string name="check_updates_manual_only">Version %1$s available · manual install</string>
+    <string name="check_updates_manual_only">Version %1$s available · migrate to Native Image</string>
     <string name="btn_open_release">Open release</string>
     <string name="btn_check">Check</string>
     <string name="report_bug">Report a bug</string>

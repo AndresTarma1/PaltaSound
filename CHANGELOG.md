@@ -4,6 +4,10 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 
 ## [0.9.3] - 2026-12-15
 
+### Migración JVM -> Native Image
+
+- **Si vienes de la variante JVM** (0.9.2 o anterior), esta versión ya solo se publica como imagen nativa de GraalVM. Descarga el instalador nativo de tu sistema (Windows: `paltasound-0.9.3-win-x64-nsis.exe`; Linux: `paltasound-0.9.3-linux-amd64.deb` o `paltasound-0.9.3-linux-x86_64.rpm`) e instálalo encima: reemplaza la instalación JVM y conserva todos tus datos (biblioteca, playlists, ajustes, temas y descargas). En Windows se mantiene `PaltaSound.exe`; en Linux el paquete sigue siendo `paltasound` y el lanzador `/opt/PaltaSound/PaltaSound`. Si el instalador falla o se cancela, la versión JVM sigue funcionando.
+
 ### Añadido
 
 - **Vídeo fullscreen para canciones con vídeo**: en Now Playing aparece un botón de pantalla completa cuando la canción es un vídeo de YouTube. Al pulsarlo entra un overlay de vídeo con transición compartida desde la portada (el mismo sharedBounds de MiniPlayer ↔ Now Playing) y la ventana se coloca en pantalla completa o maximizada según el ajuste (también alternable desde los controles con F o el botón de modo). Busca y reproduce el vídeo con DASH local, SABR o yt-dlp, pausa la música y la reanuda en la posición del vídeo al salir. La barra de controles reutiliza los componentes de la app (PlayerSeekBar, PlayerVolumeVertical, PButtonIcon) con play/pausa, anterior/siguiente, volumen, tiempo y salida; incluye auto-ocultado del chrome y libera libmpv, la textura D3D11, proxies y temporales al cerrar o fallar (retry reinicializa). Se añade el ajuste Reproducción > Now Playing > Vídeo para activar/desactivar el vídeo y elegir el modo de ventana.

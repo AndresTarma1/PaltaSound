@@ -86,8 +86,15 @@
     <string name="update_ready_title">Actualización lista</string>
     <string name="update_ready_message">La versión %1$s se descargó y está lista para instalarse. ¿Instalar ahora? La app se cerrará para actualizar.</string>
     <string name="update_native_migration_title">PaltaSound pasa a Native Image</string>
-    <string name="update_native_migration_message">La versión %1$s se distribuye ahora como imagen nativa de GraalVM: arranca antes, consume menos memoria y ya no necesita JVM. Al migrar se descargará el instalador nativo, que reemplazará esta versión; tus ajustes, biblioteca y descargas se conservan. ¿Migrar ahora?</string>
+    <string name="update_native_migration_message">La versión %1$s se distribuye ahora como imagen nativa de GraalVM: arranca antes, consume menos memoria y ya no necesita JVM. Al migrar se descargará el instalador nativo, que reemplazará esta versión; la app se cerrará y se volverá a abrir. Tus ajustes, biblioteca y descargas se conservan. ¿Migrar ahora?</string>
+    <string name="update_native_migration_message_linux">La versión %1$s se distribuye ahora como imagen nativa de GraalVM: arranca antes, consume menos memoria y ya no necesita JVM. Al migrar se descargará el paquete nativo, se pedirá tu contraseña para instalarlo y la app se reabrirá; tus ajustes, biblioteca y descargas se conservan. ¿Migrar ahora?</string>
+    <string name="update_native_migration_ready_message">El instalador nativo de la versión %1$s está listo. La app se cerrará, se instalará la versión nativa y se volverá a abrir; tus datos se conservan. ¿Instalar ahora?</string>
     <string name="update_native_migrate_now">Migrar ahora</string>
+    <string name="update_native_migration_failed_title">No se pudo completar la migración</string>
+    <string name="update_native_migration_failed_message">El instalador nativo no llegó a completarse. Sigues en la versión JVM y tus datos están intactos.</string>
+    <string name="update_native_migration_failed_exit_code">Código de salida: %1$d</string>
+    <string name="update_native_migration_retry">Reintentar</string>
+    <string name="update_native_migration_close">Cerrar</string>
     <string name="update_install_now">Instalar ahora</string>
     <string name="update_install_later">Instalar luego</string>
     <string name="check_updates_downloading">Descargando actualización…</string>
@@ -304,7 +311,7 @@
     <string name="check_updates_checking">Buscando…</string>
     <string name="check_updates_up_to_date">Ya tienes la última versión</string>
     <string name="check_updates_failed">No se pudo comprobar. Revisa tu conexión.</string>
-    <string name="check_updates_manual_only">Versión %1$s disponible · instalación manual</string>
+    <string name="check_updates_manual_only">Versión %1$s disponible · migrar a Native Image</string>
     <string name="btn_open_release">Abrir release</string>
     <string name="btn_check">Buscar</string>
     <string name="report_bug">Reportar un error</string>

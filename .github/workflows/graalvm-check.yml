@@ -145,11 +145,11 @@ jobs:
           dir="desktopApp/build/compose/binaries/main/graalvm-app/PaltaSound"
           ls -la "$dir" | head -50
           if [ "${{ matrix.dist_name }}" = "windows" ]; then
-            for f in paltasound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
+            for f in PaltaSound.exe libmpv-2.dll yt-dlp.exe rustypipe-botguard.exe; do
               test -f "$dir/$f" || { echo "::error::Falta $f en $dir"; exit 1; }
             done
           else
-            test -x "$dir/paltasound" || { echo "::error::Falta el binario nativo o no es ejecutable"; exit 1; }
+            test -x "$dir/PaltaSound" || { echo "::error::Falta el binario nativo o no es ejecutable"; exit 1; }
             test -f "$dir/rustypipe-botguard" || { echo "::error::Falta rustypipe-botguard junto al binario"; exit 1; }
             ls -la "$dir/lib" | head -30
             ls "$dir"/lib/libskiko-linux-*.so >/dev/null || { echo "::error::Falta libskiko-linux-*.so en lib/"; exit 1; }

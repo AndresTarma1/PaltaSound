@@ -92,7 +92,7 @@ val appModule = module {
     single<DownloadService> { DownloadService(get(), get()) }
     single<QueueManager> { QueueManager() }
     single { CanvasRepository() }
-    single<AppViewModel> { AppViewModel() }
+    single<AppViewModel> { AppViewModel(get()) }
     // Temas como archivos JSON (carpeta themes/ con hot-reload): watcher vivo
     // desde el arranque para que editar el archivo aplique sin reiniciar.
     single(createdAtStart = true) { ThemeFilesService(get()) }

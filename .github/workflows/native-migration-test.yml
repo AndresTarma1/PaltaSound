@@ -1,0 +1,463 @@
+name: JVM -> Native migration test
+
+# Prueba de extremo a extremo de la migración JVM -> GraalVM Native Image:
+#  - Linux: instala el .deb/.rpm JVM de v0.9.2 (última release JVM), siembra datos
+#    de usuario y actualiza encima con el .deb/.rpm nativo de este commit.
+#  - Windows: instala el NSIS JVM de v0.9.2, siembra datos de usuario y actualiza
+#    encima con el NSIS nativo de este commit.
+# No publica nada. Se lanza manualmente (workflow_dispatch) o antes de un tag.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-migration-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Migrate JVM 0.9.2 -> Native (Linux deb/rpm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Linux prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential zlib1g-dev patchelf xvfb rpm fakeroot libarchive-tools \
+            x11-utils libdbus-1-dev libglib2.0-dev libx11-dev libgtk-3-dev \
+            libgl1 libegl1 libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y libmpv2 || sudo apt-get install -y libmpv1
+          if ! pgrep -x Xvfb >/dev/null 2>&1; then
+            Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
+          fi
+
+      - name: Download latest yt-dlp (Linux host)
+        shell: bash
+        run: |
+          set -eux
+          sudo curl -fL -o /usr/local/bin/yt-dlp "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"
+          sudo chmod +x /usr/local/bin/yt-dlp
+          yt-dlp --version
+
+      - name: Download rustypipe-botguard (Linux)
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/linux
+          rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
+          curl -fL -o /tmp/rustypipe.tar.xz "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-unknown-linux-gnu.tar.xz"
+          tar -xf /tmp/rustypipe.tar.xz -C /tmp/rustypipe
+          find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} mpv-resources/linux/rustypipe-botguard \;
+          chmod +x mpv-resources/linux/rustypipe-botguard
+          ls -lh mpv-resources/linux/rustypipe-botguard
+
+      - name: Build GraalVM native packages
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :desktopApp:packageGraalvmDeb :desktopApp:packageGraalvmRpm --stacktrace
+
+      - name: Download legacy JVM 0.9.2 packages
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p legacy-jvm
+          curl -fL --retry 3 -o legacy-jvm/paltasound-0.9.2-linux-amd64.deb \
+            "https://github.com/AndresTarma1/PaltaSound/releases/download/v0.9.2/paltasound-0.9.2-linux-amd64.deb"
+          curl -fL --retry 3 -o legacy-jvm/paltasound-0.9.2-linux-x86_64.rpm \
+            "https://github.com/AndresTarma1/PaltaSound/releases/download/v0.9.2/paltasound-0.9.2-linux-x86_64.rpm"
+          ls -lh legacy-jvm
+
+      - name: Verify update manifest has only native Linux packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf migration-dist
+          python3 .github/scripts/merge-update-yml.py desktopApp/build/compose/binaries migration-dist --copy
+          cat migration-dist/latest-linux.yml
+          if ls migration-dist/*jvm* >/dev/null 2>&1 || grep -q -- '-jvm' migration-dist/latest-linux.yml; then
+            echo "::error::El manifiesto Linux no debe incluir instaladores JVM"
+            exit 1
+          fi
+          grep -q '^  - url: .*\.deb$' migration-dist/latest-linux.yml
+          grep -q '^  - url: .*\.rpm$' migration-dist/latest-linux.yml
+
+      - name: Test .deb migration keeps data and launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p migration-reports
+          native_deb=$(ls desktopApp/build/compose/binaries/main/graalvm-deb/*.deb | head -n1)
+          test -f "$native_deb"
+          native_version=$(dpkg-deb -f "$native_deb" Version)
+          echo "Native deb: $native_deb ($native_version)"
+
+          # 1) Instalar la última versión JVM publicada (0.9.2).
+          sudo apt-get install -y "$(realpath legacy-jvm/paltasound-0.9.2-linux-amd64.deb)"
+          test "$(dpkg-query -W -f='${Version}' paltasound)" = "0.9.2"
+          test -x /opt/PaltaSound/PaltaSound
+          grep -q 'bin/PaltaSound' /opt/PaltaSound/PaltaSound
+          test -f /usr/share/applications/PaltaSound.desktop
+          grep -q '^Exec=/opt/PaltaSound/PaltaSound %U' /usr/share/applications/PaltaSound.desktop
+
+          # 2) Sembrar datos de usuario (persistentes y descargas).
+          E2E_HOME=$(mktemp -d)
+          DATA_ROOT="$E2E_HOME/.local/share/PaltaSound"
+          CACHE_ROOT="$E2E_HOME/.cache/PaltaSound"
+          mkdir -p "$DATA_ROOT/db" "$DATA_ROOT/themes" "$DATA_ROOT/exports" "$CACHE_ROOT/cache/songs"
+          printf 'legacy-db-marker\n' > "$DATA_ROOT/db/legacy-marker.txt"
+          printf 'legacy-theme\n' > "$DATA_ROOT/themes/migration.theme"
+          printf 'legacy-song-bytes\n' > "$CACHE_ROOT/cache/songs/legacy-song.m4a"
+          SENTINELS="$PWD/migration-reports/deb-sentinels.sha256"
+          (cd "$E2E_HOME" && find . -type f -print0 | sort -z | xargs -0 sha256sum > "$SENTINELS")
+          cat "$SENTINELS" | tee migration-reports/deb-sentinels.visible.txt
+
+          # 3) Instalar el .deb nativo encima (mismo paquete paltasound).
+          sudo dpkg -i "$(realpath "$native_deb")"
+          test "$(dpkg-query -W -f='${Version}' paltasound)" = "$native_version"
+          test -x /opt/PaltaSound/PaltaSound
+          file /opt/PaltaSound/PaltaSound | grep -q 'ELF 64-bit'
+          test ! -e /opt/PaltaSound/bin/PaltaSound
+          test ! -d /opt/PaltaSound/lib/runtime
+          test -f /usr/share/applications/PaltaSound.desktop
+          grep -q '^Exec=/opt/PaltaSound/PaltaSound %U' /usr/share/applications/PaltaSound.desktop
+
+          # 4) Datos intactos byte a byte.
+          (cd "$E2E_HOME" && sha256sum -c "$SENTINELS")
+
+          # 5) Smoke test del binario nativo instalado con un HOME limpio.
+          SMOKE_HOME=$(mktemp -d)
+          set +e
+          timeout 90 xvfb-run -a -s "-screen 0 1280x800x24 -ac +extension GLX +render -noreset" bash -c '
+            set -uo pipefail
+            export HOME="'"$SMOKE_HOME"'" LIBGL_ALWAYS_SOFTWARE=1
+            cd /opt/PaltaSound
+            /opt/PaltaSound/PaltaSound > /tmp/migrated-deb.out 2> /tmp/migrated-deb.err &
+            APP_PID=$!
+            WINDOW=0
+            for i in $(seq 1 45); do
+              if ! kill -0 "$APP_PID" 2>/dev/null; then break; fi
+              if command -v xwininfo >/dev/null 2>&1 && xwininfo -root -tree 2>/dev/null | grep -qi PaltaSound; then
+                WINDOW=1
+                break
+              fi
+              sleep 1
+            done
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+            test "$WINDOW" -eq 1
+          '
+          SMOKE_EXIT=$?
+          set -e
+          cp /tmp/migrated-deb.out migration-reports/deb-smoke-stdout.log 2>/dev/null || true
+          cp /tmp/migrated-deb.err migration-reports/deb-smoke-stderr.log 2>/dev/null || true
+          if [ "$SMOKE_EXIT" -ne 0 ]; then
+            echo "::error::La app nativa instalada no arrancó tras la migración (exit=$SMOKE_EXIT)"
+            tail -80 migration-reports/deb-smoke-stderr.log 2>/dev/null || true
+            exit 1
+          fi
+          echo "DEB_MIGRATION_OK version=$native_version" | tee migration-reports/deb-result.txt
+
+      - name: Test .rpm migration in Fedora 42
+        shell: bash
+        run: |
+          set -euo pipefail
+          native_rpm=$(ls desktopApp/build/compose/binaries/main/graalvm-rpm/*.rpm | head -n1)
+          test -f "$native_rpm"
+          native_version=$(rpm -qp --qf '%{VERSION}' "$native_rpm")
+          rm -rf migration-rpm && mkdir -p migration-rpm/legacy migration-rpm/native
+          cp legacy-jvm/paltasound-0.9.2-linux-x86_64.rpm migration-rpm/legacy/
+          cp "$native_rpm" migration-rpm/native/
+          cat > migration-rpm/test.sh <<'EOF_RPM'
+          #!/bin/bash
+          set -euo pipefail
+          NATIVE_VERSION="$1"
+          dnf install -y /work/legacy/paltasound-0.9.2-linux-x86_64.rpm > /work/dnf-legacy.log 2>&1
+          test "$(rpm -q --qf '%{VERSION}' paltasound)" = "0.9.2"
+          test -x /opt/PaltaSound/PaltaSound
+          grep -q 'bin/PaltaSound' /opt/PaltaSound/PaltaSound
+          test -f /usr/share/applications/PaltaSound.desktop
+          DATA_ROOT=/root/.local/share/PaltaSound
+          CACHE_ROOT=/root/.cache/PaltaSound
+          mkdir -p "$DATA_ROOT/db" "$DATA_ROOT/themes" "$CACHE_ROOT/cache/songs"
+          printf 'legacy-db-marker\n' > "$DATA_ROOT/db/legacy-marker.txt"
+          printf 'legacy-theme\n' > "$DATA_ROOT/themes/migration.theme"
+          printf 'legacy-song-bytes\n' > "$CACHE_ROOT/cache/songs/legacy-song.m4a"
+          (cd /root && find .local/share/PaltaSound .cache/PaltaSound -type f -print0 | sort -z | xargs -0 sha256sum > /work/rpm-sentinels.sha256)
+          rpm -U /work/native/paltasound-*.rpm > /work/rpm-upgrade.log 2>&1
+          test "$(rpm -q --qf '%{VERSION}' paltasound)" = "$NATIVE_VERSION"
+          test -x /opt/PaltaSound/PaltaSound
+          file /opt/PaltaSound/PaltaSound | grep -q 'ELF 64-bit'
+          test ! -e /opt/PaltaSound/bin/PaltaSound
+          test ! -d /opt/PaltaSound/lib/runtime
+          test -f /usr/share/applications/PaltaSound.desktop
+          grep -q '^Exec=/opt/PaltaSound/PaltaSound %U' /usr/share/applications/PaltaSound.desktop
+          (cd /root && sha256sum -c /work/rpm-sentinels.sha256)
+          echo "RPM_MIGRATION_OK version=$NATIVE_VERSION"
+          EOF_RPM
+          chmod -R a+rwX migration-rpm
+          mkdir -p migration-reports
+          docker run --rm -v "$PWD/migration-rpm:/work" fedora:42 bash /work/test.sh "$native_version" | tee migration-reports/rpm-result.txt
+
+      - name: Upload Linux migration reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-reports-linux
+          path: migration-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  windows:
+    name: Migrate JVM 0.9.2 -> Native (Windows NSIS)
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout (con Git LFS para libmpv-2.dll)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify libmpv LFS asset
+        shell: pwsh
+        run: |
+          $file = "mpv-resources/windows/libmpv-2.dll"
+          if (!(Test-Path -LiteralPath $file)) { throw "Missing $file after checkout" }
+          $size = (Get-Item -LiteralPath $file).Length
+          if ($size -lt 100000000) { throw "$file is only $size bytes; Git LFS pointer was not materialized" }
+          Write-Host ("{0}: {1} bytes" -f $file, $size)
+
+      - name: Download latest yt-dlp
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/windows
+          curl -fL -o mpv-resources/windows/yt-dlp.exe "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+          ls -lh mpv-resources/windows/yt-dlp.exe
+
+      - name: Download rustypipe-botguard
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p mpv-resources/windows
+          rm -rf /tmp/rustypipe && mkdir -p /tmp/rustypipe
+          curl -fL -o /tmp/rustypipe.zip "https://codeberg.org/ThetaDev/rustypipe-botguard/releases/download/v0.1.2/rustypipe-botguard-v0.1.2-x86_64-pc-windows-msvc.zip"
+          python -m zipfile -e /tmp/rustypipe.zip /tmp/rustypipe
+          find /tmp/rustypipe -name "rustypipe-botguard*" -type f -exec cp {} mpv-resources/windows/rustypipe-botguard.exe \;
+          ls -lh mpv-resources/windows/rustypipe-botguard.exe
+
+      - name: Build GraalVM native NSIS installer
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :desktopApp:packageGraalvmNsis --stacktrace
+
+      - name: Download legacy JVM 0.9.2 installer
+        shell: bash
+        run: |
+          set -eux
+          mkdir -p migration-artifacts
+          curl -fL --retry 3 -o migration-artifacts/paltasound-0.9.2-win-x64-nsis-jvm.exe \
+            "https://github.com/AndresTarma1/PaltaSound/releases/download/v0.9.2/paltasound-0.9.2-win-x64-nsis-jvm.exe"
+          ls -lh migration-artifacts
+
+      - name: Verify update manifest has only native Windows installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf migration-dist
+          python .github/scripts/merge-update-yml.py desktopApp/build/compose/binaries migration-dist --copy
+          cat migration-dist/latest.yml
+          if ls migration-dist/*jvm* >/dev/null 2>&1 || grep -qi 'jvm' migration-dist/latest.yml; then
+            echo "::error::latest.yml no debe incluir el instalador JVM"
+            exit 1
+          fi
+
+      - name: Test Windows migration keeps data and installs native launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path migration-reports | Out-Null
+
+          $nativeExe = (Get-ChildItem 'desktopApp/build/compose/binaries/main/graalvm-nsis/*.exe' | Select-Object -First 1).FullName
+          if (-not $nativeExe) { throw 'No se genero el NSIS nativo' }
+          $legacyExe = (Resolve-Path 'migration-artifacts/paltasound-0.9.2-win-x64-nsis-jvm.exe').Path
+          Write-Host "Legacy JVM installer: $legacyExe"
+          Write-Host "Native installer:      $nativeExe"
+
+          $gradle = Get-Content -Raw 'desktopApp/build.gradle.kts'
+          if ($gradle -notmatch 'packageVersion\s*=\s*"([^"]+)"') { throw 'No se pudo leer packageVersion' }
+          $expectedVersion = $Matches[1]
+          Write-Host "Expected native version: $expectedVersion"
+
+          function Get-PalSoundUninstallEntries {
+            $roots = @(
+              'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+            )
+            $entries = @()
+            foreach ($root in $roots) {
+              $entries += Get-ItemProperty $root -ErrorAction SilentlyContinue |
+                Where-Object { $_.DisplayName -eq 'PaltaSound' }
+            }
+            return $entries
+          }
+
+          # 1) Instalar la última versión JVM publicada (0.9.2).
+          $p = Start-Process -FilePath $legacyExe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Instalador JVM fallo (exit=$($p.ExitCode))" }
+          Start-Sleep -Seconds 3
+          $legacyEntries = @(Get-PalSoundUninstallEntries)
+          if ($legacyEntries.Count -ne 1) { throw "Se esperaba 1 entrada de desinstalacion JVM, hay $($legacyEntries.Count)" }
+          $legacyEntry = $legacyEntries[0]
+          $installDir = if ($legacyEntry.InstallLocation) { $legacyEntry.InstallLocation.Trim('"') } else { Join-Path $env:ProgramFiles 'PaltaSound' }
+          Write-Host "Install dir tras JVM: $installDir"
+          if (-not (Test-Path (Join-Path $installDir 'PaltaSound.exe'))) { throw "Falta PaltaSound.exe en $installDir" }
+          if (-not (Test-Path (Join-Path $installDir 'versions'))) { throw "La instalacion JVM 0.9.2 no tiene layout versionado en $installDir" }
+
+          # 2) Sembrar datos de usuario (persistentes y descargas).
+          $roaming = Join-Path $env:APPDATA 'Tarma\PaltaSound'
+          $local = Join-Path $env:LOCALAPPDATA 'Tarma\PaltaSound'
+          New-Item -ItemType Directory -Force -Path (Join-Path $roaming 'db'), (Join-Path $roaming 'themes'), (Join-Path $roaming 'exports'), (Join-Path $local 'cache\songs'), (Join-Path $local 'logs') | Out-Null
+          $seedFiles = @{
+            (Join-Path $roaming 'db\legacy-marker.txt') = 'legacy-db-marker'
+            (Join-Path $roaming 'themes\migration.theme') = 'legacy-theme'
+            (Join-Path $local 'cache\songs\legacy-song.m4a') = 'legacy-song-bytes'
+          }
+          $before = @{}
+          foreach ($path in $seedFiles.Keys) {
+            Set-Content -Path $path -Value $seedFiles[$path] -Encoding UTF8
+            $before[$path] = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash
+          }
+
+          # 3) Instalar el NSIS nativo encima (misma appId / productName / packageName).
+          $p2 = Start-Process -FilePath $nativeExe -ArgumentList '/S' -Wait -PassThru
+          if ($p2.ExitCode -ne 0) { throw "Instalador nativo fallo (exit=$($p2.ExitCode))" }
+          Start-Sleep -Seconds 3
+
+          # 4) Verificar instalación nativa, sin restos JVM y una sola entrada de desinstalación.
+          $entries = @(Get-PalSoundUninstallEntries)
+          if ($entries.Count -ne 1) { throw "Se esperaba 1 entrada de desinstalacion de PaltaSound, hay $($entries.Count)" }
+          $entry = $entries[0]
+          $nativeDir = if ($entry.InstallLocation) { $entry.InstallLocation.Trim('"') } else { $installDir }
+          Write-Host "Install dir tras nativo: $nativeDir"
+          $nativeLauncher = Join-Path $nativeDir 'PaltaSound.exe'
+          if (-not (Test-Path $nativeLauncher)) { throw "Falta PaltaSound.exe tras migrar en $nativeDir" }
+          if (Test-Path (Join-Path $nativeDir 'versions')) { throw "Quedaron restos del layout JVM (versions) en $nativeDir" }
+          if (Test-Path (Join-Path $nativeDir 'lib\runtime')) { throw "Quedaron restos del runtime JVM en $nativeDir" }
+          $java = Get-ChildItem -Path $nativeDir -Recurse -Filter 'java.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -ne $java) { throw "Quedo java.exe en la instalacion nativa: $($java.FullName)" }
+          if (-not (Test-Path (Join-Path $nativeDir 'libmpv-2.dll'))) { throw 'Falta libmpv-2.dll en la instalacion nativa' }
+          if (-not (Test-Path (Join-Path $nativeDir 'rustypipe-botguard.exe'))) { throw 'Falta rustypipe-botguard.exe en la instalacion nativa' }
+          if ($entry.DisplayVersion -ne $expectedVersion) { throw "DisplayVersion inesperada: '$($entry.DisplayVersion)' (esperada '$expectedVersion')" }
+
+          # 5) Datos intactos byte a byte.
+          foreach ($path in $before.Keys) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "Se perdio el archivo de datos: $path" }
+            $after = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash
+            if ($after -ne $before[$path]) { throw "Cambio el contenido de $path" }
+          }
+          "WINDOWS_MIGRATION_OK version=$expectedVersion dir=$nativeDir" | Set-Content migration-reports/windows-result.txt
+          Write-Host 'Windows migration OK: instalador nativo, ruta de launcher y datos verificados'
+
+      - name: Run installed native self-test (Windows)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $entries = @()
+          foreach ($root in @(
+            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )) {
+            $entries += Get-ItemProperty $root -ErrorAction SilentlyContinue |
+              Where-Object { $_.DisplayName -eq 'PaltaSound' }
+          }
+          $entry = $entries | Select-Object -First 1
+          $dir = if ($entry.InstallLocation) { $entry.InstallLocation.Trim('"') } else { Join-Path $env:ProgramFiles 'PaltaSound' }
+          $exe = Join-Path $dir 'PaltaSound.exe'
+          if (-not (Test-Path -LiteralPath $exe)) { throw "No se encontro el ejecutable nativo en $exe" }
+
+          $tmp = Join-Path $env:RUNNER_TEMP 'palta-migration-selftest-win'
+          Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force "$tmp\AppData\Roaming", "$tmp\AppData\Local" | Out-Null
+          $report = Join-Path $tmp 'selftest-report-win.txt'
+          $out = Join-Path $tmp 'selftest-stdout-win.log'
+          $err = Join-Path $tmp 'selftest-stderr-win.log'
+          $oldAppData = $env:APPDATA
+          $oldLocal = $env:LOCALAPPDATA
+          $code = $null
+          try {
+            $env:APPDATA = "$tmp\AppData\Roaming"
+            $env:LOCALAPPDATA = "$tmp\AppData\Local"
+            $env:PALTASOUND_SELF_TEST = '1'
+            $env:PALTASOUND_SELF_TEST_REPORT = $report
+            $env:PALTASOUND_SELF_TEST_VIDEO_ID = 'dQw4w9WgXcQ'
+            Push-Location $dir
+            try {
+              $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+              if (-not $p.WaitForExit(360000)) {
+                try { $p.Kill() } catch {}
+                throw 'Selftest timeout (360s)'
+              }
+              $p.Refresh()
+              $code = $p.ExitCode
+            } finally {
+              Pop-Location
+            }
+          } finally {
+            if ($null -ne $oldAppData) { $env:APPDATA = $oldAppData }
+            if ($null -ne $oldLocal) { $env:LOCALAPPDATA = $oldLocal }
+            Remove-Item Env:PALTASOUND_SELF_TEST -ErrorAction SilentlyContinue
+            Remove-Item Env:PALTASOUND_SELF_TEST_REPORT -ErrorAction SilentlyContinue
+            Remove-Item Env:PALTASOUND_SELF_TEST_VIDEO_ID -ErrorAction SilentlyContinue
+          }
+          Write-Host "SELFTEST_EXIT_WIN=$code"
+          if (Test-Path $report) { Get-Content $report | ForEach-Object { Write-Host $_ } }
+          if ($code -ne 0) {
+            if (Test-Path $err) { Write-Host '--- stderr tail ---'; Get-Content $err | Select-Object -Last 120 | ForEach-Object { Write-Host $_ } }
+            throw "Self-test del binario nativo migrado fallo (exit=$code)"
+          }
+          if (-not (Test-Path $report)) { throw 'Self-test Windows sin reporte' }
+          if (-not (Select-String -Path $report -Pattern 'SELFTEST_RESULT failed=0' -Quiet)) {
+            throw 'Self-test Windows con fallos en el reporte'
+          }
+          Write-Host 'Self-test del binario nativo migrado OK'
+
+      - name: Upload Windows migration reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-reports-windows
+          path: migration-reports/
+          if-no-files-found: warn
+          retention-days: 14
