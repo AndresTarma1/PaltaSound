@@ -256,7 +256,10 @@ jobs:
             echo "::error::El .deb nativo debe llamarse paltasound"
             exit 1
           }
-          dpkg-deb -c "$deb" | grep -Eq ' ./opt/PaltaSound/PaltaSound$' || {
+          # Sin tuberia directa a grep -q: con pipefail, grep cierra el pipe al
+          # encontrar la linea y dpkg-deb/tar falla con SIGPIPE aunque coincida.
+          dpkg-deb -c "$deb" > /tmp/paltasound-deb-contents.txt
+          grep -Eq ' ./opt/PaltaSound/PaltaSound$' /tmp/paltasound-deb-contents.txt || {
             echo "::error::El .deb nativo debe instalar /opt/PaltaSound/PaltaSound"
             exit 1
           }
