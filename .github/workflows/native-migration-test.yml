@@ -42,7 +42,9 @@ jobs:
           sudo apt-get install -y \
             build-essential zlib1g-dev patchelf xvfb rpm fakeroot libarchive-tools \
             x11-utils libdbus-1-dev libglib2.0-dev libx11-dev libgtk-3-dev \
-            libgl1 libegl1 libgl1-mesa-dri libglx-mesa0
+            libgl1 libegl1 libgl1-mesa-dri libglx-mesa0 \
+            libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils \
+            libatspi2.0-0 libuuid1 libsecret-1-0
           sudo apt-get install -y libmpv2 || sudo apt-get install -y libmpv1
           if ! pgrep -x Xvfb >/dev/null 2>&1; then
             Xvfb :99 -screen 0 1280x1024x24 >/tmp/xvfb.log 2>&1 &
@@ -190,7 +192,11 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           NATIVE_VERSION="$1"
-          dnf install -y /work/legacy/paltasound-0.9.2-linux-x86_64.rpm > /work/dnf-legacy.log 2>&1
+          # 0.9.2 no declaraba las dependencias base de escritorio (se corrigio en 0.9.3);
+          # el entorno de escritorio real ya las tiene, el contenedor Fedora minimo no.
+          dnf install -y /work/legacy/paltasound-0.9.2-linux-x86_64.rpm \
+            gtk3 libnotify nss libXScrnSaver xdg-utils at-spi2-core libXtst libuuid \
+            > /work/dnf-legacy.log 2>&1
           test "$(rpm -q --qf '%{VERSION}' paltasound)" = "0.9.2"
           test -x /opt/PaltaSound/PaltaSound
           grep -q 'bin/PaltaSound' /opt/PaltaSound/PaltaSound
@@ -327,9 +333,25 @@ jobs:
             $entries = @()
             foreach ($root in $roots) {
               $entries += Get-ItemProperty $root -ErrorAction SilentlyContinue |
-                Where-Object { $_.DisplayName -eq 'PaltaSound' }
+                Where-Object { $_.DisplayName -match '^PaltaSound(\s|$)' }
             }
             return $entries
+          }
+
+          function Get-PalSoundInstallDir {
+            param($Entry, $FallbackDir)
+            if ($Entry.InstallLocation) { return $Entry.InstallLocation.Trim('"') }
+            if ($Entry.DisplayIcon) {
+              $icon = $Entry.DisplayIcon.Trim()
+              if ($icon -match '^"([^"]+)"') { return Split-Path -Parent $Matches[1] }
+              $icon = ($icon -replace ',\s*-?\d+$', '').Trim('"')
+              if (Test-Path -LiteralPath $icon) { return Split-Path -Parent $icon }
+            }
+            if ($Entry.UninstallString) {
+              $u = $Entry.UninstallString.Trim()
+              if ($u -match '^"([^"]+)"') { return Split-Path -Parent $Matches[1] }
+            }
+            return $FallbackDir
           }
 
           # 1) Instalar la última versión JVM publicada (0.9.2).
@@ -337,9 +359,10 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Instalador JVM fallo (exit=$($p.ExitCode))" }
           Start-Sleep -Seconds 3
           $legacyEntries = @(Get-PalSoundUninstallEntries)
+          foreach ($e in $legacyEntries) { Write-Host "Uninstall JVM: DisplayName='$($e.DisplayName)' Version='$($e.DisplayVersion)' DisplayIcon='$($e.DisplayIcon)' Uninstall='$($e.UninstallString)'" }
           if ($legacyEntries.Count -ne 1) { throw "Se esperaba 1 entrada de desinstalacion JVM, hay $($legacyEntries.Count)" }
           $legacyEntry = $legacyEntries[0]
-          $installDir = if ($legacyEntry.InstallLocation) { $legacyEntry.InstallLocation.Trim('"') } else { Join-Path $env:ProgramFiles 'PaltaSound' }
+          $installDir = Get-PalSoundInstallDir $legacyEntry (Join-Path $env:ProgramFiles 'PaltaSound')
           Write-Host "Install dir tras JVM: $installDir"
           if (-not (Test-Path (Join-Path $installDir 'PaltaSound.exe'))) { throw "Falta PaltaSound.exe en $installDir" }
           if (-not (Test-Path (Join-Path $installDir 'versions'))) { throw "La instalacion JVM 0.9.2 no tiene layout versionado en $installDir" }
@@ -366,9 +389,10 @@ jobs:
 
           # 4) Verificar instalación nativa, sin restos JVM y una sola entrada de desinstalación.
           $entries = @(Get-PalSoundUninstallEntries)
+          foreach ($e in $entries) { Write-Host "Uninstall nativo: DisplayName='$($e.DisplayName)' Version='$($e.DisplayVersion)' DisplayIcon='$($e.DisplayIcon)' Uninstall='$($e.UninstallString)'" }
           if ($entries.Count -ne 1) { throw "Se esperaba 1 entrada de desinstalacion de PaltaSound, hay $($entries.Count)" }
           $entry = $entries[0]
-          $nativeDir = if ($entry.InstallLocation) { $entry.InstallLocation.Trim('"') } else { $installDir }
+          $nativeDir = Get-PalSoundInstallDir $entry $installDir
           Write-Host "Install dir tras nativo: $nativeDir"
           $nativeLauncher = Join-Path $nativeDir 'PaltaSound.exe'
           if (-not (Test-Path $nativeLauncher)) { throw "Falta PaltaSound.exe tras migrar en $nativeDir" }
@@ -400,12 +424,29 @@ jobs:
             'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
           )) {
             $entries += Get-ItemProperty $root -ErrorAction SilentlyContinue |
-              Where-Object { $_.DisplayName -eq 'PaltaSound' }
+              Where-Object { $_.DisplayName -match '^PaltaSound(\s|$)' }
           }
           $entry = $entries | Select-Object -First 1
-          $dir = if ($entry.InstallLocation) { $entry.InstallLocation.Trim('"') } else { Join-Path $env:ProgramFiles 'PaltaSound' }
+          if ($entry.DisplayIcon) {
+            $icon = $entry.DisplayIcon.Trim()
+            if ($icon -match '^"([^"]+)"') { $dir = Split-Path -Parent $Matches[1] }
+            else {
+              $icon = ($icon -replace ',\s*-?\d+$', '').Trim('"')
+              $dir = Split-Path -Parent $icon
+            }
+          } elseif ($entry.InstallLocation) {
+            $dir = $entry.InstallLocation.Trim('"')
+          } else {
+            $dir = Join-Path $env:ProgramFiles 'PaltaSound'
+          }
           $exe = Join-Path $dir 'PaltaSound.exe'
           if (-not (Test-Path -LiteralPath $exe)) { throw "No se encontro el ejecutable nativo en $exe" }
+          # El instalador silencioso puede haber dejado la app abierta; cerrarla antes del self-test
+          # para que no choque con el candado de instancia unica.
+          Get-Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.Path -and $_.Path.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase)
+          } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
 
           $tmp = Join-Path $env:RUNNER_TEMP 'palta-migration-selftest-win'
           Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
