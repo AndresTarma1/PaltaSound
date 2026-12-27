@@ -64,6 +64,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import example.nucleus.ui.components.BoxForContainerContextMenuItem
 import example.nucleus.ui.components.dialogs.ConfirmDestructiveActionDialog
@@ -281,6 +282,10 @@ internal fun SongListItem(
     val compact = LocalUiDensity.current == UiDensity.COMPACT
     val thumbSize = mediaListThumbnailSize()
     val albumIndexWidth = if (compact) 32.dp else 36.dp
+    val thumbDecodePx = maxOf(
+        128,
+        (with(LocalDensity.current) { thumbSize.toPx() } * 1.15f).toInt(),
+    )
     var showContextMenu by remember { mutableStateOf(false) }
 
     MediaListRow(
@@ -363,6 +368,7 @@ internal fun SongListItem(
                                 modifier = Modifier.matchParentSize(),
                                 contentScale = ContentScale.Crop,
                                 isLowRes = true,
+                                coilSizeOverride = thumbDecodePx,
                                 shape = thumbShape,
                                 placeholderType = PlaceholderType.SONG,
                                 iconSize = 24.dp,

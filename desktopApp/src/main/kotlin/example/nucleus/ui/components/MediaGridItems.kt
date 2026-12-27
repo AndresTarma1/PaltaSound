@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +99,14 @@ internal fun MediaGridCard(
     val cardWidth = cardHeight * aspectRatio
     val contentPadding = if (compact) 7.dp else 10.dp
     val isArtist = placeholderType == PlaceholderType.ARTIST
+    // El tamaño de decodificación debe ir en píxeles reales (dp × densidad),
+    // no en un valor fijo: en pantallas con escalado 125-200 % un bitmap de
+    // 192 px se estira y se ve borroso. Se mantiene 384 px como suelo para no
+    // perder calidad respecto al comportamiento anterior en pantallas 1x.
+    val coverDecodePx = maxOf(
+        384,
+        (with(LocalDensity.current) { maxOf(cardWidth, cardHeight).toPx() } * 1.15f).toInt(),
+    )
 
     // Fuente propia para la pulsación: las tarjetas de rejilla tienen feedback de
     // hover/press de escritorio (escala suave) además del scrim.
@@ -155,7 +164,7 @@ internal fun MediaGridCard(
                         iconSize = if (isArtist) 56.dp else 40.dp,
                         contentScale = ContentScale.Crop,
                         alignment = if (isArtist) Alignment.TopCenter else Alignment.Center,
-                        coilSizeOverride = 192,
+                        coilSizeOverride = coverDecodePx,
                     )
 
                     Box(
