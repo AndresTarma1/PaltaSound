@@ -142,6 +142,10 @@ jobs:
       - name: Build GraalVM native installers (${{ matrix.dist_name }})
         if: matrix.gradle_tasks_native != ''
         shell: bash
+        env:
+          # Sin token, la resolucion del toolchain GraalVM en un runner limpio
+          # agota el limite anonimo de la API de GitHub (60/h) y falla con 403.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./gradlew ${{ matrix.gradle_tasks_native }} --stacktrace
 
