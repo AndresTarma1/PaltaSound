@@ -195,7 +195,7 @@ jobs:
           # 0.9.2 no declaraba las dependencias base de escritorio (se corrigio en 0.9.3);
           # el entorno de escritorio real ya las tiene, el contenedor Fedora minimo no.
           dnf install -y /work/legacy/paltasound-0.9.2-linux-x86_64.rpm \
-            gtk3 libnotify nss libXScrnSaver xdg-utils at-spi2-core libXtst libuuid \
+            gtk3 libnotify nss libXScrnSaver xdg-utils at-spi2-core libXtst libuuid file \
             > /work/dnf-legacy.log 2>&1
           test "$(rpm -q --qf '%{VERSION}' paltasound)" = "0.9.2"
           test -x /opt/PaltaSound/PaltaSound
