@@ -197,15 +197,10 @@ fun SongGridItem(
     YouTubeGridItem(
         item = item,
         onClick = onClick,
-        imageShape = MaterialTheme.shapes.small,
-        alignment = Alignment.Start,
-        titleAlign = TextAlign.Start,
-        placeholderType = PlaceholderType.SONG,
         centerPlayVisible = true,
-        onClickSubtitle = { showModalSheet = true },
         contextMenuEnabled = true,
         onContextMenuAction = { showMenu = true },
-        subtitle = item.artists.firstOrNull()?.name.orEmpty(),
+        onClickSubtitle = { showModalSheet = true },
         modifier = modifier,
         overlayContent = {
             SongContextMenuPopup(
@@ -243,21 +238,16 @@ fun AlbumGridItem(
     YouTubeGridItem(
         item = item,
         onClick = onClick,
-        imageShape = MaterialTheme.shapes.small,
-        alignment = Alignment.Start,
-        titleAlign = TextAlign.Start,
-        placeholderType = PlaceholderType.ALBUM,
         centerPlayVisible = false,
         contextMenuEnabled = true,
         onContextMenuAction = { showMenu = true },
         quickPlay = CornerQuickPlayConfig(
-            size = 42.dp,
+            size = 40.dp,
             iconSize = 20.dp,
             onClick = {
                 onPlay(item)
             }
         ),
-        subtitle = item.artists?.firstOrNull()?.name ?: stringResource(Res.string.item_album),
         modifier = modifier,
         overlayContent = {
             CollectionContextMenuPopup(
@@ -293,21 +283,16 @@ fun PlaylistGridItem(
     YouTubeGridItem(
         item = item,
         onClick = onClick,
-        imageShape = MaterialTheme.shapes.small,
-        alignment = Alignment.Start,
-        titleAlign = TextAlign.Start,
-        placeholderType = PlaceholderType.PLAYLIST,
         centerPlayVisible = false,
         contextMenuEnabled = true,
         onContextMenuAction = { showMenu = true },
         quickPlay = CornerQuickPlayConfig(
-            size = 42.dp,
+            size = 40.dp,
             iconSize = 20.dp,
             onClick = {
                 onPlay(item)
             }
         ),
-        subtitle = item.author?.name ?: stringResource(Res.string.item_list),
         modifier = modifier,
         overlayContent = {
             CollectionContextMenuPopup(
@@ -339,14 +324,11 @@ fun ArtistGridItem(
     YouTubeGridItem(
         item = item,
         onClick = onClick,
-        imageShape = circleAwareShape(),
-        alignment = Alignment.CenterHorizontally,
-        titleAlign = TextAlign.Center,
-        placeholderType = PlaceholderType.ARTIST,
         centerPlayVisible = false,
         contextMenuEnabled = false,
-        subtitle = stringResource(Res.string.item_artist),
-        modifier = modifier
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        titleAlign = TextAlign.Center,
     )
 }
 
@@ -362,14 +344,9 @@ fun PodcastGridItem(
     YouTubeGridItem(
         item = item,
         onClick = onClick,
-        imageShape = MaterialTheme.shapes.small,
-        alignment = Alignment.Start,
-        titleAlign = TextAlign.Start,
-        placeholderType = PlaceholderType.PLAYLIST,
         centerPlayVisible = false,
         contextMenuEnabled = true,
         onContextMenuAction = { showMenu = true },
-        subtitle = item.author?.name ?: item.episodeCountText ?: stringResource(Res.string.item_podcast),
         modifier = modifier,
         overlayContent = {
             CollectionContextMenuPopup(

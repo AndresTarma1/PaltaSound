@@ -1,5 +1,4 @@
 package example.nucleus.ui.screens.library.tabs
-import example.nucleus.ui.themes.AppShapes
 
 import androidx.compose.foundation.layout.Arrangement
 import example.nucleus.generated.resources.Res
@@ -14,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
@@ -25,7 +23,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
@@ -90,7 +87,6 @@ fun PlaylistsTab(
         val subtitle: String,
         val thumbnailUrl: String?,
         val placeholderType: PlaceholderType,
-        val shape: Shape,
         val onClick: () -> Unit,
         val onPlay: (() -> Unit)? = null,
         val onShuffle: (() -> Unit)? = null,
@@ -100,7 +96,6 @@ fun PlaylistsTab(
         val onExport: (() -> Unit)? = null,
     )
 
-    val entryShape = AppShapes.medium
 
     val mergedPlaylists = remember(
         playlists,
@@ -125,7 +120,6 @@ fun PlaylistsTab(
                         subtitle = playlist.songCountText ?: playlist.author?.name ?: playlistLabel,
                         thumbnailUrl = playlist.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
-                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.Playlist(playlist.id)) },
                         onPlay = {
                             onQuickPlayPlaylist(playlist.id, playlist.playEndpoint, playlist.title) {
@@ -160,7 +154,6 @@ fun PlaylistsTab(
                             subtitle = playlist.songCountText ?: playlist.author?.name ?: playlistLabel,
                             thumbnailUrl = playlist.thumbnail,
                             placeholderType = PlaceholderType.PLAYLIST,
-                            shape = entryShape,
                             onClick = { onNavigate(ScreenConfig.Playlist(playlist.id)) },
                             onPlay = {
                                 onQuickPlayPlaylist(playlist.id, playlist.playEndpoint, playlist.title) {
@@ -188,7 +181,6 @@ fun PlaylistsTab(
                         subtitle = String.format(nSongsTemplate, downloadedCount),
                         thumbnailUrl = downloadedSongs.firstOrNull()?.thumbnail,
                         placeholderType = PlaceholderType.DOWNLOADS,
-                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.Playlist("LOCAL_DOWNLOADS")) },
                         onPlay = {
                             if (downloadedSongs.isNotEmpty()) {
@@ -219,7 +211,6 @@ fun PlaylistsTab(
                         subtitle = String.format(nSongsTemplate, playlistInfo.downloadedSongCount),
                         thumbnailUrl = playlistInfo.thumbnail,
                         placeholderType = PlaceholderType.PLAYLIST,
-                        shape = entryShape,
                         onClick = { onNavigate(ScreenConfig.Playlist(playlistInfo.playlistId)) },
                         onPlay = {
                             onQuickPlayPlaylist(playlistInfo.playlistId, null, playlistInfo.playlistName) {
@@ -328,7 +319,6 @@ fun PlaylistsTab(
                             subtitle = entry.subtitle,
                             thumbnailUrl = entry.thumbnailUrl,
                             placeholderType = entry.placeholderType,
-                            shape = entry.shape,
                             onClick = entry.onClick,
                             onPlay = entry.onPlay,
                             onShuffle = entry.onShuffle,
