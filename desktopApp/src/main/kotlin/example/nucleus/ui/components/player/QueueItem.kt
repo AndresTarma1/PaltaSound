@@ -53,6 +53,7 @@ import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.components.player.LiveBadge
 import example.nucleus.ui.components.images.MusicPlayerImage
@@ -103,6 +104,7 @@ fun QueueItem(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     positionNumber: Int? = null,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
 ) {
     val downloadViewModel = LocalDownloadViewModel.current
     val downloadState by rememberSongDownloadState(song.id, downloadViewModel)
@@ -360,6 +362,8 @@ fun QueueItem(
             expanded = showMenu,
             onDismiss = { showMenu = false },
             song = song.toSongItem(),
+            onGoToArtist = onNavigate?.let { nav -> { id: String -> nav(ScreenConfig.Artist(id)) } },
+            onGoToAlbum = onNavigate?.let { nav -> { id: String -> nav(ScreenConfig.collection(id)) } },
         )
     }
 }

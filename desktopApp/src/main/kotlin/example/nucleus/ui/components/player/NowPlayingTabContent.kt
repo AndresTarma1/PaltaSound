@@ -62,11 +62,16 @@ internal fun NowPlayingTabContent(
             NowPlayingTab.QUEUE -> NowPlayingQueuePanel(
                 state = state,
                 modifier = Modifier.fillMaxSize(),
+                onNavigate = onNavigate,
             )
             NowPlayingTab.INFO -> if (showInfoTab) {
                 SongInfoPanel(state = state, modifier = Modifier.fillMaxSize())
             } else {
-                NowPlayingQueuePanel(state = state, modifier = Modifier.fillMaxSize())
+                NowPlayingQueuePanel(
+                    state = state,
+                    modifier = Modifier.fillMaxSize(),
+                    onNavigate = onNavigate,
+                )
             }
         }
     }

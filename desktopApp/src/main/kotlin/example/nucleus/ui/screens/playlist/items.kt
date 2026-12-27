@@ -306,7 +306,6 @@ internal fun SongListItem(
                     state = downloadState,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(6.dp))
             }
             if (song.explicit) {
                 Icon(
@@ -315,7 +314,6 @@ internal fun SongListItem(
                     modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 )
-                Spacer(Modifier.width(6.dp))
             }
         },
         leadingContent = { isHovered ->

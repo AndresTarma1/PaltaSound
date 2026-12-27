@@ -424,6 +424,7 @@ private fun PlaylistSongList(
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
         actions.onMoveSong?.invoke(from.key.toString(), to.key.toString())
     }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -452,6 +453,9 @@ private fun PlaylistSongList(
                         var wasDragging by remember { mutableStateOf(false) }
                         LaunchedEffect(isDragging) {
                             if (wasDragging && !isDragging) {
+                                // El press del handle enfoca la fila vía clickable;
+                                // al soltar devolvemos el foco para no dejar su fondo.
+                                focusManager.clearFocus()
                                 actions.onReorderFinished?.invoke()
                             }
                             wasDragging = isDragging
@@ -477,7 +481,9 @@ private fun PlaylistSongList(
                             },
                             isLocalPlaylist = actions.isLocalPlaylist,
                             onRemoveFromPlaylist = actions.onRemoveSongFromPlaylist,
-                            dragHandleModifier = Modifier.draggableHandle(),
+                            dragHandleModifier = Modifier.draggableHandle(
+                                onDragStarted = { focusManager.clearFocus() },
+                            ),
                             onFocusChange = { rowFocused = it },
                             modifier = if (isDragging) {
                                 Modifier.background(

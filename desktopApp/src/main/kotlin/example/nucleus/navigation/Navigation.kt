@@ -761,6 +761,7 @@ fun NavigationDesktop(
                                                                 .width(queueWidth)
                                                                 .clip(contentShape),
                                                             containerColor = Color.Transparent,
+                                                            onNavigate = { rootComponent.navigateTo(it) },
                                                         )
                                                     }
                                                 }
@@ -812,6 +813,7 @@ fun NavigationDesktop(
                                                                 )
                                                                 .clip(contentShape),
                                                             containerColor = Color.Transparent,
+                                                            onNavigate = { rootComponent.navigateTo(it) },
                                                         )
                                                     }
                                                 }

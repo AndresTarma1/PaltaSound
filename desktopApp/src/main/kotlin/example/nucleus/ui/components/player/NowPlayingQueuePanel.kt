@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
 import example.nucleus.utils.*
 import example.nucleus.viewmodels.PlayerUiState
@@ -26,6 +27,7 @@ import org.koin.compose.koinInject
 fun NowPlayingQueuePanel(
     state: PlayerUiState,
     modifier: Modifier = Modifier,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
 ) {
     val playerViewModel = LocalPlayerViewModel.current
     val preferencesRepo = LocalUserPreferences.current
@@ -67,6 +69,7 @@ fun NowPlayingQueuePanel(
             onReorder = { orderedKeys -> playerViewModel.reorderQueueByKeys(orderedKeys) },
             onPlayAt = { index -> playerViewModel.playAtIndex(index) },
             onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
+            onNavigate = onNavigate,
             modifier = Modifier.weight(1f),
             listStartPadding = 4.dp,
         )
