@@ -2,7 +2,7 @@
 
 Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [0.9.3] - 2026-12-15
+## [0.9.3] - 2026-12-27
 
 ### Migración JVM -> Native Image
 
@@ -10,6 +10,9 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 
 ### Añadido
 
+- **Temas como archivos JSON, creador integrado y variantes**: Ajustes > Apariencia incorpora una galería de temas `.theme` con recarga en caliente al editar el archivo y validación tolerante a BOM (rechaza esquemas más nuevos). Incluye creador de temas con vista previa en vivo, edición inline de tokens de color con resaltado de los componentes afectados, overrides expertos por token y variantes de color por archivo. Los archivos de tema solo modifican la sección de color: no cambian rail, MiniPlayer, barra de progreso, tipografía, movimiento ni Liquid Glass.
+- **MiniPlayer con título y artistas clicables**: el título abre el álbum (si existe) y cada artista abre su página, con subrayado solo al pasar sobre texto navegable; los textos sin destino no muestran cursor ni acción.
+- **Nombre de la app configurable en la barra de título**: nuevo interruptor en Sistema > Aplicación > Ventana para mostrar u ocultar «PaltaSound» junto a los controles de navegación, persistente entre arranques.
 - **Vídeo fullscreen para canciones con vídeo**: en Now Playing aparece un botón de pantalla completa cuando la canción es un vídeo de YouTube. Al pulsarlo entra un overlay de vídeo con transición compartida desde la portada (el mismo sharedBounds de MiniPlayer ↔ Now Playing) y la ventana se coloca en pantalla completa o maximizada según el ajuste (también alternable desde los controles con F o el botón de modo). Busca y reproduce el vídeo con DASH local, SABR o yt-dlp, pausa la música y la reanuda en la posición del vídeo al salir. La barra de controles reutiliza los componentes de la app (PlayerSeekBar, PlayerVolumeVertical, PButtonIcon) con play/pausa, anterior/siguiente, volumen, tiempo y salida; incluye auto-ocultado del chrome y libera libmpv, la textura D3D11, proxies y temporales al cerrar o fallar (retry reinicializa). Se añade el ajuste Reproducción > Now Playing > Vídeo para activar/desactivar el vídeo y elegir el modo de ventana.
 - **Resolución de vídeo robusta para canciones**: el vídeo fullscreen usa ahora la misma cadena de clientes/PoToken/cookies que la reproducción de audio (VISIONOS + clientes alternativos con sesión) antes de recurrir a DASH local, SABR o yt-dlp. Si el vídeo exacto de la canción no está disponible en esos clientes, busca otro vídeo de la misma canción en YouTube por título/artista y prueba candidatos ordenados por coincidencia y duración. Incluye smoke test opt-in (`PALTA_SONG_VIDEO_SMOKE_VIDEO_ID`).
 - **Reproductor de vídeo Expressive, calidad y búsqueda sin pausa**: mientras se busca/resuelve el vídeo la música sigue sonando y solo se pausa al arrancar el vídeo, sincronizando la posición con el audio. Los controles se rediseñan en clave Material 3 Expressive sobre un degradado transparente (seek bar con burbuja, play pill, transporte, volumen compartido, tiempo y selector de calidad), con auto-ocultado de chrome/cursor al dejar de mover el mouse y `LoadingIndicator` de Material 3. Nuevo ajuste y menú en el reproductor para la calidad máxima de vídeo (Automática hasta 1080p, 1080p, 720p, 480p, 360p, 240p y 144p), aplicado también a cambios en caliente conservando posición y estado de pausa.
@@ -27,8 +30,17 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 - **Sincronización del vídeo integrado con Now Playing y salida en pausa**: mientras el vídeo de la portada está activo, la barra de progreso, los tiempos, lo cacheado, play/pausa, anterior/siguiente, las letras sincronizadas, el ecualizador de la cola y la animación del fondo siguen al vídeo en vez de a la música pausada. Al cerrar un vídeo que estaba en pausa, la canción queda en pausa en la posición del vídeo (antes se reanudaba sola); si estaba reproduciendo, se reanuda sincronizada.
 - **Versión 0.9.3**.
 
+### Cambiado
+
+- **Apariencia renovada con vistas previas**: selector de paletas y estilos con tarjetas de vista previa, scroll horizontal para paletas y esquinas, y fuente de color curada; se consolidan superficies sólidas y se pule el tono/espaciado de las tarjetas de elección visual.
+- **Componentes de medios unificados**: las rejillas y listas de Home, Búsqueda, Biblioteca, Álbum, Playlist, cola y estadísticas comparten ahora `MediaGridCard` y `MediaListRow`, con presentación canónica de `YTItem`, portadas decodificadas según la densidad de pantalla (más nítidas), foco limpiado tras clic/arrastre y layouts de Biblioteca unificados en grid/lista.
+- **Cola**: el menú contextual de canciones añade ir al artista/álbum y se elimina el espaciado duplicado de la insignia.
+
 ### Corregido
 
+- **Sugerencias de búsqueda**: el parser acepta tanto `searchSuggestionsSectionRenderer` como las respuestas alternativas `sectionListRenderer`/`musicShelfRenderer` de YouTube, corrigiendo sugerencias intermitentemente vacías; la búsqueda en vivo de la barra de título usa debounce de 650 ms.
+- **Aleatorio de álbumes**: al pulsar reproducir aleatoriamente desde un álbum, la primera pista y el orden de la cola coinciden con el estado barajado desde el inicio (antes `mpv` arrancaba la pista original y la cola cambiaba después).
+- **Borde de Canvas en temas claros**: el degradado de borde de Now Playing usa el tono oscuro de la carátula mediante `rememberArtworkColors` para evitar halos claros sobre superficies oscuras.
 - **Auto-ocultado de los controles de vídeo**: el overlay ignora los eventos de movimiento sintéticos que Windows reenvía al cambiar el cursor (`WM_SETCURSOR`), que reiniciaban el temporizador en bucle; ahora el chrome y el cursor se ocultan tras ~2,5 s sin movimiento real y vuelven con cualquier desplazamiento del ratón o clic.
 - **Canciones con vídeo detectadas al reproducir directamente**: se restaura `musicVideoType` en los mapeos que lo perdían (inicio/Home, Biblioteca, canciones guardadas, descargas, álbumes y playlists locales) y se persiste/curricula la bandera `isVideo` en `Song` y `SavedSong` (migración aditiva con backfill). Al reproducir una canción de vídeo directamente en Now Playing ya aparece el botón de vídeo sin tener que pasar por radio; además, si el tipo faltaba en la pista actual, la cola de radio lo enriquece al llegar.
 - **Inset lateral del rail**: las listas de canciones de Álbum y Playlist en layout ancho ya no consumen dos veces el padding del rail (`AlbumSongList`/`PlaylistSongList` lo sumaban otra vez dentro de un `Row` que ya lo aplicaba). También se corrige la cabecera de carga de Library (Álbumes/Artistas/Playlists) y la barra superior de Estadísticas para respetar el inset del rail cuando está superpuesto.
@@ -40,8 +52,10 @@ Todas las versiones de PaltaSound. Formato basado en [Keep a Changelog](https://
 
 ### Compilación
 
-- **GraalVM nativo en Linux**: se habilitan `packageGraalvmDeb` y `packageGraalvmRpm`; los instaladores nativos `.deb`/`.rpm` pasan a ser la variante principal del release (`latest-linux.yml`) y el paquete JVM se publica como descarga manual `*-jvm.deb`/`*-jvm.rpm`. Se añade el sidecar `rustypipe-botguard` ejecutable y el postinst cubre también el layout nativo.
-- **Check GraalVM Windows + Linux**: `graalvm-check.yml` valida con `createGraalvmNativeDistributable` ambos sistemas (metadata, librerías GUI/Skiko, RPATH y layout) sin generar release.
+- **Release solo Native Image desde 0.9.3**: se publican únicamente el NSIS nativo de Windows (QuickJS incluido) y los paquetes `.deb`/`.rpm` nativos de Linux; `latest.yml` y `latest-linux.yml` solo referencian esos instaladores. Los JVM de 0.9.2 permanecen en su release histórica para rollback.
+- **Migración JVM -> Native Image**: se iguala la identidad del binario nativo con la JVM (`PaltaSound.exe`; paquete Linux `paltasound`, ruta `/opt/PaltaSound/PaltaSound` y `PaltaSound.desktop`) para que el instalador nativo reemplace al JVM sin tocar los datos. La app JVM compilada desde este código ofrece migración con aviso específico por plataforma, descarga e instalación, posposición persistente, ruta clásica de actualización en Windows y detección de fallos con reintento; los JVM 0.9.2 abren la página del release, que indica cómo instalar el nativo encima conservando biblioteca, playlists, ajustes, temas y descargas.
+- **GraalVM nativo en Linux**: se habilitan `packageGraalvmDeb` y `packageGraalvmRpm`; se añade el sidecar `rustypipe-botguard` ejecutable y el postinst cubre también el layout nativo.
+- **Check GraalVM Windows + Linux**: `graalvm-check.yml` valida con `createGraalvmNativeDistributable` ambos sistemas (metadata, librerías GUI/Skiko, RPATH y layout) sin generar release. Un workflow E2E (`native-migration-test.yml`) instala los JVM 0.9.2 y actualiza con los nativos actuales en Windows, Ubuntu `.deb` y Fedora `.rpm`, verificando datos, launcher, manifiestos y self-test.
 - **GraalVM maxHeapSize**: reducido de `320m` a `126m` para el binario nativo, tras medir con `-XX:+PrintGC` un pico de ~90 MiB antes de GC y ~53 MiB de vivos.
 - **Versión 0.9.3**.
 
