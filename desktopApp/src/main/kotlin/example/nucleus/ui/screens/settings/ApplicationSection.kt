@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.alorma.compose.settings.ui.SettingsGroup
@@ -32,11 +33,11 @@ fun ApplicationSettingsGroup() {
     val taskbarWidgetEnabled by viewModel.taskbarWidgetEnabled.collectAsState()
     val discordRpcEnabled by viewModel.discordRpcEnabled.collectAsState()
     val titleBarCenter by viewModel.titleBarCenter.collectAsState()
+    val showAppNameInTitleBar by viewModel.showAppNameInTitleBar.collectAsState()
     val discordStatus by discordRpc.status.collectAsState()
     val discordReplyError by discordRpc.lastReplyError.collectAsState()
     // El widget vive en la taskbar de Windows: en Linux la fila no se muestra.
     val showTaskbarWidget = example.nucleus.platform.Platform.isWindows
-    val itemCount = if (showTaskbarWidget) 8 else 7
 
     var showTitleBarDropdown by remember { mutableStateOf(false) }
     SettingsGroup(
@@ -54,15 +55,24 @@ fun ApplicationSettingsGroup() {
             currentValue = titleBarCenter.displayName(),
             expanded = showTitleBarDropdown,
             onExpandedChange = { showTitleBarDropdown = it },
-            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            segmentedShape = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             options = TitleBarCenterContent.entries.map { it to it.displayName() },
             isSelected = { it == titleBarCenter },
             onSelect = { viewModel.setTitleBarCenter(it); showTitleBarDropdown = false },
         )
         SettingsSwitch(
+            icon = { Icon(Icons.Rounded.TextFields, null) },
+            title = { Text(stringResource(Res.string.show_app_name_in_title_bar)) },
+            subtitle = { Text(stringResource(Res.string.show_app_name_in_title_bar_subtitle)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            colors = colors,
+            state = showAppNameInTitleBar,
+            onCheckedChange = { viewModel.setShowAppNameInTitleBar(it) }
+        )
+        SettingsSwitch(
             icon = { Icon(Icons.Rounded.NotificationsActive, null) },
             title = { Text(stringResource(Res.string.minimize_to_tray)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             colors = colors,
             state = minimizeToTray,
             onCheckedChange = { viewModel.setMinimizeToTray(it) }
@@ -76,7 +86,7 @@ fun ApplicationSettingsGroup() {
                     else stringResource(Res.string.trim_memory_requires_tray)
                 )
             },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
             colors = colors,
             state = trimMemoryOnTray,
             enabled = minimizeToTray,

@@ -592,6 +592,7 @@ fun NucleusApplicationScope.App(
             userPreferences.navigationRailTranslucent,
             userPreferences.appMode,
             userPreferences.titleBarCenter,
+            userPreferences.showAppNameInTitleBar,
             userPreferences.sidePanelLast,
             userPreferences.sidePanelOpen,
         ).forEach { it.first() }
@@ -607,6 +608,8 @@ fun NucleusApplicationScope.App(
             val searchViewModel: SearchViewModel = koinInject()
             val titleBarCenter by remember { userPreferences.titleBarCenter }
                 .collectAsState(TitleBarCenterContent.NOW_PLAYING)
+            val showAppNameInTitleBar by remember(userPreferences) { userPreferences.showAppNameInTitleBar }
+                .collectAsState(true)
             val songsOnly by remember { userPreferences.hideVideoSongs }.collectAsState(false)
             var showSearchDialog by remember { mutableStateOf(false) }
             var titleBarMenuExpanded by remember { mutableStateOf(false) }
@@ -886,6 +889,7 @@ fun NucleusApplicationScope.App(
                                     DesktopTitleBar(
                                         currentSong = currentSong?.title
                                             ?.takeIf { appMode == AppMode.MUSIC },
+                                        showAppName = showAppNameInTitleBar,
                                         centerContent = if (isOnNowPlaying) {
                                             TitleBarCenterContent.NOW_PLAYING
                                         } else {

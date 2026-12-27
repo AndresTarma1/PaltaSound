@@ -41,6 +41,13 @@ class ApplicationSettingsViewModel(
         viewModelScope.launch { preferencesRepository.setTitleBarCenter(value) }
     }
 
+    val showAppNameInTitleBar: StateFlow<Boolean> = preferencesRepository.showAppNameInTitleBar
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    fun setShowAppNameInTitleBar(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setShowAppNameInTitleBar(enabled) }
+    }
+
     val discordRpcEnabled: StateFlow<Boolean> = preferencesRepository.discordRpcEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 

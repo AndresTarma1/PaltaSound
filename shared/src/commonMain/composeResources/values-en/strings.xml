@@ -943,6 +943,8 @@
     <string name="title_bar_center">Title bar center</string>
     <string name="title_bar_center_now_playing">Current song</string>
     <string name="title_bar_center_search">Search</string>
+    <string name="show_app_name_in_title_bar">Show app name in title bar</string>
+    <string name="show_app_name_in_title_bar_subtitle">Shows “PaltaSound” next to the navigation controls; turn it off for a cleaner title bar.</string>
     <string name="title_bar_search_placeholder">Search songs, artists, albums…</string>
     <string name="title_bar_search_hint">Type to search</string>
     <string name="title_bar_search_suggestions">Suggestions</string>

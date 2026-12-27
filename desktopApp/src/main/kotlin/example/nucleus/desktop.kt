@@ -161,6 +161,7 @@ fun TitleBarScope.DesktopTitleBar(
     // En Now Playing la barra superior queda desacoplada del shell: solo el
     // titulo de la cancion; los controles de ventana los dibuja Nucleus.
     minimal: Boolean = false,
+    showAppName: Boolean = true,
 ) {
     if (!minimal) {
     Row(
@@ -186,12 +187,14 @@ fun TitleBarScope.DesktopTitleBar(
             enabled = true,
             onClick = onRefresh,
         )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringResource(Res.string.app_name),
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        if (showAppName) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(Res.string.app_name),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
     }
 

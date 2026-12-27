@@ -321,6 +321,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val PENDING_ACTIONS = stringPreferencesKey("pending_sync_actions")
         val SEEK_BAR_STYLE = stringPreferencesKey("seek_bar_style")
         val TITLE_BAR_CENTER = stringPreferencesKey("title_bar_center")
+        val SHOW_APP_NAME_IN_TITLE_BAR = booleanPreferencesKey("show_app_name_in_title_bar")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val APP_BACKGROUND = stringPreferencesKey("app_background_style")
 
@@ -1187,6 +1188,14 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setTitleBarCenter(value: TitleBarCenterContent) {
         dataStore.edit { it[PreferencesKeys.TITLE_BAR_CENTER] = value.name }
+    }
+
+    /** Mostrar el nombre de la app junto a los controles de navegación de la barra de título. */
+    val showAppNameInTitleBar: Flow<Boolean> =
+        dataStore.data.map { it[PreferencesKeys.SHOW_APP_NAME_IN_TITLE_BAR] ?: true }
+
+    suspend fun setShowAppNameInTitleBar(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SHOW_APP_NAME_IN_TITLE_BAR] = enabled }
     }
 
     val seekBarStyle: Flow<SeekBarStyle> = dataStore.data.map { pref ->

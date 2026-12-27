@@ -38,6 +38,23 @@ class NativeMigrationPreferencesTest {
     }
 
     @Test
+    fun titleBarAppNamePreferenceDefaultsToVisibleAndPersists() = runBlocking {
+        val file = Files.createTempFile("paltasound-titlebar-name", ".preferences_pb").toFile()
+        try {
+            val store = createDataStore { file.absolutePath }
+            val repo = UserPreferencesRepository(store)
+
+            assertTrue(repo.showAppNameInTitleBar.first())
+            repo.setShowAppNameInTitleBar(false)
+            assertEquals(false, repo.showAppNameInTitleBar.first())
+            repo.setShowAppNameInTitleBar(true)
+            assertTrue(repo.showAppNameInTitleBar.first())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun dataPathsKeepTheSameIdentityForJvmAndNative() {
         // La migración JVM -> Native Image no mueve datos: ambos binarios deben seguir
         // resolviendo exactamente la misma carpeta de aplicación.

@@ -949,6 +949,8 @@
     <string name="title_bar_center">Centro de la barra de título</string>
     <string name="title_bar_center_now_playing">Canción actual</string>
     <string name="title_bar_center_search">Buscar</string>
+    <string name="show_app_name_in_title_bar">Mostrar nombre de la app en la barra de título</string>
+    <string name="show_app_name_in_title_bar_subtitle">Muestra «PaltaSound» junto a los controles de navegación; desactívalo para dejar la barra más limpia.</string>
     <string name="title_bar_search_placeholder">Buscar canciones, artistas, álbumes…</string>
     <string name="title_bar_search_hint">Escribe para buscar</string>
     <string name="title_bar_search_suggestions">Sugerencias</string>
