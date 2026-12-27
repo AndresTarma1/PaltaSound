@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,6 +111,7 @@ internal fun MediaGridCard(
 
     // Fuente propia para la pulsación: las tarjetas de rejilla tienen feedback de
     // hover/press de escritorio (escala suave) además del scrim.
+    val focusManager = LocalFocusManager.current
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
     val isFocused by pressSource.collectIsFocusedAsState()
@@ -143,7 +145,10 @@ internal fun MediaGridCard(
                     .clickable(
                         interactionSource = pressSource,
                         indication = null,
-                    ) { onClick() }
+                    ) {
+                        focusManager.clearFocus()
+                        onClick()
+                    }
                     .pointerHoverIcon(PointerIcon.Hand),
                 enabled = contextMenuEnabled,
                 onMenuAction = onContextMenuAction.let { action -> { action?.invoke() } },

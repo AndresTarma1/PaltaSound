@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -105,6 +106,7 @@ fun QueueItem(
 ) {
     val downloadViewModel = LocalDownloadViewModel.current
     val downloadState by rememberSongDownloadState(song.id, downloadViewModel)
+    val focusManager = LocalFocusManager.current
 
     var isHovered by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -205,8 +207,11 @@ fun QueueItem(
                 scaleX = grabScale
                 scaleY = grabScale
             }
-            .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
-            .clickable(onClick = onClick)
+            .onFocusChanged { onFocusChange?.invoke(it.hasFocus) }
+            .clickable {
+                focusManager.clearFocus()
+                onClick()
+            }
             .onPointerEvent(PointerEventType.Press) { event ->
                 if (event.buttons.isSecondaryPressed) {
                     showMenu = true

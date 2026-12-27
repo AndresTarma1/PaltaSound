@@ -56,7 +56,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -279,6 +279,7 @@ internal fun SongListItem(
     val showDownloadIndicator = downloadState != null && downloadState !is DownloadState.Cancelled
     val playerViewModel = LocalPlayerViewModel.current
     val liked = rememberSongLikedState(song.id, playerViewModel)
+    val focusManager = LocalFocusManager.current
     val compact = LocalUiDensity.current == UiDensity.COMPACT
     val thumbSize = mediaListThumbnailSize()
     val albumIndexWidth = if (compact) 32.dp else 36.dp
@@ -298,6 +299,7 @@ internal fun SongListItem(
             else onPlay()
         },
         onMenuAction = { showContextMenu = true },
+        onFocusChange = onFocusChange,
         badgeContent = {
             if (showDownloadIndicator) {
                 DownloadIndicator(
@@ -336,8 +338,10 @@ internal fun SongListItem(
                     modifier = Modifier
                         .width(thumbSize)
                         .pointerHoverIcon(PointerIcon.Hand)
-                        .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
-                        .clickable { onPlay() },
+                        .clickable {
+                            focusManager.clearFocus()
+                            onPlay()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (albumIndex != null) {
@@ -448,7 +452,6 @@ internal fun SongListItem(
                         Checkbox(
                             checked = isSelected,
                             onCheckedChange = { onSelectionChange?.invoke(it) },
-                            modifier = Modifier.onFocusChanged { onFocusChange?.invoke(it.isFocused) },
                         )
                     } else {
                         Text(

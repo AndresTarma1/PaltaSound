@@ -390,6 +390,7 @@ fun SectionListItem(
     onRemoveCollection: ((YTItem) -> Unit)? = null,
     onRadio: ((YTItem) -> Unit)? = null,
     onShare: ((YTItem) -> Unit)? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
 ) {
     val nav = onNavigate ?: {}
     val onClick = { it: YTItem -> onYTItemClick(it, nav, playerViewModel) }
@@ -411,6 +412,7 @@ fun SectionListItem(
         modifier = modifier,
         dividerBelow = dividerBelow,
         source = source,
+        onFocusChange = onFocusChange,
     )
 }
 

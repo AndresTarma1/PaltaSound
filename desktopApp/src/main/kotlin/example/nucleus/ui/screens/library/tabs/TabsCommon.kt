@@ -42,6 +42,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,12 +90,12 @@ private fun libraryPlacementSpec() =
     uiSpring<androidx.compose.ui.unit.IntOffset>(LocalAnimationsEnabled.current) { contentSpring() }
 
 @Composable
-internal fun LazyItemScope.libraryAnimatedItem(): Modifier =
-    Modifier.animateItem(placementSpec = libraryPlacementSpec())
+internal fun LazyItemScope.libraryAnimatedItem(focused: Boolean = false): Modifier =
+    Modifier.animateItem(placementSpec = if (focused) null else libraryPlacementSpec())
 
 @Composable
-internal fun LazyGridItemScope.libraryAnimatedItem(): Modifier =
-    Modifier.animateItem(placementSpec = libraryPlacementSpec())
+internal fun LazyGridItemScope.libraryAnimatedItem(focused: Boolean = false): Modifier =
+    Modifier.animateItem(placementSpec = if (focused) null else libraryPlacementSpec())
 
 /**
  * Cabecera de Library en estados de carga: en las listas normales el header va
@@ -310,13 +313,15 @@ internal fun LibraryListRows(
 ) {
     LibraryListLayout(header = header) {
         items(items = items, key = { it.id }) { item ->
+            var rowFocused by remember { mutableStateOf(false) }
             LibraryListItemRow(
                 item = item,
                 onNavigate = onNavigate,
                 playerViewModel = playerViewModel,
                 source = sourceFor?.invoke(item) ?: ItemContentSource.YOUTUBE,
                 onRemoveCollection = onRemoveCollection,
-                modifier = libraryAnimatedItem(),
+                onFocusChange = { rowFocused = it },
+                modifier = libraryAnimatedItem(focused = rowFocused),
             )
         }
     }
@@ -334,6 +339,7 @@ internal fun LibraryListItemRow(
     playerViewModel: PlayerViewModel,
     source: ItemContentSource = ItemContentSource.YOUTUBE,
     onRemoveCollection: ((YTItem) -> Unit)? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (item is SongItem) {
@@ -344,6 +350,7 @@ internal fun LibraryListItemRow(
             onGoToAlbum = { onNavigate(ScreenConfig.collection(it)) },
             isLocalPlaylist = false,
             onRemoveFromPlaylist = null,
+            onFocusChange = onFocusChange,
             modifier = modifier,
         )
     } else {
@@ -353,6 +360,7 @@ internal fun LibraryListItemRow(
             playerViewModel = playerViewModel,
             source = source,
             onRemoveCollection = onRemoveCollection,
+            onFocusChange = onFocusChange,
             modifier = modifier,
         )
     }

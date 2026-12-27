@@ -19,7 +19,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -424,11 +426,13 @@ fun LibraryMixedTab(
                     shuffleEndpoint = null,
                     radioEndpoint = null,
                 )
+                var rowFocused by remember { mutableStateOf(false) }
                 LibraryListItemRow(
                     item = rowItem,
                     onNavigate = onNavigate,
                     playerViewModel = pvm,
-                    modifier = libraryAnimatedItem(),
+                    onFocusChange = { rowFocused = it },
+                    modifier = libraryAnimatedItem(focused = rowFocused),
                     onRemoveCollection = { item ->
                         if (item is PlaylistItem && item.id in localPlaylistIds) {
                             onRemovePlaylist(item.id)

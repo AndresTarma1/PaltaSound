@@ -381,6 +381,7 @@ internal fun AlbumCompactLayout(
             }
 
             itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                var rowFocused by remember { mutableStateOf(false) }
                 SongListItem(
                     albumIndex = index + 1,
                     song = song,
@@ -394,8 +395,10 @@ internal fun AlbumCompactLayout(
                     },
                     isLocalPlaylist = false,
                     onRemoveFromPlaylist = null,
+                    onFocusChange = { rowFocused = it },
                     modifier = Modifier.animateItem(
-                        placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
+                        placementSpec = if (rowFocused) null
+                        else uiSpring(LocalAnimationsEnabled.current) { contentSpring() }
                     )
                 )
                 if (index < songs.lastIndex) {
@@ -471,6 +474,7 @@ private fun AlbumSongList(
             ),
         ) {
             itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                var rowFocused by remember { mutableStateOf(false) }
                 SongListItem(
                     albumIndex = index + 1,
                     song = song,
@@ -484,8 +488,10 @@ private fun AlbumSongList(
                     },
                     isLocalPlaylist = false,
                     onRemoveFromPlaylist = null,
+                    onFocusChange = { rowFocused = it },
                     modifier = Modifier.animateItem(
-                        placementSpec = uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
+                        placementSpec = if (rowFocused) null
+                        else uiSpring(LocalAnimationsEnabled.current) { contentSpring() },
                     ),
                 )
                 if (index < songs.lastIndex) {

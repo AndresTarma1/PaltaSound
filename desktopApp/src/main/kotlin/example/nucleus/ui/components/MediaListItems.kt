@@ -27,7 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,6 +86,7 @@ internal fun MediaListRow(
     onClick: (() -> Unit)? = null,
     onMenuAction: (() -> Unit)? = null,
     onHoverChange: ((Boolean) -> Unit)? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
     isSelected: Boolean = false,
     available: Boolean = true,
     dividerBelow: Boolean = false,
@@ -96,6 +99,7 @@ internal fun MediaListRow(
     val thumbPadding = if (isCompact) 4.dp else 6.dp
     val rowShape = AppShapes.large
     val rowInteraction = remember { MutableInteractionSource() }
+    val focusManager = LocalFocusManager.current
     var isHovered by remember { mutableStateOf(false) }
 
     val selectedModifier = if (isSelected) {
@@ -121,9 +125,18 @@ internal fun MediaListRow(
                     scaleOnHover = false,
                     interactionSource = rowInteraction,
                 )
+                .onFocusChanged { onFocusChange?.invoke(it.hasFocus) }
                 .then(
                     if (interactive && onClick != null) {
-                        Modifier.clickable(interactionSource = rowInteraction) { onClick() }
+                        Modifier.clickable(interactionSource = rowInteraction) {
+                            // clickable de escritorio pide foco al pulsar; si se queda
+                            // en la fila, el state layer de foco pinta un fondo permanente
+                            // y LazyList mantiene la fila medida fuera del viewport (el
+                            // scroll/reorden la persigue). Devolver el foco al contenedor
+                            // raíz tras el click evita ambos efectos.
+                            focusManager.clearFocus()
+                            onClick()
+                        }
                     } else Modifier
                 )
                 .then(
@@ -232,6 +245,7 @@ fun YoutubeListItem(
      * grid de dos filas de Home las líneas caerían dentro de cada columna.
      */
     dividerBelow: Boolean = false,
+    onFocusChange: ((Boolean) -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val thumbSize = mediaListThumbnailSize()
@@ -248,6 +262,7 @@ fun YoutubeListItem(
         dividerBelow = dividerBelow,
         onClick = { onClick(item) },
         onMenuAction = if (canOpenMenu) ({ showMenu = true }) else null,
+        onFocusChange = onFocusChange,
         leadingContent = {
             MusicPlayerImage(
                 url = item.thumbnail.resizeThumbnailUrl(160),
