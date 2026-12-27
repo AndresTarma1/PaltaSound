@@ -31,6 +31,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import example.nucleus.ui.themes.LocalMiniPlayerInset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -51,6 +53,7 @@ import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.SectionHeaderRow
 import example.nucleus.ui.components.glass.LocalProgressiveTopInset
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
+import example.nucleus.ui.components.layout.LibraryGridScrollbar
 import example.nucleus.ui.components.layout.VerticalScrollEdgeFades
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.LocalContentEndInset
@@ -58,8 +61,10 @@ import example.nucleus.ui.themes.LocalContentStartInset
 import example.nucleus.ui.themes.LocalUiDensity
 import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ItemContentSource
+import example.nucleus.ui.screens.playlist.SongListItem
 import example.nucleus.ui.screens.shared.SectionListItem
 import example.nucleus.viewmodels.PlayerViewModel
+import example.nucleus.innertube.models.SongItem
 import example.nucleus.innertube.models.YTItem
 import example.nucleus.ui.utils.circleAwareShape
 import example.nucleus.utils.LocalAnimationsEnabled
@@ -234,6 +239,63 @@ internal fun LibraryEmptyWithHeader(
 }
 
 /**
+ * Contenedor único de las cuadrículas de Library: header sticky como item
+ * full-span, padding/insets, fades, scrollbar y spacer inferior del mini player.
+ * Antes cada pestaña repetía este andamiaje.
+ */
+@Composable
+internal fun LibraryGridLayout(
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: LazyGridScope.() -> Unit,
+) {
+    val gridState = rememberLazyGridState()
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
+            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
+            horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
+            verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
+            content()
+            libraryBottomSpacer()
+        }
+        VerticalScrollEdgeFades(state = gridState)
+        LibraryGridScrollbar(
+            state = gridState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
+    }
+}
+
+/** Contenedor único de las listas de Library (modo LISTA). */
+@Composable
+internal fun LibraryListLayout(
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    val listState = rememberLazyListState()
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            contentPadding = libraryGridContentPadding(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            item(key = "library_header") { header() }
+            content()
+        }
+        VerticalScrollEdgeFades(state = listState)
+        AppVerticalScrollbar(
+            state = listState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        )
+    }
+}
+
+/**
  * Filas de lista para las pestañas de biblioteca (modo LISTA). Reutiliza las
  * filas de sección con navegación, reproducir, aleatorio y eliminar.
  */
@@ -246,29 +308,52 @@ internal fun LibraryListRows(
     onRemoveCollection: ((YTItem) -> Unit)? = null,
     header: @Composable () -> Unit = {},
 ) {
-    val listState = rememberLazyListState()
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            contentPadding = libraryGridContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            item(key = "library_header") { header() }
-            items(items = items, key = { it.id }) { item ->
-                SectionListItem(
-                    item = item,
-                    onNavigate = onNavigate,
-                    playerViewModel = playerViewModel,
-                    source = sourceFor?.invoke(item) ?: ItemContentSource.YOUTUBE,
-                    onRemoveCollection = onRemoveCollection,
-                    modifier = libraryAnimatedItem(),
-                )
-            }
+    LibraryListLayout(header = header) {
+        items(items = items, key = { it.id }) { item ->
+            LibraryListItemRow(
+                item = item,
+                onNavigate = onNavigate,
+                playerViewModel = playerViewModel,
+                source = sourceFor?.invoke(item) ?: ItemContentSource.YOUTUBE,
+                onRemoveCollection = onRemoveCollection,
+                modifier = libraryAnimatedItem(),
+            )
         }
-        VerticalScrollEdgeFades(state = listState)
-        AppVerticalScrollbar(
-            state = listState,
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+    }
+}
+
+/**
+ * Fila de un item de Library en modo lista. Las canciones usan la misma fila
+ * rica (`SongListItem`) que playlists y álbumes; el resto delega en la fila
+ * genérica de `SectionListItem`.
+ */
+@Composable
+internal fun LibraryListItemRow(
+    item: YTItem,
+    onNavigate: (ScreenConfig) -> Unit,
+    playerViewModel: PlayerViewModel,
+    source: ItemContentSource = ItemContentSource.YOUTUBE,
+    onRemoveCollection: ((YTItem) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    if (item is SongItem) {
+        SongListItem(
+            song = item,
+            onPlay = { playerViewModel.playSingle(item) },
+            onGoToArtist = { onNavigate(ScreenConfig.Artist(it)) },
+            onGoToAlbum = { onNavigate(ScreenConfig.collection(it)) },
+            isLocalPlaylist = false,
+            onRemoveFromPlaylist = null,
+            modifier = modifier,
+        )
+    } else {
+        SectionListItem(
+            item = item,
+            onNavigate = onNavigate,
+            playerViewModel = playerViewModel,
+            source = source,
+            onRemoveCollection = onRemoveCollection,
+            modifier = modifier,
         )
     }
 }

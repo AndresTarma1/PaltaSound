@@ -63,34 +63,16 @@ fun SongsTab(
     }
 
     val pvm = playerViewModel ?: return
-    val gridState = rememberLazyGridState()
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            state = gridState,
-            columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
-            horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-            verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-            items(items = songs, key = { it.id }) { song ->
-                // Mismo diseño cuadriculado que Home: play central + 3 puntos
-                // al hover, subtítulo navegable y menú de contexto.
-                SectionGridItem(
-                    item = song,
-                    onNavigate = onNavigate,
-                    playerViewModel = pvm,
-                    modifier = libraryAnimatedItem(),
-                )
-            }
-            libraryBottomSpacer()
+    LibraryGridLayout(header = header) {
+        items(items = songs, key = { it.id }) { song ->
+            // Mismo diseño cuadriculado que Home: play central + 3 puntos
+            // al hover, subtítulo navegable y menú de contexto.
+            SectionGridItem(
+                item = song,
+                onNavigate = onNavigate,
+                playerViewModel = pvm,
+                modifier = libraryAnimatedItem(),
+            )
         }
-        VerticalScrollEdgeFades(state = gridState)
-        LibraryGridScrollbar(
-            state = gridState,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-        )
     }
 }

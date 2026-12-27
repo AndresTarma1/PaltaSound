@@ -287,56 +287,38 @@ fun PlaylistsTab(
     }
 
     key(hasNonDownloadItems) {
-        val gridState = rememberLazyGridState()
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-                contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
-                horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-                verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-                items(items = mergedPlaylists, key = { it.key }) { entry ->
-                    if (entry.item != null) {
-                        MediaGridItem(
-                            item = entry.item,
-                            modifier = libraryAnimatedItem(),
-                            onClick = entry.onClick,
-                            onPlay = entry.onPlay,
-                            onShuffle = entry.onShuffle,
-                            onRemove = entry.onRemove,
-                            isRemovable = entry.isRemovable,
-                            source = entry.source,
-                            onExport = entry.onExport,
-                            onShare = entry.item?.let { item -> { copyTextToClipboard(item.shareLink) } },
-                        )
-                    } else {
-                        MediaGridItem(
-                            title = entry.title,
-                            modifier = libraryAnimatedItem(),
-                            subtitle = entry.subtitle,
-                            thumbnailUrl = entry.thumbnailUrl,
-                            placeholderType = entry.placeholderType,
-                            onClick = entry.onClick,
-                            onPlay = entry.onPlay,
-                            onShuffle = entry.onShuffle,
-                            onRemove = entry.onRemove,
-                            isRemovable = entry.isRemovable,
-                            source = entry.source,
-                            onExport = entry.onExport,
-                        )
-                    }
+        LibraryGridLayout(header = header) {
+            items(items = mergedPlaylists, key = { it.key }) { entry ->
+                if (entry.item != null) {
+                    MediaGridItem(
+                        item = entry.item,
+                        modifier = libraryAnimatedItem(),
+                        onClick = entry.onClick,
+                        onPlay = entry.onPlay,
+                        onShuffle = entry.onShuffle,
+                        onRemove = entry.onRemove,
+                        isRemovable = entry.isRemovable,
+                        source = entry.source,
+                        onExport = entry.onExport,
+                        onShare = entry.item?.let { item -> { copyTextToClipboard(item.shareLink) } },
+                    )
+                } else {
+                    MediaGridItem(
+                        title = entry.title,
+                        modifier = libraryAnimatedItem(),
+                        subtitle = entry.subtitle,
+                        thumbnailUrl = entry.thumbnailUrl,
+                        placeholderType = entry.placeholderType,
+                        onClick = entry.onClick,
+                        onPlay = entry.onPlay,
+                        onShuffle = entry.onShuffle,
+                        onRemove = entry.onRemove,
+                        isRemovable = entry.isRemovable,
+                        source = entry.source,
+                        onExport = entry.onExport,
+                    )
                 }
-                libraryBottomSpacer()
             }
-            VerticalScrollEdgeFades(state = gridState)
-            LibraryGridScrollbar(
-                state = gridState,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-            )
         }
     }
 }

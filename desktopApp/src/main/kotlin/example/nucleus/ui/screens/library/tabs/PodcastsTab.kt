@@ -77,33 +77,13 @@ fun PodcastsTab(
         return
     }
 
-    val gridState = rememberLazyGridState()
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            state = gridState,
-            columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
-            horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-            verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-            items(items = podcasts, key = { it.id }) { podcast ->
-                PodcastGridItem(
-                    item = podcast,
-                    modifier = libraryAnimatedItem(),
-                    onClick = { onNavigate(ScreenConfig.Playlist(podcast.id)) },
-                )
-            }
-            libraryBottomSpacer()
+    LibraryGridLayout(header = header) {
+        items(items = podcasts, key = { it.id }) { podcast ->
+            PodcastGridItem(
+                item = podcast,
+                modifier = libraryAnimatedItem(),
+                onClick = { onNavigate(ScreenConfig.Playlist(podcast.id)) },
+            )
         }
-        VerticalScrollEdgeFades(state = gridState)
-
-        LibraryGridScrollbar(
-            state = gridState,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight(),
-        )
     }
 }

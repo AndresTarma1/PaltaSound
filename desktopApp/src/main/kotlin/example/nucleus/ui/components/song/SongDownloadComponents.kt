@@ -56,7 +56,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.jewel.foundation.modifier.onHover
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.ui.components.MediaListRow
 import example.nucleus.ui.components.images.MusicPlayerImage
+import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.mediaListThumbnailSize
+import example.nucleus.ui.components.mediaPlaceholderShape
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -173,55 +177,42 @@ fun AddToPlaylistDialog(
                 ) {
                     items(rows) { playlist ->
                         val isLikedRow = playlist.id == "LM"
-                        var isHovered by remember { mutableStateOf(false) }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    color = if(isHovered) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else Color.Transparent,
-                                    shape = AppShapes.small
-                                )
-                                .onHover{ isHovered = it}
-                                .clip(AppShapes.small)
-                                .clickable {
-                                    if (isLikedRow) {
-                                        playlistsViewModel.likeSongs(songs)
-                                        scope.launch {
-                                            snackbar.showSnackbar(getString(Res.string.added_to_liked, addSuffix))
-                                        }
-                                    } else {
-                                        songs.forEach { playlistsViewModel.addSongToLocalPlaylist(playlist.id, it) }
-                                        scope.launch {
-                                            val addedMsg = getString(Res.string.added_to_playlist, addSuffix, playlist.title)
-                                            snackbar.showSnackbar(addedMsg)
-                                        }
+                        MediaListRow(
+                            title = playlist.title,
+                            compact = true,
+                            onClick = {
+                                if (isLikedRow) {
+                                    playlistsViewModel.likeSongs(songs)
+                                    scope.launch {
+                                        snackbar.showSnackbar(getString(Res.string.added_to_liked, addSuffix))
                                     }
-                                    onDismiss()
+                                } else {
+                                    songs.forEach { playlistsViewModel.addSongToLocalPlaylist(playlist.id, it) }
+                                    scope.launch {
+                                        val addedMsg = getString(Res.string.added_to_playlist, addSuffix, playlist.title)
+                                        snackbar.showSnackbar(addedMsg)
+                                    }
                                 }
-                                .padding(vertical = 12.dp, horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (isLikedRow) {
-                                Icon(
-                                    imageVector = Icons.Filled.Favorite,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(32.dp).padding(4.dp)
-                                )
-                            } else {
-                                MusicPlayerImage(
-                                    url = playlist.thumbnail,
-                                    contentDescription = playlist.description,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(16.dp))
-                            Text(
-                                text = playlist.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                                onDismiss()
+                            },
+                            leadingContent = {
+                                if (isLikedRow) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Favorite,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(32.dp).padding(4.dp),
+                                    )
+                                } else {
+                                    MusicPlayerImage(
+                                        url = playlist.thumbnail,
+                                        contentDescription = playlist.description,
+                                        modifier = Modifier.size(mediaListThumbnailSize(compact = true)),
+                                        shape = mediaPlaceholderShape(PlaceholderType.PLAYLIST),
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
             }

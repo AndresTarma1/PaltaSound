@@ -93,48 +93,29 @@ fun ArtistsTab(
         return
     }
 
-val gridState = rememberLazyGridState()
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            state = gridState,
-            columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
-            horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-            verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-            items(
-                items = mergedArtists,
-                key = { (artist, source) -> "${source.name.lowercase()}_${artist.id}" }
-            ) { (artist, source) ->
-                MediaGridItem(
-                    item = artist,
-                    modifier = libraryAnimatedItem(),
-                    onClick = { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) },
-                    onPlay = playerViewModel?.let { vm ->
-                        { playArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
-                    },
-                    onShuffle = playerViewModel?.let { vm ->
-                        { playArtistItem(artist, vm, shuffle = true) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
-                    },
-                    onRadio = playerViewModel?.let { vm ->
-                        { radioArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
-                    },
-                    onShare = { copyTextToClipboard(artist.shareLink) },
-                    onRemove = { onRemove(artist.id) },
-                    isRemovable = source == ItemContentSource.LOCAL,
-                    source = source,
-                )
-            }
-            libraryBottomSpacer()
+    LibraryGridLayout(header = header) {
+        items(
+            items = mergedArtists,
+            key = { (artist, source) -> "${source.name.lowercase()}_${artist.id}" }
+        ) { (artist, source) ->
+            MediaGridItem(
+                item = artist,
+                modifier = libraryAnimatedItem(),
+                onClick = { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) },
+                onPlay = playerViewModel?.let { vm ->
+                    { playArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                },
+                onShuffle = playerViewModel?.let { vm ->
+                    { playArtistItem(artist, vm, shuffle = true) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                },
+                onRadio = playerViewModel?.let { vm ->
+                    { radioArtistItem(artist, vm) { if (!artist.isProfile) onNavigate(ScreenConfig.Artist(artist.id)) } }
+                },
+                onShare = { copyTextToClipboard(artist.shareLink) },
+                onRemove = { onRemove(artist.id) },
+                isRemovable = source == ItemContentSource.LOCAL,
+                source = source,
+            )
         }
-        VerticalScrollEdgeFades(state = gridState)
-
-        LibraryGridScrollbar(
-            state = gridState,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-        )
     }
 }

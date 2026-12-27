@@ -61,8 +61,11 @@ import example.nucleus.listentogether.ConnectionState
 import example.nucleus.listentogether.ListenTogetherManager
 import example.nucleus.listentogether.UserInfo
 import example.nucleus.player.PlaybackState
+import example.nucleus.ui.components.MediaListRow
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.mediaListThumbnailSize
+import example.nucleus.ui.components.mediaPlaceholderShape
 import example.nucleus.ui.themes.AppShapes
 import example.nucleus.ui.themes.AppTheme
 import example.nucleus.utils.LocalPlayerViewModel
@@ -675,43 +678,27 @@ private fun SongRow(
     onClick: () -> Unit,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .then(if (highlighted) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) else Modifier)
-            .clickable(onClick = onClick)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .padding(vertical = 6.dp, horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MusicPlayerImage(
-            url = thumbnail,
-            contentDescription = title,
-            modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(6.dp),
-            contentScale = ContentScale.Crop,
-            placeholderType = placeholder,
-            iconSize = 18.dp,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title, style = MaterialTheme.typography.bodyMedium,
-                color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+    MediaListRow(
+        title = title,
+        subtitle = subtitle.takeIf { it.isNotBlank() },
+        compact = true,
+        isSelected = highlighted,
+        onClick = onClick,
+        leadingContent = {
+            MusicPlayerImage(
+                url = thumbnail,
+                contentDescription = title,
+                modifier = Modifier.size(mediaListThumbnailSize(compact = true)),
+                shape = mediaPlaceholderShape(placeholder),
+                contentScale = ContentScale.Crop,
+                placeholderType = placeholder,
+                iconSize = 18.dp,
             )
-            if (subtitle.isNotBlank()) {
-                Text(
-                    subtitle, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        trailing?.invoke(this)
-    }
+        },
+        trailingContent = { _, _ ->
+            trailing?.invoke(this)
+        },
+    )
 }
 
 @Composable

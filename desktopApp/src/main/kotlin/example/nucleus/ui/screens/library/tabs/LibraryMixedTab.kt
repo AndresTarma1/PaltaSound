@@ -412,100 +412,65 @@ fun LibraryMixedTab(
     if (viewMode == example.nucleus.data.repository.LibraryViewMode.LIST) {
         val pvm = playerViewModel ?: LocalPlayerViewModel.current
         val localPlaylistIds = remember(state.playlists) { state.playlists.map { it.id }.toSet() }
-        val listState = rememberLazyListState()
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
-                contentPadding = libraryGridContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                item(key = "library_header") { header() }
-                items(items = sortedItems, key = { it.key }) { entry ->
-                    val rowItem = entry.item ?: PlaylistItem(
-                        id = "LOCAL_DOWNLOADS",
-                        title = entry.title,
-                        author = null,
-                        songCountText = entry.subtitle,
-                        thumbnail = entry.thumbnailUrl,
-                        playEndpoint = null,
-                        shuffleEndpoint = null,
-                        radioEndpoint = null,
-                    )
-                    SectionListItem(
-                        item = rowItem,
-                        onNavigate = onNavigate,
-                        playerViewModel = pvm,
-                        modifier = libraryAnimatedItem(),
-                        onRemoveCollection = { item ->
-                            if (item is PlaylistItem && item.id in localPlaylistIds) {
-                                onRemovePlaylist(item.id)
-                            }
-                        },
-                    )
-                }
+        LibraryListLayout(header = header) {
+            items(items = sortedItems, key = { it.key }) { entry ->
+                val rowItem = entry.item ?: PlaylistItem(
+                    id = "LOCAL_DOWNLOADS",
+                    title = entry.title,
+                    author = null,
+                    songCountText = entry.subtitle,
+                    thumbnail = entry.thumbnailUrl,
+                    playEndpoint = null,
+                    shuffleEndpoint = null,
+                    radioEndpoint = null,
+                )
+                LibraryListItemRow(
+                    item = rowItem,
+                    onNavigate = onNavigate,
+                    playerViewModel = pvm,
+                    modifier = libraryAnimatedItem(),
+                    onRemoveCollection = { item ->
+                        if (item is PlaylistItem && item.id in localPlaylistIds) {
+                            onRemovePlaylist(item.id)
+                        }
+                    },
+                )
             }
-            VerticalScrollEdgeFades(state = listState)
-            AppVerticalScrollbar(
-                state = listState,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-            )
         }
     } else {
-        val gridState = rememberLazyGridState()
-
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-                contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
-                horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-                verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-                items(items = sortedItems, key = { it.key }) { entry ->
-                    if (entry.item != null) {
-                        MediaGridItem(
-                            item = entry.item,
-                            modifier = libraryAnimatedItem(),
-                            onClick = entry.onClick,
-                            onPlay = entry.onPlay,
-                            onShuffle = entry.onShuffle,
-                            onRadio = entry.onRadio,
-                            onRemove = entry.onRemove,
-                            isRemovable = entry.isRemovable,
-                            source = entry.source,
-                            onExport = entry.onExport
-                        )
-                    } else {
-                        MediaGridItem(
-                            title = entry.title,
-                            modifier = libraryAnimatedItem(),
-                            subtitle = entry.subtitle,
-                            thumbnailUrl = entry.thumbnailUrl,
-                            placeholderType = entry.placeholderType,
-                            onClick = entry.onClick,
-                            onPlay = entry.onPlay,
-                            onShuffle = entry.onShuffle,
-                            onRadio = entry.onRadio,
-                            onRemove = entry.onRemove,
-                            isRemovable = entry.isRemovable,
-                            source = entry.source,
-                            onExport = entry.onExport
-                        )
-                    }
+        LibraryGridLayout(header = header) {
+            items(items = sortedItems, key = { it.key }) { entry ->
+                if (entry.item != null) {
+                    MediaGridItem(
+                        item = entry.item,
+                        modifier = libraryAnimatedItem(),
+                        onClick = entry.onClick,
+                        onPlay = entry.onPlay,
+                        onShuffle = entry.onShuffle,
+                        onRadio = entry.onRadio,
+                        onRemove = entry.onRemove,
+                        isRemovable = entry.isRemovable,
+                        source = entry.source,
+                        onExport = entry.onExport
+                    )
+                } else {
+                    MediaGridItem(
+                        title = entry.title,
+                        modifier = libraryAnimatedItem(),
+                        subtitle = entry.subtitle,
+                        thumbnailUrl = entry.thumbnailUrl,
+                        placeholderType = entry.placeholderType,
+                        onClick = entry.onClick,
+                        onPlay = entry.onPlay,
+                        onShuffle = entry.onShuffle,
+                        onRadio = entry.onRadio,
+                        onRemove = entry.onRemove,
+                        isRemovable = entry.isRemovable,
+                        source = entry.source,
+                        onExport = entry.onExport
+                    )
                 }
-                libraryBottomSpacer()
             }
-
-            VerticalScrollEdgeFades(state = gridState)
-            LibraryGridScrollbar(
-                state = gridState,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-            )
         }
     }
 }
