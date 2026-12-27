@@ -269,6 +269,7 @@ fun AppearanceSettingsGroup() {
                 HorizontalScrollableRow(
                     modifier = Modifier.fillMaxWidth(),
                     state = rememberLazyListState(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(end = 4.dp),
                 ) {
                     CornerStyle.entries.forEach { style ->
@@ -370,7 +371,6 @@ fun AppearanceSettingsGroup() {
 }
 
 /** Picker: presets + sliders RGB + hex. Los presets aplican al acto; RGB/hex con Guardar. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CustomColorDialog(
     initial: Color,

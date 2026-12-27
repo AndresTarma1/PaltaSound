@@ -42,7 +42,7 @@ internal fun VisualChoiceCard(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (selected && !outlineSelection) {
+        color = if (!outlineSelection) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer

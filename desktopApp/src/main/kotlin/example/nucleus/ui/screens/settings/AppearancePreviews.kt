@@ -212,6 +212,7 @@ internal fun PaletteSwatchRow(
     HorizontalScrollableRow(
         modifier = Modifier.fillMaxWidth(),
         state = rowState,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = PaddingValues(end = 4.dp),
     ) {
         palettes.forEach { palette ->
@@ -266,6 +267,7 @@ internal fun PaletteStyleSwatchRow(
     HorizontalScrollableRow(
         modifier = Modifier.fillMaxWidth(),
         state = rowState,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         contentPadding = PaddingValues(end = 4.dp),
     ) {
         styles.forEach { style ->
