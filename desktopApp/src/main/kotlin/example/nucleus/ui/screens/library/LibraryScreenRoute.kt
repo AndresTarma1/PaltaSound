@@ -98,8 +98,8 @@ fun LibraryScreenRoute(
                         playerViewModel.playAlbum(
                             songs = songs, startIndex = 0,
                             browseId = browseId, title = title,
+                            shuffle = true,
                         )
-                        playerViewModel.toggleShuffle()
                     },
                     onFallback = onFallback,
                 )

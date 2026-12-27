@@ -388,11 +388,11 @@ class PlayerViewModel(
     ) = queueStarter.playPlaylistFromId(playlistId, endpoint, title, startIndex, shuffle, onEmpty)
 
     @JvmName("playAlbumFromSongItems")
-    fun playAlbum(songs: List<SongItem>, startIndex: Int = 0, browseId: String, title: String) =
-        queueStarter.playAlbum(songs, startIndex, browseId, title)
+    fun playAlbum(songs: List<SongItem>, startIndex: Int = 0, browseId: String, title: String, shuffle: Boolean = false) =
+        queueStarter.playAlbum(songs, startIndex, browseId, title, shuffle)
 
-    fun playAlbum(songs: List<MediaMetadata>, startIndex: Int = 0, browseId: String, title: String) =
-        queueStarter.playAlbum(songs, startIndex, browseId, title)
+    fun playAlbum(songs: List<MediaMetadata>, startIndex: Int = 0, browseId: String, title: String, shuffle: Boolean = false) =
+        queueStarter.playAlbum(songs, startIndex, browseId, title, shuffle)
 
     @JvmName("playPlaylistFromSongItems")
     fun playPlaylist(songs: List<SongItem>, startIndex: Int = 0, playlistId: String, title: String, shuffle: Boolean = false) =
