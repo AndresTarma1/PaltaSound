@@ -13,8 +13,8 @@ class PlayerCoordinatorImpl(
         playerViewModel.playEndpoint(endpoint, shuffle = shuffle)
     }
 
-    override fun playAlbum(songs: List<SongItem>, startIndex: Int, browseId: String, title: String) {
-        playerViewModel.playAlbum(songs, startIndex, browseId, title)
+    override fun playAlbum(songs: List<SongItem>, startIndex: Int, browseId: String, title: String, shuffle: Boolean) {
+        playerViewModel.playAlbum(songs, startIndex, browseId, title, shuffle)
     }
 
     override fun playAlbumWithSuggestions(songs: List<SongItem>, browseId: String, playlistId: String?, title: String, shuffle: Boolean) {

@@ -66,9 +66,13 @@ import example.nucleus.innertube.models.YTItem
 import example.nucleus.innertube.models.filterVideoSongs
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.ui.components.MediaListRow
 import example.nucleus.ui.components.common.PButtonIcon
 import example.nucleus.ui.components.images.MusicPlayerImage
-import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.mediaListThumbnailSize
+import example.nucleus.ui.components.mediaPlaceholderType
+import example.nucleus.ui.components.mediaShape
+import example.nucleus.ui.components.mediaSubtitle
 import example.nucleus.ui.themes.AppShapes
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -319,43 +323,22 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun SearchResultRow(item: YTItem, selected: Boolean = false, onHover: (Boolean) -> Unit = {}, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(AppShapes.medium)
-            .pointerHoverIcon(PointerIcon.Hand)
-            .onHover { hovered -> onHover(hovered) }
-            .clickable(onClick = onClick)
-            .background(if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MusicPlayerImage(
-            url = item.thumbnail,
-            contentDescription = item.title,
-            modifier = Modifier.size(44.dp),
-            shape = AppShapes.small,
-            placeholderType = when (item) {
-                is ArtistItem -> PlaceholderType.ARTIST
-                is AlbumItem -> PlaceholderType.ALBUM
-                is PlaylistItem, is PodcastItem -> PlaceholderType.PLAYLIST
-                else -> PlaceholderType.SONG
-            },
-            iconSize = 20.dp,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(resultSubtitle(item), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun resultSubtitle(item: YTItem): String = when (item) {
-    is SongItem -> item.artists.joinToString { it.name }
-    is AlbumItem -> item.artists?.joinToString { it.name } ?: stringResource(Res.string.item_album)
-    is PlaylistItem -> item.author?.name ?: stringResource(Res.string.item_playlist)
-    is ArtistItem -> stringResource(Res.string.item_artist)
-    is PodcastItem -> item.author?.name ?: stringResource(Res.string.item_podcast)
-    is EpisodeItem -> item.podcast?.name ?: item.author?.name.orEmpty()
+    MediaListRow(
+        title = item.title,
+        subtitle = item.mediaSubtitle(),
+        compact = true,
+        isSelected = selected,
+        onClick = onClick,
+        onHoverChange = onHover,
+        leadingContent = {
+            MusicPlayerImage(
+                url = item.thumbnail,
+                contentDescription = item.title,
+                modifier = Modifier.size(mediaListThumbnailSize(compact = true)),
+                shape = item.mediaShape(),
+                placeholderType = item.mediaPlaceholderType(),
+                iconSize = 20.dp,
+            )
+        },
+    )
 }

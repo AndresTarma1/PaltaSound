@@ -73,8 +73,7 @@ internal class PlayerQueueStarter(
         scope.launch {
             val songs = apiService.getAlbum(browseId).getOrNull()?.songs.orEmpty()
             if (songs.isNotEmpty()) {
-                playAlbum(songs, startIndex, browseId, title)
-                if (shuffle) uiState.update(PlayerQueueCoordinator::shuffleFromStart)
+                playAlbum(songs, startIndex, browseId, title, shuffle)
                 autoplay.appendAlbumSuggestionsIfEnabled(browseId, playlistId, title, songs)
             } else {
                 onEmpty?.invoke()
@@ -92,8 +91,7 @@ internal class PlayerQueueStarter(
     ) {
         if (songs.isEmpty()) return
         scope.launch {
-            playAlbum(songs, startIndex = 0, browseId = browseId, title = title)
-            if (shuffle) uiState.update(PlayerQueueCoordinator::shuffleFromStart)
+            playAlbum(songs, startIndex = 0, browseId = browseId, title = title, shuffle = shuffle)
             autoplay.appendAlbumSuggestionsIfEnabled(browseId, playlistId, title, songs)
         }
     }
@@ -125,14 +123,16 @@ internal class PlayerQueueStarter(
     }
 
     @JvmName("playAlbumFromSongItems")
-    fun playAlbum(songs: List<SongItem>, startIndex: Int = 0, browseId: String, title: String) =
-        playAlbum(songs.map { it.toMediaMetadata() }, startIndex, browseId, title)
+    fun playAlbum(songs: List<SongItem>, startIndex: Int = 0, browseId: String, title: String, shuffle: Boolean = false) =
+        playAlbum(songs.map { it.toMediaMetadata() }, startIndex, browseId, title, shuffle)
 
-    fun playAlbum(songs: List<MediaMetadata>, startIndex: Int = 0, browseId: String, title: String) {
+    fun playAlbum(songs: List<MediaMetadata>, startIndex: Int = 0, browseId: String, title: String, shuffle: Boolean = false) {
         if (songs.isEmpty()) return
         val queue = LocalQueue(QueueSource.Album(browseId, title), songs, startIndex)
         currentQueue = queue
-        val built = queueManager.buildUiState(queue, false)
+        // Shufflear ANTES de construir el estado y arrancar onPlay: hacerlo
+        // después cambiaba currentSong/letras sin reiniciar el audio real.
+        val built = queueManager.buildUiState(queue, shuffle)
 
         uiState.update { current ->
             current.copy(

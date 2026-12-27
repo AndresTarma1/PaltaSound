@@ -28,8 +28,11 @@ import example.nucleus.db.entities.TopSongEntry
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.ui.components.ExpressiveEmptyState
+import example.nucleus.ui.components.MediaListRow
 import example.nucleus.ui.components.images.MusicPlayerImage
 import example.nucleus.ui.components.images.PlaceholderType
+import example.nucleus.ui.components.mediaListThumbnailSize
+import example.nucleus.ui.components.mediaPlaceholderShape
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
@@ -238,93 +241,85 @@ private fun StatsHeader(title: String) {
 
 @Composable
 private fun StatsSongRow(song: TopSongEntry) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MusicPlayerImage(
-            url = song.thumbnailUrl,
-            contentDescription = song.title,
-            modifier = Modifier.size(44.dp),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            placeholderType = PlaceholderType.SONG,
-            iconSize = 18.dp,
-        )
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    MediaListRow(
+        title = song.title,
+        compact = true,
+        leadingContent = {
+            MusicPlayerImage(
+                url = song.thumbnailUrl,
+                contentDescription = song.title,
+                modifier = Modifier.size(mediaListThumbnailSize(compact = true)),
+                shape = mediaPlaceholderShape(PlaceholderType.SONG),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                placeholderType = PlaceholderType.SONG,
+                iconSize = 18.dp,
             )
-        }
-        Text(
-            text = "x${song.playCount}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+        },
+        trailingContent = { _, _ ->
+            Text(
+                text = "x${song.playCount}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        },
+    )
 }
 
 @Composable
 private fun StatsAlbumRow(album: TopAlbumEntry) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            Icons.Rounded.MusicNote,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text = album.albumName,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = "x${album.playCount}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+    MediaListRow(
+        title = album.albumName,
+        compact = true,
+        leadingContent = {
+            Box(
+                modifier = Modifier.size(mediaListThumbnailSize(compact = true)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        trailingContent = { _, _ ->
+            Text(
+                text = "x${album.playCount}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        },
+    )
 }
 
 @Composable
 private fun StatsArtistRow(artist: TopArtistEntry) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        MusicPlayerImage(
-            url = artist.thumbnailUrl,
-            contentDescription = artist.name,
-            modifier = Modifier.size(44.dp),
-            shape = androidx.compose.foundation.shape.CircleShape,
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            placeholderType = PlaceholderType.ARTIST,
-            iconSize = 18.dp,
-        )
-        Text(
-            text = artist.name,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = "x${artist.playCount}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+    MediaListRow(
+        title = artist.name,
+        compact = true,
+        leadingContent = {
+            MusicPlayerImage(
+                url = artist.thumbnailUrl,
+                contentDescription = artist.name,
+                modifier = Modifier.size(mediaListThumbnailSize(compact = true)),
+                shape = mediaPlaceholderShape(PlaceholderType.ARTIST),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                placeholderType = PlaceholderType.ARTIST,
+                iconSize = 18.dp,
+            )
+        },
+        trailingContent = { _, _ ->
+            Text(
+                text = "x${artist.playCount}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        },
+    )
 }
 
 /** "3h 12m" / "45m" / "25s" a partir de milisegundos. */

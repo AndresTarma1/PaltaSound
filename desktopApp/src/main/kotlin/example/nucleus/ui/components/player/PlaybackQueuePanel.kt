@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.player.PlaybackState
 import example.nucleus.ui.themes.LocalIsSolidBackground
 import example.nucleus.utils.*
@@ -25,6 +26,7 @@ fun PlaybackQueuePanel(
     state: PlayerUiState,
     modifier: Modifier = Modifier,
     containerColor: Color = Color.Transparent,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
 ) {
     val playerViewModel = LocalPlayerViewModel.current
     val preferencesRepo = LocalUserPreferences.current
@@ -63,6 +65,7 @@ fun PlaybackQueuePanel(
                     onReorder = { orderedKeys -> playerViewModel.reorderQueueByKeys(orderedKeys) },
                     onPlayAt = { index -> playerViewModel.playAtIndex(index) },
                     onRemoveAt = { index -> playerViewModel.removeFromQueue(index) },
+                    onNavigate = onNavigate,
                     modifier = Modifier.weight(1f),
                     listStartPadding = 12.dp,
                 )

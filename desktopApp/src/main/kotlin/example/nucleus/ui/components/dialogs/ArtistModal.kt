@@ -40,6 +40,7 @@ import example.nucleus.models.MediaMetadata
 import example.nucleus.innertube.models.Artist
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
+import example.nucleus.ui.components.MediaListRow
 import example.nucleus.ui.components.context.isBrowsableArtistId
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.stringResource
@@ -162,77 +163,44 @@ private fun ArtistListItem(
 ) {
     val clickableId = artistId?.takeIf { it.isBrowsableArtistId() }
     val isClickable = clickableId != null
-    var isHovered by remember { mutableStateOf(false) }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = if (isHovered && isClickable) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.1f)
+    MediaListRow(
+        title = artistName,
+        modifier = Modifier.padding(horizontal = 16.dp),
+        compact = true,
+        available = isClickable,
+        onClick = clickableId?.let { { onClick(it) } },
+        leadingContent = {
+            Surface(
+                shape = CircleShape,
+                color = if (isClickable) {
+                    MaterialTheme.colorScheme.secondaryContainer
                 } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.0f)
-                }
-            )
-            .then(
-                if (clickableId != null) {
-                    Modifier
-                        .clickable { onClick(clickableId) }
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .onHover{ isHovered = it }
-
-                } else {
-                    Modifier
-                }
-            )
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = if (isClickable) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-            modifier = Modifier.size(42.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Person,
-                contentDescription = null,
-                modifier = Modifier.padding(10.dp),
-                tint = if (isClickable) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                }
-            )
-        }
-
-        // Nombre del artista
-        Text(
-            text = artistName,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = if (isClickable) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-
-        // Indicador visual de navegación (flecha hacia adelante)
-        if (isClickable) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                contentDescription = stringResource(Res.string.view_artist),
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-    }
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Person,
+                    contentDescription = null,
+                    modifier = Modifier.padding(10.dp),
+                    tint = if (isClickable) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    },
+                )
+            }
+        },
+        trailingContent = { _, _ ->
+            if (isClickable) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                    contentDescription = stringResource(Res.string.view_artist),
+                    modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                )
+            }
+        },
+    )
 }

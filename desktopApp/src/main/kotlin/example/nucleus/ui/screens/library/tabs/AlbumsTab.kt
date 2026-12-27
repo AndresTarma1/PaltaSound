@@ -92,50 +92,31 @@ fun AlbumsTab(
         return
     }
 
-    val gridState = rememberLazyGridState()
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            state = gridState,
-            columns = GridCells.Adaptive(minSize = LibraryGridMinCellWidth),
-            contentPadding = libraryGridContentPadding(includeMiniPlayerInset = false),
-            horizontalArrangement = Arrangement.spacedBy(LibraryGridSpacing),
-            verticalArrangement = Arrangement.spacedBy(LibraryGridSpacing)
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "library_header") { header() }
-            items(
-                items = mergedAlbums,
-                key = { (album, source) -> "${source.name.lowercase()}_${album.browseId}" }
-            ) { (album, source) ->
-                MediaGridItem(
-                    item = album,
-                    onClick = { onNavigate(ScreenConfig.collection(album.browseId)) },
-                    onPlay = {
-                        onQuickPlayAlbum(album.browseId, album.playlistId, album.title) {
-                            onNavigate(ScreenConfig.collection(album.browseId))
-                        }
-                    },
-                    onShuffle = {
-                        onQuickShuffleAlbum(album.browseId, album.playlistId, album.title) {
-                            onNavigate(ScreenConfig.collection(album.browseId))
-                        }
-                    },
-                    onShare = { copyTextToClipboard(album.shareLink) },
-                    onRemove = { onRemove(album.browseId) },
-                    isRemovable = source == ItemContentSource.LOCAL,
-                    source = source,
-                    modifier = libraryAnimatedItem()
-                )
-            }
-            libraryBottomSpacer()
+    LibraryGridLayout(header = header) {
+        items(
+            items = mergedAlbums,
+            key = { (album, source) -> "${source.name.lowercase()}_${album.browseId}" }
+        ) { (album, source) ->
+            MediaGridItem(
+                item = album,
+                onClick = { onNavigate(ScreenConfig.collection(album.browseId)) },
+                onPlay = {
+                    onQuickPlayAlbum(album.browseId, album.playlistId, album.title) {
+                        onNavigate(ScreenConfig.collection(album.browseId))
+                    }
+                },
+                onShuffle = {
+                    onQuickShuffleAlbum(album.browseId, album.playlistId, album.title) {
+                        onNavigate(ScreenConfig.collection(album.browseId))
+                    }
+                },
+                onShare = { copyTextToClipboard(album.shareLink) },
+                onRemove = { onRemove(album.browseId) },
+                isRemovable = source == ItemContentSource.LOCAL,
+                source = source,
+                modifier = libraryAnimatedItem()
+            )
         }
-        VerticalScrollEdgeFades(state = gridState)
-
-        LibraryGridScrollbar(
-            state = gridState,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-        )
     }
 }
 

@@ -45,6 +45,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import example.nucleus.ui.components.MediaListRow
+import example.nucleus.ui.components.mediaListThumbnailSize
+import example.nucleus.ui.components.mediaPlaceholderShape
 import example.nucleus.ui.components.player.LikeToggle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +56,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -61,6 +64,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import example.nucleus.ui.components.BoxForContainerContextMenuItem
 import example.nucleus.ui.components.dialogs.ConfirmDestructiveActionDialog
@@ -91,88 +95,6 @@ import example.nucleus.innertube.models.SongItem
 import example.nucleus.utils.LocalPlaylistsViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.jewel.foundation.modifier.onHover
-
-val ListItemHeight = 72.dp
-val ListThumbnailSize = 56.dp
-val ThumbnailCornerRadius = 12.dp
-
-@Composable
-inline fun ListItem(
-    modifier: Modifier = Modifier,
-    title: String,
-    noinline subtitle: (@Composable RowScope.() -> Unit)? = null,
-    thumbnailContent: @Composable () -> Unit,
-    trailingContent: @Composable RowScope.() -> Unit = {},
-    isSelected: Boolean? = false,
-    isActive: Boolean = false,
-    isAvailable: Boolean = true,
-    includeRowPadding: Boolean = true,
-) {
-    val compact = LocalUiDensity.current == UiDensity.COMPACT
-    val rowHeight = if (compact) 60.dp else ListItemHeight
-    val rowHorizontalPadding = if (compact) 6.dp else 8.dp
-    val rowShape = AppShapes.medium
-    val rowModifier = modifier
-        .height(rowHeight)
-        .then(if (includeRowPadding) Modifier.padding(horizontal = rowHorizontalPadding) else Modifier)
-        .clip(rowShape)
-        .then(
-            when {
-                isActive && isSelected == true -> Modifier.background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                )
-                isActive -> Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
-                isSelected == true -> Modifier.background(
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                )
-                else -> Modifier
-            },
-        )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = rowModifier,
-    ) {
-        Box(
-            modifier = Modifier.padding(if (compact) 4.dp else 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            thumbnailContent()
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.mediaItemTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = if (isAvailable) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-                },
-            )
-
-            if (subtitle != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    subtitle()
-                }
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End
-        ) {
-            trailingContent()
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -332,40 +254,6 @@ internal fun MultiSongSelectionBar(
     }
 }
 
-@Composable
-fun ListItem(
-    modifier: Modifier = Modifier,
-    title: String,
-    subtitle: String?,
-    badges: @Composable RowScope.() -> Unit = {},
-    thumbnailContent: @Composable () -> Unit,
-    trailingContent: @Composable RowScope.() -> Unit = {},
-    isSelected: Boolean? = false,
-    isActive: Boolean = false,
-    includeRowPadding: Boolean = true,
-) = ListItem(
-    title = title,
-    subtitle = {
-        badges()
-
-        if (!subtitle.isNullOrEmpty()) {
-            Text(
-                text = subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    },
-    thumbnailContent = thumbnailContent,
-    trailingContent = trailingContent,
-    modifier = modifier,
-    isSelected = isSelected,
-    isActive = isActive,
-    includeRowPadding = includeRowPadding
-)
-
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SongListItem(
@@ -391,226 +279,201 @@ internal fun SongListItem(
     val showDownloadIndicator = downloadState != null && downloadState !is DownloadState.Cancelled
     val playerViewModel = LocalPlayerViewModel.current
     val liked = rememberSongLikedState(song.id, playerViewModel)
+    val focusManager = LocalFocusManager.current
     val compact = LocalUiDensity.current == UiDensity.COMPACT
-    val thumbSize = if (compact) 46.dp else ListThumbnailSize
-    val thumbCorner = if (compact) 10.dp else ThumbnailCornerRadius
+    val thumbSize = mediaListThumbnailSize()
     val albumIndexWidth = if (compact) 32.dp else 36.dp
-    val rowHeight = if (compact) 60.dp else ListItemHeight
-    val rowHorizontalPadding = if (compact) 6.dp else 8.dp
-    val rowShape = AppShapes.medium
-
-    var isHovered by remember { mutableStateOf(false) }
+    val thumbDecodePx = maxOf(
+        128,
+        (with(LocalDensity.current) { thumbSize.toPx() } * 1.15f).toInt(),
+    )
     var showContextMenu by remember { mutableStateOf(false) }
 
-    Box(modifier = modifier) {
-        BoxForContainerContextMenuItem(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = rowHorizontalPadding)
-                .height(rowHeight)
-                .desktopInteractiveSurface(
-                    shape = rowShape,
-                    showHandCursor = false,
-                    scaleOnHover = false,
-                ),
-            onHoverChange = { isHovered = it },
-            onMenuAction = {
-                showContextMenu = true
-            }
-        ) { menuButtonModifier, openMenuFromButton ->
-            Surface(
-                color = Color.Transparent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = selectionMode) { onSelectionChange?.invoke(!isSelected) }
-            ) {
-                ListItem(
-                    includeRowPadding = false,
-                    title = song.title,
-                    subtitle = song.artists.joinToString(", ") { it.name }.ifEmpty { stringResource(Res.string.unknown_artist) },
-                    badges = {
-                        if (showDownloadIndicator) {
-                            DownloadIndicator(
-                                state = downloadState,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                        }
-
-
-                        if (song.explicit) {
-                            Icon(
-                                Icons.Default.Explicit, null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                        }
-                    },
-                    thumbnailContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (dragHandleModifier != null) {
-                                Box(
-                                    modifier = dragHandleModifier.size(28.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.DragIndicator, null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                                Spacer(Modifier.width(4.dp))
-                            }
-                        Box(
-                            modifier = Modifier.width(thumbSize)
-                                .pointerHoverIcon(PointerIcon.Hand)
-                                .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
-                                .clickable { onPlay() },
-                            contentAlignment = Alignment.Center
-                        ) {
-
-                            if (albumIndex != null) {
-                                Box(modifier = Modifier.width(albumIndexWidth), contentAlignment = Alignment.Center) {
-                                    if (isHovered) {
-                                        Icon(
-                                            Icons.Default.PlayArrow,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    } else {
-                                        Text(
-                                            text = albumIndex.toString(),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(thumbSize)
-                                ) {
-                                    MusicPlayerImage(
-                                        url = song.thumbnail,
-                                        contentDescription = song.title,
-                                        modifier = Modifier.matchParentSize(),
-                                        contentScale = ContentScale.Crop,
-                                        isLowRes = true,
-                                        shape = RoundedCornerShape(thumbCorner),
-                                        placeholderType = PlaceholderType.SONG,
-                                        iconSize = 24.dp,
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .matchParentSize()
-                                            .background(
-                                                Color.Black.copy(alpha = if (isHovered) 0.4f else 0f),
-                                                shape = RoundedCornerShape(thumbCorner)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.PlayArrow,
-                                            contentDescription = stringResource(Res.string.play),
-                                            tint = Color.White.copy(alpha = if (isHovered) 1f else 0f),
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        }
-                    },
-                    trailingContent = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            // La carátula conserva el foco al reproducir. Si el
-                            // puntero sale de la fila, los controles de hover
-                            // desaparecen; reservarles el mismo ancho evita que
-                            // el texto se recoloque al cambiar el hover/foco.
-                            Box(modifier = Modifier.width(if (selectionMode) 0.dp else 76.dp)) {
-                                if (isHovered && !selectionMode) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        LikeToggle(
-                                            liked = liked,
-                                            onToggle = { playerViewModel.toggleLikeForSong(song) },
-                                        )
-                                        if (onAddToPlaylist != null) {
-                                            if (isAddingToPlaylist) {
-                                                Box(
-                                                    modifier = Modifier.size(36.dp),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(18.dp),
-                                                        strokeWidth = 2.dp,
-                                                    )
-                                                }
-                                            } else {
-                                                PButtonItemAction(
-                                                    onClick = onAddToPlaylist,
-                                                    imageVector = Icons.Default.Add,
-                                                    contentDescription = stringResource(Res.string.playlist_add_suggestion),
-                                                    modifier = menuButtonModifier,
-                                                    size = 36.dp,
-                                                    iconSize = 20.dp,
-                                                )
-                                            }
-                                        } else {
-                                            PButtonItemAction(
-                                                onClick = openMenuFromButton,
-                                                imageVector = Icons.Default.MoreVert,
-                                                contentDescription = stringResource(Res.string.options),
-                                                modifier = menuButtonModifier,
-                                                size = 36.dp,
-                                                iconSize = 20.dp,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            Box(modifier = Modifier.width(48.dp), contentAlignment = Alignment.Center) {
-                                if (selectionMode || isHovered) {
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = { onSelectionChange?.invoke(it) },
-                                        modifier = Modifier.onFocusChanged { onFocusChange?.invoke(it.isFocused) },
-                                    )
-                                } else {
-                                    Text(
-                                        text = song.duration?.takeIf { it > 0 }?.let { formatDuration(it) }.orEmpty(),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.width(44.dp)
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    isSelected = isSelected
+    MediaListRow(
+        title = song.title,
+        subtitle = song.artists.joinToString(", ") { it.name }.ifEmpty { stringResource(Res.string.unknown_artist) },
+        modifier = modifier,
+        isSelected = isSelected,
+        onClick = {
+            if (selectionMode && onSelectionChange != null) onSelectionChange(!isSelected)
+            else onPlay()
+        },
+        onMenuAction = { showContextMenu = true },
+        onFocusChange = onFocusChange,
+        badgeContent = {
+            if (showDownloadIndicator) {
+                DownloadIndicator(
+                    state = downloadState,
+                    modifier = Modifier.size(16.dp),
                 )
             }
-        }
-
-        SongContextMenuPopup(
-            expanded = showContextMenu,
-            onDismiss = { showContextMenu = false },
-            song = song,
-            onRemoveFromPlaylist = if (isLocalPlaylist) { { onRemoveFromPlaylist?.invoke(song.id) } } else null,
-            onGoToArtist = onGoToArtist,
-            onGoToAlbum = onGoToAlbum,
-        )
-    }
+            if (song.explicit) {
+                Icon(
+                    Icons.Default.Explicit,
+                    null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                )
+            }
+        },
+        leadingContent = { isHovered ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (dragHandleModifier != null) {
+                    Box(
+                        modifier = dragHandleModifier.size(28.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.DragIndicator,
+                            null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
+                Box(
+                    modifier = Modifier
+                        .width(thumbSize)
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .clickable {
+                            focusManager.clearFocus()
+                            onPlay()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (albumIndex != null) {
+                        Box(
+                            modifier = Modifier.width(albumIndexWidth),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (isHovered) {
+                                Icon(
+                                    Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            } else {
+                                Text(
+                                    text = albumIndex.toString(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        val thumbShape = mediaPlaceholderShape(PlaceholderType.SONG)
+                        Box(modifier = Modifier.size(thumbSize)) {
+                            MusicPlayerImage(
+                                url = song.thumbnail,
+                                contentDescription = song.title,
+                                modifier = Modifier.matchParentSize(),
+                                contentScale = ContentScale.Crop,
+                                isLowRes = true,
+                                coilSizeOverride = thumbDecodePx,
+                                shape = thumbShape,
+                                placeholderType = PlaceholderType.SONG,
+                                iconSize = 24.dp,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .background(
+                                        Color.Black.copy(alpha = if (isHovered) 0.4f else 0f),
+                                        shape = thumbShape,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(Res.string.play),
+                                    tint = Color.White.copy(alpha = if (isHovered) 1f else 0f),
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        trailingContent = { openMenu, isHovered ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                // La carátula conserva el foco al reproducir. Reservar el mismo
+                // ancho evita que el texto se recoloque al cambiar hover/foco.
+                Box(modifier = Modifier.width(if (selectionMode) 0.dp else 76.dp)) {
+                    if (isHovered && !selectionMode) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            LikeToggle(
+                                liked = liked,
+                                onToggle = { playerViewModel.toggleLikeForSong(song) },
+                            )
+                            if (onAddToPlaylist != null) {
+                                if (isAddingToPlaylist) {
+                                    Box(
+                                        modifier = Modifier.size(36.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    }
+                                } else {
+                                    PButtonItemAction(
+                                        onClick = onAddToPlaylist,
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = stringResource(Res.string.playlist_add_suggestion),
+                                        size = 36.dp,
+                                        iconSize = 20.dp,
+                                    )
+                                }
+                            } else {
+                                PButtonItemAction(
+                                    onClick = openMenu,
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = stringResource(Res.string.options),
+                                    size = 36.dp,
+                                    iconSize = 20.dp,
+                                )
+                            }
+                        }
+                    }
+                }
+                Box(modifier = Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+                    if (selectionMode || isHovered) {
+                        Checkbox(
+                            checked = isSelected,
+                            onCheckedChange = { onSelectionChange?.invoke(it) },
+                        )
+                    } else {
+                        Text(
+                            text = song.duration?.takeIf { it > 0 }?.let { formatDuration(it) }.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(44.dp),
+                        )
+                    }
+                }
+            }
+        },
+        menuContent = {
+            SongContextMenuPopup(
+                expanded = showContextMenu,
+                onDismiss = { showContextMenu = false },
+                song = song,
+                onRemoveFromPlaylist = if (isLocalPlaylist) { { onRemoveFromPlaylist?.invoke(song.id) } } else null,
+                onGoToArtist = onGoToArtist,
+                onGoToAlbum = onGoToAlbum,
+            )
+        },
+    )
 }
-

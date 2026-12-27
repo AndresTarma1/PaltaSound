@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.formatClock
 import example.nucleus.ui.components.player.LiveBadge
 import example.nucleus.ui.components.images.MusicPlayerImage
@@ -102,9 +104,11 @@ fun QueueItem(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     positionNumber: Int? = null,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
 ) {
     val downloadViewModel = LocalDownloadViewModel.current
     val downloadState by rememberSongDownloadState(song.id, downloadViewModel)
+    val focusManager = LocalFocusManager.current
 
     var isHovered by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -205,8 +209,11 @@ fun QueueItem(
                 scaleX = grabScale
                 scaleY = grabScale
             }
-            .onFocusChanged { onFocusChange?.invoke(it.isFocused) }
-            .clickable(onClick = onClick)
+            .onFocusChanged { onFocusChange?.invoke(it.hasFocus) }
+            .clickable {
+                focusManager.clearFocus()
+                onClick()
+            }
             .onPointerEvent(PointerEventType.Press) { event ->
                 if (event.buttons.isSecondaryPressed) {
                     showMenu = true
@@ -355,6 +362,8 @@ fun QueueItem(
             expanded = showMenu,
             onDismiss = { showMenu = false },
             song = song.toSongItem(),
+            onGoToArtist = onNavigate?.let { nav -> { id: String -> nav(ScreenConfig.Artist(id)) } },
+            onGoToAlbum = onNavigate?.let { nav -> { id: String -> nav(ScreenConfig.collection(id)) } },
         )
     }
 }

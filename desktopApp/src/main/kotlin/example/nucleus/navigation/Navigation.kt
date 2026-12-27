@@ -362,6 +362,7 @@ fun NavigationDesktop(
                             },
                             isQueueVisible = sidePanel == SidePanelKind.QUEUE && !isOnNowPlaying,
                             isLyricsVisible = sidePanel == SidePanelKind.LYRICS && !isOnNowPlaying,
+                            onNavigate = { rootComponent.navigateTo(it) },
                             modifier = m,
                             sharedTransitionScope = sharedTransitionScope,
                             sharedVisibilityScope = visibilityScope,
@@ -761,6 +762,7 @@ fun NavigationDesktop(
                                                                 .width(queueWidth)
                                                                 .clip(contentShape),
                                                             containerColor = Color.Transparent,
+                                                            onNavigate = { rootComponent.navigateTo(it) },
                                                         )
                                                     }
                                                 }
@@ -812,6 +814,7 @@ fun NavigationDesktop(
                                                                 )
                                                                 .clip(contentShape),
                                                             containerColor = Color.Transparent,
+                                                            onNavigate = { rootComponent.navigateTo(it) },
                                                         )
                                                     }
                                                 }

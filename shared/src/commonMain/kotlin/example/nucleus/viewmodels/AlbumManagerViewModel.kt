@@ -241,9 +241,8 @@ class AlbumManagerViewModel(
             if (allSongs.isEmpty()) return@launch
             val visibleSongs = allSongs.filterVideoSongs(songsOnly.value)
             if (visibleSongs.isEmpty()) return@launch
-            val finalList = if (shuffle) visibleSongs.shuffled() else visibleSongs
             playerCoordinator.playAlbumWithSuggestions(
-                songs = finalList,
+                songs = visibleSongs,
                 browseId = state.albumPage.album.browseId,
                 playlistId = state.albumPage.album.playlistId,
                 title = state.albumPage.album.title,

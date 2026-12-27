@@ -28,12 +28,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import example.nucleus.generated.resources.Res
 import example.nucleus.generated.resources.*
 import example.nucleus.models.MediaMetadata
+import example.nucleus.navigation.ScreenConfig
 import example.nucleus.ui.components.ExpressiveEmptyState
 import example.nucleus.ui.components.layout.AppVerticalScrollbar
 import example.nucleus.ui.components.layout.appScrollContentPadding
@@ -130,9 +132,11 @@ internal fun QueueList(
     onRemoveAt: (Int) -> Unit,
     modifier: Modifier = Modifier,
     listStartPadding: Dp = 12.dp,
+    onNavigate: ((ScreenConfig) -> Unit)? = null,
     emptyContent: @Composable () -> Unit = { EmptyQueuePlaceholder() },
 ) {
     val listState = rememberLazyListState()
+    val focusManager = LocalFocusManager.current
     QueueAutoScrollEffect(listState, state)
 
     val rows = remember(state.queue, state.queueSession.order, state.queueSession.suggestionStart) {
@@ -257,10 +261,15 @@ internal fun QueueList(
                                 isDragging = isDragging,
                                 onFocusChange = { rowFocused = it },
                                 dragModifier = Modifier.draggableHandle(
-                                    onDragStopped = { commitPendingOrder() },
+                                    onDragStarted = { focusManager.clearFocus() },
+                                    onDragStopped = {
+                                        focusManager.clearFocus()
+                                        commitPendingOrder()
+                                    },
                                 ),
                                 onClick = { onPlayAt(queueIndex) },
                                 onRemove = { onRemoveAt(queueIndex) },
+                                onNavigate = onNavigate,
                             )
                         }
                     }
@@ -284,6 +293,7 @@ internal fun QueueList(
                         isPlaying = isPlaying,
                         onClick = { onPlayAt(queueIndex) },
                         onRemove = { onRemoveAt(queueIndex) },
+                        onNavigate = onNavigate,
                     )
                 }
             }
